@@ -11,7 +11,7 @@ export function Privacy() {
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = 'Privacy · Ros';
+    document.title = 'Privacidad · Ros';
     return () => {
       document.title = previousTitle;
     };
@@ -43,23 +43,23 @@ export function Privacy() {
   return (
     <main className="privacy-page">
       <header className="privacy-header">
-        <a className="privacy-brand" href="/" aria-label="Ros home">
+        <a className="privacy-brand" href="/" aria-label="Inicio de Ros">
           <BrandMark />
           <span>Ros</span>
         </a>
         <a className="privacy-back" href="/">
-          Back to Ros
+          Volver a Ros
         </a>
       </header>
       <article className="privacy-document">
-        <h1>Privacy</h1>
+        <h1>Privacidad</h1>
         {loading ? (
-          <Loading label="Loading privacy notice…" />
+          <Loading label="Cargando el aviso de privacidad…" />
         ) : failed ? (
           <div className="privacy-unavailable">
-            <Notice>The privacy notice could not be loaded.</Notice>
+            <Notice>No pude cargar el aviso de privacidad.</Notice>
             <Button variant="outline" onClick={() => setAttempt((value) => value + 1)}>
-              Try again
+              Reintentar
             </Button>
           </div>
         ) : content ? (
@@ -94,7 +94,7 @@ export function Privacy() {
             </Markdown>
           </div>
         ) : (
-          <p className="privacy-empty">A privacy notice has not been published here yet.</p>
+          <p className="privacy-empty">Todavía no hay un aviso de privacidad publicado.</p>
         )}
       </article>
     </main>
