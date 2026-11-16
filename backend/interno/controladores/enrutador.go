@@ -51,6 +51,10 @@ func NuevoEnrutador(d Dependencias, origenes []string) chi.Router {
 	// el callback de oauth va fuera por la misma razon: quien lo llama es el
 	// proveedor, no el navegador. lo que lo protege es el `state` (un solo uso,
 	// 15 minutos), no el token
+	if d.Interfaz != nil {
+		d.Interfaz.RutasPublicas(r)
+	}
+
 	if d.Apps != nil {
 		d.Apps.RutasPublicas(r)
 	} else {

@@ -29,15 +29,34 @@ type ControladorInterfaz struct {
 	Difusor *servicios.Difusor
 	// OwnerID es de quien es el hilo web
 	OwnerID string
+	// Token es el mismo que protege la api; se usa solo para la cookie de
+	// desarrollo
+	Token string
+	// ModoDev habilita POST /api/dev/entrar, que reparte el token en una
+	// cookie. nunca debe estar encendido en produccion
+	ModoDev bool
 }
 
 // Rutas son las peticiones cortas. /api/events no esta aqui: es SSE y el
 // timeout del grupo lo cortaria a los 30 s.
 func (c *ControladorInterfaz) Rutas(r chi.Router) {
+	r.Get("/api/session", c.Sesion)
 	r.Get("/api/state", c.Estado)
 	r.Get("/api/messages", c.Mensajes)
 	r.Post("/api/messages", c.Enviar)
 	r.Post("/api/thread/stop", c.Detener)
+}
+
+// RutasPublicas monta lo que va fuera del candado del token.
+//
+// solo la entrada de desarrollo: si estuviera protegida, no serviria para
+// nada, porque su proposito es justamente entregar el token.
+func (c *ControladorInterfaz) RutasPublicas(r chi.Router) {
+	if !c.ModoDev {
+		return
+	}
+	r.Post("/api/dev/entrar", c.Entrar)
+	r.Get("/api/dev/entrar", c.Entrar)
 }
 
 // RutasStream monta el SSE, en el grupo sin timeout.
@@ -125,6 +144,61 @@ func (c *ControladorInterfaz) dueno() string {
 		return c.OwnerID
 	}
 	return "dueno"
+}
+
+// Entrar pone la cookie del token y redirige al chat.
+//
+// existe porque el react portado de nod no sabe de tokens: en nod la sesion
+// es una cookie. sin esto habria que reescribir su capa de red entera solo
+// para pasar un bearer. solo se monta con ROS_MODO_DEV=true, para que en
+// produccion no haya una puerta abierta que reparte el token.
+func (c *ControladorInterfaz) Entrar(w http.ResponseWriter, r *http.Request) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     "ros_token",
+		Value:    c.Token,
+		Path:     "/",
+		HttpOnly: true,
+		// no es una cookie de sesion: sobrevive al reinicio del navegador
+		// porque en desarrollo no queremos volver a entrar cada vez
+		MaxAge: 30 * 24 * 60 * 60,
+		// el navegador no la manda entre sitios distintos, pero sin secure
+		// en http://localhost no la guardaria
+		Secure:   r.TLS != nil,
+		SameSite: http.SameSiteLaxMode,
+	})
+	// si es una visita del navegador, de vuelta a la interfaz
+	if r.Method == http.MethodGet {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	escribirJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+// Sesion sirve GET /api/session.
+//
+// ros es de un solo dueno y no tiene cuentas: la interfaz portada pregunta
+// quien eres antes de pintar nada, y la respuesta honesta es "el dueno".
+// devolver null dejaria la interfaz en la pantalla de entrar.
+func (c *ControladorInterfaz) Sesion(w http.ResponseWriter, r *http.Request) {
+	escribirJSON(w, http.StatusOK, map[string]any{
+		"user": map[string]any{
+			"id":        c.dueno(),
+			"name":      "Ros",
+			"email":     nil,
+			"avatarUrl": nil,
+		},
+		"settings": map[string]any{
+			"theme":               "system",
+			"onboardingCompleted": true,
+			"usageData":           false,
+			"traces":              false,
+		},
+		"capabilities": map[string]any{
+			"developer":    false,
+			"traces":       false,
+			"updatesEmail": false,
+		},
+	})
 }
 
 // Estado sirve GET /api/state.

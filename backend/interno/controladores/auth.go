@@ -45,6 +45,12 @@ func tokenDePeticion(r *http.Request) string {
 	if v := r.Header.Get("X-Token"); v != "" {
 		return strings.TrimSpace(v)
 	}
+	// una cookie permite que el navegador mande el token sin que la interfaz
+	// lo sepa: el react portado de nod no lo conoce (en nod la sesion es una
+	// cookie), asi que sin esto la interfaz pediria /api/state y recibiria 401
+	if c, err := r.Cookie("ros_token"); err == nil && c.Value != "" {
+		return strings.TrimSpace(c.Value)
+	}
 	// EventSource no permite cabeceras: el token va en la URL.
 	// queda en logs de proxies, por eso el SSE lleva vida maxima corta.
 	return r.URL.Query().Get("token")

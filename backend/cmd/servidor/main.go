@@ -239,6 +239,8 @@ func main() {
 			Turnos:  servTurnos,
 			Difusor: difusor,
 			OwnerID: conf.AgenteDueno,
+			Token:   conf.TokenCRM,
+			ModoDev: os.Getenv("ROS_MODO_DEV") == "true",
 		},
 		WebhookMeta: alcanceMeta,
 		Historial:   historialCtl,
