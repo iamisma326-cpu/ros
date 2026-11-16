@@ -1,13 +1,30 @@
 // modelo del agente: hilo, turno y memoria. sin base ni LLM.
 package modelos
 
-import "time"
+import (
+	"time"
+
+	"github.com/google/uuid"
+)
+
+// CanalWeb es el canal del chat de la interfaz. es el de por defecto: un
+// hilo sin canal no necesita whatsapp para funcionar
+const CanalWeb = "web"
+
+// CanalWhatsApp es un chat real de whatsapp vinculado como canal
+const CanalWhatsApp = "whatsapp"
 
 // Hilo es una conversacion con el agente.
 type Hilo struct {
-	ID          int64
+	ID    int64
+	// UUID es el id publico del hilo: es el que ve la interfaz y el que
+	// usan las rutas, para no exponer el bigint interno
+	UUID        uuid.UUID
 	OwnerID     string
 	ChatJID     string
+	// Canal dice por donde llega y sale esta conversacion: web (la
+	// interfaz) o whatsapp. el hilo web no tiene chat real detras
+	Canal       string
 	Titulo      string
 	Pausado     bool
 	Creado      time.Time
@@ -28,6 +45,12 @@ type Turno struct {
 	ID            int64
 	HiloID        int64
 	Origen        string // mensaje | manual | programado
+	// Canal dice por donde se entrega la respuesta: web o whatsapp. se
+	// copia del hilo al encolar para que un cambio de canal no desvie un
+	// turno ya en curso
+	Canal         string
+	// Autor es quien mando el mensaje cuando no es el dueno (whatsapp)
+	Autor         string
 	SourceID      string
 	Instruccion   string
 	Estado        string // queued | running | done | failed | cancelled | esperando

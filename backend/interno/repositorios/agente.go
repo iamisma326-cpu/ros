@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -28,18 +29,34 @@ var ErrHiloNoExiste = errors.New("el hilo no existe")
 //
 // es "asegurar", no "obtener": la ingesta llama esto por cada mensaje y no
 // quiere dos viajes a la base.
+//
+// el canal se deduce del chat: un jid real de whatsapp lleva @, y el chat de
+// la interfaz no. asi el mismo punto de entrada sirve para los dos y nadie
+// tiene que acordarse de pasar el canal.
 func (r *RepoAgente) HiloDeChat(ctx context.Context, ownerID, chatJID string) (modelos.Hilo, error) {
 	var h modelos.Hilo
 	err := r.pool.QueryRow(ctx, `
-		insert into hilos (owner_id, chat_jid)
-		values ($1, $2)
+		insert into hilos (owner_id, chat_jid, canal)
+		values ($1, $2, $3)
 		on conflict (owner_id, chat_jid) do update
 		set actualizado = now()
-		returning id, owner_id, chat_jid, titulo, pausado, creado, actualizado`,
-		ownerID, chatJID).
-		Scan(&h.ID, &h.OwnerID, &h.ChatJID, &h.Titulo, &h.Pausado, &h.Creado, &h.Actualizado)
+		returning id, uuid, owner_id, chat_jid, canal, titulo, pausado, creado, actualizado`,
+		ownerID, chatJID, CanalDeJID(chatJID)).
+		Scan(&h.ID, &h.UUID, &h.OwnerID, &h.ChatJID, &h.Canal, &h.Titulo, &h.Pausado, &h.Creado, &h.Actualizado)
 	return h, err
 }
+
+// CanalDeJID dice de donde viene un chat. los jid de whatsapp llevan @
+// ("51999@s.whatsapp.net"); el chat de la interfaz usa "web:<dueno>".
+func CanalDeJID(chatJID string) string {
+	if strings.Contains(chatJID, "@") {
+		return modelos.CanalWhatsApp
+	}
+	return modelos.CanalWeb
+}
+
+// ChatWeb es el chat_jid sintetico del hilo de la interfaz para un dueno.
+func ChatWeb(ownerID string) string { return modelos.CanalWeb + ":" + ownerID }
 
 // Encolar crea un turno en cola.
 //
@@ -48,11 +65,11 @@ func (r *RepoAgente) HiloDeChat(ctx context.Context, ownerID, chatJID string) (m
 func (r *RepoAgente) Encolar(ctx context.Context, t modelos.Turno) (int64, bool, error) {
 	var id int64
 	err := r.pool.QueryRow(ctx, `
-		insert into turnos (hilo_id, origen, source_id, instruccion, estado)
-		values ($1, $2, $3, $4, 'queued')
+		insert into turnos (hilo_id, origen, source_id, instruccion, estado, canal)
+		values ($1, $2, $3, $4, 'queued', $5)
 		on conflict (hilo_id, source_id) where source_id <> '' do nothing
 		returning id`,
-		t.HiloID, t.Origen, t.SourceID, t.Instruccion).Scan(&id)
+		t.HiloID, t.Origen, t.SourceID, t.Instruccion, canalDe(t)).Scan(&id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return 0, false, nil // ya estaba
@@ -357,4 +374,13 @@ func (r *RepoAgente) TurnosRecientes(ctx context.Context, ownerID string, limite
 		salida = append(salida, t)
 	}
 	return salida, filas.Err()
+}
+
+// canalDe decide por donde se entrega un turno. si no viene dicho, web: el
+// chat de la interfaz es el caso normal y no depende de tener whatsapp.
+func canalDe(t modelos.Turno) string {
+	if t.Canal == "" {
+		return modelos.CanalWeb
+	}
+	return t.Canal
 }

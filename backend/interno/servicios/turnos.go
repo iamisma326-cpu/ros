@@ -289,6 +289,7 @@ func (s *ServicioTurnos) ejecutar(ctx context.Context, t modelos.Turno) {
 		Instruccion: t.Instruccion,
 		OwnerID:     s.OwnerID,
 		HiloID:      t.HiloID,
+		Canal:       t.Canal,
 	}, s.WA)
 
 	t.Respuesta = res.Respuesta

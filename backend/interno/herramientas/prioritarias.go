@@ -28,6 +28,9 @@ type Contexto struct {
 	ChatJID string
 	// el mensaje que disparo el turno, para reaccionar a el
 	MsgID string
+	// Canal dice por donde se entrega la respuesta de este turno. web: la
+	// interfaz la lee de la base. whatsapp: ademas sale por el transporte
+	Canal string
 	WA    canal.Transporte
 
 	// Respuesta es donde send_message deja lo que hay que entregar. el bucle
@@ -78,7 +81,7 @@ func RegistrarPrioritarias(r *Registro, ctx *Contexto) {
 func herramientaEnviar(ctx *Contexto) Herramienta {
 	return Herramienta{
 		Nombre:      "send_message",
-		Descripcion: "Entrega un mensaje al dueño por WhatsApp. Es la única forma de que te lea: el texto que escribas sin llamar a esta herramienta no lo ve nadie.",
+		Descripcion: "Entrega un mensaje al dueño. Es la única forma de que te lea: el texto que escribas sin llamar a esta herramienta no lo ve nadie.",
 		Esquema: objeto(map[string]any{
 			"texto": map[string]any{
 				"type":        "string",
@@ -95,15 +98,19 @@ func herramientaEnviar(ctx *Contexto) Herramienta {
 			if strings.TrimSpace(in.Texto) == "" {
 				return "", errors.New("el mensaje esta vacio")
 			}
-			if ctx.WA == nil {
-				return "", errors.New("no hay transporte de whatsapp")
+			// la respuesta se guarda siempre: el turno la persiste y la
+			// interfaz la lee de la base. enviar por whatsapp es un extra
+			// que solo pasa si el turno viene de ese canal
+			*ctx.Respuesta = in.Texto
+
+			if ctx.WA == nil || ctx.Canal == modelos.CanalWeb {
+				return "entregado (chat web)", nil
 			}
 
 			id, err := ctx.WA.Enviar(c, ctx.ChatJID, in.Texto)
 			if err != nil {
 				return "", fmt.Errorf("no pude enviar: %w", err)
 			}
-			*ctx.Respuesta = in.Texto
 
 			// devolver el id le dice al modelo que el mensaje salio de verdad,
 			// no que se quedo en un buffer
@@ -155,24 +162,20 @@ func herramientaPreguntar(ctx *Contexto) Herramienta {
 				fmt.Fprintf(&b, "\n%d. %s", i+1, o)
 			}
 
-			if ctx.WA == nil {
-				return "", errors.New("no hay transporte de whatsapp")
+			// en el chat web la entrega ES la escritura: la interfaz lee la
+			// pregunta de la base, asi que se apunta aqui y ya esta vista.
+			// en un canal la entrega es el envio, y si no sale no puede
+			// quedar esperando una respuesta que nadie ha visto.
+			if ctx.WA == nil || ctx.Canal == modelos.CanalWeb {
+				apuntarPregunta(ctx, in.Pregunta, in.Opciones)
+				return "pregunta enviada; el turno queda esperando la respuesta", nil
 			}
 
-			id, err := enviarConReintento(c, ctx.WA, ctx.ChatJID, b.String())
-			if err != nil {
+			if _, err := enviarConReintento(c, ctx.WA, ctx.ChatJID, b.String()); err != nil {
 				return "", fmt.Errorf("no pude preguntar: %w", err)
 			}
-			// la pregunta queda apuntada: el servicio deja el turno
-			// esperando en vez de cerrarlo, y la respuesta del cliente lo
-			// reanuda con la pregunta en contexto
-			if ctx.Pregunta != nil {
-				*ctx.Pregunta = modelos.Pregunta{
-					Texto:    in.Pregunta,
-					Opciones: in.Opciones,
-				}
-			}
-			_ = id
+
+			apuntarPregunta(ctx, in.Pregunta, in.Opciones)
 			return "pregunta enviada; el turno queda esperando la respuesta", nil
 		},
 	}
@@ -200,8 +203,8 @@ func herramientaReaccionar(ctx *Contexto) Herramienta {
 			if ctx.MsgID == "" {
 				return "", errors.New("este turno no viene de un mensaje concreto")
 			}
-			if ctx.WA == nil {
-				return "", errors.New("no hay transporte de whatsapp")
+			if ctx.WA == nil || ctx.Canal == modelos.CanalWeb {
+				return "", errors.New("reaccionar solo funciona en un canal: el chat web no tiene mensajes nativos")
 			}
 			if err := ctx.WA.Reaccionar(c, ctx.ChatJID, ctx.MsgID, in.Emoji); err != nil {
 				return "", fmt.Errorf("no pude reaccionar: %w", err)
@@ -486,6 +489,7 @@ func RegistrarParaTurno(directorio string) func(servicios.ContextoHerramientas) 
 		ctx := &Contexto{
 			ChatJID:               ch.ChatJID,
 			MsgID:                 ch.MsgID,
+			Canal:                 ch.Canal,
 			WA:                    ch.WA,
 			Respuesta:             ch.Respuesta,
 			Estado:                ch.Estado,
@@ -517,4 +521,14 @@ func RegistrarParaTurno(directorio string) func(servicios.ContextoHerramientas) 
 		RegistrarApps(r, ctx)
 		return r
 	}
+}
+
+// apuntarPregunta deja la pregunta donde el servicio la lee para dejar el
+// turno esperando. se hace despues de entregar, porque una pregunta que no
+// llego no debe abrir una espera.
+func apuntarPregunta(ctx *Contexto, texto string, opciones []string) {
+	if ctx.Pregunta == nil {
+		return
+	}
+	*ctx.Pregunta = modelos.Pregunta{Texto: texto, Opciones: opciones}
 }

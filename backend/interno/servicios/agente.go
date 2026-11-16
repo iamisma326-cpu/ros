@@ -59,8 +59,11 @@ type AlmacenObservaciones interface {
 }
 
 type ContextoHerramientas struct {
-	ChatJID   string
-	MsgID     string
+	ChatJID string
+	MsgID   string
+	// Canal es por donde sale la respuesta: web (la interfaz la lee de la
+	// base) o whatsapp (ademas se envia). vacio = web
+	Canal     string
 	WA        canal.Transporte
 	Respuesta *string
 	Estado    *string
@@ -167,6 +170,8 @@ type EntradaAgente struct {
 	OwnerID string
 	// HiloID es el hilo del turno; sin el no se puede programar
 	HiloID int64
+	// Canal es por donde se entrega la respuesta: web o whatsapp
+	Canal string
 }
 
 // ResultadoAgente es lo que salio del turno.
