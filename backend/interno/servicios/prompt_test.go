@@ -30,17 +30,31 @@ func TestBloquesDelPromptExisten(t *testing.T) {
 func TestPromptJuntaLosBloques(t *testing.T) {
 	p := ArmarSystemPrompt(ContextoPrompt{})
 
-	for _, esperado := range []string{"Sonda", "Honestidad", "Memoria", "Herramientas"} {
+	for _, esperado := range []string{"Ros", "Honestidad", "Memoria", "Herramientas"} {
 		if !strings.Contains(p, esperado) {
 			t.Errorf("el prompt no tiene %q", esperado)
 		}
 	}
 }
 
+// el nombre del agente es parte del producto: si el bloque de identidad vuelve
+// a decir "Sonda" (el nombre viejo del proyecto del que viene ros), el dueño lo
+// nota antes que este test y el agente contesta que se llama otra cosa.
+func TestPromptSeLlamaRos(t *testing.T) {
+	p := ArmarSystemPrompt(ContextoPrompt{})
+
+	if !strings.Contains(p, "Te llamas Ros") {
+		t.Error("el prompt no dice como se llama el agente")
+	}
+	if strings.Contains(p, "Sonda") {
+		t.Error("el prompt sigue con el nombre viejo")
+	}
+}
+
 // el orden importa: la identidad va primero.
 func TestPromptEmpiezaPorLaIdentidad(t *testing.T) {
 	p := ArmarSystemPrompt(ContextoPrompt{})
-	identidad := strings.Index(p, "Eres Sonda")
+	identidad := strings.Index(p, "Eres Ros")
 	herramientas := strings.Index(p, "## Herramientas")
 
 	if identidad < 0 || herramientas < 0 {

@@ -397,9 +397,9 @@ type MensajeDeHilo struct {
 	// reconocen como el mismo; con el id numerico salian los dos.
 	PublicID string
 	Papel    string // user | assistant
-	Texto   string
-	TurnoID *string
-	Creado  time.Time
+	Texto    string
+	TurnoID  *string
+	Creado   time.Time
 	// Reaccion es la que puso el dueno desde la interfaz. nil = ninguna
 	Reaccion *string
 }

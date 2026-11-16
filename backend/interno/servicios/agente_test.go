@@ -272,7 +272,7 @@ func TestAgenteMandaContextoEnElPrompt(t *testing.T) {
 	}
 
 	sistema := llm.mensajes[0][0].Contenido
-	for _, esperado := range []string{"Sonda", "Isma", "prefiere respuestas cortas", "schedules-and-watches"} {
+	for _, esperado := range []string{"Ros", "Isma", "prefiere respuestas cortas", "schedules-and-watches"} {
 		if !strings.Contains(sistema, esperado) {
 			t.Errorf("el prompt no menciona %q", esperado)
 		}
