@@ -23,6 +23,7 @@ import (
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 	waLog "go.mau.fi/whatsmeow/util/log"
+	"google.golang.org/protobuf/proto"
 )
 
 // registrar el driver pgx como "pgx" para database/sql
@@ -210,6 +211,76 @@ func (w *WhatsAppWhatsmeow) Enviar(ctx context.Context, chatJID, texto string) (
 		return "", fmt.Errorf("SendMessage: %w", err)
 	}
 
+	return resp.ID, nil
+}
+
+// EnviarArchivo sube el archivo cifrado a los servidores de whatsapp y manda
+// un mensaje de documento (o de imagen si el mime lo es, para que se vea la
+// miniatura). El límite real de whatsapp ronda los 100 MB: se corta antes.
+func (w *WhatsAppWhatsmeow) EnviarArchivo(ctx context.Context, chatJID, nombre, mime string, datos []byte, pie string) (string, error) {
+	if w.cliente == nil || !w.cliente.IsConnected() {
+		return "", ErrSinConexion
+	}
+	if strings.HasSuffix(chatJID, "@newsletter") {
+		return "", ErrNoSePuedeEscribir
+	}
+	if len(datos) == 0 {
+		return "", errors.New("el archivo esta vacio")
+	}
+	if len(datos) > 100<<20 {
+		return "", errors.New("el archivo pasa de 100 MB; whatsapp no lo acepta")
+	}
+
+	destino, err := types.ParseJID(chatJID)
+	if err != nil {
+		return "", fmt.Errorf("jid invalido %q: %w", chatJID, err)
+	}
+
+	esImagen := strings.HasPrefix(mime, "image/")
+	clase := whatsmeow.MediaDocument
+	if esImagen {
+		clase = whatsmeow.MediaImage
+	}
+
+	subido, err := w.cliente.Upload(ctx, datos, clase)
+	if err != nil {
+		return "", fmt.Errorf("no pude subir el archivo: %w", err)
+	}
+
+	if nombre == "" {
+		nombre = "archivo"
+	}
+	msg := &waE2E.Message{}
+	if esImagen {
+		msg.ImageMessage = &waE2E.ImageMessage{
+			Caption:       proto.String(pie),
+			Mimetype:      proto.String(mime),
+			URL:           proto.String(subido.URL),
+			DirectPath:    proto.String(subido.DirectPath),
+			MediaKey:      subido.MediaKey,
+			FileEncSHA256: subido.FileEncSHA256,
+			FileSHA256:    subido.FileSHA256,
+			FileLength:    proto.Uint64(uint64(len(datos))),
+		}
+	} else {
+		msg.DocumentMessage = &waE2E.DocumentMessage{
+			Title:         proto.String(nombre),
+			FileName:      proto.String(nombre),
+			Caption:       proto.String(pie),
+			Mimetype:      proto.String(mime),
+			URL:           proto.String(subido.URL),
+			DirectPath:    proto.String(subido.DirectPath),
+			MediaKey:      subido.MediaKey,
+			FileEncSHA256: subido.FileEncSHA256,
+			FileSHA256:    subido.FileSHA256,
+			FileLength:    proto.Uint64(uint64(len(datos))),
+		}
+	}
+
+	resp, err := w.cliente.SendMessage(ctx, destino, msg)
+	if err != nil {
+		return "", fmt.Errorf("SendMessage(archivo): %w", err)
+	}
 	return resp.ID, nil
 }
 

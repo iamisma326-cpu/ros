@@ -103,6 +103,17 @@ var ErrSinConexion = errors.New("whatsapp sin conexion")
 // ErrSinReaccion lo devuelve un transporte que no sabe reaccionar.
 var ErrSinReaccion = errors.New("este transporte no reacciona a mensajes")
 
+// EnviadorDeArchivos es un transporte que sabe mandar archivos. No todos: la
+// cloud api de meta necesita subir antes a /media y un transporte de prueba no
+// tiene a donde. La herramienta share_file comprueba esta interfaz en vez de
+// exigir el metodo a todo Transporte (que romperia los dobles de test).
+type EnviadorDeArchivos interface {
+	EnviarArchivo(ctx context.Context, chatJID, nombre, mime string, datos []byte, pie string) (string, error)
+}
+
+// ErrSinArchivos lo devuelve un transporte que no sabe mandar archivos.
+var ErrSinArchivos = errors.New("este transporte no envia archivos")
+
 // ErrSinMedia lo devuelve un adjunto que ya no se puede bajar: el transporte
 // no lo soporta (meta necesita el media id) o el mensaje se salio de la cache
 // en memoria. el texto es neutro a proposito, porque quien envuelve el error

@@ -17,9 +17,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
+	"mime/multipart"
 	"net/http"
 	"strings"
 	"sync"
@@ -253,6 +255,127 @@ func (w *WhatsAppMeta) Empujar(ev canal.Evento) bool {
 // despliegue; queda anotado en el plan (§4.3 del ESTADO).
 func (w *WhatsAppMeta) DescargarMedia(ctx context.Context, chatJID, msgID string) ([]byte, error) {
 	return nil, fmt.Errorf("%w: la cloud api necesita el media id, que aun no se guarda", ErrSinMedia)
+}
+
+// EnviarArchivo en la cloud api son dos pasos: subir los bytes a /media y
+// luego mandar el mensaje con el id que devuelve graph. El nombre va en el
+// cuerpo del documento; el mime lo pone la subida.
+func (w *WhatsAppMeta) EnviarArchivo(ctx context.Context, jid, nombre, mime string, datos []byte, pie string) (string, error) {
+	destino := jidAUsuarioMeta(jid)
+	if destino == "" {
+		return "", fmt.Errorf("jid sin numero: %q", jid)
+	}
+	if len(datos) == 0 {
+		return "", errors.New("el archivo esta vacio")
+	}
+
+	// 1) subir. multipart porque graph no acepta otra cosa
+	var cuerpo bytes.Buffer
+	escritor := multipart.NewWriter(&cuerpo)
+	if err := escritor.WriteField("messaging_product", "whatsapp"); err != nil {
+		return "", err
+	}
+	if mime == "" {
+		mime = "application/octet-stream"
+	}
+	if err := escritor.WriteField("type", mime); err != nil {
+		return "", err
+	}
+	if nombre == "" {
+		nombre = "archivo"
+	}
+	parte, err := escritor.CreateFormFile("file", nombre)
+	if err != nil {
+		return "", err
+	}
+	if _, err := parte.Write(datos); err != nil {
+		return "", err
+	}
+	if err := escritor.Close(); err != nil {
+		return "", err
+	}
+
+	urlSubida := fmt.Sprintf("%s/%s/%s/media", w.cfg.URLGraph, w.cfg.VersionGraph, w.cfg.IDNumero)
+	peticion, err := http.NewRequestWithContext(ctx, http.MethodPost, urlSubida, &cuerpo)
+	if err != nil {
+		return "", err
+	}
+	peticion.Header.Set("Content-Type", escritor.FormDataContentType())
+	peticion.Header.Set("Authorization", "Bearer "+w.cfg.TokenAcceso)
+
+	respuesta, err := w.cliente.Do(peticion)
+	if err != nil {
+		return "", fmt.Errorf("no pude subir el archivo: %w", err)
+	}
+	defer respuesta.Body.Close()
+
+	recibido, err := io.ReadAll(io.LimitReader(respuesta.Body, 1<<20))
+	if err != nil {
+		return "", err
+	}
+	if respuesta.StatusCode != http.StatusOK && respuesta.StatusCode != http.StatusCreated {
+		return "", fmt.Errorf("graph respondio %d al subir: %s", respuesta.StatusCode, recortar(string(recibido), 400))
+	}
+	var subida struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(recibido, &subida); err != nil || subida.ID == "" {
+		return "", fmt.Errorf("graph no devolvio id de archivo: %s", recortar(string(recibido), 200))
+	}
+
+	// 2) mandar el mensaje que apunta al archivo subido
+	tipo := "document"
+	if strings.HasPrefix(mime, "image/") {
+		tipo = "image"
+	}
+	contenido := map[string]any{
+		"id":       subida.ID,
+		"filename": nombre,
+	}
+	if pie != "" {
+		contenido["caption"] = pie
+	}
+	mensaje := map[string]any{
+		"messaging_product": "whatsapp",
+		"recipient_type":    "individual",
+		"to":                destino,
+		"type":              tipo,
+		tipo:                contenido,
+	}
+	datosMsg, err := json.Marshal(mensaje)
+	if err != nil {
+		return "", err
+	}
+	urlMensajes := fmt.Sprintf("%s/%s/%s/messages", w.cfg.URLGraph, w.cfg.VersionGraph, w.cfg.IDNumero)
+	peticion, err = http.NewRequestWithContext(ctx, http.MethodPost, urlMensajes, bytes.NewReader(datosMsg))
+	if err != nil {
+		return "", err
+	}
+	peticion.Header.Set("Content-Type", "application/json")
+	peticion.Header.Set("Authorization", "Bearer "+w.cfg.TokenAcceso)
+
+	respuesta, err = w.cliente.Do(peticion)
+	if err != nil {
+		return "", fmt.Errorf("no pude mandar el mensaje: %w", err)
+	}
+	defer respuesta.Body.Close()
+
+	recibido, err = io.ReadAll(io.LimitReader(respuesta.Body, 1<<20))
+	if err != nil {
+		return "", err
+	}
+	if respuesta.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("graph respondio %d al enviar: %s", respuesta.StatusCode, recortar(string(recibido), 400))
+	}
+	var salida struct {
+		Messages []struct {
+			ID string `json:"id"`
+		} `json:"messages"`
+	}
+	if err := json.Unmarshal(recibido, &salida); err != nil || len(salida.Messages) == 0 {
+		return "", fmt.Errorf("graph no devolvio id de mensaje: %s", recortar(string(recibido), 200))
+	}
+	return salida.Messages[0].ID, nil
 }
 
 // Reaccionar en la cloud api necesita el message id de meta (wamid), que hoy no
