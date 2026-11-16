@@ -45,12 +45,20 @@ func (d *Difusor) Suscribir() (<-chan []byte, func()) {
 	return c.enviar, baja
 }
 
+// Publicar reparte un evento a los clientes SSE conectados.
+//
+// el cuerpo va plano, sin el sobre {tipo, dato}: el React portado escucha
+// `data.type`, y envolverlo dejaba el mensaje sin `type` en el nivel de
+// arriba, asi que ningun handler respondia y la conversacion no se refrescaba
+// hasta recargar. si el dato no trae `type`, se le pone el del sobre para no
+// perder el discriminador de los eventos que no son de la interfaz.
 func (d *Difusor) Publicar(dif Difusion) {
-	cuerpo, err := json.Marshal(dif)
+	cuerpo, err := json.Marshal(dif.Dato)
 	if err != nil {
 		slog.Error("no pude serializar la difusion", "error", err)
 		return
 	}
+	cuerpo = conTipo(cuerpo, dif.Tipo)
 
 	d.mu.RLock()
 	destinatarios := make([]*clienteSSE, 0, len(d.clientes))
@@ -67,6 +75,30 @@ func (d *Difusor) Publicar(dif Difusion) {
 			slog.Warn("cliente SSE lento, lo doy de baja")
 		}
 	}
+}
+
+// conTipo deja el cuerpo con un `type` de primer nivel si no lo trae.
+func conTipo(cuerpo []byte, tipo string) []byte {
+	if tipo == "" {
+		return cuerpo
+	}
+	var objeto map[string]json.RawMessage
+	if json.Unmarshal(cuerpo, &objeto) != nil {
+		return cuerpo
+	}
+	if _, hay := objeto["type"]; hay {
+		return cuerpo
+	}
+	valor, err := json.Marshal(tipo)
+	if err != nil {
+		return cuerpo
+	}
+	objeto["type"] = valor
+	conTipoJSON, err := json.Marshal(objeto)
+	if err != nil {
+		return cuerpo
+	}
+	return conTipoJSON
 }
 
 // NumeroClientes sirve para /api/estado

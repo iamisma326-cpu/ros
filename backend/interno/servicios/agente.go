@@ -130,6 +130,10 @@ type RepoAgente interface {
 	MemoriaParaPrompt(ctx context.Context, ownerID string, limite int) ([]string, error)
 	AnotarEvento(ctx context.Context, e modelos.EventoTurno) error
 	MensajesDeChat(ctx context.Context, chatJID string, limite int) ([]modelos.Mensaje, error)
+	// MensajesDelHilo es la conversacion que ve el agente. tiene que estar
+	// aqui y no solo en MensajesDeChat: el chat web guarda en el hilo y no en
+	// messages, asi que leer solo messages dejaba al agente sin memoria.
+	MensajesDelHilo(ctx context.Context, hiloID int64, limite int) ([]repositorios.MensajeDeHilo, error)
 }
 
 // AlmacenBusqueda es lo que history_search necesita. lo cumple RepoAgente.
@@ -251,7 +255,7 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 	}
 
 	// el historial reciente da contexto sin gastar demasiado
-	mensajes = append(mensajes, a.historial(ctx, in.ChatJID)...)
+	mensajes = append(mensajes, a.historial(ctx, in)...)
 	mensajes = append(mensajes, MensajeLLM{Rol: "user", Contenido: in.Instruccion})
 
 	for vuelta := 1; vuelta <= limite; vuelta++ {
@@ -399,11 +403,31 @@ func (a *Agente) anotar(ctx context.Context, turnoID int64, e modelos.EventoTurn
 }
 
 // historial trae los ultimos mensajes del chat como contexto.
-func (a *Agente) historial(ctx context.Context, chatJID string) []MensajeLLM {
-	if a.Repo == nil || chatJID == "" {
+// historial devuelve la conversacion previa del hilo, sin el mensaje que
+// dispara este turno.
+//
+// sale de mensajes_hilo, que es donde se guarda todo lo que se dice en el chat
+// (web y whatsapp). antes leia la tabla `messages`, que solo tiene lo que entra
+// por whatsapp: en la web el agente arrancaba sin memoria en cada mensaje, asi
+// que repetia preguntas y no seguia el hilo de lo que se estaba hablando.
+func (a *Agente) historial(ctx context.Context, in EntradaAgente) []MensajeLLM {
+	if a.Repo == nil {
 		return nil
 	}
-	msgs, err := a.Repo.MensajesDeChat(ctx, chatJID, 20)
+
+	// se pide uno de mas: el ultimo suele ser el mensaje que dispara el turno
+	if in.HiloID > 0 {
+		if msgs, err := a.Repo.MensajesDelHilo(ctx, in.HiloID, 21); err == nil && len(msgs) > 0 {
+			return MensajesParaElModelo(msgs, in.Instruccion)
+		}
+	}
+
+	// respaldo para chats sin hilo (o hilos viejos sin mensajes): la historia
+	// cruda del canal, que es mejor que ninguna
+	if in.ChatJID == "" {
+		return nil
+	}
+	msgs, err := a.Repo.MensajesDeChat(ctx, in.ChatJID, 20)
 	if err != nil {
 		return nil
 	}
@@ -423,7 +447,37 @@ func (a *Agente) historial(ctx context.Context, chatJID string) []MensajeLLM {
 		}
 		salida = append(salida, MensajeLLM{Rol: rol, Contenido: texto})
 	}
-	return salida
+	return sinElMensajeActual(salida, in.Instruccion)
+}
+
+// MensajesParaElModelo traduce los globos del hilo a turnos del modelo.
+//
+// el mensaje que dispara el turno ya esta guardado en el hilo (se guarda al
+// recibirlo, para que la interfaz lo pinte), asi que se quita de la historia:
+// si no, viajaria dos veces, una como historial y otra como instruccion.
+func MensajesParaElModelo(msgs []repositorios.MensajeDeHilo, instruccion string) []MensajeLLM {
+	salida := make([]MensajeLLM, 0, len(msgs))
+	for _, m := range msgs {
+		rol := "user"
+		if m.Papel == "assistant" {
+			rol = "assistant"
+		}
+		salida = append(salida, MensajeLLM{Rol: rol, Contenido: m.Texto})
+	}
+	return sinElMensajeActual(salida, instruccion)
+}
+
+// sinElMensajeActual quita el ultimo globo del dueno si es exactamente el
+// mensaje que se esta respondiendo ahora.
+func sinElMensajeActual(msgs []MensajeLLM, instruccion string) []MensajeLLM {
+	if len(msgs) == 0 {
+		return msgs
+	}
+	ultimo := msgs[len(msgs)-1]
+	if ultimo.Rol == "user" && strings.TrimSpace(ultimo.Contenido) == strings.TrimSpace(instruccion) {
+		return msgs[:len(msgs)-1]
+	}
+	return msgs
 }
 
 // catalogo lista las habilidades disponibles para el prompt.

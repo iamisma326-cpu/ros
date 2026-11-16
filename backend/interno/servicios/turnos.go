@@ -92,6 +92,7 @@ func (s *ServicioTurnos) EncolarMensaje(ctx context.Context, chatJID, msgID, tex
 		} else if err := s.Repo.Reanudar(ctx, esperando.ID, texto); err != nil {
 			slog.Error("no pude reanudar el turno que esperaba", "error", err)
 		} else {
+			s.guardarEnElHilo(ctx, hilo.ID, texto, esperando.ID)
 			slog.Info("turno reanudado con la respuesta del cliente", "turno", esperando.ID)
 			return true, nil
 		}
@@ -102,7 +103,7 @@ func (s *ServicioTurnos) EncolarMensaje(ctx context.Context, chatJID, msgID, tex
 		canal = repositorios.CanalDeJID(chatJID)
 	}
 
-	_, nuevo, err := s.Repo.Encolar(ctx, modelos.Turno{
+	id, nuevo, err := s.Repo.Encolar(ctx, modelos.Turno{
 		HiloID:      hilo.ID,
 		Origen:      "mensaje",
 		SourceID:    msgID,
@@ -112,7 +113,28 @@ func (s *ServicioTurnos) EncolarMensaje(ctx context.Context, chatJID, msgID, tex
 		// no esta conectado" y el dueno no veia la respuesta
 		Canal: canal,
 	})
-	return nuevo, err
+	if err != nil {
+		return false, err
+	}
+	if nuevo {
+		s.guardarEnElHilo(ctx, hilo.ID, texto, id)
+	}
+	return nuevo, nil
+}
+
+// guardarEnElHilo deja el mensaje del dueno en el hilo, ligado a su turno.
+//
+// es la historia que el agente lee en el proximo turno y la que pinta la
+// interfaz. sin esto, por whatsapp el hilo solo tenia las respuestas del
+// agente y el modelo veia una conversacion a medias.
+func (s *ServicioTurnos) guardarEnElHilo(ctx context.Context, hiloID int64, texto string, turnoID int64) {
+	if strings.TrimSpace(texto) == "" {
+		return
+	}
+	turno := turnoID
+	if _, err := s.Repo.AgregarMensajeAlHilo(ctx, hiloID, "user", texto, &turno); err != nil {
+		slog.Error("no pude guardar el mensaje en el hilo", "hilo", hiloID, "error", err)
+	}
 }
 
 // Correr drena la cola hasta que se cancele el contexto.

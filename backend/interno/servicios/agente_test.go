@@ -14,6 +14,7 @@ import (
 
 	"ros/backend/interno/canal"
 	"ros/backend/interno/modelos"
+	"ros/backend/interno/repositorios"
 )
 
 // --- dobles de prueba ---
@@ -74,6 +75,7 @@ type repoFalso struct {
 	eventos  []modelos.EventoTurno
 	memoria  []string
 	mensajes []modelos.Mensaje
+	hilo     []repositorios.MensajeDeHilo
 }
 
 func (r *repoFalso) MemoriaParaPrompt(context.Context, string, int) ([]string, error) {
@@ -87,6 +89,10 @@ func (r *repoFalso) AnotarEvento(_ context.Context, e modelos.EventoTurno) error
 
 func (r *repoFalso) MensajesDeChat(context.Context, string, int) ([]modelos.Mensaje, error) {
 	return r.mensajes, nil
+}
+
+func (r *repoFalso) MensajesDelHilo(context.Context, int64, int) ([]repositorios.MensajeDeHilo, error) {
+	return r.hilo, nil
 }
 
 type transporteNulo struct{}

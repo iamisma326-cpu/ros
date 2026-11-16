@@ -12,6 +12,7 @@ import (
 	"ros/backend/interno/canal"
 	"ros/backend/interno/herramientas"
 	"ros/backend/interno/modelos"
+	"ros/backend/interno/repositorios"
 	"ros/backend/interno/servicios"
 )
 
@@ -137,6 +138,9 @@ func (r *repoVacio) MemoriaParaPrompt(context.Context, string, int) ([]string, e
 }
 func (r *repoVacio) AnotarEvento(context.Context, modelos.EventoTurno) error { return nil }
 func (r *repoVacio) MensajesDeChat(context.Context, string, int) ([]modelos.Mensaje, error) {
+	return nil, nil
+}
+func (r *repoVacio) MensajesDelHilo(context.Context, int64, int) ([]repositorios.MensajeDeHilo, error) {
 	return nil, nil
 }
 func (r *repoVacio) GastoDeHoy(context.Context, string) (float64, error) { return 0, nil }
