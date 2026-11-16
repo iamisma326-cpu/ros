@@ -100,7 +100,7 @@ export function PersonalConnection({
   const unavailable = loading
     ? ''
     : !configuration.data || !apps.data
-      ? 'Couldn’t check your app connections.'
+      ? 'No se pudieron comprobar tus conexiones de apps.'
       : !configuration.data.integrationsReady
         ? `${kind === 'email' ? 'Email' : 'Calendar'} connections aren’t available right now.`
         : '';

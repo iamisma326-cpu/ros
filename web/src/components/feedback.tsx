@@ -48,7 +48,7 @@ async function encodeAttachment(file: File): Promise<SubmittedAttachment> {
   const data = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(',')[1]);
-    reader.onerror = () => reject(new Error(`Couldn’t read ${file.name}. Add it again.`));
+    reader.onerror = () => reject(new Error(`No se pudo leer ${file.name}. Añádelo otra vez.`));
     reader.readAsDataURL(file);
   });
   return { name: file.name, mimeType: file.type as SubmittedAttachment['mimeType'], data };
@@ -188,7 +188,7 @@ function FeedbackDraftDialog({
       persisted.current = currentDraft.current;
       started.current = true;
       setRestoreFailed(true);
-      setDraftError('Couldn’t restore your saved draft. You can keep writing here.');
+      setDraftError('No se pudo recuperar tu borrador guardado. Puedes seguir escribiendo aquí.');
     } finally {
       if (active.current && restoreVersion.current === version) setHydrated(true);
     }
@@ -210,7 +210,7 @@ function FeedbackDraftDialog({
     } catch {
       if (active.current && storageVersion.current === version)
         setDraftError(
-          'Your draft is kept here, but couldn’t be saved. Keep this window open or try again.',
+          'Tu borrador se queda aquí, pero no se pudo guardar. Mantén esta ventana abierta o inténtalo otra vez.',
         );
     } finally {
       if (active.current && storageVersion.current === version) setSavingDraft(false);
@@ -272,7 +272,7 @@ function FeedbackDraftDialog({
           (server.status === 'fulfilled' && server.value.development));
       setDevelopment(dev);
       if (server.status === 'rejected' || native.status === 'rejected') {
-        setContextError('Couldn’t load feedback.');
+        setContextError('No se pudo cargar el comentario.');
         return;
       }
       setContext({
@@ -442,8 +442,8 @@ function FeedbackDraftDialog({
       if (!active.current) return;
       setDraftError(
         accepted
-          ? 'Your feedback was sent, but the saved draft couldn’t be cleared. Try again to remove it from this device.'
-          : 'Couldn’t discard the saved draft. Your feedback is still here. Try again.',
+          ? 'Tu comentario se envió, pero no se pudo borrar el borrador. Inténtalo otra vez para quitarlo de este dispositivo.'
+          : 'No se pudo descartar el borrador. Tu comentario sigue aquí. Inténtalo otra vez.',
       );
     } finally {
       discardingRef.current = false;
@@ -474,8 +474,8 @@ function FeedbackDraftDialog({
       setError(
         result.message ||
           (feedback || attachments.length
-            ? 'Couldn’t send your feedback. Your draft is still here.'
-            : 'This submission was not received. Add your feedback to try again.'),
+            ? 'No se pudo enviar tu comentario. Tu borrador sigue aquí.'
+            : 'No se recibió este envío. Vuelve a escribir tu comentario para reintentarlo.'),
       );
     } else {
       writeFeedbackPending(storageKey, result.submissionId);
@@ -492,7 +492,7 @@ function FeedbackDraftDialog({
       return;
     }
     if (includeReport && (!report || Date.parse(report.expiresAt) <= Date.now())) {
-      setReportError('Refresh the diagnostic report before sending.');
+      setReportError('Actualiza el informe de diagnóstico antes de enviar.');
       setReport(null);
       reportRef.current = null;
       return;
@@ -546,7 +546,7 @@ function FeedbackDraftDialog({
         if (cause instanceof ApiError && cause.status === 410) {
           setReport(null);
           reportRef.current = null;
-          setReportError('Refresh the diagnostic report before sending.');
+          setReportError('Actualiza el informe de diagnóstico antes de enviar.');
         }
       }
     } finally {
@@ -569,7 +569,7 @@ function FeedbackDraftDialog({
       if (!controller.signal.aborted && !discardingRef.current) applyReceipt(result);
     } catch {
       if (!controller.signal.aborted)
-        setError('Couldn’t check the result. Try again when you’re connected.');
+        setError('No se pudo comprobar el resultado. Inténtalo otra vez cuando tengas conexión.');
     } finally {
       if (sendRequest.current === controller) sendRequest.current = null;
       if (statusRequest.current === controller) statusRequest.current = null;
@@ -634,7 +634,7 @@ function FeedbackDraftDialog({
       if (controller.signal.aborted) return;
       if (cause instanceof ApiError && cause.status === 410) {
         setReceipt({ ...receipt, canRetryAttachments: false });
-        setError('The attachments are no longer available. You can finish without them.');
+        setError('Los adjuntos ya no están disponibles. Puedes terminar sin ellos.');
       } else {
         applyReceipt({ submissionId: pendingId, status: 'unknown' });
       }
@@ -655,7 +655,7 @@ function FeedbackDraftDialog({
       if (controller.signal.aborted) return;
       if (!snapshot) {
         setCopyStatus('idle');
-        setError('Couldn’t prepare the trace. Try again.');
+        setError('No se pudo preparar la traza. Inténtalo otra vez.');
         return;
       }
       await navigator.clipboard.writeText(snapshot.content);
@@ -671,13 +671,13 @@ function FeedbackDraftDialog({
   }
 
   function attachmentError(files: File[]) {
-    if (files.length > feedbackLimits.attachments) return 'You can attach up to 3 files.';
+    if (files.length > feedbackLimits.attachments) return 'Puedes adjuntar hasta 3 archivos.';
     if (files.some((file) => !feedbackAttachmentMimeType(file)))
-      return 'Choose images, PDFs, text, logs, JSON or CSV files.';
+      return 'Elige imágenes, PDF, texto, registros, JSON o CSV.';
     if (files.some((file) => !file.size || file.size > feedbackLimits.attachmentBytes))
-      return 'Each file must be between 1 byte and 2 MB.';
+      return 'Cada archivo debe pesar entre 1 byte y 2 MB.';
     if (files.reduce((total, file) => total + file.size, 0) > feedbackLimits.totalAttachmentBytes)
-      return 'Keep the attachments under 4 MB in total.';
+      return 'Los adjuntos no pueden pasar de 4 MB en total.';
     return '';
   }
 
@@ -918,7 +918,7 @@ function FeedbackDraftDialog({
                 >
                   {receipt?.status === 'submitted' || confirmDiscard
                     ? 'Reintentar'
-                    : 'Save this draft'}
+                    : 'Guardar este borrador'}
                 </button>
               </div>
             )}
@@ -927,8 +927,8 @@ function FeedbackDraftDialog({
                 <strong>¿Descartar este borrador de comentario?</strong>
                 <span>
                   {pendingId
-                    ? 'This removes the draft from this device. Any feedback already received remains, and sending it again could create a duplicate.'
-                    : 'This removes the text and attachments saved on this device.'}
+                    ? 'Esto borra el borrador de este dispositivo. El comentario ya recibido se queda, y enviarlo otra vez podría duplicarlo.'
+                    : 'Esto borra el texto y los adjuntos guardados en este dispositivo.'}
                 </span>
                 <div className="feedback-draft-actions">
                   <Button
@@ -983,9 +983,9 @@ function FeedbackDraftDialog({
                   {receipt.message ||
                     (receipt.status === 'partial'
                       ? receipt.canRetryAttachments
-                        ? 'You can retry the attachments or finish without them.'
-                        : 'You can finish without the missing attachments.'
-                      : 'Your feedback may have been received. Check its status before sending again.')}
+                        ? 'Puedes reintentar los adjuntos o terminar sin ellos.'
+                        : 'Puedes terminar sin los adjuntos que faltan.'
+                      : 'Puede que tu comentario se haya recibido. Revisa su estado antes de enviarlo otra vez.')}
                 </span>
                 {receipt.issueUrl && (
                   <a href={receipt.issueUrl} target="_blank" rel="noreferrer">

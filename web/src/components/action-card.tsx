@@ -103,9 +103,9 @@ function useApproval(approval: MessageApproval, disabled: boolean, onAnswer?: An
       )
         message.focus({ preventScroll: true });
       if (!mounted.current) return;
-      if (sent === 'unavailable') setError('This can no longer be answered here.');
+      if (sent === 'unavailable') setError('Esto ya no se puede responder aquí.');
       else if (sent) setAnswered(approved ? 'working' : 'declined');
-      else setError('Your answer could not be sent. Try again.');
+      else setError('No se pudo enviar tu respuesta. Inténtalo otra vez.');
     } catch (cause) {
       if (mounted.current) setError(errorMessage(cause));
     } finally {
@@ -149,7 +149,7 @@ function UncertainNote({ app }: { app: string }) {
         Puede que se haya ejecutado
       </p>
       <p>
-        {app || 'The app'} no lo confirmó y Ros no lo reintentará. Comprueba {app || 'the app'}{' '}
+        {app || 'La app'} no lo confirmó y Ros no lo reintentará. Comprueba {app || 'la app'}{' '}
         antes de intentarlo otra vez.
       </p>
     </div>
@@ -288,8 +288,8 @@ export function CodeRequestCard({ kind }: { kind: 'otp' | 'payment' }) {
       <p className="code-card-hint">
         <ArrowDown size={16} aria-hidden="true" />
         {otp
-          ? 'Send the code by itself in the message box. Ros enters it privately and hides it in this chat.'
-          : 'Send the 3- or 4-digit code from your card by itself in the message box.'}
+          ? 'Manda el código solo en el cuadro de mensaje. Ros lo introduce en privado y lo oculta en este chat.'
+          : 'Manda el código de 3 o 4 dígitos de tu tarjeta solo, en el cuadro de mensaje.'}
       </p>
     </ActionCard>
   );

@@ -55,7 +55,7 @@ function discardCapture(capture: Capture) {
 async function waveRecording(file: File, context: AudioContext) {
   const decoded = await context.decodeAudioData(await file.arrayBuffer());
   const frames = Math.min(Math.ceil(decoded.duration * 16_000), durationLimit * 16);
-  if (!frames) throw new Error('No audio was recorded.');
+  if (!frames) throw new Error('No se grabó audio.');
   const offline = new OfflineAudioContext(1, frames, 16_000);
   const source = offline.createBufferSource();
   source.buffer = decoded;
@@ -85,7 +85,7 @@ async function waveRecording(file: File, context: AudioContext) {
     const value = Math.max(-1, Math.min(1, samples[index]));
     view.setInt16(44 + index * 2, value < 0 ? value * 0x8000 : value * 0x7fff, true);
   }
-  return new File([bytes], 'Voice message.wav', {
+  return new File([bytes], 'Mensaje de voz.wav', {
     type: 'audio/wav',
     lastModified: file.lastModified,
   });
@@ -94,12 +94,12 @@ async function waveRecording(file: File, context: AudioContext) {
 function microphoneError(error: unknown) {
   if (error instanceof DOMException) {
     if (error.name === 'NotAllowedError' || error.name === 'SecurityError')
-      return 'Allow microphone access in your browser or system settings, then try again.';
-    if (error.name === 'NotFoundError') return 'Connect a microphone, then try again.';
+      return 'Permite el acceso al micrófono en el navegador o en los ajustes del sistema y vuelve a intentarlo.';
+    if (error.name === 'NotFoundError') return 'Conecta un micrófono y vuelve a intentarlo.';
     if (error.name === 'NotReadableError')
-      return 'Your microphone is unavailable. Check that another app is not using it, then try again.';
+      return 'Tu micrófono no está disponible. Comprueba que no lo esté usando otra app y vuelve a intentarlo.';
   }
-  return 'The recording could not start. Check your microphone and try again.';
+  return 'No se pudo empezar a grabar. Revisa el micrófono y vuelve a intentarlo.';
 }
 
 export function useVoiceRecorder(scope?: string, targetFormat?: 'wav', enabled = true) {
@@ -175,7 +175,7 @@ export function useVoiceRecorder(scope?: string, targetFormat?: 'wav', enabled =
       setMicrophoneFailure('');
     } catch {
       if (operation === discoveryGeneration.current && enumeration === enumerationVersion.current)
-        setMicrophoneFailure('Microphones could not be listed. Try again.');
+        setMicrophoneFailure('No se pudieron listar los micrófonos. Inténtalo otra vez.');
     }
   }
 
@@ -268,7 +268,7 @@ export function useVoiceRecorder(scope?: string, targetFormat?: 'wav', enabled =
     } catch {
       if (operation === generation.current) {
         setError(
-          'Your recording could not be prepared. Send to try again, or record a new message.',
+          'No se pudo preparar tu grabación. Envía para reintentar o graba un mensaje nuevo.',
         );
         changePhase('preview');
       }
@@ -290,7 +290,7 @@ export function useVoiceRecorder(scope?: string, targetFormat?: 'wav', enabled =
       capture.recorder.stop();
       closeInput(capture);
     } catch {
-      fail('The recording could not be saved. Try recording it again.');
+      fail('No se pudo guardar la grabación. Grábala otra vez.');
     }
   }
 
@@ -321,7 +321,7 @@ export function useVoiceRecorder(scope?: string, targetFormat?: 'wav', enabled =
     if (!currentEnabled.current) return;
     if (phaseRef.current !== 'idle' && phaseRef.current !== 'preview') return;
     if (!supported) {
-      setError('This browser cannot record audio. Try another browser.');
+      setError('Este navegador no puede grabar audio. Prueba con otro.');
       return;
     }
     const operation = ++generation.current;
@@ -383,14 +383,14 @@ export function useVoiceRecorder(scope?: string, targetFormat?: 'wav', enabled =
         if (active.current !== capture || !event.data.size) return;
         capture.bytes += event.data.size;
         if (capture.bytes > byteLimit) {
-          fail('The recording is too large. Try a shorter message.');
+          fail('La grabación es demasiado grande. Prueba con un mensaje más corto.');
           return;
         }
         capture.chunks.push(event.data);
       };
       recorder.onerror = () => {
         if (active.current === capture)
-          fail('Recording stopped unexpectedly. Try recording it again.');
+          fail('La grabación se detuvo sola. Grábala otra vez.');
       };
       recorder.onstop = async () => {
         if (active.current !== capture || operation !== generation.current) return;
@@ -401,7 +401,7 @@ export function useVoiceRecorder(scope?: string, targetFormat?: 'wav', enabled =
         closeInput(capture);
         active.current = null;
         if (!capture.bytes) {
-          fail('No audio was recorded. Check your microphone and try again.');
+          fail('No se grabó audio. Revisa el micrófono y vuelve a intentarlo.');
           return;
         }
         const type = recorder.mimeType || capture.chunks[0]?.type || mimeType || 'audio/webm';
@@ -454,7 +454,7 @@ export function useVoiceRecorder(scope?: string, targetFormat?: 'wav', enabled =
         const duration = performance.now() - capture.started;
         setElapsed(Math.min(duration, durationLimit));
         if (duration >= durationLimit) {
-          capture.notice = 'Recording stopped at 5 minutes. Listen before sending.';
+          capture.notice = 'La grabación se detuvo a los 5 minutos. Escúchala antes de enviarla.';
           stop();
           return;
         }

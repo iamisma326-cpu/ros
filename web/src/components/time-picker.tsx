@@ -159,9 +159,9 @@ export function TimePicker({
     setAnnouncement(
       fullTime
         ? twelveHour
-          ? 'Enter a valid 12-hour time, such as 9:30 AM.'
-          : 'Enter a valid 24-hour time, such as 09:30.'
-        : `${segment === 'hours' ? (twelveHour ? 'Hours must be from 1 to 12' : 'Hours must be from 00 to 23') : 'Minutes must be from 00 to 59'}. Your time is unchanged.`,
+          ? 'Escribe una hora válida de 12 horas, por ejemplo 9:30 AM.'
+          : 'Escribe una hora válida de 24 horas, por ejemplo 09:30.'
+        : `${segment === 'hours' ? (twelveHour ? 'Las horas van de 1 a 12' : 'Las horas van de 00 a 23') : 'Los minutos van de 00 a 59'}. Tu hora no ha cambiado.`,
     );
     selectAfterRender(segment);
   }
@@ -306,7 +306,7 @@ export function TimePicker({
           {label}
         </label>
         <span className="settings-time-edited" id={editedId}>
-          {changed ? (saved ? `Was ${formatClockTime(saved, format)}` : 'Edited') : ''}
+          {changed ? (saved ? `Antes ${formatClockTime(saved, format)}` : 'Edited') : ''}
         </span>
       </div>
       <div
@@ -373,8 +373,8 @@ export function TimePicker({
       </div>
       <span className="sr-only" id={hintId}>
         {twelveHour
-          ? '12-hour time. Type hours and minutes, then choose AM or PM. '
-          : '24-hour time. Type hours and minutes. '}
+          ? 'Formato de 12 horas. Escribe horas y minutos y elige AM o PM. '
+          : 'Formato de 24 horas. Escribe horas y minutos. '}
         Las flechas arriba y abajo cambian el valor; las de izquierda y derecha pasan entre horas y minutos.
       </span>
       <span className="sr-only" role="status" aria-live="polite">

@@ -641,7 +641,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
               >
                 <Field
                   label={`${managerName} account`}
-                  hint={`The name at the top of the ${managerName} sidebar.`}
+                  hint={`El nombre que aparece arriba, en la barra de ${managerName}.`}
                 >
                   <Input
                     name="account"

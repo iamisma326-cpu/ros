@@ -180,23 +180,23 @@ function providerDescription(provider: ModelProvider) {
     case 'anthropic':
       return 'API key only. Claude plans can’t be used here.';
     case 'google':
-      return 'Gemini with an AI Studio key · Free tier available';
+      return 'Gemini con una clave de AI Studio · Hay plan gratuito';
     case 'openrouter':
-      return 'Many models with one API key';
+      return 'Muchos modelos con una sola clave de API';
     case 'amazon-bedrock':
-      return 'Models in your AWS account';
+      return 'Modelos en tu cuenta de AWS';
     case 'google-vertex':
-      return 'Gemini with a Google Cloud API key';
+      return 'Gemini con una clave de API de Google Cloud';
     case 'azure':
-      return 'A deployment in your Azure resource';
+      return 'Un despliegue en tu recurso de Azure';
     case 'cloudflare-workers-ai':
-      return 'Models in your Cloudflare account';
+      return 'Modelos en tu cuenta de Cloudflare';
     case 'cloudflare-ai-gateway':
-      return 'Models through your Cloudflare gateway';
+      return 'Modelos a través de tu gateway de Cloudflare';
     case 'compatible':
       return 'Ollama, LM Studio, vLLM or any other server';
     default:
-      return `Models with a ${modelProviderNames[provider]} API key`;
+      return `Modelos con una clave de API de ${modelProviderNames[provider]}`;
   }
 }
 
@@ -403,7 +403,7 @@ function AzureKeyFields({
           onChange={(event) => onChange({ ...value, model: event.target.value })}
         >
           <option value="" disabled>
-            {catalog.error ? 'Models couldn’t load' : 'Choose the model it runs'}
+            {catalog.error ? 'No se pudieron cargar los modelos' : 'Elige el modelo que ejecuta'}
           </option>
           {models.map((model) => (
             <option key={model.id} value={model.id}>
@@ -478,7 +478,7 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
   async function saveKey() {
     if (!keyProvider || busy) return false;
     if (!canSaveKey) {
-      models.setError(keyFormatError || 'Complete the connection details before saving.');
+      models.setError(keyFormatError || 'Completa los datos de la conexión antes de guardar.');
       return false;
     }
     const saved = await models.change(
@@ -567,7 +567,7 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
               <span>
                 {selectedConnection
                   ? `${modelProviderNames[selectedConnection.provider]} · ${connectionName(selectedConnection, true)}`
-                  : 'Choose from your connections'}
+                  : 'Elige entre tus conexiones'}
               </span>
               {selectedModel?.audio && (
                 <span>
@@ -728,7 +728,7 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
                               : connection.method === 'subscription'
                                 ? 'ChatGPT plan'
                                 : connection.method === 'oauth'
-                                  ? 'Connected with sign-in'
+                                  ? 'Conectado con inicio de sesión'
                                   : connection.provider === 'compatible'
                                     ? 'Model server'
                                     : 'API key'}
@@ -842,8 +842,8 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
                     {panel.connectionId
                       ? 'Reconnect'
                       : panel.provider === 'openai'
-                        ? 'Sign in with ChatGPT'
-                        : 'Sign in with OpenRouter'}
+                        ? 'Iniciar sesión con ChatGPT'
+                        : 'Iniciar sesión en OpenRouter'}
                   </Button>
                   <Button
                     type="button"

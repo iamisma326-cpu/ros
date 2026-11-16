@@ -617,9 +617,9 @@ export default function AttachmentData({
         item={item}
         message={
           left
-            ? 'This page tried to open a website'
+            ? 'Esta página intentó abrir un sitio web'
             : item.size > limits[kind]
-              ? 'This file is too large to preview'
+              ? 'Este archivo es demasiado grande para verlo'
               : undefined
         }
       />

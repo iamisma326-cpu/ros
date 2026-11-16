@@ -154,12 +154,12 @@ export function BrowserNotificationSettings({ ownerId }: { ownerId: string }) {
         {!choice.available
           ? 'Notifications need a supported browser and a secure connection.'
           : choice.permission === 'denied'
-            ? 'Blocked by your browser. Allow notifications for this site in your browser settings.'
+            ? 'Bloqueadas por tu navegador. Permite las notificaciones para este sitio en los ajustes del navegador.'
             : choice.permission === 'default'
               ? 'Allow notifications for new replies.'
               : choice.enabled
-                ? 'New replies appear while you’re away. Keep this tab open.'
-                : 'Get notified about new replies. Keep this tab open.'}
+                ? 'Las respuestas nuevas aparecen aunque no estés. Mantén esta pestaña abierta.'
+                : 'Recibe un aviso con cada respuesta nueva. Mantén esta pestaña abierta.'}
       </p>
       {choice.enabled && (
         <div className="account-settings-actions">

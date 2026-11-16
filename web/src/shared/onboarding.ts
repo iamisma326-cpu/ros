@@ -74,7 +74,7 @@ export const legalLinks = {
 } as const;
 export const updatesEmailConsent = {
   version: 2,
-  text: 'I agree that n8n GmbH links my email to my Ros usage data and emails me about Ros and other n8n products.',
+  text: 'Acepto que n8n GmbH vincule mi correo con mis datos de uso de Ros y me escriba sobre Ros y otros productos de n8n.',
   privacyUrl: legalLinks.privacy,
 } as const;
 export function connectedGmail(connection: Connection) {

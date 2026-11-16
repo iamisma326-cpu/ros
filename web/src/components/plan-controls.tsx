@@ -227,7 +227,7 @@ type ScheduleChange = ReturnType<typeof useDirectChange>;
 
 function pauseNote(pausing: boolean, title: string) {
   return pausing
-    ? `Paused ${title}. Ros will not run it until you resume it.`
+    ? `${title} en pausa. Ros no lo ejecutará hasta que lo reanudes.`
     : `Resumed ${title}.`;
 }
 

@@ -4,9 +4,9 @@ import type { TurnStatus } from '../shared/contracts';
 export const statusLabels: Record<TurnStatus, string> = {
   queued: 'Queued',
   running: 'Working',
-  waiting: 'Needs your input',
+  waiting: 'Necesita tu respuesta',
   succeeded: 'Done',
-  failed: 'Could not finish',
+  failed: 'No pudo terminar',
   cancelled: 'Stopped',
 };
 

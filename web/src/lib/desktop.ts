@@ -262,7 +262,7 @@ export async function retryDesktopRuntime() {
     status.runtime?.error ||
     (status.runtime?.phase === 'error' ? status.runtime.message : undefined);
   if (failure || status.phase !== 'ready' || status.runtime?.phase !== 'ready')
-    throw new Error(failure || 'Your workspace is not ready yet. Try again.');
+    throw new Error(failure || 'Tu espacio de trabajo aún no está listo. Inténtalo otra vez.');
 }
 
 export function desktopFilesAvailable() {
@@ -280,7 +280,7 @@ export function desktopFileAction(
     window as unknown as { nodDesktop?: { fileAction(id: string, action: string): Promise<void> } }
   ).nodDesktop;
   if (!bridge?.fileAction)
-    return Promise.reject(new Error('This file action needs the desktop app.'));
+    return Promise.reject(new Error('Esta acción necesita la app de escritorio.'));
   return bridge.fileAction(id, action);
 }
 

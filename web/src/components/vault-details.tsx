@@ -321,7 +321,7 @@ export function VaultDetails({
       setDetails(null);
       onDeleted(entry.id);
     } catch {
-      if (current()) setError(`This ${item} could not be deleted. Try again.`);
+      if (current()) setError(`No se pudo borrar ${item}. Inténtalo otra vez.`);
     } finally {
       if (current()) {
         saveRequest.current = null;
@@ -378,7 +378,7 @@ export function VaultDetails({
         setSecrets({});
         setError(
           action === 'show'
-            ? `The ${secretLabel} could not be shown. Try again.`
+            ? `No se pudo mostrar ${secretLabel}. Inténtalo otra vez.`
             : 'No pude copiar. Inténtalo otra vez.',
         );
       }
@@ -468,7 +468,7 @@ export function VaultDetails({
 
   const host = entry.kind === 'login' ? originLabel(entry.origin) : '';
   const name = details?.label ?? entry.label;
-  const removal = `Ros will remove “${name}”${host ? ` for ${host}` : ''} from your vault. You cannot undo this.`;
+  const removal = `Ros va a quitar “${name}”${host ? ` de ${host}` : ''} de tu bóveda. No se puede deshacer.`;
   const copyButton = (label: string, onClick: () => void) => (
     <Button
       type="button"
@@ -546,7 +546,7 @@ export function VaultDetails({
             <Notice>
               {unreadable
                 ? 'La clave actual de la bóveda no puede abrir este acceso. Restaura la clave o bórralo.'
-                : `This ${item} could not be opened. Try again.`}
+                : `No se pudo abrir ${item}. Inténtalo otra vez.`}
             </Notice>
             {!unreadable && (
               <Button variant="outline" onClick={() => void loadDetails()}>

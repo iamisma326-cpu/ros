@@ -534,7 +534,7 @@ export function AppDiscoveryDialog({
           (discovery.needsAddress && discovery.oauthStatus !== 'pending' ? (
             <form onSubmit={(event) => void connect(event)} autoComplete="off">
               <Field
-                label={`Your ${discovery.name} address`}
+                label={`Tu dirección de ${discovery.name}`}
                 hint={
                   discovery.localAddress &&
                   (desktopRuntimeAvailable() ? 'Encontrado en este ordenador.' : 'Encontrado en tu servidor.')

@@ -176,7 +176,7 @@ export function AppAccountManager({
                       size="icon"
                       className="account-disconnect"
                       data-disconnect-account={account.connectionId}
-                      aria-label={`Disconnect ${label} from ${account.name}`}
+                      aria-label={`Desconectar ${label} de ${account.name}`}
                       title={`Disconnect ${label}`}
                       disabled={busy}
                       onClick={(event) => {

@@ -44,12 +44,12 @@ export const PasswordInput = forwardRef<
         data-secret-input
         data-analytics-private
       />
-      <Tooltip content={`${visible ? 'Hide' : 'Show'} ${label}`}>
+      <Tooltip content={`${visible ? 'Ocultar' : 'Mostrar'} ${label}`}>
         <button
           type="button"
           className="button button-ghost button-icon password-input-toggle"
           disabled={disabled}
-          aria-label={`${visible ? 'Hide' : 'Show'} ${label}`}
+          aria-label={`${visible ? 'Ocultar' : 'Mostrar'} ${label}`}
           aria-pressed={visible}
           onClick={(event) => {
             event.preventDefault();

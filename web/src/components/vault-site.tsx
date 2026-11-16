@@ -77,7 +77,7 @@ export function VaultSiteAccess({
                       disabled={busy}
                       onClick={() =>
                         onAsk(
-                          `Use browser connection ${session.id} to open ${session.url}. Check whether it works. If the session expired, help me sign in through the secure form and save the session.`,
+                          `Usa la conexión del navegador ${session.id} para abrir ${session.url}. Comprueba si funciona. Si la sesión caducó, ayúdame a iniciar sesión con el formulario seguro y guarda la sesión.`,
                         )
                       }
                     >

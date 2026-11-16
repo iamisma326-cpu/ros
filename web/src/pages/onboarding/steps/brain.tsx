@@ -690,7 +690,7 @@ export function Brain({ arrived, onNext, onBack }: StepProps) {
             </li>
           );
         })}
-        {!visible.length && <li className="ob-brain-empty">No providers match this search.</li>}
+        {!visible.length && <li className="ob-brain-empty">Ningún proveedor coincide con la búsqueda.</li>}
         {!expanded && (
           <li>
             <button

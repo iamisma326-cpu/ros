@@ -463,7 +463,7 @@ function RadialChart({ visual }: { visual: ChartVisual }) {
             className={`presentation-chart chart-radial-plot${current ? ' has-selection' : ''}`}
             viewBox="12 12 216 216"
             role="img"
-            aria-label={`${visual.title}. Total: ${exact(Number(total.toPrecision(15)))} ${visual.unit || ''}. Select a category in the legend to inspect it.`}
+            aria-label={`${visual.title}. Total: ${exact(Number(total.toPrecision(15)))} ${visual.unit || ''}. Elige una categoría de la leyenda para verla.`}
           >
             {points.map((point, index) => {
               const start = angle;

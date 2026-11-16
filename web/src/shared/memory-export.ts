@@ -58,7 +58,7 @@ function note(entry: MemoryNote) {
         : [],
     ),
     ...(entry.edited
-      ? [`  - ${entry.sources.length ? 'Updated' : 'Written'} by you on ${day(entry.edited)}`]
+      ? [`  - ${entry.sources.length ? 'Actualizado' : 'Escrito'} por ti el ${day(entry.edited)}`]
       : []),
   ].join('\n');
 }

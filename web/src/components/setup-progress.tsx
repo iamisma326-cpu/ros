@@ -15,9 +15,9 @@ function useUnchanged(value: number | undefined, milliseconds: number) {
 
 function downloadLine(fraction: number, secondsLeft: number | undefined, waiting: boolean) {
   const percent = `${Math.floor(fraction * 100)}%`;
-  if (waiting) return `${percent} · Waiting for the network…`;
+  if (waiting) return `${percent} · Esperando a la red…`;
   if (fraction >= 1 || secondsLeft === undefined || !Number.isFinite(secondsLeft)) return percent;
-  if (secondsLeft < 45) return `${percent} · Less than a minute left`;
+  if (secondsLeft < 45) return `${percent} · Queda menos de un minuto`;
   const minutes = Math.round(secondsLeft / 60);
   const hours = Math.floor(minutes / 60);
   const left =

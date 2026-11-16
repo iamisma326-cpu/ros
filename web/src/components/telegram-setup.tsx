@@ -87,7 +87,7 @@ export function TelegramSetup({
         pairingCommand = `/start ${code}`;
     } catch {}
   }
-  const steps = ['Create a bot', 'Add token', 'Link your account', 'Confirm account'];
+  const steps = ['Create a bot', 'Add token', 'Vincula tu cuenta', 'Confirm account'];
   const setupError =
     error ||
     (unavailable && !state.paired && !setup?.managed
@@ -98,7 +98,7 @@ export function TelegramSetup({
     event.preventDefault();
     if (disabled) return;
     if (!fields.botToken?.trim()) {
-      setTokenError('Paste your bot token first.');
+      setTokenError('Pega primero el token de tu bot.');
       return;
     }
     setTokenError('');
@@ -321,8 +321,8 @@ export function TelegramSetup({
                             <>
                               <p>
                                 {state.expired
-                                  ? 'This code has expired. Get a new one, then press Start in Telegram.'
-                                  : 'Get a code to open your bot and link your Telegram account.'}
+                                  ? 'Este código ha caducado. Pide uno nuevo y pulsa Start en Telegram.'
+                                  : 'Pide un código para abrir tu bot y vincular tu cuenta de Telegram.'}
                               </p>
                               <Button
                                 size="sm"
@@ -350,7 +350,7 @@ export function TelegramSetup({
                     <div className="telegram-setup-content">
                       <p>¿Es esta tu cuenta de Telegram?</p>
                       <div className="telegram-setup-identity" role="status" data-analytics-private>
-                        <strong>{candidate.name || 'Your Telegram account'}</strong>
+                        <strong>{candidate.name || 'Tu cuenta de Telegram'}</strong>
                         {candidate.username && <span>@{candidate.username.replace(/^@/, '')}</span>}
                       </div>
                       <p>Solo esta cuenta podrá escribirle a Ros.</p>

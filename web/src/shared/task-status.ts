@@ -4,7 +4,7 @@ export const taskLabels: Record<TaskStatus, string> = {
   queued: 'Queued',
   failed: 'Failed',
   working: 'Working',
-  needs_you: 'Needs you',
+  needs_you: 'Te necesita',
   waiting: 'Waiting',
   scheduled: 'Checking back',
   done: 'Done',
@@ -13,7 +13,7 @@ export const taskLabels: Record<TaskStatus, string> = {
 
 export function taskHeadline(task: Task) {
   if (task.status === 'done' || task.status === 'cancelled') return task.result || task.now;
-  if (task.status === 'needs_you') return task.question ?? 'Reply to continue this task.';
-  if (task.status === 'failed') return 'This task failed. Reply to continue, or stop the task.';
+  if (task.status === 'needs_you') return task.question ?? 'Responde para seguir con esta tarea.';
+  if (task.status === 'failed') return 'Esta tarea falló. Responde para continuar o detén la tarea.';
   return task.now;
 }

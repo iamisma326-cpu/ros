@@ -86,7 +86,7 @@ export function ScheduleRow({
       if (!uncertain) pendingRun.current = null;
       setRunError(
         uncertain
-          ? `Could not confirm that the run started. ${errorMessage(cause)} Select Try again to check or start the same run.`
+          ? `No se pudo confirmar que la ejecución empezara. ${errorMessage(cause)} Pulsa Reintentar para comprobar o lanzar la misma ejecución.`
           : errorMessage(cause),
       );
     } finally {
@@ -163,7 +163,7 @@ export function ScheduleRow({
               aria-label={`Ask Ros about ${schedule.title}`}
               onClick={() =>
                 onAsk(
-                  `Help me adjust the schedule ${JSON.stringify(schedule.title)}, ${schedule.kind === 'once' && schedule.runAt ? date(schedule.runAt) : scheduleLabel(schedule.cron ?? '', dateFormat)} (${schedule.timeZone}). Ask me what I want to change.`,
+                  `Ayúdame a ajustar la programación ${JSON.stringify(schedule.title)}, ${schedule.kind === 'once' && schedule.runAt ? date(schedule.runAt) : scheduleLabel(schedule.cron ?? '', dateFormat)} (${schedule.timeZone}). Pregúntame qué quiero cambiar.`,
                 )
               }
             >

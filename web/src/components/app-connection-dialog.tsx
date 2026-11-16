@@ -67,7 +67,7 @@ export function AppConnectionDialog({
           : signIn?.reopened && !onRetry
             ? 'El inicio de sesión ya está abierto en tu navegador. Si lo cerraste, pídele a Ros un enlace nuevo.'
             : signIn?.broker
-              ? `${signIn.name} will ask you to allow Composio, the service Ros uses to connect apps. Review what it can access, then allow it.`
+              ? `${signIn.name} te pedirá permitir Composio, el servicio que Ros usa para conectar apps. Revisa a qué puede acceder y permítelo.`
               : opening || !signIn?.url
                 ? 'Tu navegador se abrirá cuando el inicio de sesión esté listo.'
                 : 'Revisa en tu navegador a qué puede acceder Ros.');

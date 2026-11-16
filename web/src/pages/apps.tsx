@@ -424,7 +424,7 @@ export function Apps({
         return;
       }
       if (result.attempt !== undefined && !/^[A-Za-z0-9_-]{43}$/.test(result.attempt))
-        throw new Error('The app sign-in could not be opened. Try again.');
+        throw new Error('No se pudo abrir el inicio de sesión de la app. Inténtalo otra vez.');
       const pending = { ...context, url, attempt: result.attempt };
       flushSync(() => setSignIn(pending));
       let opened = false;

@@ -503,7 +503,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     setError('');
     if (rejected.length) {
       setError(
-        `${rejected.map((file) => file.name).join(', ')} must be ${fileBytes / 1024 / 1024} MB or smaller. The other files were kept.`,
+        `${rejected.map((file) => file.name).join(', ')}: el máximo es ${fileBytes / 1024 / 1024} MB. Los demás archivos se han conservado.`,
       );
       files = files.filter((file) => file.size <= fileBytes);
       if (!files.length) {

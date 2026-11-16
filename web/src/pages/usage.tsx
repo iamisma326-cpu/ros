@@ -318,7 +318,7 @@ function UsageSummary({
     timeZone: format.timeZone,
   });
   const resets = date(Date.parse(month.start) + month.days * day + day / 2, format);
-  const planNote = month.planUsd > 0 ? ' beyond your ChatGPT plan' : '';
+  const planNote = month.planUsd > 0 ? ' más allá de tu plan de ChatGPT' : '';
   const limitForm = (close: () => void) => (
     <MonthlyLimit
       view={view}

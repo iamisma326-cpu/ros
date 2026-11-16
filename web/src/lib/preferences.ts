@@ -25,7 +25,7 @@ export function savePreferences(
   function checkAccount() {
     signal?.throwIfAborted();
     if (epoch !== sessionStore.getSnapshot().epoch)
-      throw new DOMException('The account changed.', 'AbortError');
+      throw new DOMException('La cuenta cambió.', 'AbortError');
   }
   const write = writes
     .catch(() => {})

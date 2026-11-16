@@ -11,10 +11,10 @@ const outcomes = ['connected', 'continued', 'cancelled', 'failed', 'expired'];
 type SignInTarget = { service: string; connectionId?: string; managed?: boolean };
 
 function outcomeMessage(name: string, result?: string) {
-  if (result === 'cancelled') return 'Sign-in cancelled. You can try again.';
+  if (result === 'cancelled') return 'Inicio de sesión cancelado. Puedes intentarlo otra vez.';
   if (result === 'expired')
-    return 'This sign-in link is no longer active. Try again with a new window.';
-  if (result === 'failed') return `${name} didn’t connect. Try again with a new sign-in window.`;
+    return 'Este enlace de inicio de sesión ya no está activo. Inténtalo con una ventana nueva.';
+  if (result === 'failed') return `${name} no se conectó. Inténtalo con una ventana de inicio de sesión nueva.`;
   return '';
 }
 

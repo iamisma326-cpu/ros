@@ -58,8 +58,8 @@ export function DeletePlan({ id, title }: { id: string; title: string }) {
     setRetryable(canRetry);
     setError(
       canRetry
-        ? 'The deletion may still finish. The schedule is still present. Check again or try deleting it again.'
-        : 'The deletion may still finish. Check schedule status before trying again.',
+        ? 'Puede que el borrado aún se esté aplicando. La programación sigue ahí. Compruébalo otra vez o vuelve a intentar borrarla.'
+        : 'Puede que el borrado aún se esté aplicando. Comprueba el estado antes de reintentarlo.',
     );
   }
   async function remove(retrying = false) {

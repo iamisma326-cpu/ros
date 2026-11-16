@@ -5,11 +5,11 @@ export const skillChars = 6000;
 
 export type MemoryArea = (typeof memoryAreas)[number];
 export const areaLabels: Record<MemoryArea, string> = {
-  about: 'About you',
-  preferences: 'Preferences',
-  people: 'People',
-  routines: 'Routines',
-  lessons: 'Lessons',
+  about: 'Sobre ti',
+  preferences: 'Preferencias',
+  people: 'Personas',
+  routines: 'Rutinas',
+  lessons: 'Aprendizajes',
 };
 export type MemoryStatus = 'stated' | 'observed' | 'tentative';
 export interface MemoryFact {

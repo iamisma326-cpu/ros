@@ -61,8 +61,8 @@ function CommandOutput({ id }: { id: string }) {
       ) : (
         <p className="workspace-command-empty">
           {command.state === 'running'
-            ? 'Output is saved when the command ends.'
-            : 'No output was recorded.'}
+            ? 'La salida se guarda al terminar el comando.'
+            : 'No se registró ninguna salida.'}
         </p>
       )}
     </>

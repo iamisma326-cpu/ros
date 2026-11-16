@@ -484,7 +484,7 @@ export function About({ arrived, quiet, onNext, onBack, usageShared }: StepProps
             : []),
           <Bubble>
             <strong>{prompts[question]}</strong>
-            {(question === 'roles' || question === 'jobs') && ' Pick as many as you like.'}
+            {(question === 'roles' || question === 'jobs') && ' Elige las que quieras.'}
           </Bubble>,
         ]}
       />,

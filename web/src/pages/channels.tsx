@@ -853,7 +853,7 @@ export function Channels() {
               <DialogDescription>
                 {step === 0
                   ? 'Conéctalo en unos pocos pasos. Ros comprueba tus credenciales antes de guardarlas.'
-                  : 'Credentials stay in this secure form, outside the conversation.'}
+                  : 'Las credenciales se quedan en este formulario seguro, fuera de la conversación.'}
               </DialogDescription>
               {error && <Notice>{error}</Notice>}
               <form onSubmit={(event) => void submit(event)}>

@@ -4,9 +4,9 @@ const names: Record<string, string> = {
   '👍': 'thumbs up',
   '👎': 'thumbs down',
   '❤️': 'red heart',
-  '😂': 'face with tears of joy',
+  '😂': 'cara con lágrimas de risa',
   '🎉': 'party popper',
-  '😮': 'face with open mouth',
+  '😮': 'cara con la boca abierta',
   '🙏': 'folded hands',
 };
 

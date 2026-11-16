@@ -66,7 +66,7 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, FeedbackEditorPro
       editorProps: {
         attributes: {
           role: 'textbox',
-          'aria-label': 'Your feedback',
+          'aria-label': 'Tu comentario',
           'aria-multiline': 'true',
           'aria-required': 'true',
           class: 'composer-editor feedback-editor message-text',

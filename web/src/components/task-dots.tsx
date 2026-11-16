@@ -16,7 +16,7 @@ export function TaskDots({ tasks }: { tasks: Task[] }) {
             className="task-pip"
             data-status={task.status}
             aria-label={
-              task.status === 'needs_you' ? `${task.title} needs you` : `Show ${task.title}`
+              task.status === 'needs_you' ? `${task.title} te necesita` : `Show ${task.title}`
             }
             style={{ '--dot-delay': `${index * -0.6}s` } as CSSProperties}
             onClick={() => {

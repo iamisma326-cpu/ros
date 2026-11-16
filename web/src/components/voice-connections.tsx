@@ -141,8 +141,8 @@ export function VoiceConnections({
                 <p className="voice-connection-status">
                   {available && <Check size={14} aria-hidden="true" />}
                   {available
-                    ? `Uses your ${modelProviderNames[provider]} connection`
-                    : `No voices are available from your ${modelProviderNames[provider]} connection.`}
+                    ? `Usa tu conexión de ${modelProviderNames[provider]}`
+                    : `No hay voces disponibles en tu conexión de ${modelProviderNames[provider]}.`}
                 </p>
                 {provider === 'elevenlabs' && (
                   <div className="voice-connect-actions">

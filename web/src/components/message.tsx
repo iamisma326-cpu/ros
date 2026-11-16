@@ -898,7 +898,7 @@ export function MessageBubble({
                 </div>
                 {reaction && message.role === 'assistant' ? (
                   <Tooltip
-                    content={`Your reaction: ${selectedName || reactionName(reaction)}. Click to remove`}
+                    content={`Tu reacción: ${selectedName || reactionName(reaction)}. Haz clic para quitarla`}
                     key={reaction}
                   >
                     <button
@@ -906,7 +906,7 @@ export function MessageBubble({
                       className={reactionClass}
                       disabled={reacting}
                       onClick={() => void leave(reaction, 'pin')}
-                      aria-label={`Remove your ${selectedName || reactionName(reaction)} reaction`}
+                      aria-label={`Quitar tu reacción ${selectedName || reactionName(reaction)}`}
                     >
                       <span aria-hidden="true">{reactionEmoji(reaction)}</span>
                     </button>

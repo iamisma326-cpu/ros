@@ -5,12 +5,12 @@ import { NodGlyph } from '../../components/motion';
 import { Button } from '../../components/ui';
 
 const stepNames: Record<OnboardingStep, string> = {
-  welcome: 'Welcome to Ros',
-  about: 'About you',
-  email: 'Connect your email',
-  brain: 'Connect an AI provider',
-  privacy: 'Help improve Ros',
-  join: 'Stay up to date',
+  welcome: 'Bienvenido a Ros',
+  about: 'Sobre ti',
+  email: 'Conecta tu correo',
+  brain: 'Conecta un proveedor de IA',
+  privacy: 'Ayuda a mejorar Ros',
+  join: 'Mantente al día',
 };
 
 export function OnboardingFrame({

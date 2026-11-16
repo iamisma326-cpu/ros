@@ -150,7 +150,7 @@ export function VoicePicker({
   );
   const groups = [...new Set(matches.map(voiceProvider))];
   const showAutomatic =
-    voices.length > 0 && matchesText('Automatic matches the conversation language');
+    voices.length > 0 && matchesText('Automático usa el idioma de la conversación');
   const showLocal = local?.state !== 'ready' && matchesText('Free voices on this device local');
   const more = providers.filter((provider) => matchesText(voiceProviderNames[provider.id]));
   const downloading = preparing || local?.state === 'downloading';
@@ -343,7 +343,7 @@ export function VoicePicker({
                     <span>Voces gratuitas</span>
                     <small>
                       {!local
-                        ? 'Unavailable on this server'
+                        ? 'No disponible en este servidor'
                         : initializing
                           ? 'Preparing voices…'
                           : downloading

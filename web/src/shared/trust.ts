@@ -39,14 +39,14 @@ export function actionText(action: Pick<TrustAction, 'label' | 'target'>) {
 }
 
 export function becauseText(reason: TrustBecause) {
-  if (reason.kind === 'approved') return 'You approved it';
-  if (reason.kind === 'scheduleApproval') return 'You approved this schedule';
-  if (reason.kind === 'message' && reason.whole) return 'You asked for it';
+  if (reason.kind === 'approved') return 'Lo aprobaste';
+  if (reason.kind === 'scheduleApproval') return 'Aprobaste esta programación';
+  if (reason.kind === 'message' && reason.whole) return 'Lo pediste';
   const quote = `“${reason.text}”`;
-  if (reason.kind === 'message') return `You said ${quote}`;
-  if (reason.kind === 'schedule') return `Your schedule says ${quote}`;
-  if (reason.kind === 'standing') return `Your standing instruction says ${quote}`;
-  return `Your rule says ${quote}`;
+  if (reason.kind === 'message') return `Lo dijiste: ${quote}`;
+  if (reason.kind === 'schedule') return `Lo dice tu programación: ${quote}`;
+  if (reason.kind === 'standing') return `Lo dice tu instrucción fija: ${quote}`;
+  return `Lo dice tu regla: ${quote}`;
 }
 
 export interface TrustModel {

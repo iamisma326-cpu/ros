@@ -98,7 +98,7 @@ export function useModels() {
         message:
           cause instanceof ApiError
             ? errorMessage(cause)
-            : 'The change couldn’t be saved. Check your connection and try again.',
+            : 'No se pudo guardar el cambio. Revisa la conexión y vuelve a intentarlo.',
         path,
       });
       if (path === '/api/models/keys' && cause instanceof ApiError && cause.workspaces)

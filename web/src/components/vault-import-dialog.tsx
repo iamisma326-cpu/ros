@@ -91,7 +91,7 @@ export function VaultImportDialog({
                   ? `${formatNumber(result.skipped + unreadable)} skipped`
                   : '',
                 result.authenticatorKeys
-                  ? `${formatNumber(result.authenticatorKeys)} with authenticator codes`
+                  ? `${formatNumber(result.authenticatorKeys)} con códigos de autenticación`
                   : '',
               ]
                 .filter(Boolean)

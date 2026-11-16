@@ -469,7 +469,7 @@ export function Seats({ visual }: { visual: SeatsVisual }) {
         </div>
         <p>
           {visual.coverage?.description ||
-            'Only the supplied rows are shown. Other rows or cabins may not be included.'}
+            'Solo se muestran las filas incluidas. Puede que falten otras filas o cabinas.'}
         </p>
       </div>
       {visual.sections.length > 1 && (

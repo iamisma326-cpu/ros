@@ -72,10 +72,10 @@ function verificationFailure(
   ambiguous: boolean,
 ) {
   if (ambiguous)
-    return 'More than one sign-in needs a code. Reply to the verification request you want to complete.';
+    return 'Hay más de un inicio de sesión que pide código. Responde a la solicitud de verificación que quieras completar.';
   if (status === 'unavailable')
-    return 'The result could not be confirmed. Check the sign-in or payment before trying again.';
-  return 'The verification code could not be confirmed. Check the sign-in request and try again.';
+    return 'No se pudo confirmar el resultado. Revisa el inicio de sesión o el pago antes de reintentarlo.';
+  return 'No se pudo confirmar el código. Revisa la solicitud de inicio de sesión y vuelve a intentarlo.';
 }
 function scrollBehavior(): ScrollBehavior {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
@@ -134,7 +134,7 @@ function Working({
   const chat = found?.doing === 'queued' ? undefined : found;
   const thinking = Boolean(found) || (sending && !writing);
   const receipt = items.some((item) => !item.background && item.received)
-    ? 'Got your message. I’ll read it after this step.'
+    ? 'Recibido. Lo leo en cuanto termine este paso.'
     : null;
   if (!thinking && !label && !receipt) return null;
   return (
@@ -184,7 +184,7 @@ function TaskCards({
       state === 'working'
         ? 'On it…'
         : state === 'needs_you'
-          ? 'Waiting for you'
+          ? 'Esperándote'
           : state === 'waiting'
             ? 'Waiting'
             : state === 'sent'
@@ -1012,7 +1012,7 @@ export function Chat({
                 ? `${name} connected.`
                 : outcome === 'cancelled'
                   ? `${name} connection cancelled. Try again in chat.`
-                  : `${name} could not connect. Try again in chat.`,
+                  : `${name} no se pudo conectar. Inténtalo otra vez en el chat.`,
             kind: outcome === 'connected' ? 'success' : 'error',
           },
     );
@@ -1146,7 +1146,7 @@ export function Chat({
       return;
     }
     setFocusTarget(null);
-    setError('Could not find that message in this chat.');
+    setError('No encontré ese mensaje en este chat.');
   }, [focusTarget, loadingHistory, historyPage, hasEarlier, historyError, visible]);
   async function send(
     value: string,
@@ -1238,7 +1238,7 @@ export function Chat({
       else {
         retry.current = { ...unresolvedReply, warned: true };
         setError(
-          'The previous reply may have been sent. Check this chat before sending a new message.',
+          'Puede que la respuesta anterior se haya enviado. Revisa este chat antes de mandar otro mensaje.',
         );
         return { sent: false, restoreText: true, restoreRecording: true };
       }
@@ -1333,7 +1333,7 @@ export function Chat({
           ? { ...previousAttempt, replyId: undefined, body: undefined, retired: true }
           : null;
         setOptimistic((current) => current.filter((item) => item.message.id !== id));
-        setError('The reply is unavailable in this conversation.');
+        setError('La respuesta no está disponible en esta conversación.');
         return {
           sent: false,
           restoreText: !privateVerification || !explicitVerification,
@@ -1351,7 +1351,7 @@ export function Chat({
           if (hiddenHistory.current.epoch !== expectedEpoch) {
             failed = true;
             setOptimistic((current) => current.filter((item) => item.message.id !== id));
-            setError('The reply changed while sending. Try again.');
+            setError('La respuesta cambió mientras se enviaba. Inténtalo otra vez.');
             return { sent: false, restoreText: true, restoreRecording: true };
           }
           if (!nearby.some((message) => message.id === replyId)) {
@@ -1366,13 +1366,13 @@ export function Chat({
           } else setError(errorMessage(cause));
           failed = true;
           setOptimistic((current) => current.filter((item) => item.message.id !== id));
-          if (replyUnavailable) setError('The reply is unavailable in this conversation.');
+          if (replyUnavailable) setError('La respuesta no está disponible en esta conversación.');
           return { sent: false, restoreText: true, restoreRecording: true };
         }
         if (replyUnavailable) {
           failed = true;
           setOptimistic((current) => current.filter((item) => item.message.id !== id));
-          setError('The reply is unavailable in this conversation.');
+          setError('La respuesta no está disponible en esta conversación.');
           return { sent: false, restoreText: true, restoreRecording: true };
         }
       }
@@ -1423,7 +1423,7 @@ export function Chat({
           Boolean(replyId) &&
           (response.status === 404 ||
             (response.status === 400 &&
-              result.error === 'The reply is unavailable in this conversation.'));
+              result.error === 'La respuesta no está disponible en esta conversación.'));
         questionUnavailable =
           response.status === 409 &&
           (result.code === 'question_unavailable' || result.code === 'approval_unavailable') &&
@@ -1431,11 +1431,11 @@ export function Chat({
           !privateVerification;
         if (response.status === 409 && verificationStatus === undefined)
           void refresh().catch(() => {});
-        throw new Error(result.error || 'The message could not be sent.');
+        throw new Error(result.error || 'No se pudo enviar el mensaje.');
       }
       if (threadRef.current !== sentThread) return { sent: true };
       if (result.messageId !== id || typeof result.turnId !== 'string')
-        throw new Error('The message could not be confirmed. Try sending it again.');
+        throw new Error('No se pudo confirmar el mensaje. Vuelve a enviarlo.');
       const turnId = result.turnId;
       if (!privateVerification)
         captureAnalytics('chat_message_sent', {
@@ -1549,7 +1549,7 @@ export function Chat({
       setOptimistic((current) => current.filter((item) => item.message.id !== id));
       const failure = privateVerification
         ? attachments.length
-          ? 'Send the verification code by itself, without attachments.'
+          ? 'Manda el código de verificación solo, sin adjuntos.'
           : verificationFailure(verificationStatus, verificationRequests.length > 1)
         : errorMessage(cause);
       if (!directAnswer) setError(failure);
@@ -2251,7 +2251,7 @@ export function Chat({
                         if (replyTo?.id === message.id && composer.current?.hasDraft()) {
                           composer.current.focus();
                           throw new Error(
-                            'Send your answer from the composer to include your edits.',
+                            'Envía tu respuesta desde el cuadro de texto para incluir tus cambios.',
                           );
                         }
                         const result = await send(

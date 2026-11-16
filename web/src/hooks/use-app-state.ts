@@ -88,7 +88,7 @@ export function useAppState(accountId?: string) {
           threadId: expectedThreadId,
         });
         if (typeof result.threadId !== 'string' || !result.threadId)
-          throw new Error('The conversation could not be restarted. Try again.');
+          throw new Error('No se pudo reiniciar la conversación. Inténtalo otra vez.');
         if (!active.current) return result.threadId;
         advanceThread(result.threadId);
         setError('');
@@ -162,7 +162,7 @@ export function useAppState(accountId?: string) {
             });
           }
         } catch {
-          setError('An update could not be read. Refresh the page to reconnect.');
+          setError('No se pudo leer una actualización. Recarga la página para reconectar.');
         }
       },
     });

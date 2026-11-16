@@ -142,7 +142,7 @@ function restoredFile(value: unknown) {
 function decode(value: unknown, ownerId: string): FeedbackDraft | null {
   if (value === undefined) return null;
   const fail = () => {
-    throw new Error('The saved draft could not be restored.');
+    throw new Error('No se pudo recuperar el borrador guardado.');
   };
   if (!value || typeof value !== 'object') return fail();
   const saved = value as Record<string, unknown>;

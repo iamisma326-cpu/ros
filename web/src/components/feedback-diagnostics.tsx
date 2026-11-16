@@ -461,7 +461,7 @@ export function FeedbackDiagnostics({
                       />
                     ))}
                     {!connections.length && (
-                      <p className="feedback-diagnostics-empty">No connections in this report.</p>
+                      <p className="feedback-diagnostics-empty">Este informe no incluye conexiones.</p>
                     )}
                   </div>
                 )}

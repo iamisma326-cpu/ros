@@ -34,7 +34,7 @@ export function DesktopPreferencesSetup({
       .then((value) => {
         if (!current) return;
         if (value.onboardingPreferenceStep !== 'complete')
-          throw new Error('Ros couldn’t finish setup. Try again.');
+          throw new Error('Ros no pudo terminar la configuración. Inténtalo otra vez.');
         ready.current();
       })
       .catch((cause) => {

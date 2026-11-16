@@ -41,8 +41,8 @@ export function moreIdeasLine(slugs: string[]) {
     .filter((slug) => Object.hasOwn(senderApps, slug))
     .slice(0, 3)
     .map((slug) => senderApps[slug].name);
-  if (!apps.length) return 'If you want more ideas, just ask me.';
+  if (!apps.length) return 'Si quieres más ideas, solo tienes que pedírmelas.';
   const names =
-    apps.length === 1 ? apps[0] : `${apps.slice(0, -1).join(', ')} and ${apps[apps.length - 1]}`;
-  return `If you want more ideas, just ask me. You also get email from ${names}, so connecting ${apps.length === 1 ? 'it' : 'them'} would help me find more.`;
+    apps.length === 1 ? apps[0] : `${apps.slice(0, -1).join(', ')} y ${apps[apps.length - 1]}`;
+  return `Si quieres más ideas, solo tienes que pedírmelas. También recibes correo de ${names}, así que conectar${apps.length === 1 ? 'lo' : 'los'} me ayudaría a encontrar más.`;
 }

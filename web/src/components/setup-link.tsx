@@ -352,7 +352,7 @@ export function SetupActions({
         }
         const app = result.apps.get(href);
         if (!app || app.available === false) {
-          fail('This sign-in link is no longer available. Ask Ros to connect again.');
+          fail('Este enlace de inicio de sesión ya no está disponible. Pídele a Ros que conecte otra vez.');
           return;
         }
         if (app.pairingConfirmed === true) {
@@ -366,7 +366,7 @@ export function SetupActions({
         if (!current()) return;
       }
       if (Date.now() >= deadline) {
-        fail('The sign-in link expired. Ask Ros to connect again.');
+        fail('El enlace de inicio de sesión caducó. Pídele a Ros que conecte otra vez.');
         return;
       }
       timer.current = window.setTimeout(() => void check(), 5000);
@@ -381,7 +381,7 @@ export function SetupActions({
         return;
       }
       const app = result.apps.get(href);
-      if (!app || app.available === false) throw new Error('The sign-in link is unavailable.');
+      if (!app || app.available === false) throw new Error('El enlace de inicio de sesión no está disponible.');
       const pairingConfirmed = app.pairingConfirmed === true;
       if (pairingConfirmed) {
         popup?.close();
@@ -442,7 +442,7 @@ export function SetupActions({
     } catch {
       popup?.close();
       if (!current()) return;
-      fail('This sign-in link could not be opened. Ask Ros to connect again.');
+      fail('No se pudo abrir este enlace de inicio de sesión. Pídele a Ros que conecte otra vez.');
     }
   }
   const pending = actions.filter(

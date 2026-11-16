@@ -71,7 +71,7 @@ export function authenticatorKey(value: string) {
 
 export function authenticatorParameters(key: string): AuthenticatorParameters {
   const normalized = authenticatorKey(key);
-  if (!normalized) throw new Error('The authenticator key is invalid.');
+  if (!normalized) throw new Error('La clave del autenticador no es válida.');
   const url = new URL(normalized);
   return {
     secret: decode(url.searchParams.get('secret')!),
