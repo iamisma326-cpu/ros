@@ -70,8 +70,9 @@ func entradaUI(e repositorios.EntradaBoveda) map[string]any {
 	base["origin"] = e.Origen
 	base["usernameHint"] = e.Usuario
 	base["username"] = e.Usuario
-	// un login sin contraseña no es un error: se puede crear la ficha antes
-	if e.Secreto == nil {
+	// un login sin contraseña no es un error: se puede crear la ficha antes.
+	// se mira TieneSecreto y no el blob: la lista no trae secretos
+	if !e.TieneSecreto {
 		base["unreadable"] = true
 	}
 	return base
@@ -199,7 +200,7 @@ func (c *ControladorBoveda) Detalles(w http.ResponseWriter, r *http.Request) {
 	}
 	salida := entradaUI(e)
 	// los detalles no llevan el secreto, solo si lo hay
-	salida["hasPassword"] = e.Secreto != nil
+	salida["hasPassword"] = e.TieneSecreto
 	salida["hasAuthenticator"] = e.TieneTOTP
 	if e.Tipo == "card" {
 		salida["cardholder"] = e.Titular

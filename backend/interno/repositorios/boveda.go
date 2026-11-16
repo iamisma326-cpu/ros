@@ -16,23 +16,26 @@ import (
 
 // EntradaBoveda es una fila de boveda_elementos. Secreto y TOTP van cifrados.
 type EntradaBoveda struct {
-	ID          int64
-	UUID        string
-	OwnerID     string
-	Tipo        string // login | card
-	Etiqueta    string
-	Origen      string
-	Usuario     string
-	Secreto     []byte
-	TieneTOTP   bool
-	TOTP        []byte
-	Marca       string
-	Ultimos4    string
-	Titular     string
-	CaducaMes   int
-	CaducaAno   int
-	Creado      time.Time
-	Actualizado time.Time
+	ID       int64
+	UUID     string
+	OwnerID  string
+	Tipo     string // login | card
+	Etiqueta string
+	Origen   string
+	Usuario  string
+	Secreto  []byte
+	// TieneSecreto dice si hay secreto guardado sin traerlo: la lista no debe
+	// cargar contraseñas para pintar una fila
+	TieneSecreto bool
+	TieneTOTP    bool
+	TOTP         []byte
+	Marca        string
+	Ultimos4     string
+	Titular      string
+	CaducaMes    int
+	CaducaAno    int
+	Creado       time.Time
+	Actualizado  time.Time
 }
 
 // ActividadBoveda es una fila del registro.
@@ -76,7 +79,8 @@ func (r *RepoBoveda) Listar(ctx context.Context, ownerID string) ([]EntradaBoved
 	}
 	filas, err := r.pool.Query(ctx, `
 		select id, uuid::text, owner_id, tipo, etiqueta, origen, usuario,
-		       tiene_totp, marca, ultimos4, titular, caduca_mes, caduca_anio,
+		       (secreto is not null) as tiene_secreto, tiene_totp,
+		       marca, ultimos4, titular, caduca_mes, caduca_anio,
 		       creado, actualizado
 		from boveda_elementos
 		where owner_id = $1
@@ -90,8 +94,9 @@ func (r *RepoBoveda) Listar(ctx context.Context, ownerID string) ([]EntradaBoved
 	for filas.Next() {
 		var e EntradaBoveda
 		if err := filas.Scan(&e.ID, &e.UUID, &e.OwnerID, &e.Tipo, &e.Etiqueta,
-			&e.Origen, &e.Usuario, &e.TieneTOTP, &e.Marca, &e.Ultimos4,
-			&e.Titular, &e.CaducaMes, &e.CaducaAno, &e.Creado, &e.Actualizado); err != nil {
+			&e.Origen, &e.Usuario, &e.TieneSecreto, &e.TieneTOTP, &e.Marca,
+			&e.Ultimos4, &e.Titular, &e.CaducaMes, &e.CaducaAno, &e.Creado,
+			&e.Actualizado); err != nil {
 			return nil, err
 		}
 		salida = append(salida, e)
@@ -113,6 +118,7 @@ func (r *RepoBoveda) Crear(ctx context.Context, e EntradaBoveda) (EntradaBoveda,
 		e.OwnerID, e.Tipo, e.Etiqueta, e.Origen, e.Usuario, e.Secreto,
 		e.TieneTOTP, e.TOTP, e.Marca, e.Ultimos4, e.Titular, e.CaducaMes, e.CaducaAno).
 		Scan(&e.ID, &e.UUID, &e.Creado, &e.Actualizado)
+	e.TieneSecreto = e.Secreto != nil
 	return e, err
 }
 
@@ -131,6 +137,7 @@ func (r *RepoBoveda) PorUUID(ctx context.Context, ownerID, uuid string) (Entrada
 		Scan(&e.ID, &e.UUID, &e.OwnerID, &e.Tipo, &e.Etiqueta, &e.Origen, &e.Usuario,
 			&e.Secreto, &e.TieneTOTP, &e.TOTP, &e.Marca, &e.Ultimos4, &e.Titular,
 			&e.CaducaMes, &e.CaducaAno, &e.Creado, &e.Actualizado)
+	e.TieneSecreto = e.Secreto != nil
 	return e, err
 }
 
@@ -167,10 +174,7 @@ func (r *RepoBoveda) Actualizar(ctx context.Context, ownerID, uuid string, campo
 		Scan(&e.ID, &e.UUID, &e.OwnerID, &e.Tipo, &e.Etiqueta, &e.Origen, &e.Usuario,
 			&tieneSecreto, &e.TieneTOTP, &e.Marca, &e.Ultimos4, &e.Titular,
 			&e.CaducaMes, &e.CaducaAno, &e.Creado, &e.Actualizado)
-	if tieneSecreto && err == nil {
-		// no se devuelve el blob (no hace falta), solo que existe
-		e.Secreto = []byte{0}
-	}
+	e.TieneSecreto = tieneSecreto
 	return e, err
 }
 
