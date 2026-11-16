@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// EntradaBoveda es una fila de boveda_entradas. Secreto y TOTP van cifrados.
+// EntradaBoveda es una fila de boveda_elementos. Secreto y TOTP van cifrados.
 type EntradaBoveda struct {
 	ID          int64
 	UUID        string
@@ -78,7 +78,7 @@ func (r *RepoBoveda) Listar(ctx context.Context, ownerID string) ([]EntradaBoved
 		select id, uuid::text, owner_id, tipo, etiqueta, origen, usuario,
 		       tiene_totp, marca, ultimos4, titular, caduca_mes, caduca_anio,
 		       creado, actualizado
-		from boveda_entradas
+		from boveda_elementos
 		where owner_id = $1
 		order by etiqueta, id`, ownerID)
 	if err != nil {
@@ -105,7 +105,7 @@ func (r *RepoBoveda) Crear(ctx context.Context, e EntradaBoveda) (EntradaBoveda,
 		e.OwnerID = "dueno"
 	}
 	err := r.pool.QueryRow(ctx, `
-		insert into boveda_entradas (owner_id, tipo, etiqueta, origen, usuario,
+		insert into boveda_elementos (owner_id, tipo, etiqueta, origen, usuario,
 			secreto, tiene_totp, totp_cifrado, marca, ultimos4, titular,
 			caduca_mes, caduca_anio)
 		values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
@@ -126,7 +126,7 @@ func (r *RepoBoveda) PorUUID(ctx context.Context, ownerID, uuid string) (Entrada
 		select id, uuid::text, owner_id, tipo, etiqueta, origen, usuario,
 		       secreto, tiene_totp, totp_cifrado, marca, ultimos4, titular,
 		       caduca_mes, caduca_anio, creado, actualizado
-		from boveda_entradas
+		from boveda_elementos
 		where owner_id = $1 and uuid = $2`, ownerID, uuid).
 		Scan(&e.ID, &e.UUID, &e.OwnerID, &e.Tipo, &e.Etiqueta, &e.Origen, &e.Usuario,
 			&e.Secreto, &e.TieneTOTP, &e.TOTP, &e.Marca, &e.Ultimos4, &e.Titular,
@@ -142,7 +142,7 @@ func (r *RepoBoveda) Actualizar(ctx context.Context, ownerID, uuid string, campo
 	}
 	var e EntradaBoveda
 	err := r.pool.QueryRow(ctx, `
-		update boveda_entradas set
+		update boveda_elementos set
 			etiqueta     = coalesce($3, etiqueta),
 			origen       = coalesce($4, origen),
 			usuario      = coalesce($5, usuario),
@@ -189,7 +189,7 @@ func (r *RepoBoveda) Borrar(ctx context.Context, ownerID, uuid string) (bool, er
 		ownerID = "dueno"
 	}
 	tag, err := r.pool.Exec(ctx, `
-		delete from boveda_entradas where owner_id = $1 and uuid = $2`, ownerID, uuid)
+		delete from boveda_elementos where owner_id = $1 and uuid = $2`, ownerID, uuid)
 	if err != nil {
 		return false, err
 	}
@@ -222,7 +222,7 @@ func (r *RepoBoveda) Actividad(ctx context.Context, ownerID, origen string, entr
 		select a.id, a.uuid::text, a.momento, a.accion, a.origen, a.entrada_id,
 		       a.tipo_entrada, a.tarea, a.motivo, a.importe_minor, coalesce(a.moneda,'')
 		from boveda_actividad a
-		left join boveda_entradas e on e.id = a.entrada_id
+		left join boveda_elementos e on e.id = a.entrada_id
 		where a.owner_id = $1
 		  and ($2 = '' or a.origen = $2)
 		  and ($3 = '' or e.uuid::text = $3)

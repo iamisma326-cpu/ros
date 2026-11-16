@@ -8,7 +8,11 @@
 -- eso no es un detalle de rendimiento: el contrato de la interfaz muestra la
 -- lista sin pedir contrasenas, y guardar el secreto en claro para "simplificar"
 -- convertiria un robo de base en un robo de cuentas.
-create table if not exists boveda_entradas (
+-- ojo: boveda_entradas ya existe desde 0008 y la usa app_connections para los
+-- tokens de oauth. por eso estas tablas llevan otro nombre: un "create table if
+-- not exists" con el mismo nombre no falla, se salta, y luego el indice revienta
+-- (paso en produccion). Las columnas del dueno van en boveda_elementos.
+create table if not exists boveda_elementos (
     id            bigint generated always as identity primary key,
     uuid          uuid not null default gen_random_uuid() unique,
     owner_id      text not null default 'dueno',
@@ -31,7 +35,7 @@ create table if not exists boveda_entradas (
     actualizado   timestamptz not null default now()
 );
 
-create index if not exists boveda_por_dueno on boveda_entradas (owner_id, tipo, etiqueta);
+create index if not exists boveda_elementos_por_dueno on boveda_elementos (owner_id, tipo, etiqueta);
 
 -- el registro de lo que el agente hizo con la boveda: es lo que el dueno mira
 -- para decidir si confia. sin esto la boveda es una caja negra.
@@ -42,7 +46,7 @@ create table if not exists boveda_actividad (
     momento   timestamptz not null default now(),
     accion    text not null,
     origen    text not null default '',
-    entrada_id bigint references boveda_entradas(id) on delete set null,
+    entrada_id bigint references boveda_elementos(id) on delete set null,
     tipo_entrada text not null default '',
     tarea     text not null default '',
     motivo    text not null default '',
