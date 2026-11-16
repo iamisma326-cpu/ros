@@ -3,6 +3,7 @@ import { ArrowLeft } from './components/icons';
 import { Chat } from './pages/chat';
 import { Usage } from './pages/usage';
 import { Vault } from './pages/vault';
+import { Skills } from './pages/skills';
 import { Apps } from './pages/apps';
 import { Channels } from './pages/channels';
 import { Credentials, Payment } from './pages/credentials';
@@ -180,6 +181,7 @@ function Workspace({
       '/api/apps',
       '/api/apps/catalog',
       '/api/memory',
+      '/api/skills',
     ]);
   }, []);
   useEffect(() => {
@@ -268,6 +270,7 @@ function Workspace({
             )}
             {path === '/apps' && <Apps configuration={state?.configuration} onAsk={askInChat} />}
             {path === '/channels' && <Channels />}
+            {path === '/skills' && <Skills />}
             {path === '/tasks' && (
               <Scheduled onAsk={askInChat} activity={connected ? state?.activity : undefined} />
             )}

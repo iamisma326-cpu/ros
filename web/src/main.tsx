@@ -26,6 +26,7 @@ import './pages/channels.css';
 import './pages/tasks.css';
 import './pages/memory.css';
 import './pages/usage.css';
+import './pages/skills.css';
 import './pages/plan-controls.css';
 import './components/emoji-picker.css';
 import './components/attachment-images.css';

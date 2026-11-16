@@ -29,6 +29,8 @@ type Dependencias struct {
 	Canales *ControladorCanales
 	// Preferencias son los ajustes del dueno (zona horaria, reglas, silencio)
 	Preferencias *ControladorPreferencias
+	// Habilidades es el catalogo de SKILL.md, de solo lectura
+	Habilidades *ControladorHabilidades
 	// WebhookMeta solo se monta con TRANSPORTE_WA=meta. va fuera del candado
 	// del token porque quien llama es meta, que no lo tiene
 	WebhookMeta *ControladorWebhookMeta
@@ -112,6 +114,9 @@ func NuevoEnrutador(d Dependencias, origenes []string) chi.Router {
 		}
 		if d.Preferencias != nil {
 			d.Preferencias.Rutas(corta)
+		}
+		if d.Habilidades != nil {
+			d.Habilidades.Rutas(corta)
 		}
 	})
 

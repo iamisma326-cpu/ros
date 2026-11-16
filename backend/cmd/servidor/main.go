@@ -256,6 +256,9 @@ func main() {
 			Repo:    repositorios.NuevoRepoAgente(pool),
 			OwnerID: conf.AgenteDueno,
 		},
+		Habilidades: &controladores.ControladorHabilidades{
+			Directorio: conf.DirectorioHabilidades,
+		},
 		Canales: &controladores.ControladorCanales{
 			WA:      wa,
 			Buffer:  bufferQR,
