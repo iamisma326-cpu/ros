@@ -87,7 +87,7 @@ export function NodGlyph({
           )}
         </>
       )}
-      <CatMark strokeWidth={2.1} />
+      <CatMark />
       <g
         className="ob-glyph-orbit"
         data-phase={phase}
