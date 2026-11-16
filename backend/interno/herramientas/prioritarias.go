@@ -532,6 +532,12 @@ func RegistrarParaTurno(directorio string) func(servicios.ContextoHerramientas) 
 		RegistrarProactivas(r, ctx)
 		RegistrarApps(r, ctx)
 		RegistrarBusqueda(r, ctx)
+		RegistrarCodemode(r, ctx)
+		// web_search solo si hay clave. se lee del entorno en cada turno:
+		// agregarla en railway surte efecto sin redesplegar
+		if clave := ClaveWebSearch(); clave != "" {
+			RegistrarWebSearch(r, NuevoTavily(clave))
+		}
 		return r
 	}
 }
