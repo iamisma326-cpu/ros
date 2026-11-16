@@ -603,18 +603,20 @@ func (r *RepoAgente) IDDeMensaje(ctx context.Context, ownerID, mensajeID string)
 		ownerID = "dueno"
 	}
 	var id int64
-	// el case evita castear a uuid lo que no lo es (postgres no garantiza el
-	// orden de evaluacion de un or)
+	// $2 va como texto a proposito: si se castea en el propio argumento,
+	// postgres fija el tipo en el parseo y revienta con "invalid input syntax
+	// for type bigint" antes de evaluar el case. el case, ademas, evita
+	// castear a uuid lo que no lo es.
 	err := r.pool.QueryRow(ctx, `
 		select m.id
 		from mensajes_hilo m
 		join hilos h on h.id = m.hilo_id
 		where h.owner_id = $1
 		  and (
-		    m.id = case when $2 ~ '^[0-9]{1,18}$' then $2::bigint end
+		    m.id = case when $2::text ~ '^[0-9]{1,18}$' then $2::text::bigint end
 		    or m.public_id = case
-		         when $2 ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-		         then $2::uuid end
+		         when $2::text ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+		         then $2::text::uuid end
 		  )
 		limit 1`, ownerID, mensajeID).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
