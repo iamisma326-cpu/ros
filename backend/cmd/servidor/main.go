@@ -66,33 +66,35 @@ func main() {
 	historial := servicios.NuevoGuardaHistorial(pool)
 
 	bufferQR := canal.NuevoBufferQR()
-	var wa transportes.Transporte
-	var vinculable func(*http.Request) error
-	// solo se rellena con TRANSPORTE_WA=meta: es la unica ruta publica que no
-	// es /api/salud, y la protege la firma hmac, no el token del crm
+	// solo se rellena cuando arranca el transporte meta: es la unica ruta
+	// publica que no es /api/salud, y la protege la firma hmac, no el token
 	var alcanceMeta *controladores.ControladorWebhookMeta
 
-	if conf.TransporteWA == "whatsmeow" {
-		meow := transportes.NuevaWhatsmeow(conf.URLBaseDatos, conf.NombreSesionWA,
-			conf.NombreDispositivo, bufferQR.Guardar)
-		if err := meow.Arrancar(ctx); err != nil {
-			slog.Error("whatsapp no arranco", "error", err)
-			os.Exit(1)
-		}
-		// sqlstore acaba de crear las tablas whatsmeow_*: recien ahora se
-		// pueden crear sus indices (la migracion 0002 corre antes)
-		if err := repositorios.AsegurarIndicesWhatsmeow(ctx, pool); err != nil {
-			slog.Warn("no pude crear los indices de whatsmeow", "error", err)
-		}
-		defer meow.Detener(context.Background())
+	// whatsmeow arranca siempre: es el que vincula por QR y no cuesta nada
+	// tenerlo esperando. meta solo si estan sus cuatro variables, porque sin
+	// ellas no hay con que hablarle a la cloud api.
+	transportesArrancados := map[string]canal.Transporte{}
 
-		wa = meow
-		vinculable = func(r *http.Request) error { return meow.PedirQR(r.Context()) }
-		meow.AlHistorial(func(h *events.HistorySync) {
-			// la traduccion vive en transportes: servicios no ve whatsmeow
-			historial.Procesar(ctx, transportes.ATrozos(h))
-		})
-	} else {
+	meow := transportes.NuevaWhatsmeow(conf.URLBaseDatos, conf.NombreSesionWA,
+		conf.NombreDispositivo, bufferQR.Guardar)
+	if err := meow.Arrancar(ctx); err != nil {
+		slog.Error("whatsapp no arranco", "error", err)
+		os.Exit(1)
+	}
+	// sqlstore acaba de crear las tablas whatsmeow_*: recien ahora se
+	// pueden crear sus indices (la migracion 0002 corre antes)
+	if err := repositorios.AsegurarIndicesWhatsmeow(ctx, pool); err != nil {
+		slog.Warn("no pude crear los indices de whatsmeow", "error", err)
+	}
+	defer meow.Detener(context.Background())
+
+	meow.AlHistorial(func(h *events.HistorySync) {
+		// la traduccion vive en transportes: servicios no ve whatsmeow
+		historial.Procesar(ctx, transportes.ATrozos(h))
+	})
+	transportesArrancados["whatsmeow"] = meow
+
+	if conf.MetaListo() {
 		meta := transportes.NuevoWhatsAppMeta(transportes.ConfigMeta{
 			TokenAcceso:  conf.MetaTokenAcceso,
 			SecretoApp:   conf.MetaSecretoApp,
@@ -101,22 +103,38 @@ func main() {
 			VersionGraph: conf.MetaVersionGraph,
 		})
 		if err := meta.Arrancar(ctx); err != nil {
-			slog.Error("el transporte meta no arranco", "error", err)
-			os.Exit(1)
+			// no se cae el servidor por meta: whatsmeow sigue sirviendo
+			slog.Warn("el transporte meta no arranco", "error", err)
+		} else {
+			defer meta.Detener(context.Background())
+			transportesArrancados["meta"] = meta
+			alcanceMeta = &controladores.ControladorWebhookMeta{
+				TokenVerificacion: conf.MetaTokenWebhook,
+				SecretoApp:        conf.MetaSecretoApp,
+			}
 		}
-		defer meta.Detener(context.Background())
+	}
 
-		wa = meta
-		// en meta no hay qr: PedirQR tiene que fallar claro en vez de dejar
-		// la pantalla esperando un codigo que nunca llega
-		vinculable = func(*http.Request) error {
+	conmutador := transportes.NuevoConmutador(conf.TransporteWA, transportesArrancados)
+
+	// lo que el dueño eligió en la pantalla de canales gana sobre la variable
+	// de entorno: TRANSPORTE_WA pasa a ser solo el valor por defecto
+	if guardadas, err := repositorios.NuevoRepoPreferencias(pool).Obtener(ctx); err == nil {
+		if elegido, ok := guardadas["whatsappTransport"].(string); ok && elegido != "" {
+			if err := conmutador.Elegir(elegido); err != nil {
+				slog.Warn("el transporte guardado no esta disponible", "transporte", elegido, "error", err)
+			}
+		}
+	}
+
+	var wa canal.Transporte = conmutador
+
+	// el QR solo tiene sentido con whatsmeow; meta se configura en su panel
+	vinculable := func(r *http.Request) error {
+		if conmutador.Activo() != "whatsmeow" {
 			return fmt.Errorf("el transporte meta no vincula por qr: configura el webhook en meta")
 		}
-
-		alcanceMeta = &controladores.ControladorWebhookMeta{
-			TokenVerificacion: conf.MetaTokenWebhook,
-			SecretoApp:        conf.MetaSecretoApp,
-		}
+		return meow.PedirQR(r.Context())
 	}
 
 	vinculacion := &controladores.ControladorVinculacion{
@@ -275,10 +293,19 @@ func main() {
 			OwnerID: conf.AgenteDueno,
 		},
 		Canales: &controladores.ControladorCanales{
-			WA:      wa,
-			Buffer:  bufferQR,
-			Vincula: vinculable,
-			Repo:    repositorios.NuevoRepoCanales(pool),
+			WA:            wa,
+			Buffer:        bufferQR,
+			Vincula:       vinculable,
+			Repo:          repositorios.NuevoRepoCanales(pool),
+			Transportes:   conmutador,
+			MetaFaltantes: conf.MetaFaltantes(),
+			// la eleccion se guarda en preferencias y se relee al arrancar
+			GuardarTransporte: func(ctx context.Context, nombre string) error {
+				_, err := repositorios.NuevoRepoPreferencias(pool).Actualizar(ctx, map[string]any{
+					"whatsappTransport": nombre,
+				})
+				return err
+			},
 		},
 		Preferencias: &controladores.ControladorPreferencias{
 			Repo: repositorios.NuevoRepoPreferencias(pool),

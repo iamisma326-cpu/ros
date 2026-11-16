@@ -4,10 +4,16 @@
 package controladores
 
 import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	"ros/backend/interno/canal"
+	"ros/backend/interno/transportes"
 )
 
 func TestEnlaceConectadoTraeElNumero(t *testing.T) {
@@ -63,5 +69,115 @@ func TestEnlaceConErrorSeVeComoFallo(t *testing.T) {
 func TestSoloDigitosLimpiaElNumero(t *testing.T) {
 	if n := soloDigitos("+51 987-654-321"); n != "51987654321" {
 		t.Fatalf("numero %q", n)
+	}
+}
+
+// --- selector de transporte (R3.1) ---
+
+type selectorFalso struct {
+	activo string
+	falla  error
+}
+
+func (s *selectorFalso) Activo() string { return s.activo }
+func (s *selectorFalso) Elegir(nombre string) error {
+	if s.falla != nil {
+		return s.falla
+	}
+	s.activo = nombre
+	return nil
+}
+func (s *selectorFalso) Disponibles() []transportes.TransporteDisponible {
+	return []transportes.TransporteDisponible{
+		{ID: "whatsmeow", Etiqueta: "Teléfono vinculado (QR)", Disponible: true},
+	}
+}
+
+// el que está en uso y el que existe pero no está configurado: sin el segundo,
+// el dueño no sabe que meta es una opción ni qué le falta.
+func TestVerTransporte(t *testing.T) {
+	c := &ControladorCanales{
+		Transportes:   &selectorFalso{activo: "whatsmeow"},
+		MetaFaltantes: []string{"WHATSAPP_ACCESS_TOKEN"},
+	}
+	rec := httptest.NewRecorder()
+	c.VerTransporte(rec, httptest.NewRequest(http.MethodGet, "/api/channel-settings/whatsapp/transport", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("codigo %d", rec.Code)
+	}
+	var cuerpo struct {
+		Active     string `json:"active"`
+		Transports []struct {
+			ID        string `json:"id"`
+			Available bool   `json:"available"`
+			Reason    string `json:"reason"`
+		} `json:"transports"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &cuerpo); err != nil {
+		t.Fatal(err)
+	}
+	if cuerpo.Active != "whatsmeow" {
+		t.Errorf("activo=%q", cuerpo.Active)
+	}
+	if len(cuerpo.Transports) != 2 {
+		t.Fatalf("transportes=%v", cuerpo.Transports)
+	}
+	if cuerpo.Transports[1].ID != "meta" || cuerpo.Transports[1].Available {
+		t.Errorf("meta=%v", cuerpo.Transports[1])
+	}
+	if !strings.Contains(cuerpo.Transports[1].Reason, "WHATSAPP_ACCESS_TOKEN") {
+		t.Errorf("motivo=%q", cuerpo.Transports[1].Reason)
+	}
+}
+
+// elegir meta sin credenciales no puede funcionar: 409 y el motivo.
+func TestCambiarTransporteAMetaSinCredenciales(t *testing.T) {
+	c := &ControladorCanales{
+		Transportes:   &selectorFalso{activo: "whatsmeow"},
+		MetaFaltantes: []string{"WHATSAPP_ACCESS_TOKEN", "WHATSAPP_APP_SECRET"},
+	}
+	rec := httptest.NewRecorder()
+	peticion := httptest.NewRequest(http.MethodPut, "/api/channel-settings/whatsapp/transport",
+		strings.NewReader(`{"transport":"meta"}`))
+	c.CambiarTransporte(rec, peticion)
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("codigo %d", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), "WHATSAPP_APP_SECRET") {
+		t.Errorf("respuesta: %s", rec.Body.String())
+	}
+}
+
+// con credenciales sí cambia, y se guarda para el próximo arranque.
+func TestCambiarTransporteValido(t *testing.T) {
+	selector := &selectorFalso{activo: "whatsmeow"}
+	var guardado string
+	c := &ControladorCanales{
+		Transportes: selector,
+		GuardarTransporte: func(ctx context.Context, nombre string) error {
+			guardado = nombre
+			return nil
+		},
+	}
+	rec := httptest.NewRecorder()
+	peticion := httptest.NewRequest(http.MethodPut, "/api/channel-settings/whatsapp/transport",
+		strings.NewReader(`{"transport":"meta"}`))
+	c.CambiarTransporte(rec, peticion)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("codigo %d cuerpo %s", rec.Code, rec.Body.String())
+	}
+	if selector.activo != "meta" || guardado != "meta" {
+		t.Errorf("activo=%q guardado=%q", selector.activo, guardado)
+	}
+}
+
+func TestCambiarTransporteInvalido(t *testing.T) {
+	c := &ControladorCanales{Transportes: &selectorFalso{activo: "whatsmeow"}}
+	rec := httptest.NewRecorder()
+	peticion := httptest.NewRequest(http.MethodPut, "/api/channel-settings/whatsapp/transport",
+		strings.NewReader(`{"transport":"telegram"}`))
+	c.CambiarTransporte(rec, peticion)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("codigo %d", rec.Code)
 	}
 }

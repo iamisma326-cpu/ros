@@ -36,6 +36,8 @@ func preferenciasPorDefecto(guardadas map[string]any) map[string]any {
 		"quietStart":        "22:00",
 		"quietEnd":          "08:00",
 		"proactivePaused":   false,
+		// que transporte de whatsapp usar; vacio = el de TRANSPORTE_WA
+		"whatsappTransport": nil,
 	}
 	for k, v := range guardadas {
 		salida[k] = v

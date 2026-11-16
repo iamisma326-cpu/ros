@@ -9,6 +9,33 @@ import (
 	"strings"
 )
 
+// MetaListo dice si estan las cuatro variables de la cloud api. la pantalla de
+// canales usa esto para decir por que el transporte meta no aparece.
+func (c *Configuracion) MetaListo() bool {
+	return c.MetaTokenAcceso != "" && c.MetaSecretoApp != "" &&
+		c.MetaIDNumero != "" && c.MetaTokenWebhook != ""
+}
+
+// MetaFaltantes lista lo que falta para poder usar meta, con el nombre real de
+// la variable. se dice tal cual en la interfaz: "WHATSAPP_ACCESS_TOKEN" es más
+// útil que "faltan credenciales".
+func (c *Configuracion) MetaFaltantes() []string {
+	faltan := []string{}
+	if c.MetaTokenAcceso == "" {
+		faltan = append(faltan, "WHATSAPP_ACCESS_TOKEN")
+	}
+	if c.MetaSecretoApp == "" {
+		faltan = append(faltan, "WHATSAPP_APP_SECRET")
+	}
+	if c.MetaIDNumero == "" {
+		faltan = append(faltan, "WHATSAPP_PHONE_NUMBER_ID")
+	}
+	if c.MetaTokenWebhook == "" {
+		faltan = append(faltan, "WHATSAPP_VERIFY_TOKEN")
+	}
+	return faltan
+}
+
 type Configuracion struct {
 	URLBaseDatos       string
 	TokenCRM           string

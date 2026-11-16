@@ -18,6 +18,7 @@ import (
 
 	"ros/backend/interno/canal"
 	"ros/backend/interno/repositorios"
+	"ros/backend/interno/transportes"
 )
 
 const proveedorWhatsApp = "whatsapp"
@@ -26,11 +27,26 @@ const proveedorWhatsApp = "whatsapp"
 // nuevo cada ~20 s; 25 s cubre el cambio sin dejar un codigo muerto.
 const vigenciaQR = 25 * time.Second
 
+// SelectorDeTransporte es lo que el controlador necesita del conmutador. se
+// declara aquí, con las tres operaciones que usa, para no acoplar los
+// controladores a la implementación de transportes.
+type SelectorDeTransporte interface {
+	Activo() string
+	Elegir(nombre string) error
+	Disponibles() []transportes.TransporteDisponible
+}
+
 type ControladorCanales struct {
-	WA      canal.Transporte
-	Buffer  *canal.BufferQR
-	Vincula func(*http.Request) error
-	Repo    *repositorios.RepoCanales
+	WA canal.Transporte
+	// Transportes permite elegir entre whatsmeow y la cloud api de meta
+	Transportes SelectorDeTransporte
+	// GuardarTransporte persiste la eleccion para el proximo arranque
+	GuardarTransporte func(ctx context.Context, nombre string) error
+	// MetaFaltantes dice qué variables faltan para poder usar meta
+	MetaFaltantes []string
+	Buffer        *canal.BufferQR
+	Vincula       func(*http.Request) error
+	Repo          *repositorios.RepoCanales
 
 	mu            sync.Mutex
 	generando     bool
@@ -43,6 +59,10 @@ func (c *ControladorCanales) Rutas(r chi.Router) {
 	r.Put("/api/channel-settings/{proveedor}", c.Guardar)
 	r.Delete("/api/channel-settings/{proveedor}", c.Borrar)
 	r.Post("/api/channel-settings/{proveedor}/reconnect", c.Reconectar)
+
+	// el selector de transporte (R3.1): decir cuál está en uso y cuáles hay
+	r.Get("/api/channel-settings/whatsapp/transport", c.VerTransporte)
+	r.Put("/api/channel-settings/whatsapp/transport", c.CambiarTransporte)
 
 	r.Get("/api/channel-settings/whatsapp/pairing", c.EstadoEnlace)
 	r.Post("/api/channel-settings/whatsapp/pairing", c.ReanudarEnlace)
@@ -284,4 +304,93 @@ func soloDigitos(s string) string {
 		}
 	}
 	return b.String()
+}
+
+// VerTransporte sirve GET /api/channel-settings/whatsapp/transport.
+//
+// la pantalla de canales necesita tres cosas: cuál está en uso, cuáles se
+// pueden usar y, del que no se puede, qué falta. devolver solo el activo deja
+// al dueño sin saber por qué el otro no aparece.
+func (c *ControladorCanales) VerTransporte(w http.ResponseWriter, r *http.Request) {
+	activo := ""
+	disponibles := []map[string]any{}
+	if c.Transportes != nil {
+		activo = c.Transportes.Activo()
+		for _, d := range c.Transportes.Disponibles() {
+			disponibles = append(disponibles, map[string]any{
+				"id":        d.ID,
+				"label":     d.Etiqueta,
+				"available": d.Disponible,
+				"reason":    d.Motivo,
+			})
+		}
+	}
+	// meta se anuncia siempre, aunque no esté arrancado: si no aparece, el
+	// dueño no descubre que existe ni qué le falta para tenerlo
+	if !tieneTransporte(disponibles, "meta") {
+		disponibles = append(disponibles, map[string]any{
+			"id":        "meta",
+			"label":     "API de WhatsApp (Meta)",
+			"available": false,
+			"reason":    motivoDeMeta(c.MetaFaltantes),
+		})
+	}
+	escribirJSON(w, http.StatusOK, map[string]any{
+		"active":     activo,
+		"transports": disponibles,
+	})
+}
+
+// CambiarTransporte sirve PUT /api/channel-settings/whatsapp/transport con
+// {"transport":"meta"|"whatsmeow"}. cambia en caliente y lo guarda para el
+// próximo arranque.
+func (c *ControladorCanales) CambiarTransporte(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Transport string `json:"transport"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&in); err != nil {
+		escribirError(w, http.StatusBadRequest, "cuerpo invalido")
+		return
+	}
+	elegido := strings.TrimSpace(in.Transport)
+	if elegido != "whatsmeow" && elegido != "meta" {
+		escribirError(w, http.StatusBadRequest, "transporte invalido: usa whatsmeow o meta")
+		return
+	}
+	if c.Transportes == nil {
+		escribirError(w, http.StatusServiceUnavailable, "los transportes no estan configurados")
+		return
+	}
+	if elegido == "meta" && len(c.MetaFaltantes) > 0 {
+		escribirError(w, http.StatusConflict, motivoDeMeta(c.MetaFaltantes))
+		return
+	}
+	if err := c.Transportes.Elegir(elegido); err != nil {
+		escribirError(w, http.StatusConflict, err.Error())
+		return
+	}
+	if c.GuardarTransporte != nil {
+		if err := c.GuardarTransporte(r.Context(), elegido); err != nil {
+			escribirError(w, http.StatusInternalServerError, "no pude guardar la eleccion: "+err.Error())
+			return
+		}
+	}
+	c.VerTransporte(w, r)
+}
+
+func tieneTransporte(lista []map[string]any, id string) bool {
+	for _, item := range lista {
+		if item["id"] == id {
+			return true
+		}
+	}
+	return false
+}
+
+// motivoDeMeta explica qué falta, con los nombres reales de las variables.
+func motivoDeMeta(faltan []string) string {
+	if len(faltan) == 0 {
+		return ""
+	}
+	return "faltan variables en el servidor: " + strings.Join(faltan, ", ")
 }
