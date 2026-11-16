@@ -2120,7 +2120,7 @@ export function Chat({
               <div className="history-control">
                 <Tooltip content={unreadError}>
                   <span className="history-error" role="alert">
-                    Could not find the first unread message.
+                    No se encontró el primer mensaje sin leer.
                   </span>
                 </Tooltip>
                 <Button
@@ -2138,7 +2138,7 @@ export function Chat({
             {unreadPending && !unreadError && readCursor && (
               <div className="history-control" role="status">
                 <LoaderCircle size={16} className="spin" aria-hidden="true" />
-                Finding new messages
+                Buscando mensajes nuevos
               </div>
             )}
             {persistedMessages.length > 0 && (hasEarlier || loadingHistory || historyError) && (
@@ -2157,7 +2157,7 @@ export function Chat({
                 ) : loadingHistory ? (
                   <span className="history-loading" role="status">
                     <LoaderCircle size={16} className="spin" aria-hidden="true" />
-                    Loading earlier messages
+                    Cargando mensajes anteriores
                   </span>
                 ) : null}
               </div>
@@ -2374,7 +2374,7 @@ export function Chat({
                   }}
                 >
                   <CornerUpLeft size={16} />
-                  Back to Memory
+                  Volver a Memoria
                 </Button>
               )}
               {canReturn && !onReturnToMemory && (
@@ -2391,7 +2391,7 @@ export function Chat({
                   }}
                 >
                   <CornerUpLeft size={16} />
-                  Return to previous position
+                  Volver a la posición anterior
                 </Button>
               )}
               {away && (
@@ -2438,8 +2438,8 @@ export function Chat({
           )}
           {spendingPaused && trust?.limit && (
             <Notice kind="info">
-              You reached your {money(trust.limit.monthlyUsd)} monthly spending limit. Raise or
-              remove it in <a href="/usage">Usage</a>, or ask Ros here.
+              Has llegado a tu límite mensual de gasto de {money(trust.limit.monthlyUsd)}. Súbelo o
+              quítalo en <a href="/usage">Uso</a>, o pídeselo a Ros aquí.
             </Notice>
           )}
           <div

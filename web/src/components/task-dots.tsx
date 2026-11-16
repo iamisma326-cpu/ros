@@ -8,7 +8,7 @@ export function TaskDots({ tasks }: { tasks: Task[] }) {
   );
   if (!open.length) return null;
   return (
-    <nav className="task-pips" aria-label="Open tasks">
+    <nav className="task-pips" aria-label="Abrir tareas">
       {open.map((task, index) => (
         <Tooltip key={task.id} side="top" content={task.title}>
           <button

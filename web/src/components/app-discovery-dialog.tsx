@@ -465,10 +465,10 @@ export function AppDiscoveryDialog({
             </DialogTitle>
             <DialogDescription>
               {oauth
-                ? 'Sign in to connect your account.'
+                ? 'Inicia sesión para conectar tu cuenta.'
                 : paths.some((path) => path.kind === 'cli')
-                  ? 'Save credentials. The command is not checked during setup.'
-                  : 'Ros will check access before connecting.'}
+                  ? 'Guarda las credenciales. El comando no se comprueba durante la configuración.'
+                  : 'Ros comprobará el acceso antes de conectar.'}
             </DialogDescription>
           </div>
         </div>
@@ -479,7 +479,7 @@ export function AppDiscoveryDialog({
         )}
         {discovery && (discovery.setupText || discovery.setupUrl || paths.length > 0) && (
           <details className="app-discovery-methods app-discovery-details">
-            <summary>Connection details</summary>
+            <summary>Datos de la conexión</summary>
             {discovery.setupText && <p>{discovery.setupText}</p>}
             {paths.map((path) => (
               <div
@@ -488,10 +488,10 @@ export function AppDiscoveryDialog({
               >
                 <span>
                   {path.kind === 'mcp'
-                    ? 'MCP server'
+                    ? 'Servidor MCP'
                     : path.kind === 'http'
-                      ? 'HTTP API'
-                      : 'Command-line tool'}
+                      ? 'API HTTP'
+                      : 'Herramienta de línea de comandos'}
                 </span>
                 <strong>{path.endpoint ?? path.command}</strong>
                 {path.source && (
@@ -503,9 +503,9 @@ export function AppDiscoveryDialog({
                         : path.source.url}
                   </span>
                 )}
-                {path.scope && <span>Requested access: {path.scope}</span>}
+                {path.scope && <span>Acceso solicitado: {path.scope}</span>}
                 {path.kind === 'http' && path.testPath && (
-                  <p>Read check: GET {readCheckUrl(path) ?? 'unavailable'}</p>
+                  <p>Comprobación de lectura: GET {readCheckUrl(path) ?? 'unavailable'}</p>
                 )}
                 {path.source?.sha256 && <p>SHA-256: {path.source.sha256}</p>}
               </div>
@@ -513,7 +513,7 @@ export function AppDiscoveryDialog({
             {discovery.setupUrl && (
               <Button asChild variant="ghost" size="sm" className="app-discovery-setup">
                 <a href={discovery.setupUrl} target="_blank" rel="noopener noreferrer">
-                  Open setup guide <ExternalLink size={16} aria-hidden="true" />
+                  Abrir la guía de configuración <ExternalLink size={16} aria-hidden="true" />
                 </a>
               </Button>
             )}
@@ -524,7 +524,7 @@ export function AppDiscoveryDialog({
             {error || loadError}
             {loadError && (
               <Button variant="ghost" onClick={() => setVersion((value) => value + 1)}>
-                Try again
+                Reintentar
               </Button>
             )}
           </Notice>
@@ -537,7 +537,7 @@ export function AppDiscoveryDialog({
                 label={`Your ${discovery.name} address`}
                 hint={
                   discovery.localAddress &&
-                  (desktopRuntimeAvailable() ? 'Found on this computer.' : 'Found on your server.')
+                  (desktopRuntimeAvailable() ? 'Encontrado en este ordenador.' : 'Encontrado en tu servidor.')
                 }
               >
                 <Input
@@ -553,7 +553,7 @@ export function AppDiscoveryDialog({
                 />
               </Field>
               <details className="app-discovery-methods">
-                <summary>Use an access token instead</summary>
+                <summary>Usar un token de acceso en su lugar</summary>
                 <Field label="MCP access token">
                   <Input
                     name="token"
@@ -567,13 +567,13 @@ export function AppDiscoveryDialog({
                 </Field>
               </details>
               <Button type="submit" disabled={saving}>
-                {saving ? 'Connecting…' : `Connect ${discovery.name}`}
+                {saving ? 'Conectando…' : `Conectar ${discovery.name}`}
               </Button>
             </form>
           ) : oauth ? (
             <form onSubmit={(event) => void authorize(event)} autoComplete="off">
               {paths[0]?.clientIdRequired && (
-                <Field label="Client ID">
+                <Field label="ID de cliente">
                   <Input
                     name="clientId"
                     value={clientId}
@@ -585,25 +585,25 @@ export function AppDiscoveryDialog({
                   />
                 </Field>
               )}
-              {discovery.callbackUrl && <p>Set the app callback URL to {discovery.callbackUrl}.</p>}
+              {discovery.callbackUrl && <p>Configura la URL de callback de la app en {discovery.callbackUrl}.</p>}
               <Button type="submit" disabled={saving}>
-                {saving ? 'Opening sign-in…' : `Continue to ${discovery.name}`}
+                {saving ? 'Abriendo el inicio de sesión…' : `Continuar con ${discovery.name}`}
               </Button>
             </form>
           ) : (
             <form onSubmit={(event) => void save(event)} autoComplete="off">
-              <Field label="Account name">
+              <Field label="Nombre de la cuenta">
                 <Input
                   name="accountName"
                   required
                   maxLength={200}
                   autoComplete="off"
-                  placeholder="Work account"
+                  placeholder="Cuenta del trabajo"
                   disabled={saving}
                 />
               </Field>
               {(settings ?? ['token']).map((name) => (
-                <Field key={name} label={name === 'token' ? 'API key or access token' : name}>
+                <Field key={name} label={name === 'token' ? 'Clave de API o token de acceso' : name}>
                   <Input
                     name={name === 'token' ? 'token' : `setting:${name}`}
                     type="password"
@@ -624,9 +624,9 @@ export function AppDiscoveryDialog({
               >
                 {saving
                   ? paths.some((path) => path.kind === 'cli')
-                    ? 'Saving…'
-                    : 'Checking…'
-                  : 'Connect account'}
+                    ? 'Guardando…'
+                    : 'Comprobando…'
+                  : 'Conectar cuenta'}
               </Button>
             </form>
           ))}

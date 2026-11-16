@@ -105,7 +105,7 @@ async function request<T>(
       options.signal?.aborted ||
       (expectedAccount && generation !== accountGeneration)
     )
-      throw new DOMException('The account changed.', 'AbortError');
+      throw new DOMException('La cuenta cambió.', 'AbortError');
     status = response.status;
     if (!response.ok) failure('http');
     if (
@@ -122,7 +122,7 @@ async function request<T>(
       options.signal?.aborted ||
       (expectedAccount && generation !== accountGeneration)
     )
-      throw new DOMException('The account changed.', 'AbortError');
+      throw new DOMException('La cuenta cambió.', 'AbortError');
     return result;
   } catch (error) {
     const timedOut = signal?.aborted && signal.reason?.name === 'TimeoutError';
@@ -190,7 +190,7 @@ export function apiStream(
 ) {
   return request(path, options, async (response, signal) => {
     await requireOk(response, signal);
-    if (!response.body) throw new Error('The browser view could not connect.');
+    if (!response.body) throw new Error('La vista del navegador no se pudo conectar.');
     await consume(response.body, signal);
   });
 }
@@ -206,7 +206,7 @@ export async function apiBytes(path: string, limit: number, options: RequestInit
         const { done, value } = await reader.read();
         if (done) break;
         length += value.byteLength;
-        if (length > limit) throw new Error('The file is too large to preview.');
+        if (length > limit) throw new Error('El archivo es demasiado grande para verlo.');
         chunks.push(value);
       }
     } finally {
@@ -228,5 +228,5 @@ export function post<T>(path: string, body: unknown = {}) {
 }
 
 export function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : 'Something went wrong. Try again.';
+  return error instanceof Error ? error.message : 'Algo salió mal. Inténtalo otra vez.';
 }

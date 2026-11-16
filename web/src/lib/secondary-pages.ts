@@ -62,11 +62,11 @@ export function connectionGroups(connections: Connection[], catalog: Connection[
 
 export function connectionIssue(connection: Connection) {
   if (connection.slug === 'notion_mcp')
-    return connection.disconnectPending ? 'Removal needs retry' : 'Connect Notion again';
-  if (connection.browserState === 'disconnecting') return 'Removal needs retry';
-  if (connection.browserState === 'pending') return 'Finish sign-in';
-  if (connection.browserState === 'needs_sign_in') return 'Sign-in required';
-  if (connection.status !== 'connected' || connection.reconnectRequired) return 'Sign-in required';
+    return connection.disconnectPending ? 'Hay que reintentar el borrado' : 'Vuelve a conectar Notion';
+  if (connection.browserState === 'disconnecting') return 'Hay que reintentar el borrado';
+  if (connection.browserState === 'pending') return 'Termina de iniciar sesión';
+  if (connection.browserState === 'needs_sign_in') return 'Hace falta iniciar sesión';
+  if (connection.status !== 'connected' || connection.reconnectRequired) return 'Hace falta iniciar sesión';
   return null;
 }
 
@@ -76,7 +76,7 @@ export function connectionIdentity(connection: Connection) {
     .replace(/^(?:\[?redacted\]?|<redacted>|\*{3,})$/i, '');
   const email = connection.accountEmail?.trim();
   return {
-    primary: name || email || `${connection.name.replace(/\s+MCP$/i, '')} account`,
+    primary: name || email || `cuenta de ${connection.name.replace(/\s+MCP$/i, '')}`,
     secondary:
       name && email && name.toLocaleLowerCase() !== email.toLocaleLowerCase() ? email : null,
   };
@@ -116,33 +116,33 @@ export function telegramIdentity(id: string, name?: string, username?: string) {
 }
 
 export function channelLabel(setup: ChannelSetupSummary | undefined, configured: boolean) {
-  if (!setup?.enabled) return configured ? 'Configuration present' : 'Not connected';
+  if (!setup?.enabled) return configured ? 'Configurado' : 'Sin conectar';
   if (setup.mode === 'linked') {
     const states = {
-      connecting: 'Connecting to WhatsApp',
-      awaiting_scan: 'Scan the QR code to finish setup',
+      connecting: 'Conectando con WhatsApp',
+      awaiting_scan: 'Escanea el código QR para terminar',
       connected:
         setup.linkMode === 'self-chat'
-          ? 'Chat with Ros in Message yourself'
-          : 'Only your selected number can message Ros',
-      disconnected: 'Reconnecting to WhatsApp',
-      logged_out: 'Link the WhatsApp account again',
-      expired: 'QR setup expired',
-      failed: 'Connection needs attention',
+          ? 'Habla con Ros en «Mensaje a ti mismo»'
+          : 'Solo tu número elegido puede escribirle a Ros',
+      disconnected: 'Reconectando con WhatsApp',
+      logged_out: 'Vuelve a vincular la cuenta de WhatsApp',
+      expired: 'El código QR caducó',
+      failed: 'La conexión necesita atención',
     };
     return states[setup.connectionState ?? 'connecting'];
   }
-  if (setup.webhookStatus === 'registration_pending') return 'Connection needs a retry';
+  if (setup.webhookStatus === 'registration_pending') return 'Hay que reintentar la conexión';
   if (setup.pairingExpiresAt) {
-    if (Date.parse(setup.pairingExpiresAt) <= Date.now()) return 'Start link expired';
+    if (Date.parse(setup.pairingExpiresAt) <= Date.now()) return 'El enlace de vinculación caducó';
     return setup.pairingCandidate
-      ? 'Confirm your Telegram account'
-      : 'Waiting for Start in Telegram';
+      ? 'Confirma tu cuenta de Telegram'
+      : 'Esperando a que pulses Start en Telegram';
   }
   if (setup.allowedUserId)
-    return `Only ${telegramIdentity(setup.allowedUserId, setup.pairedUser, setup.pairedUsername)} can message Ros`;
+    return `Solo ${telegramIdentity(setup.allowedUserId, setup.pairedUser, setup.pairedUsername)} puede escribirle a Ros`;
   if (setup.mode === 'polling') return null;
-  return setup.webhookStatus === 'registered' ? 'Webhook registered' : 'Finish delivery setup';
+  return setup.webhookStatus === 'registered' ? 'Webhook registrado' : 'Termina de configurar la entrega';
 }
 
 export function telegramBotUrl(handle?: string) {

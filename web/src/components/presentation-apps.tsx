@@ -89,15 +89,15 @@ export function ConnectApps({
               void catalog.refresh();
             }}
           >
-            Try again
+            Reintentar
           </Button>
         </Notice>
       )}
       {unavailable && (
         <Notice kind="info">
-          Open Apps to see the available connections.{' '}
+          Abre Apps para ver las conexiones disponibles.{' '}
           <Button variant="ghost" onClick={() => navigate('/apps')}>
-            Open Apps
+            Abrir Apps
           </Button>
         </Notice>
       )}

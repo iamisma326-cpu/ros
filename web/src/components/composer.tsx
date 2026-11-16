@@ -405,7 +405,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             const artifact = available.get(value.artifact!.id);
             return artifact
               ? { ...value, artifact, state: 'ready', error: undefined }
-              : { ...value, state: 'failed', error: 'An attachment is unavailable.' };
+              : { ...value, state: 'failed', error: 'Un adjunto no está disponible.' };
           }),
         );
     } catch (cause) {
@@ -443,7 +443,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         );
         try {
           const body = new FormData();
-          if (!item.file) throw new Error('Choose this file again.');
+          if (!item.file) throw new Error('Vuelve a elegir este archivo.');
           body.append('file', item.file);
           const artifact = await api<Artifact>('/api/uploads', {
             method: 'POST',
@@ -842,24 +842,24 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       ? undefined
       : Math.max(0, Math.min(100, Math.round(speech.localInput.progress)));
   const microphoneLabel = !recorder.supported
-    ? 'This browser cannot record audio'
+    ? 'Este navegador no puede grabar audio'
     : audioFailure
-      ? 'Audio needs attention'
+      ? 'El audio necesita atención'
       : recorder.phase === 'recording'
-        ? 'Stop and preview recording'
+        ? 'Parar y escuchar la grabación'
         : recorder.phase === 'preview'
-          ? 'Record again'
+          ? 'Grabar otra vez'
           : recorder.phase === 'requesting'
-            ? 'Waiting for microphone'
+            ? 'Esperando al micrófono'
             : recorder.phase === 'finishing'
-              ? 'Preparing recording'
-              : 'Record an audio message';
+              ? 'Preparando la grabación'
+              : 'Grabar un mensaje de audio';
   const microphoneTitle =
     audioFailure ||
     (hasRecording
       ? microphoneLabel
       : canRecord && !hasRecording
-        ? 'Press and hold to record\nRight-click for microphone settings'
+        ? 'Mantén pulsado para grabar\nClic derecho para ajustes del micrófono'
         : `${microphoneLabel}\nRight-click for microphone settings`);
   const sendLabel = sendingAudio
     ? 'Enviando audio'
@@ -891,18 +891,18 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         <div className="reply-context composer-reply">
           <CornerUpLeft size={16} />
           {replyPreviewPending ? (
-            <span role="status">Checking reply availability…</span>
+            <span role="status">Comprobando si se puede responder…</span>
           ) : retryReplyPreview ? (
             <>
-              <span role="status">Couldn’t check this reply.</span>
+              <span role="status">No se pudo comprobar esta respuesta.</span>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={retryReplyPreview}
-                aria-label="Retry reply availability"
+                aria-label="Volver a comprobar la disponibilidad"
               >
-                Try again
+                Reintentar
               </Button>
             </>
           ) : (
@@ -913,8 +913,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             variant="ghost"
             size="icon"
             onClick={clearReply}
-            aria-label="Cancel reply"
-            title="Cancel reply"
+            aria-label="Cancelar la respuesta"
+            title="Cancelar la respuesta"
           >
             <X size={16} />
           </Button>
@@ -973,22 +973,22 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         {attachments.length > 0 && (
           <div
             className="pending-attachments composer-attachments"
-            aria-label="Message attachments"
+            aria-label="Adjuntos del mensaje"
           >
             {attachments.map((item) => {
               const preview = images.some((image) => image.id === item.id);
               const uploading = item.state === 'uploading' || item.state === 'queued';
               const status =
                 item.state === 'checking'
-                  ? 'Checking…'
+                  ? 'Comprobando…'
                   : item.state === 'uploading'
-                    ? 'Uploading…'
+                    ? 'Subiendo…'
                     : item.state === 'queued'
-                      ? 'Waiting…'
+                      ? 'Esperando…'
                       : item.state === 'failed'
                         ? item.artifact
-                          ? 'Check failed'
-                          : 'Upload failed'
+                          ? 'Falló la comprobación'
+                          : 'Falló la subida'
                         : item.size < 1024
                           ? `${item.size} B`
                           : fileSize(item.size);
@@ -1054,7 +1054,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                     <span
                       className={`composer-file-progress${item.state === 'queued' ? ' is-queued' : ''}`}
                       role="progressbar"
-                      aria-label={`${item.state === 'queued' ? 'Waiting to upload' : 'Uploading'} ${item.name}`}
+                      aria-label={`${item.state === 'queued' ? 'Esperando para subir' : 'Subiendo'} ${item.name}`}
                     >
                       <span />
                     </span>
@@ -1067,7 +1067,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         <EditorContent editor={editor} />
         <EditorFormatting editor={editor} underlineShortcut={false} />
         <span className="sr-only" id="composer-keyboard-hint">
-          Enter to send. Shift or Alt plus Enter for a new line or list item.
+          Intro envía. Mayús o Alt más Intro añaden una línea o un punto de lista.
         </span>
         <div className="composer-tools">
           <div className="composer-left">
@@ -1091,7 +1091,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
               tabIndex={-1}
               multiple
               className="sr-only"
-              aria-label="Choose files"
+              aria-label="Elegir archivos"
               onChange={(event) => void upload(Array.from(event.target.files ?? []), 'picker')}
             />
           </div>
@@ -1101,8 +1101,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label="Attach files"
-                title="Attach files or paste an image"
+                aria-label="Adjuntar archivos"
+                title="Adjuntar archivos o pegar una imagen"
                 shortcut={shortcutLabel('u', mac)}
                 aria-keyshortcuts={mac ? 'Meta+U' : 'Control+U'}
                 onClick={() => fileInput.current?.click()}
@@ -1201,8 +1201,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                   variant="ghost"
                   size="icon"
                   className="stop-button"
-                  aria-label="Stop all work"
-                  title="Stop all work"
+                  aria-label="Parar todo"
+                  title="Parar todo"
                   disabled={stopping}
                   onClick={onStop}
                 >

@@ -28,7 +28,7 @@ function VenuePhotos({
         {failed.has(photo.artifactId) ? (
           <div className="booking-photo-unavailable" role="status">
             <span>{photo.alt}</span>
-            <small>This photo is unavailable.</small>
+            <small>Esta foto no está disponible.</small>
           </div>
         ) : (
           <button
@@ -156,7 +156,7 @@ function VenueCard({ venue, action }: { venue: Venue; action?: ReactNode }) {
         )}
         {venue.notes && venue.notes.length > 0 && (
           <div className="booking-notes">
-            <ul aria-label="Booking notes">
+            <ul aria-label="Notas de la reserva">
               {venue.notes.map((note, index) => (
                 <li key={index}>{note}</li>
               ))}

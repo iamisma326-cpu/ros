@@ -48,16 +48,16 @@ export type ModelEffort = 'off' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh
 
 export const openAIRegions = {
   global: 'Global',
-  eu: 'Europe (EEA + Switzerland)',
-  us: 'United States',
+  eu: 'Europa (EEE + Suiza)',
+  us: 'Estados Unidos',
   au: 'Australia',
-  ca: 'Canada',
+  ca: 'Canadá',
   in: 'India',
-  jp: 'Japan',
-  sg: 'Singapore',
-  kr: 'South Korea',
-  ae: 'United Arab Emirates',
-  gb: 'United Kingdom',
+  jp: 'Japón',
+  sg: 'Singapur',
+  kr: 'Corea del Sur',
+  ae: 'Emiratos Árabes Unidos',
+  gb: 'Reino Unido',
 } as const;
 
 export type OpenAIRegion = keyof typeof openAIRegions;

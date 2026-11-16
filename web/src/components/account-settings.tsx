@@ -39,6 +39,15 @@ import { guardNavigation } from '../lib/navigation';
 import { captureAnalytics, type AnalyticsProperties } from '../lib/analytics';
 import { errorMessage } from '../lib/api';
 
+const sectionNames: Record<string, string> = {
+  general: 'General',
+  notifications: 'Notificaciones',
+  models: 'Modelos',
+  voice: 'Voz y audio',
+  memory: 'Memoria',
+  privacy: 'Privacidad y datos',
+};
+
 export const settingsSections = [
   { id: 'general', label: 'General', path: '/settings', icon: Settings },
   { id: 'notifications', label: 'Notifications', path: '/settings/notifications', icon: Bell },
@@ -114,7 +123,7 @@ export function AccountSettings({
   const requestExit = useCallback(
     (action: () => void) => {
       if (current.current.busy) {
-        setError('Wait for the current change to finish.');
+        setError('Espera a que termine el cambio actual.');
         return false;
       }
       if (current.current.drafts.some((draft) => draft.changes.length)) {
@@ -290,7 +299,7 @@ export function AccountSettings({
     if (!active.current) return;
     setSaving(false);
     if (!success || current.current.drafts.some((draft) => draft.changes.length)) {
-      setError('Some changes still need attention. Your edits are kept.');
+      setError('Algunos cambios necesitan atención. Tus ediciones se conservan.');
       return;
     }
     setReview(false);
@@ -329,13 +338,13 @@ export function AccountSettings({
             <aside className="settings-sidebar">
               <header>
                 <h1 id={`${id}-heading`} ref={title} tabIndex={-1}>
-                  Settings
+                  Ajustes
                 </h1>
                 {onReplayOnboarding && (
                   <ActionMenu
-                    label="Settings options"
+                    label="Opciones de ajustes"
                     trigger={
-                      <Button variant="ghost" size="icon" title="Settings options">
+                      <Button variant="ghost" size="icon" title="Opciones de ajustes">
                         <Ellipsis size={18} />
                       </Button>
                     }
@@ -348,13 +357,13 @@ export function AccountSettings({
                           requestExit(onReplayOnboarding);
                         }}
                       >
-                        Replay onboarding
+                        Repetir la introducción
                       </ActionMenuItem>
                     )}
                   </ActionMenu>
                 )}
               </header>
-              <nav aria-label="Settings categories">
+              <nav aria-label="Secciones de ajustes">
                 {settingsSections.map(({ id: key, label, icon: Icon }) => (
                   <button
                     key={key}
@@ -367,9 +376,9 @@ export function AccountSettings({
                     }}
                   >
                     <Icon size={20} aria-hidden="true" />
-                    <span>{label}</span>
+                    <span>{sectionNames[key] ?? label}</span>
                     {changed.some((draft) => draft.id.toLowerCase().startsWith(key)) && (
-                      <span className="settings-dirty-dot" aria-label="Unsaved changes" />
+                      <span className="settings-dirty-dot" aria-label="Cambios sin guardar" />
                     )}
                   </button>
                 ))}
@@ -393,7 +402,7 @@ export function AccountSettings({
                       {native.error}
                       {!native.settings && (
                         <Button variant="ghost" size="sm" onClick={() => void native.refresh()}>
-                          Try again
+                          Reintentar
                         </Button>
                       )}
                     </Notice>
@@ -406,24 +415,24 @@ export function AccountSettings({
                   </section>
                   <section className="settings-category" aria-labelledby={`${id}-notifications`}>
                     <h2 id={`${id}-notifications`} tabIndex={-1}>
-                      Notifications
+                      Notificaciones
                     </h2>
                     {desktop ? (
                       <section className="account-region">
                         <div className="account-preference-row">
-                          <span>Notifications</span>
+                          <span>Notificaciones</span>
                           <Switch
                             checked={native.settings?.notifications ?? false}
                             disabled={native.busy || !native.settings}
-                            aria-label="Notifications"
+                            aria-label="Notificaciones"
                             onCheckedChange={(notifications) =>
                               void native.save({ notifications }).catch(() => {})
                             }
                           />
                         </div>
                         <p className="field-hint">
-                          If they don’t appear, check your computer’s notification and Focus
-                          settings.
+                          Si no aparecen, revisa las notificaciones y el modo Concentración de tu
+                          ordenador.
                         </p>
                       </section>
                     ) : (
@@ -433,13 +442,13 @@ export function AccountSettings({
                   </section>
                   <section className="settings-category" aria-labelledby={`${id}-models`}>
                     <h2 id={`${id}-models`} tabIndex={-1}>
-                      Models
+                      Modelos
                     </h2>
                     <ModelSettings />
                   </section>
                   <section className="settings-category" aria-labelledby={`${id}-voice`}>
                     <h2 id={`${id}-voice`} tabIndex={-1}>
-                      Voice & audio
+                      Voz y audio
                     </h2>
                     <VoiceSettings onBusyChange={setVoiceBusy} />
                   </section>
@@ -448,7 +457,7 @@ export function AccountSettings({
                     aria-labelledby={`${id}-memory`}
                   >
                     <h2 id={`${id}-memory`} tabIndex={-1}>
-                      Memory
+                      Memoria
                     </h2>
                     <Memory
                       onDone={() => requestExit(() => onOpenChange(false))}
@@ -465,7 +474,7 @@ export function AccountSettings({
                     aria-labelledby={`${id}-privacy`}
                   >
                     <h2 id={`${id}-privacy`} tabIndex={-1}>
-                      Privacy & data
+                      Privacidad y datos
                     </h2>
                     <DataSharing
                       className="settings-data-sharing"
@@ -474,11 +483,11 @@ export function AccountSettings({
                     />
                     <section className="account-region">
                       <div className="account-preference-row">
-                        <span>Share usage data</span>
+                        <span>Compartir datos de uso</span>
                         <Switch
                           checked={account.usageData}
                           disabled={account.saving}
-                          aria-label="Share usage data"
+                          aria-label="Compartir datos de uso"
                           onCheckedChange={(usageData) => {
                             setPrivacyError('');
                             void account.onUsageData(usageData).catch((cause) => {
@@ -488,18 +497,18 @@ export function AccountSettings({
                         />
                       </div>
                       <p className="field-hint">
-                        Share how you use Ros, including your onboarding answers and your email if
-                        you gave it, without your messages or screen recordings.
+                        Comparte cómo usas Ros, incluidas tus respuestas de la introducción y tu correo
+                        si lo diste, sin tus mensajes ni tus grabaciones de pantalla.
                       </p>
                     </section>
                     {account.traces !== undefined && (
                       <section className="account-region">
                         <div className="account-preference-row">
-                          <span>Share conversation traces</span>
+                          <span>Compartir trazas de conversación</span>
                           <Switch
                             checked={account.traces}
                             disabled={account.saving}
-                            aria-label="Share conversation traces"
+                            aria-label="Compartir trazas de conversación"
                             onCheckedChange={(traces) => {
                               setPrivacyError('');
                               void account.onTraces(traces).catch((cause) => {
@@ -508,9 +517,9 @@ export function AccountSettings({
                             }}
                           />
                         </div>
-                        <p className="field-hint">Help improve replies.</p>
+                        <p className="field-hint">Ayuda a mejorar las respuestas.</p>
                         <p className="field-hint">
-                          Kept for 14 days. Never used to train AI models.
+                          Se guardan 14 días. Nunca se usan para entrenar modelos de IA.
                         </p>
                       </section>
                     )}
@@ -518,7 +527,7 @@ export function AccountSettings({
                     {desktopRuntimeAvailable() && (
                       <section className="account-region">
                         <div className="account-preference-row">
-                          <span>Remove all data</span>
+                          <span>Borrar todos los datos</span>
                           <Button
                             variant="destructive"
                             disabled={busy}
@@ -536,11 +545,11 @@ export function AccountSettings({
                               })
                             }
                           >
-                            Remove all data
+                            Borrar todos los datos
                           </Button>
                         </div>
                         <p className="field-hint">
-                          Erase the data on this computer and start setup again.
+                          Borra los datos de este ordenador y vuelve a empezar la configuración.
                         </p>
                       </section>
                     )}
@@ -574,7 +583,7 @@ export function AccountSettings({
                         Discard
                       </Button>
                       <Button disabled={busy} onClick={() => void saveAll(false)}>
-                        {saving ? 'Saving…' : 'Save changes'}
+                        {saving ? 'Guardando…' : 'Guardar cambios'}
                       </Button>
                     </div>
                   )}
@@ -601,21 +610,21 @@ export function AccountSettings({
           }}
         >
           <DialogTitle ref={reviewTitle} tabIndex={-1}>
-            {exitAction.current ? 'Save your changes?' : 'Unsaved changes'}
+            {exitAction.current ? '¿Guardar los cambios?' : 'Cambios sin guardar'}
           </DialogTitle>
           <DialogDescription>
             {exitAction.current
-              ? 'Review your edits before leaving Settings.'
-              : 'These changes haven’t been saved.'}
+              ? 'Revisa tus cambios antes de salir de Ajustes.'
+              : 'Estos cambios no se han guardado.'}
           </DialogDescription>
           <dl className="settings-change-list">
             {changes.map((change, index) => (
               <div key={`${change.label}-${index}`}>
                 <dt>{change.label}</dt>
                 <dd>
-                  <span>{change.before || 'Not set'}</span>
+                  <span>{change.before || 'Sin definir'}</span>
                   <ArrowUpRight size={14} aria-hidden="true" />
-                  <strong>{change.after || 'Not set'}</strong>
+                  <strong>{change.after || 'Sin definir'}</strong>
                 </dd>
               </div>
             ))}
@@ -630,7 +639,7 @@ export function AccountSettings({
                 exitAction.current = null;
               }}
             >
-              Keep editing
+              Seguir editando
             </Button>
             <Button
               variant="secondary"
@@ -640,7 +649,7 @@ export function AccountSettings({
               Discard
             </Button>
             <Button disabled={busy} onClick={() => void saveAll(Boolean(exitAction.current))}>
-              {saving ? 'Saving…' : exitAction.current ? 'Save and continue' : 'Save changes'}
+              {saving ? 'Guardando…' : exitAction.current ? 'Guardar y continuar' : 'Guardar cambios'}
             </Button>
           </div>
         </DialogContent>

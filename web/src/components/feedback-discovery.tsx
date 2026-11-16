@@ -105,16 +105,16 @@ export function FeedbackLauncher({
           >
             <div className="feedback-discovery-heading">
               <BrandMark small />
-              <h2 id={title}>Help shape Ros</h2>
+              <h2 id={title}>Ayuda a mejorar Ros</h2>
             </div>
             <p id={description}>
-              Tell us what’s working, what went wrong, or what you’d like to see. We read every
-              message.
+              Cuéntanos qué funciona, qué falló o qué te gustaría ver. Leemos todos los
+              mensajes.
             </p>
             <button
               type="button"
               className="feedback-discovery-dismiss"
-              aria-label="Dismiss feedback hint"
+              aria-label="Descartar la sugerencia de comentarios"
               onClick={() => {
                 onDismissDiscovery();
                 launcher.current?.focus({ preventScroll: true });

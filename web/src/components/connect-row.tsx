@@ -57,11 +57,11 @@ export function SignInActions({ signIn, onRestart }: { signIn: SignIn; onRestart
         {signIn.pending === 'opening' ? 'Opening sign-in…' : 'Waiting for sign-in…'}
       </span>
       <Button variant="ghost" size="sm" onClick={signIn.cancel}>
-        Cancel
+        Cancelar
       </Button>
       {recovery ? (
         <Button variant="secondary" size="sm" onClick={onRestart}>
-          Start again
+          Empezar de nuevo
         </Button>
       ) : signIn.pending === 'waiting' &&
         signIn.signInUrl &&
@@ -90,12 +90,12 @@ export function SignInActions({ signIn, onRestart }: { signIn: SignIn; onRestart
               signIn.openSignIn();
             }}
           >
-            Open sign-in
+            Abrir el inicio de sesión
           </a>
         </Button>
       ) : (
         <Button variant="secondary" size="sm" disabled>
-          Connecting…
+          Conectando…
         </Button>
       )}
     </div>

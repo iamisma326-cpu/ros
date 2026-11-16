@@ -47,9 +47,9 @@ function NewPaymentCard({ onClose }: { onClose(): void }) {
           <div className="success-mark">
             <Check size={24} />
           </div>
-          <h2>Card saved</h2>
-          <p>Return to chat to continue. Each payment still needs your approval.</p>
-          <Button onClick={onClose}>Back to chat</Button>
+          <h2>Tarjeta guardada</h2>
+          <p>Vuelve al chat para continuar. Cada pago sigue necesitando tu aprobación.</p>
+          <Button onClick={onClose}>Volver al chat</Button>
         </div>
       ) : (
         <VaultItemForm
@@ -186,7 +186,7 @@ export function PrivateEntryWorkspace({
             }}
           >
             <div className="private-entry-toolbar">
-              <Button variant="ghost" size="icon" aria-label="Close private entry" onClick={close}>
+              <Button variant="ghost" size="icon" aria-label="Cerrar la entrada privada" onClick={close}>
                 <X size={18} aria-hidden="true" />
               </Button>
             </div>

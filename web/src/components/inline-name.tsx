@@ -76,7 +76,7 @@ export function InlineName({
         onChange={(event) => setDraft(event.target.value)}
       />
       <Button size="sm" type="submit" disabled={busy || !draft.trim()}>
-        {busy ? 'Saving…' : 'Save'}
+        {busy ? 'Guardando…' : 'Guardar'}
       </Button>
       <Button
         size="sm"
@@ -85,7 +85,7 @@ export function InlineName({
         disabled={busy}
         onClick={() => setEditing(false)}
       >
-        Cancel
+        Cancelar
       </Button>
       {error && <Notice>{error}</Notice>}
     </form>

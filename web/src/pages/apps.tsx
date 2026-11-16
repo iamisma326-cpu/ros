@@ -209,8 +209,8 @@ export function Apps({
     if (outcome !== 'connected' && outcome !== 'continued')
       setError(
         outcome === 'cancelled'
-          ? 'Connection cancelled. Try again.'
-          : 'The app could not connect. Try again.',
+          ? 'Conexión cancelada. Inténtalo otra vez.'
+          : 'La app no se pudo conectar. Inténtalo otra vez.',
       );
     url.searchParams.delete('connection');
     url.searchParams.delete('service');
@@ -355,8 +355,8 @@ export function Apps({
     try {
       if (popup) {
         popup.opener = null;
-        popup.document.title = 'Connect to Ros';
-        popup.document.body.textContent = 'Preparing secure sign-in…';
+        popup.document.title = 'Conectar con Ros';
+        popup.document.body.textContent = 'Preparando el inicio de sesión seguro…';
       }
     } catch {}
     request.signal.addEventListener('abort', () => popup?.close(), { once: true });
@@ -398,7 +398,7 @@ export function Apps({
           signal: request.signal,
         },
       );
-      if (request.signal.aborted) throw new DOMException('Cancelled.', 'AbortError');
+      if (request.signal.aborted) throw new DOMException('Cancelado.', 'AbortError');
       const url = connectionUrl(result.url, window.location.origin);
       const proposal = new URL(url);
       if (
@@ -413,7 +413,7 @@ export function Apps({
             proposal.searchParams.get('connect')!,
           )
         )
-          throw new Error('The app sign-in could not be opened. Try again.');
+          throw new Error('No se pudo abrir el inicio de sesión de la app. Inténtalo otra vez.');
         popup?.close();
         completion.transfer(proposal.searchParams.get('connect')!);
         window.history.pushState(null, '', `${proposal.pathname}${proposal.search}`);
@@ -539,7 +539,7 @@ export function Apps({
                 service.status === 'not_configured' && (
                   <Tooltip content="Sign-in unavailable">
                     <span className="app-card-attention">
-                      <AlertCircle size={14} aria-label="Sign-in unavailable" />
+                      <AlertCircle size={14} aria-label="Inicio de sesión no disponible" />
                     </span>
                   </Tooltip>
                 )

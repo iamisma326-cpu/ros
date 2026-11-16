@@ -142,7 +142,7 @@ function createSessionStore(
       });
       if (controller.signal.aborted || current !== version) return false;
       if (!validSession(session) || (snapshot.locked && !session.user)) {
-        invalidate('Your account could not be opened. Try again.', snapshot.locked);
+        invalidate('No se pudo abrir tu cuenta. Inténtalo otra vez.', snapshot.locked);
         return false;
       }
       if (
@@ -166,8 +166,8 @@ function createSessionStore(
   }
   async function update(change: AccountUpdate) {
     const user = snapshot.session?.user;
-    if (!user) throw new Error('Sign in again to save your changes.');
-    if (mutation) throw new Error('Wait for your changes to finish saving.');
+    if (!user) throw new Error('Vuelve a iniciar sesión para guardar tus cambios.');
+    if (mutation) throw new Error('Espera a que terminen de guardarse tus cambios.');
     if (change.usageData === false) revokeUsageData(user.id);
     const controller = new AbortController();
     mutation = controller;
@@ -184,7 +184,7 @@ function createSessionStore(
       if (controller.signal.aborted || epoch !== snapshot.epoch) return;
       if (!validSession(session) || session.user?.id !== user.id) {
         invalidate();
-        throw new Error('Sign in again to save your changes.');
+        throw new Error('Vuelve a iniciar sesión para guardar tus cambios.');
       }
       read?.abort();
       version++;

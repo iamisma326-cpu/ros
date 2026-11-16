@@ -550,7 +550,7 @@ export function VaultDetails({
             </Notice>
             {!unreadable && (
               <Button variant="outline" onClick={() => void loadDetails()}>
-                Try again
+                Reintentar
               </Button>
             )}
           </div>
@@ -649,7 +649,7 @@ export function VaultDetails({
           }}
           onCloseAutoFocus={(event) => event.preventDefault()}
         >
-          <DialogTitle>Delete this {item}?</DialogTitle>
+          <DialogTitle>Borrar esto {item}?</DialogTitle>
           <DialogDescription>{removal}</DialogDescription>
           {error && <Notice>{error}</Notice>}
           <div ref={footer} className="vault-confirm-actions">

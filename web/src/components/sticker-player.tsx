@@ -98,7 +98,7 @@ export function StickerPlayer({ item, onError }: { item: ImagePreview; onError?(
           srcDoc={document}
           sandbox="allow-scripts"
           referrerPolicy="no-referrer"
-          title="Animated sticker"
+          title="Pegatina animada"
           tabIndex={-1}
           aria-hidden="true"
           onLoad={() => {

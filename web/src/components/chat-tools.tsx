@@ -48,7 +48,7 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   const dateFormat = useDateFormat();
   const input = useRef<HTMLInputElement>(null);
-  const [mode, setMode] = useState<'find' | 'commands'>('find');
+  const [mode, setMode] = useState<'find' | 'comandos'>('find');
   const [opened, setOpened] = useState(false);
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState<{
@@ -71,7 +71,7 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
   const active = useRef(0);
   const previousFocus = useRef<HTMLElement | null>(null);
   const pendingAction = useRef<(() => void) | null>(null);
-  function open(mode: 'find' | 'commands') {
+  function open(mode: 'find' | 'comandos') {
     previousFocus.current = document.activeElement as HTMLElement | null;
     pendingAction.current = null;
     setQuery('');
@@ -98,7 +98,7 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
         (desktopSettingsAvailable() && event.key.toLowerCase() === 'f')
       ) {
         event.preventDefault();
-        open(event.key.toLowerCase() === 'f' ? 'find' : 'commands');
+        open(event.key.toLowerCase() === 'f' ? 'find' : 'comandos');
       }
     };
     window.addEventListener('keydown', key);
@@ -145,7 +145,7 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
       ? [
           {
             id: 'reuse',
-            label: 'Use selected file in message',
+            label: 'Usar el archivo seleccionado en el mensaje',
             action: (capture: ReturnType<typeof analyticsForCurrentSession>) =>
               reuseFile(selectedFile, 'commands', capture),
           },
@@ -153,7 +153,7 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
       : []),
     ...sidebarItems.map((item) => ({
       id: item.path,
-      label: `Open ${item.label}`,
+      label: `Abrir ${item.label}`,
       action: () => navigate(item.path),
     })),
     ...files.map((file) => ({
@@ -220,8 +220,8 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Search chat"
-          title="Search chat"
+          aria-label="Buscar en el chat"
+          title="Buscar en el chat"
           shortcut={desktop ? shortcutLabel('f', mac) : undefined}
           aria-keyshortcuts={desktop ? `${mac ? 'Meta' : 'Control'}+F` : undefined}
           onClick={() => open('find')}
@@ -247,11 +247,11 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
               previousFocus.current.focus({ preventScroll: true });
           }}
         >
-          <DialogTitle>{mode === 'find' ? 'Search chat' : 'Commands'}</DialogTitle>
+          <DialogTitle>{mode === 'find' ? 'Buscar en el chat' : 'Comandos'}</DialogTitle>
           <SearchField
             inputRef={input}
             role="combobox"
-            aria-label={mode === 'find' ? 'Search messages' : 'Search commands'}
+            aria-label={mode === 'find' ? 'Buscar mensajes' : 'Buscar comandos'}
             aria-autocomplete="list"
             aria-expanded={entries.length > 0}
             aria-controls={`${id}-results`}
@@ -259,7 +259,7 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
             aria-describedby={`${id}-keys`}
             autoComplete="off"
             spellCheck={false}
-            placeholder={mode === 'find' ? 'Search messages' : 'Go to a page, file, or task'}
+            placeholder={mode === 'find' ? 'Buscar mensajes' : 'Ir a una página, archivo o tarea'}
             value={query}
             onClear={() => {
               changeQuery('');
@@ -297,7 +297,7 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
             <div
               id={`${id}-results`}
               role="listbox"
-              aria-label={mode === 'find' ? 'Search results' : 'Commands'}
+              aria-label={mode === 'find' ? 'Resultados' : 'Comandos'}
             >
               {entries.map((entry, index) => {
                 const message = 'message' in entry ? entry.message : undefined;
@@ -312,7 +312,7 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
                       : text
                         ? `${start > 0 ? '…' : ''}${text.slice(start, start + 220)}${text.length > start + 220 ? '…' : ''}`
                         : message.attachments.map((item) => item.name).join(', ') ||
-                          'Audio message';
+                          'Mensaje de audio';
                 }
                 return (
                   <button
@@ -352,7 +352,7 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
               })}
             </div>
             {loading ? (
-              <div className="chat-search-loading" role="status" aria-label="Searching messages">
+              <div className="chat-search-loading" role="status" aria-label="Buscando mensajes">
                 {[0, 1, 2].map((item) => (
                   <div className="chat-search-skeleton" key={item} aria-hidden="true">
                     <Skeleton style={{ width: '28%' }} />
@@ -369,20 +369,20 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
                   size="sm"
                   onClick={() => setAttempt((value) => value + 1)}
                 >
-                  Try again
+                  Reintentar
                 </Button>
               </div>
             ) : !entries.length ? (
               <div className="chat-search-state" role={trimmedQuery ? 'status' : undefined}>
-                {mode === 'commands' ? (
-                  <p>No commands found.</p>
+                {mode === 'comandos' ? (
+                  <p>No hay comandos.</p>
                 ) : trimmedQuery ? (
                   <>
-                    <strong>No matching messages</strong>
-                    <p>Try another word or phrase.</p>
+                    <strong>No hay mensajes que coincidan</strong>
+                    <p>Prueba con otra palabra o frase.</p>
                   </>
                 ) : (
-                  <p>Search by word, name, or phrase.</p>
+                  <p>Busca por palabra, nombre o frase.</p>
                 )}
               </div>
             ) : null}
@@ -390,20 +390,20 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
           <footer className="chat-search-help">
             <span className="chat-search-count" role="status">
               {loading
-                ? 'Searching…'
+                ? 'Buscando…'
                 : error
                   ? ''
                   : entries.length
-                    ? `${entries.length} ${mode === 'find' ? (entries.length === 1 ? 'message' : 'messages') : 'commands'}`
+                    ? `${entries.length} ${mode === 'find' ? (entries.length === 1 ? 'mensaje' : 'mensajes') : 'comandos'}`
                     : ''}
             </span>
             <span className="chat-search-keys" aria-hidden="true">
-              <span>↑ ↓ Navigate</span>
-              <span>↵ Open</span>
+              <span>↑ ↓ Moverse</span>
+              <span>↵ Abrir</span>
             </span>
           </footer>
           <span id={`${id}-keys`} className="sr-only">
-            Use up and down arrows to choose a result, Enter to open, and Escape to close.
+            Usa las flechas arriba y abajo para elegir un resultado, Intro para abrir y Escape para cerrar.
           </span>
         </DialogContent>
       </Dialog>

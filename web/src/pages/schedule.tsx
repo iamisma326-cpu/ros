@@ -46,12 +46,12 @@ export function ScheduleRow({
     schedule.lastRun &&
     Boolean(schedule.runAt && Date.parse(schedule.runAt) <= Date.now());
   const runLabel = starting
-    ? 'Starting…'
+    ? 'Empezando…'
     : schedule.activeRun
       ? statusLabels[schedule.activeRun.status]
       : pendingRun.current
         ? 'Try again'
-        : 'Run now';
+        : 'Ejecutar ahora';
   async function runNow() {
     if (working.current || schedule.activeRun) return;
     working.current = true;
@@ -106,10 +106,10 @@ export function ScheduleRow({
           {ranOnce
             ? statusLabels[schedule.lastRun!.status]
             : !schedule.enabled
-              ? 'Paused'
+              ? 'En pausa'
               : schedule.kind === 'once'
-                ? 'One time'
-                : 'Recurring'}
+                ? 'Una vez'
+                : 'Recurrente'}
         </span>
         {canPause && <PauseSwitch schedule={schedule} change={change} />}
       </div>
@@ -119,14 +119,14 @@ export function ScheduleRow({
           {schedule.kind === 'once'
             ? schedule.runAt
               ? date(schedule.runAt)
-              : 'Time unavailable'
+              : 'Hora no disponible'
             : scheduleLabel(schedule.cron ?? '', dateFormat)}
         </span>
         {schedule.kind === 'recurring' && schedule.nextRun && (
           <span>Next {date(schedule.nextRun)}</span>
         )}
         {schedule.timeZone !== dateFormat.timeZone && <span>{schedule.timeZone}</span>}
-        {schedule.monthlyUsd !== null && <span>≈{money(schedule.monthlyUsd)} a month</span>}
+        {schedule.monthlyUsd !== null && <span>≈{money(schedule.monthlyUsd)} al mes</span>}
       </p>
       {runError && <Notice>{runError}</Notice>}
       <PlanDetails
@@ -168,7 +168,7 @@ export function ScheduleRow({
               }
             >
               <Sparkles size={16} aria-hidden="true" />
-              Ask Ros
+              Pregúntale a Ros
             </Button>
             <DeletePlan id={schedule.id} title={schedule.title} />
           </>
@@ -177,7 +177,7 @@ export function ScheduleRow({
         <p className="saved-plan-description">{schedule.prompt}</p>
         {schedule.baselineObservation?.status === 'verified' && (
           <p className="saved-plan-note">
-            Baseline: {schedule.baselineObservation.value} ·{' '}
+            Referencia: {schedule.baselineObservation.value} ·{' '}
             {date(schedule.baselineObservation.checkedAt)}
           </p>
         )}
@@ -207,14 +207,14 @@ function ScheduleRunRow({ run, openResult }: { run: ScheduleRun; openResult: boo
       {typeof run.costUsd === 'number' && (
         <p className="saved-plan-note">
           {money(run.costUsd)}
-          {['queued', 'running', 'waiting'].includes(run.status) ? ' so far' : ' recorded cost'}
+          {['queued', 'running', 'waiting'].includes(run.status) ? ' hasta ahora' : ' coste registrado'}
         </p>
       )}
       {run.error && <p className="schedule-run-error">{run.error}</p>}
       {run.observation && (
         <p className="saved-plan-note">
-          {run.observation.status === 'verified' ? run.observation.value : 'Source unavailable'} ·{' '}
-          Checked{' '}
+          {run.observation.status === 'verified' ? run.observation.value : 'Fuente no disponible'} ·{' '}
+          Comprobado{' '}
           <time dateTime={run.observation.checkedAt}>{date(run.observation.checkedAt)}</time> ·{' '}
           {run.observation.summary}{' '}
           <a href={run.observation.sourceUrl} target="_blank" rel="noopener noreferrer">
@@ -243,19 +243,19 @@ function ScheduleRuns({ schedule, resultTurnId }: { schedule: Schedule; resultTu
       <h3>Runs</h3>
       {history.error && (
         <Notice>
-          Could not load runs.{' '}
+          No se pudieron cargar las ejecuciones.{' '}
           <Button
             variant="ghost"
             size="sm"
             disabled={history.refreshing}
             onClick={() => void history.refresh()}
           >
-            {history.refreshing ? 'Retrying…' : 'Try again'}
+            {history.refreshing ? 'Reintentando…' : 'Try again'}
           </Button>
         </Notice>
       )}
-      {!history.data && history.loading && <Loading label="Loading runs…" />}
-      {history.data && !history.runs.length && <p className="saved-plan-note">No runs yet.</p>}
+      {!history.data && history.loading && <Loading label="Cargando ejecuciones…" />}
+      {history.data && !history.runs.length && <p className="saved-plan-note">Todavía no hay ejecuciones.</p>}
       {history.runs.length > 0 && (
         <ol className="schedule-runs-list">
           {history.runs.map((run) => (
@@ -272,7 +272,7 @@ function ScheduleRuns({ schedule, resultTurnId }: { schedule: Schedule; resultTu
           disabled={history.loadingEarlier}
           onClick={() => void history.loadEarlier()}
         >
-          {history.loadingEarlier ? 'Loading…' : 'Load earlier runs'}
+          {history.loadingEarlier ? 'Cargando…' : 'Cargar ejecuciones anteriores'}
         </Button>
       )}
     </section>
@@ -308,7 +308,7 @@ function useScheduleHistory(scheduleId: string) {
       if (!controller.signal.aborted)
         setEarlier({ runs: [...runs, ...next.runs], nextCursor: next.nextCursor });
     } catch {
-      if (!controller.signal.aborted) setEarlierError('Could not load earlier runs.');
+      if (!controller.signal.aborted) setEarlierError('No se pudieron cargar las ejecuciones anteriores.');
     } finally {
       if (!controller.signal.aborted) setLoadingEarlier(false);
     }

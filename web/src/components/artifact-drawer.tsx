@@ -181,7 +181,7 @@ const ArtifactView = memo(function ArtifactView({
         <SharedMessageCard item={item} />
       </div>
     );
-  if (!kind) return <PreviewUnavailable item={item} message="No preview for this file type" />;
+  if (!kind) return <PreviewUnavailable item={item} message="No hay vista previa para este tipo de archivo" />;
   if (kind === 'sticker')
     return (
       <div className="artifact-stage is-sticker">
@@ -440,13 +440,13 @@ function ArtifactDrawer({
         });
       } else {
         const response = await apiResponse(current.url);
-        if (!response.ok) throw new Error('The file could not be loaded.');
+        if (!response.ok) throw new Error('No se pudo cargar el archivo.');
         await navigator.clipboard.writeText(await response.text());
         capture('artifact_action', { kind: kind ?? 'file', location: 'drawer', action: 'copy' });
       }
       setCopied(true);
     } catch {
-      setCopyError('Could not copy. Select the text or download the file.');
+      setCopyError('No se pudo copiar. Selecciona el texto o descarga el archivo.');
     }
   }
   const meta = current.presentation
@@ -469,7 +469,7 @@ function ArtifactDrawer({
           className="artifact-drawer-resize"
           role="separator"
           aria-orientation="vertical"
-          aria-label="Resize preview"
+          aria-label="Cambiar el tamaño de la vista previa"
           aria-valuemin={minimumWidth}
           aria-valuemax={Math.max(minimumWidth, pageWidth - minimumChat)}
           aria-valuenow={docked}
@@ -508,7 +508,7 @@ function ArtifactDrawer({
               {items.length > 1 ? (
                 <Tooltip content={current.name}>
                   <select
-                    aria-label="Choose a file"
+                    aria-label="Elegir un archivo"
                     value={current.id}
                     onChange={(event) => onSelect(event.target.value)}
                   >
@@ -529,13 +529,13 @@ function ArtifactDrawer({
           </div>
           <div className="artifact-drawer-actions">
             {modes && (
-              <div className="artifact-segmented" role="group" aria-label="View">
+              <div className="artifact-segmented" role="group" aria-label="Vista">
                 {(['preview', 'code'] as const).map((value) => (
-                  <Tooltip content={value === 'preview' ? 'Preview' : 'Code'} key={value}>
+                  <Tooltip content={value === 'preview' ? 'Vista previa' : 'Código'} key={value}>
                     <button
                       type="button"
                       aria-pressed={mode === value}
-                      aria-label={value === 'preview' ? 'Preview' : 'Code'}
+                      aria-label={value === 'preview' ? 'Vista previa' : 'Código'}
                       onClick={() => setMode(value)}
                     >
                       {value === 'preview' ? <Eye size={16} /> : <CodeXml size={16} />}
@@ -549,8 +549,8 @@ function ArtifactDrawer({
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="Previous file"
-                  title="Previous file"
+                  aria-label="Archivo anterior"
+                  title="Archivo anterior"
                   shortcut="←"
                   disabled={index <= 0}
                   onClick={() => move(index - 1)}
@@ -563,8 +563,8 @@ function ArtifactDrawer({
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="Next file"
-                  title="Next file"
+                  aria-label="Archivo siguiente"
+                  title="Archivo siguiente"
                   shortcut="→"
                   disabled={index >= items.length - 1}
                   onClick={() => move(index + 1)}
@@ -599,8 +599,8 @@ function ArtifactDrawer({
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Close preview"
-              title="Close"
+              aria-label="Cerrar la vista previa"
+              title="Cerrar"
               shortcut="Esc"
               onClick={close}
             >

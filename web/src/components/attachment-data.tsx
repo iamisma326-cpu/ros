@@ -86,7 +86,7 @@ export function PreviewUnavailable({
 
 export function PreviewLoading() {
   return (
-    <div className="artifact-loading" role="status" aria-label="Loading preview">
+    <div className="artifact-loading" role="status" aria-label="Cargando la vista previa">
       {[72, 88, 64, 80, 46].map((width) => (
         <Skeleton key={width} style={{ width: `${width}%` }} />
       ))}
@@ -229,7 +229,7 @@ function SheetView({ sheets, onDetail }: { sheets: Sheet[]; onDetail(detail: str
           <table>
             <thead>
               <tr>
-                <th aria-label="Row number" />
+                <th aria-label="Número de fila" />
                 {headings.map((heading, index) => (
                   <th key={index} scope="col" className={numeric[index] ? 'is-number' : undefined}>
                     {heading}
@@ -260,7 +260,7 @@ function SheetView({ sheets, onDetail }: { sheets: Sheet[]; onDetail(detail: str
             </tbody>
           </table>
           {total > rows.length && (
-            <p className="artifact-sheet-limit">Showing the first {rows.length} rows.</p>
+            <p className="artifact-sheet-limit">Mostrando los primeros {rows.length} rows.</p>
           )}
         </div>
       ) : (
@@ -271,7 +271,7 @@ function SheetView({ sheets, onDetail }: { sheets: Sheet[]; onDetail(detail: str
           aria-labelledby={multiple ? `${tabsId}-${selected}` : undefined}
           tabIndex={multiple ? 0 : undefined}
         >
-          <span role="status">This sheet is empty.</span>
+          <span role="status">Esta hoja está vacía.</span>
         </div>
       )}
       {multiple && (
@@ -642,14 +642,14 @@ export default function AttachmentData({
     return content.entries.length ? (
       <ArchiveView entries={content.entries} />
     ) : (
-      <PreviewUnavailable item={item} message="This archive is empty" />
+      <PreviewUnavailable item={item} message="Este archivo está vacío" />
     );
   if (source === null) return <PreviewLoading />;
   if (!source.trim())
     return (
       <div className="artifact-empty" role="status">
         <FileText size={32} aria-hidden="true" />
-        This file is empty.
+        Este archivo está vacío.
       </div>
     );
   if (kind === 'n8n-workflow' && mode === 'preview')

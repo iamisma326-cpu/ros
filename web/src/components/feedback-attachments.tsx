@@ -42,10 +42,10 @@ import { isPrimaryModifier } from '../lib/navigation';
 type Bounds = { x: number; y: number; width: number; height: number };
 type Corner = 'nw' | 'ne' | 'sw' | 'se';
 const resizeCorners: { corner: Corner; label: string }[] = [
-  { corner: 'nw', label: 'top left' },
-  { corner: 'ne', label: 'top right' },
-  { corner: 'sw', label: 'bottom left' },
-  { corner: 'se', label: 'bottom right' },
+  { corner: 'nw', label: 'arriba a la izquierda' },
+  { corner: 'ne', label: 'arriba a la derecha' },
+  { corner: 'sw', label: 'abajo a la izquierda' },
+  { corner: 'se', label: 'abajo a la derecha' },
 ];
 
 function commentLayout(
@@ -268,7 +268,7 @@ function useImageUrl(file: File) {
 
 function paint(canvas: HTMLCanvasElement, image: HTMLImageElement, marks: Mark[]) {
   const context = canvas.getContext('2d');
-  if (!context) throw new Error('Image editing is unavailable in this browser.');
+  if (!context) throw new Error('La edición de imágenes no está disponible en este navegador.');
   context.clearRect(0, 0, canvas.width, canvas.height);
   context.drawImage(image, 0, 0);
   for (const mark of marks) {
@@ -325,7 +325,7 @@ async function encodeImage(canvas: HTMLCanvasElement, name: string) {
   const encode = (target: HTMLCanvasElement, type: string, quality?: number) =>
     new Promise<Blob>((resolve, reject) =>
       target.toBlob(
-        (blob) => (blob ? resolve(blob) : reject(new Error('Couldn’t save this image.'))),
+        (blob) => (blob ? resolve(blob) : reject(new Error('No se pudo guardar esta imagen.'))),
         type,
         quality,
       ),
@@ -336,7 +336,7 @@ async function encodeImage(canvas: HTMLCanvasElement, name: string) {
     opaque.width = canvas.width;
     opaque.height = canvas.height;
     const context = opaque.getContext('2d');
-    if (!context) throw new Error('Couldn’t save this image.');
+    if (!context) throw new Error('No se pudo guardar esta imagen.');
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, opaque.width, opaque.height);
     context.drawImage(canvas, 0, 0);
@@ -346,7 +346,7 @@ async function encodeImage(canvas: HTMLCanvasElement, name: string) {
     }
   }
   if (blob.size > feedbackLimits.attachmentBytes)
-    throw new Error('The edited image is larger than 2 MB. Your original is unchanged.');
+    throw new Error('La imagen editada pasa de 2 MB. Tu original no ha cambiado.');
   const base = name
     .replace(/\.[^.]*$/, '')
     .replace(/[/\\\u0000-\u001f]/g, '-')
@@ -476,7 +476,7 @@ function AttachmentEditor({
         source.naturalHeight > 16_384 ||
         source.naturalWidth * source.naturalHeight > 32_000_000
       ) {
-        setError('This image is too large to edit. Your original is unchanged.');
+        setError('Esta imagen es demasiado grande para editarla. Tu original no ha cambiado.');
         return;
       }
       try {
@@ -486,11 +486,11 @@ function AttachmentEditor({
         paint(canvas.current, source, marks.current);
         setReady(true);
       } catch {
-        setError('Couldn’t open this image for editing. Your original is unchanged.');
+        setError('No se pudo abrir esta imagen para editarla. Tu original no ha cambiado.');
       }
     };
     source.onerror = () => {
-      if (active) setError('Couldn’t open this image. Your original is unchanged.');
+      if (active) setError('No se pudo abrir esta imagen. Tu original no ha cambiado.');
     };
     source.src = url;
     return () => {
@@ -970,10 +970,10 @@ function AttachmentEditor({
           }
         : { id: attachment.id, file };
       if (mounted.current && !onSave(result))
-        setError('The edited image exceeds the 4 MB attachment total. Your edits are preserved.');
+        setError('La imagen editada pasa de los 4 MB de adjuntos. Tus cambios se conservan.');
     } catch (cause) {
       if (mounted.current)
-        setError(cause instanceof Error ? cause.message : 'Couldn’t save this image.');
+        setError(cause instanceof Error ? cause.message : 'No se pudo guardar esta imagen.');
     } finally {
       if (mounted.current) setSaving(false);
     }
@@ -1083,10 +1083,10 @@ function AttachmentEditor({
           }}
         >
           <header className="feedback-image-heading">
-            <DialogTitle>Annotate image</DialogTitle>
+            <DialogTitle>Anotar la imagen</DialogTitle>
           </header>
           <div className="feedback-image-toolbar">
-            <div className="feedback-image-tools" role="group" aria-label="Image tools">
+            <div className="feedback-image-tools" role="group" aria-label="Herramientas de imagen">
               <Button
                 type="button"
                 variant="ghost"
@@ -1143,7 +1143,7 @@ function AttachmentEditor({
                 Comment
               </Button>
             </div>
-            <div className="feedback-image-colors" role="group" aria-label="Annotation color">
+            <div className="feedback-image-colors" role="group" aria-label="Color de la anotación">
               {annotationColors.map((option) => (
                 <button
                   type="button"
@@ -1204,16 +1204,16 @@ function AttachmentEditor({
             </Button>
             <span id={description} className="feedback-image-help">
               {panMode || spaceHeld
-                ? 'Drag image to pan'
+                ? 'Arrastra la imagen para moverla'
                 : tool === 'move'
-                  ? 'Drag marks to move · drag empty space to pan'
+                  ? 'Arrastra las marcas para moverlas · arrastra el fondo para desplazar'
                   : tool === 'pen'
-                    ? 'Draw with pen'
+                    ? 'Dibuja con el lápiz'
                     : tool === 'highlight'
-                      ? 'Draw over a detail'
+                      ? 'Dibuja sobre un detalle'
                       : tool === 'redact'
-                        ? 'Drag over private information'
-                        : 'Click to add or edit a note'}
+                        ? 'Arrastra sobre la información privada'
+                        : 'Haz clic para añadir o editar una nota'}
             </span>
           </div>
           <div className="feedback-image-stage">
@@ -1255,7 +1255,7 @@ function AttachmentEditor({
                 <canvas
                   ref={canvas}
                   role="img"
-                  aria-label={`Image annotation area. ${panMode || spaceHeld ? 'Drag image to pan. Arrow keys scroll the image.' : tool === 'move' ? 'Drag a mark to move it, or drag empty space to pan. Use arrow keys to move the selected mark.' : tool === 'pen' ? 'Draw with pen.' : tool === 'highlight' ? 'Draw to highlight.' : tool === 'redact' ? 'Drag to cover private details.' : 'Click or press Enter to add a comment. Drag notes to move them.'}`}
+                  aria-label={`Zona de anotación de la imagen. ${panMode || spaceHeld ? 'Arrastra la imagen para moverla. Las flechas desplazan la imagen.' : tool === 'move' ? 'Arrastra una marca para moverla o el fondo para desplazarte. Usa las flechas para mover la marca seleccionada.' : tool === 'pen' ? 'Dibuja con el lápiz.' : tool === 'highlight' ? 'Dibuja para resaltar.' : tool === 'redact' ? 'Arrastra para tapar datos privados.' : 'Haz clic o pulsa Intro para añadir un comentario. Arrastra las notas para moverlas.'}`}
                   tabIndex={
                     (panMode || tool === 'comment' || tool === 'move') && !locked && !draft ? 0 : -1
                   }
@@ -1541,7 +1541,7 @@ function AttachmentEditor({
                     }}
                   >
                     <label htmlFor={`${description}-comment`}>
-                      {draft.index === undefined ? 'Add comment' : 'Edit comment'}
+                      {draft.index === undefined ? 'Añadir comentario' : 'Editar comentario'}
                     </label>
                     <textarea
                       id={`${description}-comment`}
@@ -1550,7 +1550,7 @@ function AttachmentEditor({
                       maxLength={600}
                       disabled={locked}
                       value={draft.mark.text}
-                      placeholder="Describe this detail…"
+                      placeholder="Describe este detalle…"
                       onChange={(event) =>
                         setDraft({ ...draft, mark: { ...draft.mark, text: event.target.value } })
                       }
@@ -1569,7 +1569,7 @@ function AttachmentEditor({
                       }}
                     />
                     {draftLayout && !draftLayout.fits && (
-                      <p role="alert">Shorten this comment to fit the image.</p>
+                      <p role="alert">Acorta este comentario para que quepa en la imagen.</p>
                     )}
                     <div className="feedback-comment-actions">
                       {draft.index !== undefined && (
@@ -1601,7 +1601,7 @@ function AttachmentEditor({
                         disabled={locked || !draft.mark.text.trim() || !draftLayout?.fits}
                         onClick={saveComment}
                       >
-                        {draft.index === undefined ? 'Add' : 'Update'}
+                        {draft.index === undefined ? 'Añadir' : 'Actualizar'}
                       </Button>
                     </div>
                   </div>
@@ -1615,12 +1615,12 @@ function AttachmentEditor({
             </p>
           )}
           <footer className="feedback-image-footer">
-            <div className="feedback-image-zoom" role="group" aria-label="Image zoom">
+            <div className="feedback-image-zoom" role="group" aria-label="Zoom de la imagen">
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label="Pan image"
+                aria-label="Mover la imagen"
                 aria-pressed={panMode}
                 disabled={locked || !!draft || !!movePreview || panning}
                 onClick={() => {
@@ -1634,18 +1634,18 @@ function AttachmentEditor({
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label="Zoom out"
+                aria-label="Alejar"
                 disabled={locked || !!draft || !!movePreview || panning || zoom <= minZoom}
                 onClick={() => changeZoom(zoomValue.current * 0.8)}
               >
                 <Minus size={15} aria-hidden="true" />
               </Button>
-              <output aria-label="Zoom level">{Math.round(fitScale * zoom * 100)}%</output>
+              <output aria-label="Nivel de zoom">{Math.round(fitScale * zoom * 100)}%</output>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label="Zoom in"
+                aria-label="Acercar"
                 disabled={locked || !!draft || !!movePreview || panning || zoom >= maxZoom}
                 onClick={() => changeZoom(zoomValue.current * 1.25)}
               >
@@ -1696,15 +1696,15 @@ function AttachmentEditor({
             event.stopPropagation();
           }}
         >
-          <DialogTitle>Discard changes?</DialogTitle>
+          <DialogTitle>¿Descartar los cambios?</DialogTitle>
           <p id={`${description}-discard`}>
             {discard === 'comment'
-              ? 'Your comment has unsaved changes.'
-              : 'Your image has unsaved changes.'}
+              ? 'Tu comentario tiene cambios sin guardar.'
+              : 'Tu imagen tiene cambios sin guardar.'}
           </p>
           <div>
             <Button type="button" variant="ghost" onClick={() => setDiscard(undefined)}>
-              Keep editing
+              Seguir editando
             </Button>
             <Button
               type="button"
@@ -1715,7 +1715,7 @@ function AttachmentEditor({
                 setDiscard(undefined);
               }}
             >
-              Discard changes
+              Descartar cambios
             </Button>
           </div>
         </DialogContent>

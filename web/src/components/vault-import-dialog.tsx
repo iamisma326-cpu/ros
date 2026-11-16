@@ -96,7 +96,7 @@ export function VaultImportDialog({
               ]
                 .filter(Boolean)
                 .join(' · ')}
-              . Now delete the exported file. It isn’t encrypted.
+              . Ahora borra el archivo exportado. No está cifrado.
             </DialogDescription>
             <form
               onSubmit={(event) => {
@@ -112,7 +112,7 @@ export function VaultImportDialog({
         ) : (
           <>
             <DialogDescription>
-              Export a CSV from Chrome, 1Password or another password manager and choose it here.
+              Exporta un CSV desde Chrome, 1Password u otro gestor de contraseñas y elígelo aquí.
             </DialogDescription>
             <form
               onSubmit={(event) => {

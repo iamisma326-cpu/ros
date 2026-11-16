@@ -8,19 +8,19 @@ export interface SpeechVoice {
 }
 
 const localVoices = [
-  { id: 'af_heart', name: 'Heart', description: 'American English', language: 'en-US' },
-  { id: 'af_bella', name: 'Bella', description: 'American English', language: 'en-US' },
-  { id: 'bf_emma', name: 'Emma', description: 'British English', language: 'en-GB' },
-  { id: 'bm_george', name: 'George', description: 'British English', language: 'en-GB' },
-  { id: 'pf_dora', name: 'Dora', description: 'Brazilian Portuguese', language: 'pt-BR' },
-  { id: 'pm_alex', name: 'Alex', description: 'Brazilian Portuguese', language: 'pt-BR' },
-  { id: 'ef_dora', name: 'Dora', description: 'Spanish', language: 'es' },
-  { id: 'em_alex', name: 'Alex', description: 'Spanish', language: 'es' },
-  { id: 'ff_siwis', name: 'Siwis', description: 'French', language: 'fr-FR' },
+  { id: 'af_heart', name: 'Heart', description: 'Inglés (EE. UU.)', language: 'en-US' },
+  { id: 'af_bella', name: 'Bella', description: 'Inglés (EE. UU.)', language: 'en-US' },
+  { id: 'bf_emma', name: 'Emma', description: 'Inglés (GB)', language: 'en-GB' },
+  { id: 'bm_george', name: 'George', description: 'Inglés (GB)', language: 'en-GB' },
+  { id: 'pf_dora', name: 'Dora', description: 'Portugués (Brasil)', language: 'pt-BR' },
+  { id: 'pm_alex', name: 'Alex', description: 'Portugués (Brasil)', language: 'pt-BR' },
+  { id: 'ef_dora', name: 'Dora', description: 'Español', language: 'es' },
+  { id: 'em_alex', name: 'Alex', description: 'Español', language: 'es' },
+  { id: 'ff_siwis', name: 'Siwis', description: 'Francés', language: 'fr-FR' },
   { id: 'hf_alpha', name: 'Alpha', description: 'Hindi', language: 'hi-IN' },
   { id: 'hm_omega', name: 'Omega', description: 'Hindi', language: 'hi-IN' },
-  { id: 'if_sara', name: 'Sara', description: 'Italian', language: 'it-IT' },
-  { id: 'im_nicola', name: 'Nicola', description: 'Italian', language: 'it-IT' },
+  { id: 'if_sara', name: 'Sara', description: 'Italiano', language: 'it-IT' },
+  { id: 'im_nicola', name: 'Nicola', description: 'Italiano', language: 'it-IT' },
 ] as const;
 
 const builtInSpeechVoices = [
@@ -32,7 +32,7 @@ const builtInSpeechVoices = [
   {
     id: 'elevenlabs:sarah',
     name: 'Sarah',
-    description: 'Warm and conversational',
+    description: 'Cálida y natural',
     engine: 'ElevenLabs',
   },
   {

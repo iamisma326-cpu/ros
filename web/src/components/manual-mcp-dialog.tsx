@@ -73,15 +73,15 @@ export function ManualMcpDialog({
             <Link2 size={24} aria-hidden="true" />
           </span>
           <div>
-            <DialogTitle>Connect an MCP server</DialogTitle>
-            <DialogDescription>Add a server to use its tools in Ros.</DialogDescription>
+            <DialogTitle>Conectar un servidor MCP</DialogTitle>
+            <DialogDescription>Añade un servidor para usar sus herramientas en Ros.</DialogDescription>
           </div>
         </div>
         <form onSubmit={(event) => void submit(event)} autoComplete="off">
           <Field label="Name">
             <Input
               name="name"
-              placeholder="My workspace"
+              placeholder="Mi espacio de trabajo"
               required
               minLength={2}
               maxLength={80}
@@ -89,7 +89,7 @@ export function ManualMcpDialog({
               disabled={saving}
             />
           </Field>
-          <Field label="Server URL">
+          <Field label="URL del servidor">
             <Input
               name="endpoint"
               type="url"
@@ -109,9 +109,9 @@ export function ManualMcpDialog({
               onChange={(event) => setAuth(event.target.value)}
               disabled={saving}
             >
-              <option value="oauth">Sign in through your browser</option>
-              <option value="bearer">Access token</option>
-              <option value="x-api-key">API key</option>
+              <option value="oauth">Iniciar sesión en el navegador</option>
+              <option value="bearer">Token de acceso</option>
+              <option value="x-api-key">Clave de API</option>
             </select>
           </Field>
           {auth === 'oauth' && (
@@ -121,12 +121,12 @@ export function ManualMcpDialog({
                 onChange={(event) => setClientIdRequired(event.target.checked)}
                 disabled={saving}
               />
-              <span>This server requires a client ID</span>
+              <span>Este servidor necesita un ID de cliente</span>
             </label>
           )}
           {error && <Notice>{error}</Notice>}
           <Button type="submit" disabled={saving}>
-            {saving ? 'Checking server…' : 'Continue'}
+            {saving ? 'Comprobando el servidor…' : 'Continuar'}
           </Button>
         </form>
       </DialogContent>

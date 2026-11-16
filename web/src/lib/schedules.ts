@@ -2,13 +2,13 @@ import { formatClockTime, formatDateTime, type DateFormat } from './date-format'
 
 export type ScheduleFrequency = 'daily' | 'weekdays' | 'weekends' | 'weekly' | 'monthly' | 'custom';
 export const scheduleWeekDays = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
+  'domingo',
+  'lunes',
+  'martes',
+  'miércoles',
+  'jueves',
+  'viernes',
+  'sábado',
 ];
 
 export function readSchedule(cron: string) {
@@ -50,14 +50,14 @@ export function scheduleExpression(
 ) {
   if (frequency === 'custom') {
     if (original) return original;
-    throw new Error('Choose how often this schedule repeats.');
+    throw new Error('Elige cada cuánto se repite esta programación.');
   }
   const match = /^(\d{2}):(\d{2})$/.exec(time);
   if (!match || Number(match[1]) > 23 || Number(match[2]) > 59)
-    throw new Error('Choose a valid time.');
-  if (frequency === 'weekly' && !/^[0-6]$/.test(day)) throw new Error('Choose a day of the week.');
+    throw new Error('Elige una hora válida.');
+  if (frequency === 'weekly' && !/^[0-6]$/.test(day)) throw new Error('Elige un día de la semana.');
   if (frequency === 'monthly' && !/^([1-9]|[12]\d|3[01])$/.test(day))
-    throw new Error('Choose a day of the month.');
+    throw new Error('Elige un día del mes.');
   const weekday =
     frequency === 'weekly'
       ? day
@@ -74,32 +74,32 @@ export function scheduleLabel(cron: string, format?: DateFormat) {
   if (value.frequency !== 'custom') {
     const frequency =
       value.frequency === 'daily'
-        ? 'Every day'
+        ? 'Todos los días'
         : value.frequency === 'weekdays'
-          ? 'Every weekday'
+          ? 'Entre semana'
           : value.frequency === 'weekends'
-            ? 'Every Saturday and Sunday'
+            ? 'Sábados y domingos'
             : value.frequency === 'monthly'
-              ? `Day ${value.day} of every month`
-              : `Every ${scheduleWeekDays[Number(value.day)]}`;
-    return `${frequency} at ${formatClockTime(value.time, format)}`;
+              ? `Día ${value.day} de cada mes`
+              : `Cada ${scheduleWeekDays[Number(value.day)]}`;
+    return `${frequency} a las ${formatClockTime(value.time, format)}`;
   }
   const fields = cron.trim().split(/\s+/);
-  if (fields.length !== 5) return 'Custom timing';
+  if (fields.length !== 5) return 'Frecuencia personalizada';
   const [minute, hour, day, month, weekday] = fields;
   if (day === '*' && month === '*' && weekday === '*') {
     if (hour === '*') {
       const interval = minute === '*' ? 1 : Number(/^\*\/(\d{1,2})$/.exec(minute)?.[1]);
       if (interval > 0 && interval < 60 && 60 % interval === 0)
-        return interval === 1 ? 'Every minute' : `Every ${interval} minutes`;
+        return interval === 1 ? 'Cada minuto' : `Cada ${interval} minutos`;
       if (/^\d{1,2}$/.test(minute) && Number(minute) < 60)
-        return Number(minute) === 0 ? 'Every hour' : `Every hour at :${minute.padStart(2, '0')}`;
+        return Number(minute) === 0 ? 'Cada hora' : `Cada hora a las :${minute.padStart(2, '0')}`;
     }
     const interval = Number(/^\*\/(\d{1,2})$/.exec(hour)?.[1]);
     if (minute === '0' && interval > 0 && interval < 24 && 24 % interval === 0)
-      return interval === 1 ? 'Every hour' : `Every ${interval} hours`;
+      return interval === 1 ? 'Cada hora' : `Cada ${interval} horas`;
   }
-  return 'Custom timing';
+  return 'Frecuencia personalizada';
 }
 
 export function scheduleLocalTime(value: string, timeZone: string) {
@@ -122,11 +122,11 @@ export function scheduleLocalTime(value: string, timeZone: string) {
 
 export function scheduleRunAt(date: string, time: string, timeZone: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time))
-    throw new Error('Choose a date and time.');
+    throw new Error('Elige una fecha y una hora.');
   const wallTime = `${date}T${time}:00.000Z`;
   const reference = Date.parse(wallTime);
   if (!Number.isFinite(reference) || new Date(reference).toISOString() !== wallTime)
-    throw new Error('Choose a valid date and time.');
+    throw new Error('Elige una fecha y una hora válidas.');
   const offsets = new Set<number>();
   for (const hours of [-36, 0, 36]) {
     const instant = reference + hours * 3_600_000;
@@ -142,8 +142,8 @@ export function scheduleRunAt(date: string, time: string, timeZone: string) {
   if (matches.length !== 1)
     throw new Error(
       matches.length
-        ? 'This time occurs twice because the clocks change. Choose another time.'
-        : 'This time does not exist because the clocks change. Choose another time.',
+        ? 'Esta hora se repite porque cambia la hora. Elige otra.'
+        : 'Esta hora no existe porque cambia la hora. Elige otra.',
     );
   return matches[0];
 }
@@ -153,6 +153,6 @@ export function scheduleDate(value: string, timeZone: string, format?: DateForma
     if (!Number.isFinite(Date.parse(value))) throw new Error();
     return formatDateTime(value, format, { timeZone });
   } catch {
-    return 'Time unavailable';
+    return 'Hora no disponible';
   }
 }

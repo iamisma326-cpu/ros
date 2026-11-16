@@ -35,14 +35,14 @@ const EmojiCatalog = lazy(async () => {
           searchPlaceholder="Search emoji"
           previewConfig={{ showPreview: false }}
           categories={[
-            { category: Categories.SMILEYS_PEOPLE, name: 'Smileys and people' },
-            { category: Categories.ANIMALS_NATURE, name: 'Animals and nature' },
-            { category: Categories.FOOD_DRINK, name: 'Food and drink' },
-            { category: Categories.TRAVEL_PLACES, name: 'Travel and places' },
-            { category: Categories.ACTIVITIES, name: 'Activities' },
-            { category: Categories.OBJECTS, name: 'Objects' },
-            { category: Categories.SYMBOLS, name: 'Symbols' },
-            { category: Categories.FLAGS, name: 'Flags' },
+            { category: Categories.SMILEYS_PEOPLE, name: 'Caras y personas' },
+            { category: Categories.ANIMALS_NATURE, name: 'Animales y naturaleza' },
+            { category: Categories.FOOD_DRINK, name: 'Comida y bebida' },
+            { category: Categories.TRAVEL_PLACES, name: 'Viajes y lugares' },
+            { category: Categories.ACTIVITIES, name: 'Actividades' },
+            { category: Categories.OBJECTS, name: 'Objetos' },
+            { category: Categories.SYMBOLS, name: 'Símbolos' },
+            { category: Categories.FLAGS, name: 'Banderas' },
           ]}
           onEmojiClick={(selection) => {
             if (!selection.isCustom)
@@ -76,7 +76,7 @@ export default function ReactionPicker({
   }, [expanded]);
   if (expanded)
     return (
-      <Suspense fallback={<Loading label="Loading emoji…" />}>
+      <Suspense fallback={<Loading label="Cargando emojis…" />}>
         <EmojiCatalog onSelect={onSelect} />
       </Suspense>
     );
@@ -84,7 +84,7 @@ export default function ReactionPicker({
     <div
       className="chat-reaction-strip"
       role="toolbar"
-      aria-label="Quick reactions"
+      aria-label="Reacciones rápidas"
       ref={strip}
       onKeyDown={(event) => {
         if (
@@ -123,11 +123,11 @@ export default function ReactionPicker({
           </button>
         </Tooltip>
       ))}
-      <Tooltip content="More emoji">
+      <Tooltip content="Más emojis">
         <button
           type="button"
           className="chat-reaction-more"
-          aria-label="More emoji"
+          aria-label="Más emojis"
           tabIndex={active === commonReactions.length ? 0 : -1}
           onFocus={() => setActive(commonReactions.length)}
           onClick={onExpand}

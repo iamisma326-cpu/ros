@@ -119,8 +119,8 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, FeedbackEditorPro
         <EditorFormatting editor={editor} active={!disabled} />
         {limitReached && (
           <p className="feedback-length-error" role="alert">
-            Feedback can contain up to 12,000 characters, including formatting. Shorten it before
-            adding more.
+            El comentario admite hasta 12.000 caracteres, contando el formato. Acórtalo antes de
+            añadir más.
           </p>
         )}
       </>

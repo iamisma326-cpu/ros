@@ -115,7 +115,7 @@ export async function setBrowserNotifications(
   if (!isCurrent() || desktopSettingsAvailable()) return;
   if (!enabled) return saveChoice(ownerId, 'disabled');
   const status = browserNotificationStatus(ownerId);
-  if (!status.available) throw new Error('Browser notifications are unavailable here.');
+  if (!status.available) throw new Error('Las notificaciones del navegador no están disponibles aquí.');
   const permission =
     status.permission === 'default'
       ? await window.Notification.requestPermission()
@@ -125,8 +125,8 @@ export async function setBrowserNotifications(
     window.dispatchEvent(new Event(changed));
     throw new Error(
       permission === 'denied'
-        ? 'Allow notifications for this site in your browser settings to enable them.'
-        : 'Notifications remain off. You can enable them when you are ready.',
+        ? 'Permite las notificaciones para este sitio en tu navegador para activarlas.'
+        : 'Las notificaciones siguen desactivadas. Puedes activarlas cuando quieras.',
     );
   }
   const key = preferenceKey(ownerId);
@@ -135,7 +135,7 @@ export async function setBrowserNotifications(
   let notification;
   try {
     notification = new window.Notification('Ros', {
-      body: 'Notifications are on.',
+      body: 'Las notificaciones están activadas.',
       icon: new URL('/nod-logo.png', window.location.origin).href,
       tag: key,
     });
@@ -143,7 +143,7 @@ export async function setBrowserNotifications(
     if (previous === null) window.localStorage.removeItem(key);
     else window.localStorage.setItem(key, previous === 'enabled' ? 'disabled' : previous);
     window.dispatchEvent(new Event(changed));
-    throw new Error('This browser cannot show notifications here. Use Ros’s desktop app.');
+    throw new Error('Este navegador no puede mostrar notificaciones aquí. Usa la app de escritorio de Ros.');
   }
   notification.onshow = () => {
     if (!isCurrent() || !browserNotificationStatus(ownerId).enabled) notification.close();
@@ -202,7 +202,7 @@ export async function deliverBrowserNotification(
       JSON.stringify({ createdAt: message.createdAt, ids: [...ids, message.id] }),
     );
     const notification = new window.Notification('Ros', {
-      body: 'Ros has a new reply for you.',
+      body: 'Ros tiene una respuesta nueva para ti.',
       icon: new URL('/nod-logo.png', window.location.origin).href,
       tag: key,
     });

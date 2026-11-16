@@ -23,13 +23,13 @@ class AppBoundary extends Component<
     if (this.state.failed)
       return (
         <main className="empty-state">
-          <h1>Let’s try that again.</h1>
-          <p>The workspace could not be displayed.</p>
+          <h1>Vamos a intentarlo otra vez.</h1>
+          <p>No se pudo mostrar el espacio de trabajo.</p>
           <button
             className="button button-primary button-default"
             onClick={() => window.location.reload()}
           >
-            Reload Ros
+            Recargar Ros
           </button>
           {this.props.ownerId && (
             <>

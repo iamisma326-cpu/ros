@@ -42,7 +42,7 @@ function PrivateFormFrame({
   return (
     <Element className={embedded ? 'credential-embedded' : 'credential-page'}>
       {!embedded && (
-        <a href="/" onClick={returnToChat} className="credential-brand" aria-label="Ros home">
+        <a href="/" onClick={returnToChat} className="credential-brand" aria-label="Inicio de Ros">
           <BrandMark />
           <span>Ros</span>
         </a>
@@ -64,7 +64,7 @@ function BackToChat({ onClose }: { onClose?(): void }) {
           } else returnToChat(event);
         }}
       >
-        Back to chat
+        Volver al chat
       </a>
     </Button>
   );
@@ -126,7 +126,7 @@ function PaymentForm({ id, embedded, onClose }: PrivateFormProps) {
         }
       } catch {
         if (!controller.signal.aborted && version === updates.current)
-          setError('This payment request is unavailable. Ask Ros to check the checkout.');
+          setError('Esta solicitud de pago no está disponible. Pídele a Ros que revise el pago.');
       }
     };
     void refresh();
@@ -165,12 +165,12 @@ function PaymentForm({ id, embedded, onClose }: PrivateFormProps) {
         cache: 'no-store',
         signal: controller.signal,
       });
-      if (result.ok !== true) throw new Error('Unconfirmed payment submission');
+      if (result.ok !== true) throw new Error('Envío de pago sin confirmar');
       if (!controller.signal.aborted) setStatus('submitted');
     } catch {
       if (!controller.signal.aborted) {
         setStatus('uncertain');
-        setError('The result is not confirmed. Ask Ros to check the order before another attempt.');
+        setError('El resultado no está confirmado. Pídele a Ros que revise el pedido antes de reintentarlo.');
         try {
           const result = await api<{ status: PaymentStatus }>(`${path}/status`, {
             signal: controller.signal,
@@ -198,31 +198,31 @@ function PaymentForm({ id, embedded, onClose }: PrivateFormProps) {
       >
         <h1>
           {status === 'submitted'
-            ? 'Card submitted'
+            ? 'Tarjeta enviada'
             : status === 'uncertain'
-              ? 'The result is unknown.'
+              ? 'El resultado es desconocido.'
               : status === 'expired'
-                ? 'This payment request has expired.'
-                : 'Approve payment'}
+                ? 'Esta solicitud de pago ha caducado.'
+                : 'Aprobar el pago'}
         </h1>
         {saving || status === 'entering' ? (
-          <Loading label="Submitting your card…" />
+          <Loading label="Enviando tu tarjeta…" />
         ) : status === 'submitted' ? (
-          <p>Ros will check the result and continue your task in the same conversation.</p>
+          <p>Ros revisará el resultado y seguirá con tu tarea en la misma conversación.</p>
         ) : status === 'uncertain' ? (
           <p>
-            The card may have reached the website. Ask Ros to check the order before another
-            attempt.
+            Puede que la tarjeta haya llegado al sitio. Pídele a Ros que revise el pedido antes de
+            reintentarlo.
           </p>
         ) : status === 'expired' ? (
-          <p>Return to chat to check the checkout and request a new approval.</p>
+          <p>Vuelve al chat para revisar el pago y pedir una aprobación nueva.</p>
         ) : request && status === 'pending' ? (
           <form className="form-stack" autoComplete="off" onSubmit={(event) => void submit(event)}>
             <p>
               {request.amount} at {originLabel(request.origin)} with {request.card}
             </p>
-            <p>Card details go to {request.destinations.map(originLabel).join(' and ')}.</p>
-            <Field label="Security code">
+            <p>Los datos de la tarjeta van a {request.destinations.map(originLabel).join(' y ')}.</p>
+            <Field label="Código de seguridad">
               <Input
                 name="code"
                 type="password"
@@ -241,7 +241,7 @@ function PaymentForm({ id, embedded, onClose }: PrivateFormProps) {
             </Button>
           </form>
         ) : (
-          !error && <Loading label="Opening secure payment…" />
+          !error && <Loading label="Abriendo el pago seguro…" />
         )}
         {error && <Notice>{error}</Notice>}
         <BackToChat onClose={onClose} />
@@ -330,7 +330,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
       })
       .catch(() => {
         if (generation.current === current)
-          setError('This sign-in request is unavailable. Return to chat for a new link.');
+          setError('Esta solicitud de inicio de sesión no está disponible. Vuelve al chat para pedir un enlace nuevo.');
       });
     return () => {
       generation.current++;
@@ -399,8 +399,8 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
       {},
       () => setRetried(true),
       uncertain
-        ? 'Ros could not check this sign-in step. Return to chat and ask Ros to inspect the page.'
-        : 'A new sign-in step could not be requested. Return to chat to check this task.',
+        ? 'Ros no pudo comprobar este paso del inicio de sesión. Vuelve al chat y pídele que revise la página.'
+        : 'No se pudo pedir un paso nuevo del inicio de sesión. Vuelve al chat para revisar esta tarea.',
     );
   }
   function submitted(result: { ok: boolean; retryUrl?: string; error?: string }) {
@@ -419,7 +419,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
       retry.hash ||
       !match
     ) {
-      setError('A new Vault form could not be opened. Return to chat for a new link.');
+      setError('No se pudo abrir un formulario nuevo de la Bóveda. Vuelve al chat para pedir un enlace nuevo.');
       return;
     }
     if (!embedded) window.history.replaceState(null, '', retry.pathname);
@@ -436,7 +436,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
       '/method',
       { methodId },
       submitted,
-      'This method could not continue. Ask Ros to check the sign-in page.',
+      'Este método no pudo continuar. Pídele a Ros que revise la página de inicio de sesión.',
     );
   }
   function useSaved(entryId: string) {
@@ -444,7 +444,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
       '/saved',
       { entryId },
       submitted,
-      'This saved login could not be used. Try again or choose another login.',
+      'No se pudo usar este acceso guardado. Inténtalo otra vez o elige otro acceso.',
     );
   }
   async function listManaged(account: string) {
@@ -470,7 +470,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
       '/password-manager/use',
       { account, id },
       submitted,
-      'This login could not be used. Try again or choose another login.',
+      'No se pudo usar este acceso. Inténtalo otra vez o elige otro.',
       true,
     );
   }
@@ -491,7 +491,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
       '',
       input,
       submitted,
-      'The sign-in response could not be confirmed. Ask Ros to check the website before another attempt.',
+      'No se pudo confirmar la respuesta del inicio de sesión. Pídele a Ros que revise el sitio antes de reintentarlo.',
       true,
     );
   }
@@ -506,59 +506,59 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
       >
         {saving && manager?.stage === 'waiting' ? (
           <div className="credential-complete" role="status" aria-live="polite">
-            <h1>Approve in {managerName}</h1>
-            <p>{managerName} asks before Ros can read your logins.</p>
-            <Loading label={`Waiting for ${managerName}…`} />
+            <h1>Aprueba en {managerName}</h1>
+            <p>{managerName} pregunta antes de que Ros pueda leer tus accesos.</p>
+            <Loading label={`Esperando a ${managerName}…`} />
           </div>
         ) : saving ? (
           <div className="credential-complete" role="status" aria-live="polite">
-            <h1>{request?.kind === 'otp' ? 'Checking your code…' : 'Continuing sign-in…'}</h1>
+            <h1>{request?.kind === 'otp' ? 'Comprobando tu código…' : 'Continuando el inicio de sesión…'}</h1>
             {request && <p>{originLabel(request.origin)}</p>}
-            <Loading label="Waiting for the website…" />
+            <Loading label="Esperando al sitio…" />
           </div>
         ) : !request && !error ? (
           <div className="credential-complete" role="status">
-            <h1>Secure sign-in</h1>
-            <Loading label="Opening your form…" />
+            <h1>Inicio de sesión seguro</h1>
+            <Loading label="Abriendo tu formulario…" />
           </div>
         ) : filled ? (
           <div className="credential-complete" role="status">
             <div className="success-mark">
               <Check size={24} />
             </div>
-            <h1>{request?.kind === 'method' ? 'Continuing sign-in' : 'Details submitted'}</h1>
-            <p>Your task will continue in chat.</p>
+            <h1>{request?.kind === 'method' ? 'Continuar el inicio de sesión' : 'Datos enviados'}</h1>
+            <p>Tu tarea seguirá en el chat.</p>
             <BackToChat onClose={onClose} />
           </div>
         ) : request?.status === 'entering' ? (
           <div className="credential-complete">
-            <h1>Private entry is in progress.</h1>
-            <p>Wait for this operation to finish.</p>
+            <h1>Hay una entrada privada en curso.</h1>
+            <p>Espera a que termine esta operación.</p>
           </div>
         ) : expired ? (
           <div className="credential-complete">
             <LockKeyhole size={32} />
             <h1>
               {retried
-                ? 'Ros is continuing the sign-in.'
+                ? 'Ros está continuando el inicio de sesión.'
                 : uncertain
-                  ? 'The result is unknown.'
-                  : 'This link has expired.'}
+                  ? 'El resultado es desconocido.'
+                  : 'Este enlace ha caducado.'}
             </h1>
             <p>
               {retried
-                ? 'Return to chat to follow this task.'
+                ? 'Vuelve al chat para seguir esta tarea.'
                 : uncertain
-                  ? 'The sign-in may have reached the website. Ask Ros to check its result before another attempt.'
-                  : 'Ask Ros to check the sign-in page again.'}
+                  ? 'Puede que el inicio de sesión haya llegado al sitio. Pídele a Ros que revise el resultado antes de reintentarlo.'
+                  : 'Pídele a Ros que revise otra vez la página de inicio de sesión.'}
             </p>
             {!retried && (
               <Button disabled={saving} onClick={() => void retry()}>
                 {saving
                   ? 'Requesting…'
                   : uncertain
-                    ? 'Check sign-in result'
-                    : 'Get a new Vault link'}
+                    ? 'Comprobar el resultado'
+                    : 'Pedir un enlace nuevo de la Bóveda'}
               </Button>
             )}
             <BackToChat onClose={onClose} />
@@ -570,11 +570,11 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
                 <LockKeyhole size={24} />
               </div>
               <div>
-                <h1>{request?.kind === 'otp' ? 'Enter verification code' : 'Sign in'}</h1>
+                <h1>{request?.kind === 'otp' ? 'Escribe el código de verificación' : 'Iniciar sesión'}</h1>
                 <p className="credential-intro">
                   {request
                     ? originLabel(request.origin)
-                    : 'Return to chat to request a new sign-in link.'}
+                    : 'Vuelve al chat para pedir un enlace nuevo de inicio de sesión.'}
                 </p>
               </div>
             </header>
@@ -596,7 +596,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
             )}
             {request && choosingSaved && (
               <div className="credential-accounts">
-                <h2>Choose a login</h2>
+                <h2>Elige un acceso</h2>
                 {savedEntries.map((entry) => (
                   <Button
                     key={entry.id}
@@ -613,7 +613,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
                   </Button>
                 ))}
                 <Button variant="ghost" disabled={saving} onClick={() => setEnterNew(true)}>
-                  Use another login
+                  Usar otro acceso
                 </Button>
               </div>
             )}
@@ -659,7 +659,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
             )}
             {request && manager?.stage === 'list' && (
               <div className="credential-accounts">
-                <h2>Choose a login from {managerName}</h2>
+                <h2>Elige un acceso de {managerName}</h2>
                 {manager.logins.length ? (
                   manager.logins.map((login) => (
                     <Button
@@ -678,7 +678,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
                   ))
                 ) : (
                   <p>
-                    No {managerName} logins for {originLabel(request.origin)}.
+                    No hay accesos de {managerName} para {originLabel(request.origin)}.
                   </p>
                 )}
                 <Button
@@ -686,7 +686,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
                   disabled={saving}
                   onClick={() => setManager({ stage: 'account' })}
                 >
-                  Use another account
+                  Usar otra cuenta
                 </Button>
               </div>
             )}
@@ -701,7 +701,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
                 }}
               >
                 <ChevronLeft size={16} aria-hidden="true" />
-                Choose a saved login
+                Elige un acceso guardado
               </Button>
             )}
             {request && request.kind !== 'method' && !choosingSaved && !manager && (
@@ -713,7 +713,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
                 {request.kind === 'otp' ? (
                   <Field
                     label={
-                      fields.find((field) => field.kind === 'otp')?.label || 'Verification code'
+                      fields.find((field) => field.kind === 'otp')?.label || 'Código de verificación'
                     }
                   >
                     <Input
@@ -730,7 +730,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
                       <Field
                         label={
                           fields.find((field) => field.kind === 'identifier')?.label ||
-                          'Username or email'
+                          'Usuario o correo'
                         }
                       >
                         <Input
@@ -766,7 +766,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
                     ? 'Continuing…'
                     : request.kind === 'otp'
                       ? 'Continue'
-                      : 'Save and continue'}
+                      : 'Guardar y continuar'}
                 </Button>
               </form>
             )}

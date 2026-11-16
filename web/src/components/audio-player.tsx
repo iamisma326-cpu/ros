@@ -245,7 +245,7 @@ function Player({ item, selected = false, onDuration }: AudioPlayerProps) {
       </div>
       {failed && (
         <p className="audio-player-error" role="status">
-          Audio unavailable. Retry or download the file.
+          Audio no disponible. Reintenta o descarga el archivo.
         </p>
       )}
     </div>

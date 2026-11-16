@@ -31,11 +31,11 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
     const address = email.trim();
     if (!canSubscribe || !address || (error?.field === 'server' && !retry)) return onNext();
     if (address.length > 254 || !regexes.email.test(address)) {
-      setError({ field: 'email', message: 'Enter a valid email address.' });
+      setError({ field: 'email', message: 'Escribe un correo válido.' });
       return;
     }
     if (!consent) {
-      setError({ field: 'consent', message: 'Tick the box to sign up for updates.' });
+      setError({ field: 'consent', message: 'Marca la casilla para recibir novedades.' });
       return;
     }
     submitting.current = true;
@@ -80,11 +80,11 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
           <Bubble>
             {canSubscribe ? (
               <>
-                <strong>Stay up to date.</strong> Leave your email for updates about Ros and other
-                n8n products.
+                <strong>Mantente al día.</strong> Déjanos tu correo para recibir novedades sobre Ros
+                y otros productos de n8n.
               </>
             ) : (
-              <>Join the Ros community on Discord or the forum.</>
+              <>Únete a la comunidad de Ros en Discord o en el foro.</>
             )}
           </Bubble>,
         ]}
@@ -105,7 +105,7 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
             }}
           >
             <label className="sr-only" htmlFor="ob-join-email">
-              Email address
+              Correo electrónico
             </label>
             <Input
               id="ob-join-email"
@@ -136,7 +136,7 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
               <span>
                 {updatesEmailConsent.text}{' '}
                 <a href={updatesEmailConsent.privacyUrl} target="_blank" rel="noreferrer">
-                  Privacy policy
+                  Política de privacidad
                 </a>
               </span>
             </label>
@@ -149,7 +149,7 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
                     className="ob-join-retry"
                     onClick={() => void advance(true)}
                   >
-                    Try again
+                    Reintentar
                   </button>
                 )}
               </p>
@@ -159,8 +159,8 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
       )}
       {canSubscribe && (
         <p className="ob-join-consent-note">
-          Unsubscribe via the link in every email. Unlink your email from usage data at
-          privacy@n8n.io.
+          Puedes darte de baja con el enlace de cada correo. Desvincula tu correo de los datos de
+          uso en privacy@n8n.io.
         </p>
       )}
       <div className="ob-join-community" data-analytics-public>
@@ -172,7 +172,7 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
             onClick={() => captureAnalytics('onboarding_community_opened', { channel: 'discord' })}
           >
             <ServiceLogo slug="discord" logoUrl="/logos/discord.svg" size={18} />
-            <span>Chat with the Ros team and community on Discord</span>
+            <span>Habla con el equipo de Ros y la comunidad en Discord</span>
             <ArrowUpRight size={16} aria-hidden="true" />
           </a>
           <a
@@ -182,7 +182,7 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
             onClick={() => captureAnalytics('onboarding_community_opened', { channel: 'forum' })}
           >
             <ServiceLogo slug="n8n" logoUrl="/logos/n8n.svg" size={18} />
-            <span>Share ideas and help shape Ros on the forum</span>
+            <span>Comparte ideas y ayuda a mejorar Ros en el foro</span>
             <ArrowUpRight size={16} aria-hidden="true" />
           </a>
         </div>

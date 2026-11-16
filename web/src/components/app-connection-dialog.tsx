@@ -46,31 +46,31 @@ export function AppConnectionDialog({
   }, [connected, onClose]);
   const heading =
     outcome === 'unavailable'
-      ? 'Use a new sign-in link'
+      ? 'Usar un enlace de inicio de sesión nuevo'
       : outcome === 'cancelled'
-        ? 'Sign-in cancelled'
+        ? 'Inicio de sesión cancelado'
         : outcome === 'failed'
-          ? 'Sign-in didn’t finish'
+          ? 'El inicio de sesión no terminó'
           : `Connect ${signIn?.name}`;
   const description =
     error ||
     (outcome === 'unavailable'
       ? onRetry
-        ? 'This sign-in is no longer active. Try again to open a new window.'
-        : 'This link is no longer available. Ask Ros for a new sign-in link.'
+        ? 'Este inicio de sesión ya no está activo. Inténtalo otra vez para abrir una ventana nueva.'
+        : 'Este enlace ya no está disponible. Pídele a Ros un enlace nuevo.'
       : outcome === 'cancelled'
-        ? 'You can try again when you’re ready to connect this account.'
+        ? 'Puedes intentarlo otra vez cuando quieras conectar esta cuenta.'
         : outcome === 'failed'
           ? onRetry
-            ? 'Sign-in couldn’t be confirmed. Try again with a new window.'
-            : 'Ask Ros for a new sign-in link to try again.'
+            ? 'No se pudo confirmar el inicio de sesión. Inténtalo otra vez con una ventana nueva.'
+            : 'Pídele a Ros un enlace nuevo para volver a intentarlo.'
           : signIn?.reopened && !onRetry
-            ? 'Sign-in is already open in your browser. If you closed it, ask Ros for a new sign-in link.'
+            ? 'El inicio de sesión ya está abierto en tu navegador. Si lo cerraste, pídele a Ros un enlace nuevo.'
             : signIn?.broker
               ? `${signIn.name} will ask you to allow Composio, the service Ros uses to connect apps. Review what it can access, then allow it.`
               : opening || !signIn?.url
-                ? 'Your browser will open when sign-in is ready.'
-                : 'Review what Ros can access in your browser.');
+                ? 'Tu navegador se abrirá cuando el inicio de sesión esté listo.'
+                : 'Revisa en tu navegador a qué puede acceder Ros.');
   return (
     <Dialog
       open={Boolean(
@@ -117,27 +117,27 @@ export function AppConnectionDialog({
             {!outcome && (
               <p className="app-connect-waiting" role="status">
                 {opening || !signIn.url
-                  ? 'Preparing sign-in…'
+                  ? 'Preparando el inicio de sesión…'
                   : signIn.opened || signIn.pairingConfirmed
-                    ? 'Waiting for sign-in'
-                    : 'Ready to open sign-in'}
+                    ? 'Esperando el inicio de sesión'
+                    : 'Listo para abrir el inicio de sesión'}
               </p>
             )}
             <div className="app-connect-actions">
               <Button variant="ghost" onClick={onClose}>
-                {recovery ? 'Not now' : 'Close'}
+                {recovery ? 'Ahora no' : 'Cerrar'}
               </Button>
               {recovery && onRetry ? (
-                <Button onClick={onRetry}>Try again</Button>
+                <Button onClick={onRetry}>Reintentar</Button>
               ) : canOpen ? (
                 <Button asChild>
                   <a href={signIn.url} target="_blank" rel="noreferrer" onClick={onOpened}>
-                    Open sign-in window <ExternalLink size={16} aria-hidden="true" />
+                    Abrir la ventana de inicio de sesión <ExternalLink size={16} aria-hidden="true" />
                   </a>
                 </Button>
               ) : !outcome && onRetry && !opening ? (
                 <Button variant="outline" onClick={onRetry}>
-                  Start again
+                  Empezar de nuevo
                 </Button>
               ) : null}
             </div>

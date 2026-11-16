@@ -115,8 +115,8 @@ export function BrowserNotificationPrompt({ ownerId }: { ownerId: string }) {
   return (
     <aside className="notification-choice" aria-label="Notifications">
       <div className="notification-choice-copy">
-        <strong>Get notified by Ros</strong>
-        <p>Let Ros tell you when a reply is ready while you’re away. Keep this tab open.</p>
+        <strong>Recibe avisos de Ros</strong>
+        <p>Deja que Ros te avise cuando la respuesta esté lista aunque no estés. Mantén esta pestaña abierta.</p>
       </div>
       <div className="notification-choice-actions">
         <Button
@@ -128,7 +128,7 @@ export function BrowserNotificationPrompt({ ownerId }: { ownerId: string }) {
           {choice.busy ? 'Enabling…' : 'Enable notifications'}
         </Button>
         <Button size="sm" variant="ghost" disabled={choice.busy} onClick={choice.dismiss}>
-          Not now
+          Ahora no
         </Button>
       </div>
       {choice.error && <Notice>{choice.error}</Notice>}
@@ -169,7 +169,7 @@ export function BrowserNotificationSettings({ ownerId }: { ownerId: string }) {
             disabled={choice.busy}
             onClick={() => void choice.change(true)}
           >
-            Send test notification
+            Enviar un aviso de prueba
           </Button>
         </div>
       )}

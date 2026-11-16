@@ -121,9 +121,9 @@ export function useDirectChange(id: string) {
     accountVersion: number;
   } | null>(null);
   const unknownText =
-    'The change may still finish. Check schedule status before changing it again.';
+    'Puede que el cambio aún se esté aplicando. Comprueba el estado antes de volver a cambiarlo.';
   const retryText =
-    'The change may still finish. The schedule is unchanged. Check again or try again.';
+    'Puede que el cambio aún se esté aplicando. La programación no cambió. Compruébalo otra vez o reintenta.';
   function complete(saved: Schedule, note: string, undo?: Record<string, unknown>) {
     pending.current = null;
     setUncertain(false);
@@ -136,7 +136,7 @@ export function useDirectChange(id: string) {
             undo: () =>
               void apply(
                 { ...undo, expectedRevision: saved.revision },
-                `Undid the change to ${saved.title}.`,
+                `Se deshizo el cambio en ${saved.title}.`,
               ),
           }
         : {}),
@@ -148,7 +148,7 @@ export function useDirectChange(id: string) {
       (schedule) => scheduleMatchesPatch(schedule, change.body),
       change.accountVersion,
     );
-    if (result.status === 'aborted') return 'The schedule status could not be checked.';
+    if (result.status === 'aborted') return 'No se pudo comprobar el estado de la programación.';
     if (result.schedules) pageDataCache.update<Schedule[]>(schedulesPath, () => result.schedules!);
     if (result.status === 'confirmed') {
       const saved = result.schedules.find((schedule) => schedule.id === id)!;
@@ -159,7 +159,7 @@ export function useDirectChange(id: string) {
     const current = result.schedules?.find((schedule) => schedule.id === id);
     const expectedRevision = change.body.expectedRevision;
     if (current && typeof expectedRevision === 'number' && current.revision > expectedRevision) {
-      const conflict = 'The schedule changed. Review its current settings before trying again.';
+      const conflict = 'La programación cambió. Revisa su configuración antes de reintentar.';
       pending.current = null;
       setUncertain(false);
       setRetryable(false);
@@ -232,11 +232,11 @@ function pauseNote(pausing: boolean, title: string) {
 }
 
 const frequencies = [
-  { value: 'daily', label: 'Every day' },
-  { value: 'weekdays', label: 'Weekdays' },
-  { value: 'weekends', label: 'Weekends' },
-  { value: 'weekly', label: 'Every week' },
-  { value: 'monthly', label: 'Every month' },
+  { value: 'daily', label: 'Todos los días' },
+  { value: 'weekdays', label: 'Entre semana' },
+  { value: 'weekends', label: 'Fines de semana' },
+  { value: 'weekly', label: 'Cada semana' },
+  { value: 'monthly', label: 'Cada mes' },
 ];
 
 function SchedulePicker({
@@ -261,10 +261,10 @@ function SchedulePicker({
         labels={{
           choose: `Choose ${label.toLowerCase()}`,
           search: `Search ${label.toLowerCase()}`,
-          placeholder: 'Search options',
-          clear: 'Clear search',
+          placeholder: 'Buscar opciones',
+          clear: 'Borrar la búsqueda',
           list: label,
-          empty: 'No options found.',
+          empty: 'No hay opciones.',
         }}
       />
     </div>
@@ -274,7 +274,7 @@ function SchedulePicker({
 export function PauseSwitch({ schedule, change }: { schedule: Schedule; change: ScheduleChange }) {
   return (
     <>
-      {change.busy && <LoaderCircle size={16} className="spin" aria-label="Saving" />}
+      {change.busy && <LoaderCircle size={16} className="spin" aria-label="Guardando" />}
       {change.uncertain && (
         <>
           <Button
@@ -283,7 +283,7 @@ export function PauseSwitch({ schedule, change }: { schedule: Schedule; change: 
             disabled={change.busy}
             onClick={() => void change.check()}
           >
-            Check status
+            Comprobar estado
           </Button>
           {change.retryable && (
             <Button
@@ -292,7 +292,7 @@ export function PauseSwitch({ schedule, change }: { schedule: Schedule; change: 
               disabled={change.busy}
               onClick={() => void change.retry()}
             >
-              Try again
+              Reintentar
             </Button>
           )}
         </>
@@ -337,7 +337,7 @@ export function ScheduleEditor({
           aria-label={`Edit schedule ${schedule.title}`}
         >
           <Pencil size={16} aria-hidden="true" />
-          Edit schedule
+          Editar programación
         </Button>
       </DialogTrigger>
       {editing && (
@@ -346,7 +346,7 @@ export function ScheduleEditor({
           aria-describedby={undefined}
           aria-busy={change.busy}
         >
-          <DialogTitle>Edit schedule</DialogTitle>
+          <DialogTitle>Editar programación</DialogTitle>
           <ScheduleEditorForm schedule={editing} change={change} onClose={() => setEditing(null)} />
         </DialogContent>
       )}
@@ -485,7 +485,7 @@ function ScheduleEditorForm({
       }}
     >
       <div className="schedule-editor-fields">
-        <Field label="Name">
+        <Field label="Nombre">
           <Input
             value={draft.title}
             maxLength={160}
@@ -494,7 +494,7 @@ function ScheduleEditorForm({
             onChange={(event) => update({ title: event.target.value })}
           />
         </Field>
-        <Field label="What Ros should do">
+        <Field label="Qué debe hacer Ros">
           <textarea
             className="input"
             rows={4}
@@ -504,7 +504,7 @@ function ScheduleEditorForm({
             onChange={(event) => update({ prompt: event.target.value })}
           />
         </Field>
-        <div className="schedule-editor-timing" role="group" aria-label="Timing">
+        <div className="schedule-editor-timing" role="group" aria-label="Momento">
           <div
             className="schedule-timing-fields"
             data-columns={
@@ -517,7 +517,7 @@ function ScheduleEditorForm({
             }
           >
             {schedule.kind === 'once' ? (
-              <Field label="Date">
+              <Field label="Fecha">
                 <Input
                   type="date"
                   value={draft.date}
@@ -528,11 +528,11 @@ function ScheduleEditorForm({
               </Field>
             ) : (
               <SchedulePicker
-                label="Repeat"
+                label="Repetir"
                 value={draft.frequency}
                 options={
                   initial.frequency === 'custom'
-                    ? [...frequencies, { value: 'custom', label: 'Custom schedule' }]
+                    ? [...frequencies, { value: 'custom', label: 'Programación personalizada' }]
                     : frequencies
                 }
                 disabled={locked}
@@ -558,7 +558,7 @@ function ScheduleEditorForm({
             )}
             {schedule.kind === 'recurring' && draft.frequency === 'monthly' && (
               <SchedulePicker
-                label="Day of month"
+                label="Día del mes"
                 value={draft.day}
                 options={Array.from({ length: 31 }, (_, index) => ({
                   value: String(index + 1),
@@ -569,7 +569,7 @@ function ScheduleEditorForm({
               />
             )}
             {(schedule.kind === 'once' || draft.frequency !== 'custom') && (
-              <Field label="Time">
+              <Field label="Hora">
                 <Input
                   type="time"
                   value={draft.time}
@@ -581,7 +581,7 @@ function ScheduleEditorForm({
             )}
             <div className="schedule-timing-field schedule-time-zone">
               <span className="field-label" id={timeZoneLabel}>
-                Time zone
+                Zona horaria
               </span>
               <TimeZonePicker
                 value={draft.timeZone}
@@ -594,14 +594,14 @@ function ScheduleEditorForm({
           </div>
           {schedule.kind === 'recurring' && draft.frequency === 'custom' && (
             <p className="field-hint">
-              Custom timing is kept as saved. Choose a repeat option to replace it, or ask Ros to
-              adjust it.
+              La frecuencia personalizada se queda como está. Elige una opción de repetición para
+              reemplazarla o pídele a Ros que la ajuste.
             </p>
           )}
           {schedule.kind === 'recurring' &&
             draft.frequency === 'monthly' &&
             Number(draft.day) > 28 && (
-              <p className="field-hint">Months without this day are skipped.</p>
+              <p className="field-hint">Se saltan los meses que no tienen este día.</p>
             )}
           <div
             className="schedule-editor-status"
@@ -611,20 +611,20 @@ function ScheduleEditorForm({
             {previewError ||
               (nextRun ? (
                 <>
-                  {schedule.enabled ? 'Next run:' : 'Next run if enabled:'}{' '}
+                  {schedule.enabled ? 'Próxima ejecución:' : 'Próxima ejecución si se activa:'}{' '}
                   {formatDateTime(nextRun, dateFormat, { timeZone: draft.timeZone })} (
                   {draft.timeZone})
                 </>
               ) : previewing ? (
-                'Checking next run…'
+                'Calculando la próxima ejecución…'
               ) : timingDirty ? (
-                'No upcoming run for this timing.'
+                'Esta frecuencia no tiene próximas ejecuciones.'
               ) : null)}
           </div>
         </div>
         {(error || change.uncertain) && (
           <Notice>
-            {error || 'The schedule status is still unconfirmed.'}
+            {error || 'El estado de la programación sigue sin confirmarse.'}
             {change.uncertain && (
               <>
                 <Button
@@ -639,7 +639,7 @@ function ScheduleEditorForm({
                     })
                   }
                 >
-                  Check status
+                  Comprobar estado
                 </Button>
                 {change.retryable && (
                   <Button
@@ -654,7 +654,7 @@ function ScheduleEditorForm({
                       })
                     }
                   >
-                    Try again
+                    Reintentar
                   </Button>
                 )}
               </>
@@ -664,13 +664,13 @@ function ScheduleEditorForm({
       </div>
       <div className="schedule-timing-actions">
         <Button type="button" variant="ghost" disabled={change.busy} onClick={onClose}>
-          Cancel
+          Cancelar
         </Button>
         <Button
           type="submit"
           disabled={!dirty || locked || !draft.title.trim() || !draft.prompt.trim()}
         >
-          {change.busy ? 'Saving…' : 'Save changes'}
+          {change.busy ? 'Guardando…' : 'Guardar cambios'}
         </Button>
       </div>
     </form>
@@ -758,7 +758,7 @@ function TaskScheduleForm({
         setUncertain(unconfirmed);
         setError(
           unconfirmed
-            ? 'Could not confirm whether the schedule was saved. Check Scheduled before creating another schedule.'
+            ? 'No se pudo confirmar si la programación se guardó. Revisa «Programadas» antes de crear otra.'
             : errorMessage(cause),
         );
       }
@@ -770,7 +770,7 @@ function TaskScheduleForm({
   return (
     <form
       className="schedule-timing task-schedule-form"
-      aria-label="Schedule completed task"
+      aria-label="Programar la tarea terminada"
       onSubmit={(event) => {
         event.preventDefault();
         void submit();
@@ -778,8 +778,8 @@ function TaskScheduleForm({
     >
       {draft ? (
         <>
-          <p className="field-hint">Review the original requests and adapt them for future runs.</p>
-          <Field label="Name">
+          <p className="field-hint">Revisa las peticiones originales y adáptalas para las próximas ejecuciones.</p>
+          <Field label="Nombre">
             <Input
               value={draft.title}
               disabled={busy}
@@ -787,7 +787,7 @@ function TaskScheduleForm({
               onChange={(event) => setDraft({ ...draft, title: event.target.value })}
             />
           </Field>
-          <Field label="Instructions for each run">
+          <Field label="Instrucciones de cada ejecución">
             <textarea
               className="input"
               rows={5}
@@ -799,21 +799,21 @@ function TaskScheduleForm({
           </Field>
           {draft.omittedSensitive && (
             <Notice kind="info">
-              Sign-in codes and messages containing sensitive details were left out. Review the
-              remaining instructions.
+              Se quitaron los códigos de inicio de sesión y los mensajes con datos sensibles.
+              Revisa el resto de instrucciones.
             </Notice>
           )}
           {draft.hasAttachments && (
             <Notice kind="info">
-              Attachments from this task are not added to the schedule. Include the details each run
-              needs.
+              Los adjuntos de esta tarea no se añaden a la programación. Incluye los detalles que
+              necesite cada ejecución.
             </Notice>
           )}
           <div className="schedule-timing-fields">
             <SchedulePicker
-              label="Repeat"
+              label="Repetir"
               value={frequency}
-              options={[{ value: '', label: 'Choose frequency' }, ...frequencies]}
+              options={[{ value: '', label: 'Elige la frecuencia' }, ...frequencies]}
               disabled={busy}
               onChange={(value) => {
                 setFrequency(value as ScheduleFrequency);
@@ -822,7 +822,7 @@ function TaskScheduleForm({
             />
             {(frequency === 'weekly' || frequency === 'monthly') && (
               <SchedulePicker
-                label={frequency === 'weekly' ? 'Day' : 'Day of month'}
+                label={frequency === 'weekly' ? 'Day' : 'Día del mes'}
                 value={day}
                 options={
                   frequency === 'weekly'
@@ -839,7 +839,7 @@ function TaskScheduleForm({
                 onChange={setDay}
               />
             )}
-            <Field label="Time">
+            <Field label="Hora">
               <Input
                 type="time"
                 value={time}
@@ -850,7 +850,7 @@ function TaskScheduleForm({
             </Field>
             <div className="schedule-timing-field schedule-time-zone">
               <span className="field-label" id={zoneLabel}>
-                Time zone
+                Zona horaria
               </span>
               <TimeZonePicker
                 value={timeZone}
@@ -868,11 +868,11 @@ function TaskScheduleForm({
             </div>
           </div>
           {frequency === 'monthly' && Number(day) > 28 && (
-            <p className="field-hint">Months without this day are skipped.</p>
+            <p className="field-hint">Se saltan los meses que no tienen este día.</p>
           )}
         </>
       ) : !error ? (
-        <p role="status">Loading task instructions…</p>
+        <p role="status">Cargando las instrucciones de la tarea…</p>
       ) : null}
       {error && (
         <Notice>
@@ -884,14 +884,14 @@ function TaskScheduleForm({
               size="sm"
               onClick={() => setAttempt((value) => value + 1)}
             >
-              Try again
+              Reintentar
             </Button>
           )}
         </Notice>
       )}
       <div className="schedule-timing-actions">
         <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onClose}>
-          Cancel
+          Cancelar
         </Button>
         {uncertain && (
           <Button
@@ -903,7 +903,7 @@ function TaskScheduleForm({
               onCreated();
             }}
           >
-            View schedules
+            Ver programaciones
           </Button>
         )}
         {draft && (
@@ -931,7 +931,7 @@ export function ScheduleTask({ taskId, onCreated }: { taskId: string; onCreated?
   ) : (
     <div className="saved-plan-footer">
       <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
-        Schedule task
+        Programar tarea
       </Button>
     </div>
   );

@@ -38,7 +38,7 @@ export function WorkspaceCommandLine({ command, onOpen }: { command: Command; on
 function CommandOutput({ id }: { id: string }) {
   const data = usePageData<{ command: WorkspaceCommand }>(`/api/trust/commands/${id}`);
   if (data.error) return <Notice>{data.error}</Notice>;
-  if (!data.data) return <Loading label="Loading output…" />;
+  if (!data.data) return <Loading label="Cargando la salida…" />;
   const { command } = data.data;
   return (
     <>
@@ -53,7 +53,7 @@ function CommandOutput({ id }: { id: string }) {
       <pre className="workspace-command-code" tabIndex={0} aria-label="Command">
         <code>{command.command}</code>
       </pre>
-      <h3 className="workspace-command-output-title">Saved output</h3>
+      <h3 className="workspace-command-output-title">Salida guardada</h3>
       {command.output ? (
         <pre className="workspace-command-output" tabIndex={0}>
           {command.output}
@@ -83,8 +83,8 @@ export function WorkspaceCommandDialog({ id, onClose }: { id: string; onClose():
           }
         }}
       >
-        <DialogTitle>Workspace command</DialogTitle>
-        <DialogDescription>Commands run in Ros's isolated workspace.</DialogDescription>
+        <DialogTitle>Comando del espacio de trabajo</DialogTitle>
+        <DialogDescription>Los comandos se ejecutan en el espacio de trabajo aislado de Ros.</DialogDescription>
         <CommandOutput id={id} />
       </DialogContent>
     </Dialog>

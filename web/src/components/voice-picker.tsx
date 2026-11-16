@@ -12,7 +12,7 @@ import { ModelProviderLogo } from './models';
 import { Button, SearchField } from './ui';
 
 export const voiceProviderNames = {
-  local: 'Free voices',
+  local: 'Voces gratuitas',
   elevenlabs: 'ElevenLabs',
   openrouter: 'OpenRouter',
   openai: 'OpenAI',
@@ -202,7 +202,7 @@ export function VoicePicker({
             {value === null
               ? voices.length
                 ? 'Automatic'
-                : 'Choose voice'
+                : 'Elige la voz'
               : (selected?.name ?? 'Unavailable voice')}
           </span>
           <ChevronDown size={12} />
@@ -234,7 +234,7 @@ export function VoicePicker({
           <ActionMenuSurface
             ref={menu}
             className="voice-choice-menu"
-            aria-label="Choose voice"
+            aria-label="Elige la voz"
             onKeyDownCapture={(event) => {
               if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing)
                 return;
@@ -258,8 +258,8 @@ export function VoicePicker({
           >
             <SearchField
               inputRef={search}
-              aria-label="Search voices"
-              placeholder="Search voices or languages"
+              aria-label="Buscar voces"
+              placeholder="Buscar voces o idiomas"
               value={query}
               autoComplete="off"
               spellCheck={false}
@@ -283,7 +283,7 @@ export function VoicePicker({
               >
                 <span className="voice-picker-label">
                   <span>Automatic</span>
-                  <small>Matches the conversation language</small>
+                  <small>Coincide con el idioma de la conversación</small>
                 </span>
                 {value === null && <Check size={16} />}
               </ActionMenuItem>
@@ -340,7 +340,7 @@ export function VoicePicker({
               >
                 <div className="voice-download-row">
                   <span className="voice-picker-label">
-                    <span>Free voices</span>
+                    <span>Voces gratuitas</span>
                     <small>
                       {!local
                         ? 'Unavailable on this server'
@@ -395,7 +395,7 @@ export function VoicePicker({
               </div>
             )}
             {more.length > 0 && (
-              <div className="voice-choice-group" role="group" aria-label="Voice connections">
+              <div className="voice-choice-group" role="group" aria-label="Conexiones de voz">
                 <div className="voice-choice-heading">
                   {groups.some((group) => group !== 'local') ? 'Connections' : 'More voices'}
                 </div>
@@ -419,7 +419,7 @@ export function VoicePicker({
             )}
             {!matches.length && !showAutomatic && !showLocal && !more.length && (
               <p className="voice-picker-empty" role="status">
-                No voices found. Try another name or language.
+                No se encontraron voces. Prueba con otro nombre o idioma.
               </p>
             )}
             <ActionMenuItem

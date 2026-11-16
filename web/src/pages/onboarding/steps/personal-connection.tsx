@@ -287,7 +287,7 @@ export function PersonalConnection({
                     className="ob-personal-retry"
                     key={connection.connectionId ?? connection.accountId}
                   >
-                    <p>Disconnection wasn’t confirmed.</p>
+                    <p>No se confirmó la desconexión.</p>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -307,7 +307,7 @@ export function PersonalConnection({
           <div className="ob-personal-retry">
             <p className="ob-personal-muted">{unavailable}</p>
             <Button variant="ghost" size="sm" disabled={reloading} onClick={() => void reload()}>
-              Try again
+              Reintentar
             </Button>
           </div>
         )}

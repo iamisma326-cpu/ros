@@ -58,7 +58,7 @@ function Reading({
       aria-atomic="true"
     >
       <span className="chart-reading-label">{label}</span>
-      {visual.unit && <span className="chart-reading-unit">Values in {visual.unit}</span>}
+      {visual.unit && <span className="chart-reading-unit">Valores en {visual.unit}</span>}
       <dl>
         {series.map((item) => {
           const point = item.points.find((point) => point.label === label);
@@ -125,7 +125,7 @@ function CartesianChart({ visual }: { visual: ChartVisual }) {
   return (
     <>
       <div className="chart-header">
-        <div className="chart-legend" aria-label="Chart series">
+        <div className="chart-legend" aria-label="Series del gráfico">
           {visual.series.map((series, index) =>
             visual.series.length > 1 ? (
               <button
@@ -291,7 +291,7 @@ function CartesianChart({ visual }: { visual: ChartVisual }) {
             </svg>
           </>
         ) : (
-          <div className="chart-bars" aria-label={visual.xLabel || 'Chart categories'}>
+          <div className="chart-bars" aria-label={visual.xLabel || 'Categorías del gráfico'}>
             {labels.map((label, index) => (
               <button
                 type="button"
@@ -499,7 +499,7 @@ function RadialChart({ visual }: { visual: ChartVisual }) {
             </div>
           )}
         </div>
-        <div className="chart-slices" aria-label="Chart categories">
+        <div className="chart-slices" aria-label="Categorías del gráfico">
           {points.map((point, index) => (
             <button
               type="button"

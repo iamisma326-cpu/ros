@@ -58,42 +58,41 @@ export function DataSharing({
     <Dialog>
       <DialogTrigger asChild>
         <button type="button" className={className}>
-          How Ros uses your data
+          Cómo usa Ros tus datos
         </button>
       </DialogTrigger>
       <DialogContent className="data-sharing">
-        <DialogTitle>How Ros uses your data</DialogTitle>
+        <DialogTitle>Cómo usa Ros tus datos</DialogTitle>
         <DialogDescription>
-          A little data shows the Ros team at n8n where Ros gets stuck, so they can make it better.
+          Un poco de datos le muestra al equipo de Ros en n8n dónde se atasca Ros para poder mejorarlo.
         </DialogDescription>
         <ul>
           {usage !== undefined && (
-            <Item icon={ChartColumn} title="Usage data" state={state(usage)}>
-              Which screens and features you use, the kinds of tasks you ask for, what fails, your
-              onboarding and survey answers, and your email (if you provide it). Never your
-              messages.
+            <Item icon={ChartColumn} title="Datos de uso" state={state(usage)}>
+              Qué pantallas y funciones usas, qué tipo de tareas pides, qué falla, tus respuestas de
+              la introducción y las encuestas, y tu correo (si lo das). Nunca tus mensajes.
             </Item>
           )}
           {traces !== undefined && (
-            <Item icon={MessageSquareText} title="Conversation traces" state={state(traces)}>
-              Your chats with Ros, after it removes the personal details it can recognize. It can
-              miss some. Deleted after 14 days and never used to train AI.
+            <Item icon={MessageSquareText} title="Trazas de conversación" state={state(traces)}>
+              Tus chats con Ros, después de quitar los datos personales que reconoce. Puede que se
+              le escape alguno. Se borran a los 14 días y nunca se usan para entrenar IA.
             </Item>
           )}
-          <Item icon={LockKeyhole} title="Never shared">
-            Saved passwords and cards, your memory, or screen recordings.
+          <Item icon={LockKeyhole} title="Nunca se comparten">
+            Contraseñas y tarjetas guardadas, tu memoria o las grabaciones de pantalla.
           </Item>
         </ul>
         <p>
-          Stored in the EU. Turning a switch off stops new data of that kind; ask us to delete
-          earlier data.
+          Se guardan en la UE. Si apagas un interruptor, dejan de recogerse datos nuevos de ese
+          tipo; pídenos borrar los anteriores.
         </p>
         <div className="data-sharing-actions">
           <a href={detailsUrl} target="_blank" rel="noreferrer">
-            Full details <ArrowUpRight size={14} aria-hidden="true" />
+            Todos los detalles <ArrowUpRight size={14} aria-hidden="true" />
           </a>
           <DialogClose asChild>
-            <Button>Got it</Button>
+            <Button>Entendido</Button>
           </DialogClose>
         </div>
       </DialogContent>

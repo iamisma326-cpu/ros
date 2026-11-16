@@ -3,7 +3,7 @@ import { SearchPicker } from './search-picker';
 const timeZoneLabels = {
   choose: 'Choose time zone',
   search: 'Search time zones',
-  placeholder: 'Search city or time zone',
+  placeholder: 'Buscar ciudad o zona horaria',
   clear: 'Clear time zone search',
   list: 'Time zones',
   empty: 'No time zones found.',

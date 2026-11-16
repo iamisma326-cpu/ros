@@ -87,7 +87,7 @@ function TaskActivity({ id }: { id: string }) {
               {event.type === 'tool_failed' && (
                 <CircleAlert size={14} aria-label="Failed" className="task-activity-failed" />
               )}
-              {event.parentRunId ? 'Helper · ' : ''}
+              {event.parentRunId ? 'Ayudante · ' : ''}
               {event.summary}
               {event.site ? ` · ${event.site}` : ''}
               {event.count > 1 ? ` ×${event.count}` : ''}
@@ -104,10 +104,10 @@ function TaskCommands({ id }: { id: string }) {
   const commands = data.data?.commands ?? [];
   const [selected, setSelected] = useState<string | null>(null);
   return (
-    <section className="task-commands" aria-label="Workspace commands">
+    <section className="task-commands" aria-label="Comandos del espacio de trabajo">
       <p className="task-commands-where">
         <LockKeyhole size={14} aria-hidden="true" />
-        Ros runs these in its isolated workspace. You can view them here.
+        Ros los ejecuta en su espacio de trabajo aislado. Puedes verlos aquí.
       </p>
       {data.error ? (
         <Notice>{data.error}</Notice>
@@ -126,7 +126,7 @@ function TaskCommands({ id }: { id: string }) {
                   : undefined
               }
             >
-              {command.helper && <small>Helper</small>}
+              {command.helper && <small>Ayudante</small>}
               <WorkspaceCommandLine command={command} onOpen={() => setSelected(command.id)} />
             </li>
           ))}
@@ -196,7 +196,7 @@ export function TaskCard({
   const startMessage = task.questionMessageId ?? task.messageId;
   const line =
     !onReply && expanded && task.status === 'needs_you'
-      ? task.now || 'Waiting for your answer'
+      ? task.now || 'Esperando tu respuesta'
       : taskHeadline(task);
   const showLive = live && (task.status === 'working' || task.status === 'queued') ? live : null;
   return (
@@ -260,7 +260,7 @@ export function TaskCard({
           <div className="task-preview-body">
             <InlineName
               value={task.title}
-              label="task title"
+              label="título de la tarea"
               save={async (title) => {
                 await api(`/api/tasks/${task.id}`, {
                   method: 'PATCH',
@@ -308,7 +308,7 @@ export function TaskCard({
               <Clock size={16} aria-hidden="true" />
               <span>
                 {task.closedAt
-                  ? `${task.status === 'cancelled' ? 'Stopped' : 'Finished'} ${formatDateTime(task.closedAt, format)}`
+                  ? `${task.status === 'cancelled' ? 'Detenida' : 'Terminada'} ${formatDateTime(task.closedAt, format)}`
                   : `Started ${formatDateTime(task.createdAt, format)}`}
               </span>
             </p>
@@ -348,7 +348,7 @@ export function TaskCard({
                   }}
                 >
                   <Globe2 size={16} aria-hidden="true" />
-                  Open browser
+                  Abrir el navegador
                 </Button>
               ) : onReply ? (
                 <Button
@@ -372,7 +372,7 @@ export function TaskCard({
                     }}
                   >
                     <MessageSquare size={16} aria-hidden="true" />
-                    Show in chat
+                    Ver en el chat
                   </Button>
                 )
               )}
@@ -385,7 +385,7 @@ export function TaskCard({
                   setShowActivity(!showActivity);
                 }}
               >
-                {showActivity ? 'Hide activity' : 'Show activity'}
+                {showActivity ? 'Ocultar actividad' : 'Ver actividad'}
               </Button>
               <Button
                 variant="ghost"
@@ -396,7 +396,7 @@ export function TaskCard({
                   setShowCommands(!showCommands);
                 }}
               >
-                {showCommands ? 'Hide commands' : 'Show commands'}
+                {showCommands ? 'Ocultar comandos' : 'Ver comandos'}
               </Button>
               {!closed(task) && (
                 <Button

@@ -133,7 +133,7 @@ export function subscribeDesktopSettings(listener: (section: DesktopSettingsSect
 
 function settingsBridge() {
   const bridge = (window as DesktopWindow).nodDesktop;
-  if (!bridge) throw new Error('Desktop settings are unavailable.');
+  if (!bridge) throw new Error('Los ajustes de escritorio no están disponibles.');
   return bridge;
 }
 
@@ -147,13 +147,13 @@ export function saveDesktopSettings(change: DesktopSettingsChange) {
 
 export function getDesktopZoomFactor() {
   const bridge = settingsBridge();
-  return bridge.getZoomFactor?.() ?? Promise.reject(new Error('Desktop zoom is unavailable.'));
+  return bridge.getZoomFactor?.() ?? Promise.reject(new Error('El zoom del escritorio no está disponible.'));
 }
 
 export function setDesktopZoomFactor(factor: number) {
   const bridge = settingsBridge();
   return (
-    bridge.setZoomFactor?.(factor) ?? Promise.reject(new Error('Desktop zoom is unavailable.'))
+    bridge.setZoomFactor?.(factor) ?? Promise.reject(new Error('El zoom del escritorio no está disponible.'))
   );
 }
 
@@ -242,19 +242,19 @@ export function subscribeDesktopUpdateStatus(listener: (status: DesktopUpdateSta
 
 export function dismissDesktopUpdate(version: string) {
   const dismiss = (window as DesktopWindow).nodDesktop?.dismissUpdate;
-  if (!dismiss) return Promise.reject(new Error('Desktop updates are unavailable.'));
+  if (!dismiss) return Promise.reject(new Error('Las actualizaciones de escritorio no están disponibles.'));
   return dismiss(version);
 }
 
 export function restartDesktopUpdate() {
   const restart = (window as DesktopWindow).nodDesktop?.restartUpdate;
-  if (!restart) return Promise.reject(new Error('Desktop updates are unavailable.'));
+  if (!restart) return Promise.reject(new Error('Las actualizaciones de escritorio no están disponibles.'));
   return restart();
 }
 
 export async function retryDesktopRuntime() {
   const bridge = (window as DesktopWindow).nodDesktop;
-  if (!bridge?.prepare) throw new Error('Restart Ros to try setting up your workspace again.');
+  if (!bridge?.prepare) throw new Error('Reinicia Ros para volver a intentar preparar tu espacio de trabajo.');
   const status = await bridge.prepare({ retry: true });
   const failure =
     status.error ||

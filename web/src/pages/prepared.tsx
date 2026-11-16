@@ -12,13 +12,13 @@ export function PreparedWork({ id }: { id: string }) {
   return (
     <div className="content-page secondary-page prepared-work" data-analytics-private>
       <Button variant="ghost" onClick={() => navigate('/')}>
-        Back to chat
+        Volver al chat
       </Button>
       {error ? (
         <>
-          <Notice>This prepared work is unavailable.</Notice>
+          <Notice>Este trabajo preparado no está disponible.</Notice>
           <Button variant="outline" onClick={() => void refresh()}>
-            Try again
+            Reintentar
           </Button>
         </>
       ) : !data ? (
@@ -28,23 +28,23 @@ export function PreparedWork({ id }: { id: string }) {
           <header className="page-heading prepared-work-heading">
             <h1 className="page-title">{data.title}</h1>
             <p className="prepared-work-time">
-              Last updated{' '}
+              Última actualización{' '}
               <time dateTime={data.updatedAt}>{formatDateTime(data.updatedAt, format)}</time>
             </p>
           </header>
           {(data.state === 'resolved' || data.state === 'dismissed') && (
             <Notice kind="info">
               {data.state === 'resolved'
-                ? 'This matter is resolved.'
-                : 'You dismissed this matter.'}
+                ? 'Este asunto está resuelto.'
+                : 'Descartaste este asunto.'}
             </Notice>
           )}
-          <section aria-label="Prepared result">
+          <section aria-label="Resultado preparado">
             <div className="prepared-work-draft">{data.draft}</div>
           </section>
           {data.unknowns.length > 0 && (
             <section className="prepared-work-notes">
-              <h2>Needs checking</h2>
+              <h2>Por comprobar</h2>
               <ul>
                 {data.unknowns.map((unknown, index) => (
                   <li key={index}>{unknown}</li>
@@ -53,7 +53,7 @@ export function PreparedWork({ id }: { id: string }) {
             </section>
           )}
           <section className="prepared-work-sources">
-            <h2>Sources</h2>
+            <h2>Fuentes</h2>
             <ul>
               {data.sources.map((source) => {
                 const link = source.url

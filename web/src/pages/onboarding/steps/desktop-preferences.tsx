@@ -59,7 +59,7 @@ export function DesktopPreferencesSetup({
                 setRetry((value) => value + 1);
               }}
             >
-              Try again
+              Reintentar
             </Button>
           </Notice>
         )}

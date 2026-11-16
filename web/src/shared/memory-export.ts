@@ -10,29 +10,29 @@ import {
 const statuses: Array<{ status: MemoryStatus; label: string; meaning: string }> = [
   {
     status: 'stated',
-    label: 'Confirmed',
-    meaning: 'You said it, wrote it or confirmed it. Ros uses it.',
+    label: 'Confirmado',
+    meaning: 'Lo dijiste, lo escribiste o lo confirmaste. Ros lo usa.',
   },
   {
     status: 'observed',
-    label: 'Learned',
-    meaning: 'Ros heard it in two or more of your messages. Ros uses it.',
+    label: 'Aprendido',
+    meaning: 'Ros lo oyó en dos o más mensajes tuyos. Ros lo usa.',
   },
   {
     status: 'tentative',
-    label: 'Mentioned once',
-    meaning: 'Ros heard it once. It is a guess until you confirm it or say it again.',
+    label: 'Lo mencionaste una vez',
+    meaning: 'Ros lo oyó una vez. Es una suposición hasta que lo confirmes o lo vuelvas a decir.',
   },
 ];
 const reasons: Record<MemoryArchived['reason'], string> = {
-  superseded: 'Replaced',
-  merged: 'Merged',
-  duplicate: 'Duplicate',
-  expired: 'Expired',
-  stale: 'Not mentioned again',
-  obsolete: 'No longer true',
-  contradicted: 'Contradicted',
-  manual: 'Archived by you',
+  superseded: 'Reemplazado',
+  merged: 'Fusionado',
+  duplicate: 'Duplicado',
+  expired: 'Caducado',
+  stale: 'Sin volver a mencionarse',
+  obsolete: 'Ya no es cierto',
+  contradicted: 'Contradicho',
+  manual: 'Archivado por ti',
 };
 const channels: Record<string, string> = {
   web: 'Ros web',

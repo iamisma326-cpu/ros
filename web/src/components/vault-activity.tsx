@@ -152,7 +152,7 @@ export function VaultActivityPages({
       {error && <Notice>{error}</Notice>}
       {next && (
         <Button variant="ghost" size="sm" disabled={loading} onClick={() => void load()}>
-          Show earlier
+          Ver anteriores
         </Button>
       )}
     </>

@@ -11,23 +11,23 @@ function differentiators(local: boolean) {
   return [
     {
       icon: MousePointerClick,
-      title: 'Gets tasks done',
-      text: 'Ros uses your apps and its own browser to complete tasks.',
+      title: 'Hace el trabajo',
+      text: 'Ros usa tus apps y su propio navegador para completar tareas.',
     },
     {
       icon: Sparkles,
-      title: 'Works proactively',
-      text: 'Turn on automatic preparation in Settings → Notifications to get useful work from app changes, within a monthly allowance.',
+      title: 'Trabaja por su cuenta',
+      text: 'Activa la preparación automática en Ajustes → Notificaciones para sacar partido de los cambios en tus apps, dentro de una asignación mensual.',
     },
     {
       icon: LockKeyhole,
-      title: `Runs on your ${local ? 'computer' : 'server'}`,
-      text: 'Ros works in a private workspace. Sign in with your AI provider or use your own key.',
+      title: `Funciona en tu ${local ? 'ordenador' : 'servidor'}`,
+      text: 'Ros trabaja en un espacio privado. Inicia sesión con tu proveedor de IA o usa tu propia clave.',
     },
     {
       icon: ShieldCheck,
-      title: 'Keeps you in control',
-      text: 'Ros asks you before taking potentially dangerous actions.',
+      title: 'Tú tienes el control',
+      text: 'Ros te pregunta antes de hacer algo potencialmente peligroso.',
     },
   ];
 }
@@ -59,7 +59,7 @@ export function Welcome({
           <NodGlyph size={48} mode="bounce" className="ob-welcome-mark" />
           <span aria-hidden="true">Ros</span>
         </h1>
-        <p className="ob-welcome-copy">An assistant that takes work off your plate.</p>
+        <p className="ob-welcome-copy">Un asistente que te quita trabajo de encima.</p>
         <ul className="ob-welcome-points">
           {differentiators(local).map(({ icon: Icon, title, text }, index) => (
             <li
@@ -79,7 +79,7 @@ export function Welcome({
         </ul>
         {usageShared && (
           <p className="ob-welcome-usage">
-            Please keep usage data on so the Ros team can see where I get stuck.
+            Deja los datos de uso activados para que el equipo de Ros vea dónde me atasco.
             <br />
             <DataSharing className="ob-link" usage traces={traces?.enabled} />
           </p>
@@ -94,14 +94,14 @@ export function Welcome({
 export function WelcomeNote() {
   return (
     <p className="ob-welcome-note">
-      This is a preview version of Ros, developed by n8n
+      Esta es una versión de vista previa de Ros, creada por n8n
       <br />
       <a className="ob-link" href={legalLinks.terms} target="_blank" rel="noreferrer">
-        Terms of Use
+        Términos de uso
       </a>
       {' · '}
       <a className="ob-link" href={legalLinks.privacy} target="_blank" rel="noreferrer">
-        Privacy policy
+        Política de privacidad
       </a>
     </p>
   );

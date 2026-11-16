@@ -81,7 +81,7 @@ export function VaultSiteAccess({
                         )
                       }
                     >
-                      Sign in again
+                      Volver a iniciar sesión
                     </Button>
                   )}
                   <Button
@@ -90,7 +90,7 @@ export function VaultSiteAccess({
                     disabled={busy}
                     onClick={() => void signOut(session)}
                   >
-                    Sign out
+                    Cerrar sesión
                   </Button>
                 </div>
               </div>

@@ -375,7 +375,7 @@ export function TimePicker({
         {twelveHour
           ? '12-hour time. Type hours and minutes, then choose AM or PM. '
           : '24-hour time. Type hours and minutes. '}
-        Up and down change the value; left and right move between hours and minutes.
+        Las flechas arriba y abajo cambian el valor; las de izquierda y derecha pasan entre horas y minutos.
       </span>
       <span className="sr-only" role="status" aria-live="polite">
         {announcement}

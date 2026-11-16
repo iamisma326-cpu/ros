@@ -271,7 +271,7 @@ export function Onboarding({
         body: '{}',
         signal: request.signal,
       });
-      if (response.ok !== true) throw new Error('Setup could not be completed.');
+      if (response.ok !== true) throw new Error('No se pudo completar la configuración.');
       if (!request.signal.aborted) setPreparation('ready');
     } catch {
       if (!request.signal.aborted) {
@@ -349,7 +349,7 @@ export function Onboarding({
     (waitingForServices || preparation !== 'ready' || completionFailed || runtimeError)
   ) {
     const failure =
-      runtimeError || error || (preparation === 'failed' ? 'Ros couldn’t finish setup.' : '');
+      runtimeError || error || (preparation === 'failed' ? 'Ros no pudo terminar la configuración.' : '');
     const runtime = runtimeStatus?.runtime;
     const activeRuntime = runtime && runtime.phase !== 'ready' ? runtime : runtimeStatus;
     const title =
@@ -358,15 +358,15 @@ export function Onboarding({
         : startupMessage(activeRuntime?.stage ?? 'workspace');
     return (
       <SetupProgress
-        title={failure ? 'Setup needs another try.' : title}
+        title={failure ? 'La configuración necesita otro intento.' : title}
         progress={preparation === 'pending' ? activeRuntime?.progress : undefined}
         secondsLeft={preparation === 'pending' ? activeRuntime?.secondsLeft : undefined}
         description={
           failure
-            ? 'Your progress is saved.'
+            ? 'Tu progreso está guardado.'
             : mining
-              ? 'Meanwhile, I’m reading your recent email to find things I can take off your plate.'
-              : 'Your workspace and browser are getting ready. This only happens once.'
+              ? 'Mientras tanto, leo tu correo reciente para encontrar cosas que quitarte de encima.'
+              : 'Tu espacio de trabajo y el navegador se están preparando. Esto solo pasa una vez.'
         }
         error={failure || undefined}
       >
@@ -381,12 +381,12 @@ export function Onboarding({
               setPosition({ step: missing, arrived: 'back' });
             }}
           >
-            {missing === 'brain' ? 'Connect an AI provider' : 'Connect Gmail'}
+            {missing === 'brain' ? 'Conecta un proveedor de IA' : 'Conecta Gmail'}
           </Button>
         )}
         {failure && !missing && (
           <Button variant="outline" disabled={saving} onClick={() => void retry()}>
-            Try again
+            Reintentar
           </Button>
         )}
       </SetupProgress>
@@ -396,9 +396,9 @@ export function Onboarding({
   const recovery = desktop && (runtimeError || error || saving || preparation === 'failed') && (
     <div className="ob-runtime">
       <Notice>
-        {runtimeError || error || (saving ? 'Trying setup again…' : 'Setup needs another try.')}{' '}
+        {runtimeError || error || (saving ? 'Reintentando la configuración…' : 'La configuración necesita otro intento.')}{' '}
         <Button variant="ghost" disabled={saving} onClick={() => void retry()}>
-          Try again
+          Reintentar
         </Button>
       </Notice>
     </div>
@@ -419,7 +419,7 @@ export function Onboarding({
           onNext={next}
           onBack={() => void go(-1)}
           onSkip={skipped}
-          nextLabel={!desktop && step === 'join' ? 'Start chatting' : undefined}
+          nextLabel={!desktop && step === 'join' ? 'Empezar a chatear' : undefined}
           usageShared={usageShared}
           updatesEmail={updatesEmail}
           traces={

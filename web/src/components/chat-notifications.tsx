@@ -24,10 +24,10 @@ function DesktopNotificationPrompt({ ownerId, messageId }: { ownerId: string; me
     setDismissed(true);
   }
   return (
-    <aside className="notification-choice" aria-label="Notifications">
+    <aside className="notification-choice" aria-label="Notificaciones">
       <div className="notification-choice-copy">
-        <strong>Get notified by Ros</strong>
-        <p>Let Ros tell you when a reply is ready while you’re away.</p>
+        <strong>Recibe avisos de Ros</strong>
+        <p>Deja que Ros te avise cuando la respuesta esté lista aunque no estés.</p>
       </div>
       <div className="notification-choice-actions">
         <Button
@@ -43,10 +43,10 @@ function DesktopNotificationPrompt({ ownerId, messageId }: { ownerId: string; me
               : void native.refresh()
           }
         >
-          {native.loading ? 'Loading…' : native.settings ? 'Enable notifications' : 'Try again'}
+          {native.loading ? 'Cargando…' : native.settings ? 'Activar notificaciones' : 'Reintentar'}
         </Button>
         <Button size="sm" variant="ghost" disabled={native.busy} onClick={dismiss}>
-          Not now
+          Ahora no
         </Button>
       </div>
       {native.error && <Notice>{native.error}</Notice>}

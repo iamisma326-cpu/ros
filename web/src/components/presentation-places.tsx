@@ -131,7 +131,7 @@ export function Places({ visual }: { visual: PlacesVisual }) {
           <MapPin size={16} aria-hidden="true" />
           {visual.places.length} {visual.places.length === 1 ? 'place' : 'places'}
         </span>
-        <div className="places-view" role="group" aria-label="Location view">
+        <div className="places-view" role="group" aria-label="Vista de la ubicación">
           <Button variant="ghost" size="sm" aria-pressed={!map} onClick={() => setMap(false)}>
             Overview
           </Button>
@@ -156,7 +156,7 @@ export function Places({ visual }: { visual: PlacesVisual }) {
               <div
                 ref={plot}
                 className="places-plot"
-                aria-label="Relative location overview"
+                aria-label="Resumen de ubicaciones relativas"
                 data-place-options
               >
                 {groups.map((group) => {
@@ -190,7 +190,7 @@ export function Places({ visual }: { visual: PlacesVisual }) {
                   );
                 })}
               </div>
-              <span className="places-map-label">Relative locations</span>
+              <span className="places-map-label">Ubicaciones relativas</span>
             </>
           )}
         </div>
@@ -237,7 +237,7 @@ export function Places({ visual }: { visual: PlacesVisual }) {
             rel="noopener noreferrer"
             referrerPolicy="no-referrer"
           >
-            Open in Maps<span className="sr-only"> for {place.name}</span>
+            Abrir en Mapas<span className="sr-only"> for {place.name}</span>
             <ExternalLink size={13} aria-hidden="true" />
           </a>
         </div>

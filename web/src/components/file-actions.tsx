@@ -164,7 +164,7 @@ export function FileActions({
             variant="ghost"
             size="icon"
             aria-label={`Use ${item.name} in message`}
-            title="Add to message"
+            title="Añadir al mensaje"
             onClick={() => reuseFile(item, location)}
           >
             <Plus size={15} />
@@ -175,7 +175,7 @@ export function FileActions({
               size="icon"
               disabled={busy}
               aria-label={`Copy image ${item.name}`}
-              title="Copy image"
+              title="Copiar la imagen"
               onClick={() => void run('copy')}
             >
               <Copy size={15} />
@@ -188,7 +188,7 @@ export function FileActions({
                 size="icon"
                 disabled={busy}
                 aria-label={`Save ${item.name}`}
-                title="Save to Downloads"
+                title="Guardar en Descargas"
                 onClick={(event) =>
                   void run('save', event.detail === 0 ? event.currentTarget : undefined)
                 }
@@ -200,14 +200,14 @@ export function FileActions({
                 size="icon"
                 disabled={busy}
                 aria-label={`File actions for ${item.name}`}
-                title="More file actions"
+                title="Más acciones del archivo"
                 onClick={() => void menu()}
               >
                 <List size={15} />
               </Button>
             </>
           ) : (
-            <Button variant="ghost" size="icon" title="Download file" asChild>
+            <Button variant="ghost" size="icon" title="Descargar el archivo" asChild>
               <a href={artifact.url} download={item.name} aria-label={`Download ${item.name}`}>
                 <Download size={15} />
               </a>
@@ -289,7 +289,7 @@ export function FileActions({
                 Open
               </Button>
               <Button type="button" variant="ghost" size="sm" onClick={() => void run('show')}>
-                Show in folder
+                Mostrar en la carpeta
               </Button>
             </>
           )}

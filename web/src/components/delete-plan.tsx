@@ -125,8 +125,8 @@ export function DeletePlan({ id, title }: { id: string; title: string }) {
         <Button
           variant="ghost"
           size="icon"
-          aria-label={`Delete schedule ${title}`}
-          title="Delete"
+          aria-label={`Eliminar la programación ${title}`}
+          title="Eliminar"
           onClick={() => !uncertain && setError('')}
         >
           <Trash2 size={16} aria-hidden="true" />
@@ -139,10 +139,10 @@ export function DeletePlan({ id, title }: { id: string; title: string }) {
           document.querySelector<HTMLButtonElement>('[data-keep-plan]')?.focus();
         }}
       >
-        <DialogTitle>Delete schedule?</DialogTitle>
+        <DialogTitle>¿Eliminar la programación?</DialogTitle>
         <DialogDescription>
           {title}
-          <span>Future runs will stop. Past activity stays in Usage.</span>
+          <span>Las próximas ejecuciones se detendrán. La actividad pasada sigue en Uso.</span>
         </DialogDescription>
         {error && <Notice kind={uncertain ? 'info' : 'error'}>{error}</Notice>}
         <div className="delete-plan-actions">
@@ -152,11 +152,11 @@ export function DeletePlan({ id, title }: { id: string; title: string }) {
           {uncertain && (
             <>
               <Button variant="outline" disabled={busy} onClick={() => void check()}>
-                Check status
+                Comprobar estado
               </Button>
               {retryable && (
                 <Button variant="destructive" disabled={busy} onClick={retry}>
-                  Try deleting again
+                  Volver a intentar el borrado
                 </Button>
               )}
             </>

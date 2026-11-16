@@ -10,20 +10,20 @@ export function Privacy({ arrived, onNext, onBack, nextLabel, traces, usageShare
   const items = [
     ...(traces
       ? [
-          <Bubble>Will you help the Ros team make me better?</Bubble>,
+          <Bubble>¿Ayudas al equipo de Ros a mejorarme?</Bubble>,
           <Bubble>
-            I can send our conversations, including what I read and do, to the Ros team at n8n so
-            they can see where I go wrong. I remove the personal details I can recognize first. Kept
-            14 days, never used to train AI.
+            Puedo enviar nuestras conversaciones, incluido lo que leo y hago, al equipo de Ros en
+            n8n para que vean dónde fallo. Antes quito los datos personales que reconozco. Se
+            guardan 14 días y nunca se usan para entrenar IA.
           </Bubble>,
         ]
-      : [<Bubble>Conversation traces aren’t available in this version of Ros.</Bubble>]),
+      : [<Bubble>Las trazas de conversación no están disponibles en esta versión de Ros.</Bubble>]),
     ...(usageShared
       ? [
           <Bubble>
-            {traces ? 'I also share' : 'I share'} basic usage data, including your About you choices
-            and the screens you open, but never your messages or screen recordings. You can turn it
-            off in Settings.
+            {traces ? 'También comparto' : 'Comparto'} datos básicos de uso, como tus respuestas de
+            «Sobre ti» y las pantallas que abres, pero nunca tus mensajes ni tus grabaciones de
+            pantalla. Puedes desactivarlo en Ajustes.
           </Bubble>,
         ]
       : []),
@@ -68,14 +68,14 @@ export function Privacy({ arrived, onNext, onBack, nextLabel, traces, usageShare
               aria-busy={saving === false}
               onClick={() => void choose(false)}
             >
-              Not now
+              Ahora no
             </Button>
             <Button
               disabled={saving !== null}
               aria-busy={saving === true}
               onClick={() => void choose(true)}
             >
-              Share traces
+              Compartir trazas
             </Button>
           </>
         ) : (

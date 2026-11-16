@@ -7,40 +7,40 @@ export const onboardingVersion = 5;
 export type OnboardingStep = (typeof onboardingSteps)[number];
 
 export const profileScopes = [
-  { id: 'work', label: 'Mostly work' },
-  { id: 'personal', label: 'Mostly personal life' },
-  { id: 'both', label: 'Both' },
+  { id: 'work', label: 'Sobre todo trabajo' },
+  { id: 'personal', label: 'Sobre todo vida personal' },
+  { id: 'both', label: 'Las dos cosas' },
 ] as const;
 export const profileRoles = [
-  { id: 'owner', label: 'I run my own business' },
-  { id: 'freelance', label: 'Freelance or consulting' },
-  { id: 'agency', label: 'Agency' },
-  { id: 'engineering', label: 'Engineering' },
-  { id: 'product', label: 'Product or design' },
-  { id: 'gtm', label: 'Sales, marketing or ops' },
-  { id: 'manager', label: 'Manager or executive' },
-  { id: 'student', label: 'Student', personal: true },
-  { id: 'not_working', label: 'Not working right now', personal: true },
+  { id: 'owner', label: 'Tengo mi propio negocio' },
+  { id: 'freelance', label: 'Freelance o consultoría' },
+  { id: 'agency', label: 'Agencia' },
+  { id: 'engineering', label: 'Ingeniería' },
+  { id: 'product', label: 'Producto o diseño' },
+  { id: 'gtm', label: 'Ventas, marketing u operaciones' },
+  { id: 'manager', label: 'Manager o directivo' },
+  { id: 'student', label: 'Estudiante', personal: true },
+  { id: 'not_working', label: 'Ahora no trabajo', personal: true },
 ] as const;
 export const profileWhoFor = [
-  { id: 'me', label: 'For me' },
-  { id: 'clients', label: 'For my clients' },
+  { id: 'me', label: 'Para mí' },
+  { id: 'clients', label: 'Para mis clientes' },
   { id: 'both', label: 'Both' },
 ] as const;
 export const profileCompanySizes = [
-  { id: 'solo', label: 'Just me' },
+  { id: 'solo', label: 'Solo yo' },
   { id: '2_10', label: '2–10' },
   { id: '11_100', label: '11–100' },
   { id: '101_1000', label: '101–1,000' },
-  { id: '1000_plus', label: 'More than 1,000' },
+  { id: '1000_plus', label: 'Más de 1.000' },
 ] as const;
 export const profileJobs = [
-  { id: 'email', label: 'Stay on top of email and Slack' },
-  { id: 'calendar', label: 'Manage my calendar' },
-  { id: 'meetings', label: 'Prep my meetings and day' },
-  { id: 'errands', label: 'Handle bookings and errands online' },
-  { id: 'research', label: 'Research things for me' },
-  { id: 'routines', label: 'Take care of recurring tasks' },
+  { id: 'email', label: 'Tener el correo y Slack al día' },
+  { id: 'calendar', label: 'Gestionar mi calendario' },
+  { id: 'meetings', label: 'Preparar mis reuniones y mi día' },
+  { id: 'errands', label: 'Resolver reservas y gestiones por internet' },
+  { id: 'research', label: 'Investigarme cosas' },
+  { id: 'routines', label: 'Encargarse de las tareas repetitivas' },
 ] as const;
 export const profileTextChars = 200;
 export type ProfileScope = (typeof profileScopes)[number]['id'];

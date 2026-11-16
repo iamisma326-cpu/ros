@@ -195,7 +195,7 @@ function Workspace({
       className={`app-shell ${collapsed ? 'sidebar-collapsed' : ''} ${entering ? 'shell-entering' : ''} ${settingsPage(path) ? 'settings-open' : ''}`}
     >
       <a href="#workspace" className="skip-link">
-        Skip to content
+        Ir al contenido
       </a>
       {desktopSettingsAvailable() && <DesktopToolbar actionsRef={setToolbarActions} />}
       {!settingsPage(path) && (
@@ -280,10 +280,10 @@ function Workspace({
               !preparedWorkId(path) &&
               !sidebarItems.some((item) => item.path === path) && (
                 <div className="empty-state">
-                  <h1>This page isn’t here.</h1>
+                  <h1>Esta página no existe.</h1>
                   <Button variant="outline" onClick={() => navigate('/')}>
                     <ArrowLeft size={16} />
-                    Back to chat
+                    Volver al chat
                   </Button>
                 </div>
               )}
@@ -534,9 +534,9 @@ function AuthenticatedApp({
     <>
       {!allowed ? (
         <main className="empty-state">
-          <h1>This page isn’t here.</h1>
+          <h1>Esta página no existe.</h1>
           <Button variant="outline" onClick={() => navigate('/')}>
-            Back to chat
+            Volver al chat
           </Button>
         </main>
       ) : match ? (
@@ -702,7 +702,7 @@ function AccountApp({
     else
       return (
         <main className="empty-state">
-          <p>Open Ros in the desktop app.</p>
+          <p>Abrir Ros en la app de escritorio.</p>
         </main>
       );
   if (sessionState.loading) return <SetupProgress title="Abriendo Ros…" />;

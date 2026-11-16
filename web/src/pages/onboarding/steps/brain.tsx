@@ -52,14 +52,14 @@ type SignInProvider = 'openai' | 'openrouter';
 
 const providers = modelProviders.map((provider) => ({
   provider,
-  name: provider === 'compatible' ? 'Your own server' : modelProviderNames[provider],
+  name: provider === 'compatible' ? 'Tu propio servidor' : modelProviderNames[provider],
   common: modelProviderInfo[provider].common,
 }));
 
 const common = providers.filter((item) => item.common);
 
 const hints: Partial<Record<ModelProvider, string>> = {
-  openai: 'Sign in with your ChatGPT Plus or Pro plan, no extra cost',
+  openai: 'Inicia sesión con tu plan ChatGPT Plus o Pro, sin coste extra',
 };
 
 const placeholders: Partial<Record<ModelProvider, string>> = {
@@ -127,10 +127,10 @@ function useConnect() {
     if (submitting.current) return false;
     const value = key.trim();
     const endpoint = provider === 'compatible';
-    if (endpoint && !url.trim()) return (setKeyError('Enter the server address first.'), false);
+    if (endpoint && !url.trim()) return (setKeyError('Escribe primero la dirección del servidor.'), false);
     if (!keySettingsReady(provider, settings))
-      return (setKeyError('Fill in every field first.'), false);
-    if (!endpoint && !value) return (setKeyError('Paste your API key first.'), false);
+      return (setKeyError('Rellena todos los campos primero.'), false);
+    if (!endpoint && !value) return (setKeyError('Pega primero tu clave de API.'), false);
     const formatError = modelKeyError(provider, value);
     if (formatError) return (setKeyError(formatError), false);
     clearError();
@@ -155,7 +155,7 @@ function useConnect() {
       setKeyError(
         cause instanceof ApiError
           ? errorMessage(cause)
-          : 'The connection couldn’t be completed. Try again.',
+          : 'No se pudo completar la conexión. Inténtalo otra vez.',
       );
       if (cause instanceof ApiError && cause.workspaces) models.setWorkspaces(cause.workspaces);
       return false;
@@ -233,7 +233,7 @@ function ConnectButton({
   return (
     <Button type="submit" variant="outline" disabled={checking || disabled}>
       {checking && <LoaderCircle size={16} className="spin" aria-hidden="true" />}
-      {checking ? (saved ? 'Saving' : 'Checking') : saved ? 'Save key' : 'Connect'}
+      {checking ? (saved ? 'Guardando' : 'Comprobando') : saved ? 'Guardar clave' : 'Conectar'}
     </Button>
   );
 }
@@ -243,23 +243,23 @@ function Waiting({ c }: { c: Connect }) {
   return (
     <div className="ob-brain-status">
       <Spinner />
-      <p className="ob-brain-wait">Finish signing in, then come back here.</p>
+      <p className="ob-brain-wait">Termina de iniciar sesión y vuelve aquí.</p>
       <Button
         variant="ghost"
         size="sm"
         disabled={c.locked}
         onClick={() => void c.flow.cancel().then((done) => done && setCallback(''))}
       >
-        Cancel
+        Cancelar
       </Button>
       {c.flow.signIn && (
         <details className="ob-brain-fallback">
-          <summary>Sign-in page didn’t open?</summary>
+          <summary>¿No se abrió la página de inicio de sesión?</summary>
           <p>
             <button type="button" className="ob-link" onClick={c.flow.reopen}>
-              Open it again
+              Ábrela otra vez
             </button>{' '}
-            or paste the address your browser ended up on.
+            o pega la dirección en la que acabó tu navegador.
           </p>
           <form
             className="ob-brain-row"
@@ -274,15 +274,15 @@ function Waiting({ c }: { c: Connect }) {
               type="url"
               required
               autoComplete="off"
-              placeholder="Paste the address here"
-              aria-label="Sign-in address"
+              placeholder="Pega la dirección aquí"
+              aria-label="Dirección de inicio de sesión"
               value={callback}
               disabled={c.locked}
               data-analytics-private
               onChange={(event) => setCallback(event.target.value)}
             />
             <Button type="submit" variant="outline" disabled={c.locked}>
-              Finish
+              Terminar
             </Button>
           </form>
         </details>
@@ -335,7 +335,7 @@ function KeyForm({
         disabled={c.checking}
       />
       <label className="ob-brain-label" htmlFor={id}>
-        API key
+        Clave de API
       </label>
       <div className="ob-brain-row">
         <Input
@@ -396,7 +396,7 @@ function ServerForm({ c }: { c: Connect }) {
       }}
     >
       <label className="ob-brain-label" htmlFor="ob-brain-url">
-        Server address
+        Dirección del servidor
       </label>
       <Input
         id="ob-brain-url"
@@ -417,10 +417,10 @@ function ServerForm({ c }: { c: Connect }) {
         }}
       />
       <p className="ob-brain-note ob-brain-server-hint" id="ob-brain-url-hint">
-        Ollama, LM Studio, vLLM or any OpenAI-compatible server.
+        Ollama, LM Studio, vLLM o cualquier servidor compatible con OpenAI.
       </p>
       <label className="ob-brain-label" htmlFor="ob-brain-server-key">
-        API key <span className="ob-brain-optional">optional</span>
+        Clave de API <span className="ob-brain-optional">optional</span>
       </label>
       <div className="ob-brain-row">
         <Input
@@ -441,7 +441,7 @@ function ServerForm({ c }: { c: Connect }) {
       </div>
       <Problem>{c.keyError}</Problem>
       <p className="ob-brain-note">
-        This model also decides when I ask before acting. Small models can get that wrong.
+        Este modelo también decide cuándo pregunto antes de actuar. Los modelos pequeños se equivocan más en eso.
       </p>
     </form>
   );
@@ -454,12 +454,12 @@ function SignInFirst({ c, provider }: { c: Connect; provider: SignInProvider }) 
       <div className="ob-brain-oauth">
         <Button disabled={c.locked} autoFocus onClick={() => c.signIn(provider)}>
           <Logo provider={provider} size={18} />
-          {provider === 'openai' ? 'Sign in with ChatGPT' : 'Sign in to OpenRouter'}
+          {provider === 'openai' ? 'Iniciar sesión con ChatGPT' : 'Iniciar sesión en OpenRouter'}
         </Button>
         <p className="ob-brain-note">
           {provider === 'openai'
-            ? 'Uses your ChatGPT Plus or Pro plan.'
-            : 'Creates a key for me and uses your OpenRouter credits.'}
+            ? 'Usa tu plan ChatGPT Plus o Pro.'
+            : 'Crea una clave y usa tus créditos de OpenRouter.'}
         </p>
       </div>
       <Problem>{c.models.error}</Problem>
@@ -476,7 +476,7 @@ function SignInFirst({ c, provider }: { c: Connect; provider: SignInProvider }) 
             setKey(true);
           }}
         >
-          Use an API key instead
+          Usar una clave de API en su lugar
         </button>
       )}
     </div>
@@ -506,21 +506,21 @@ function Connected({ c, onReconnect }: { c: Connect; onReconnect: () => void }) 
         </span>
         <div className="ob-brain-status-text">
           <p className="ob-brain-title">
-            {saved ? 'Key saved for ' : 'Connected to '}
+            {saved ? 'Clave guardada para ' : 'Conectado a '}
             <span data-analytics-private>
               {source.provider === 'compatible' ? source.label : modelSource(source)}
             </span>
           </p>
           <p className="ob-brain-note">
             {source.status === 'loading'
-              ? 'Load the models for this account to continue.'
+              ? 'Carga los modelos de esta cuenta para continuar.'
               : choosing
-                ? 'Choose the model I should use.'
+                ? 'Elige el modelo que debo usar.'
                 : missing
-                  ? 'No supported models are available for this account.'
+                  ? 'Esta cuenta no tiene modelos compatibles.'
                   : saved
-                    ? 'Access checked on first use. You can change the model any time.'
-                    : 'I’ll use this model for every reply. You can change it any time.'}
+                    ? 'El acceso se comprueba al primer uso. Puedes cambiar el modelo cuando quieras.'
+                    : 'Usaré este modelo en todas las respuestas. Puedes cambiarlo cuando quieras.'}
           </p>
         </div>
       </div>
@@ -539,21 +539,21 @@ function Connected({ c, onReconnect }: { c: Connect; onReconnect: () => void }) 
           }
         >
           {c.models.busy && <LoaderCircle size={16} className="spin" aria-hidden="true" />}
-          Load models
+          Cargar modelos
         </Button>
       )}
       {(source.status === 'loading' || missing) && (
         <Button variant="ghost" disabled={c.locked} onClick={onReconnect}>
           {source.provider === 'compatible'
-            ? 'Change server'
+            ? 'Cambiar de servidor'
             : source.method === 'api_key'
-              ? 'Use another API key'
-              : 'Use another account'}
+              ? 'Usar otra clave de API'
+              : 'Usar otra cuenta'}
         </Button>
       )}
       <Problem>{c.models.error}</Problem>
       <button type="button" className="ob-link ob-brain-another" onClick={c.addAnother}>
-        Use a different provider
+        Usar otro proveedor
       </button>
     </div>
   );
@@ -639,14 +639,14 @@ export function Brain({ arrived, onNext, onBack }: StepProps) {
       {expanded && (
         <SearchField
           inputRef={searchInput}
-          placeholder="Search providers"
-          aria-label="Search providers"
+          placeholder="Buscar proveedores"
+          aria-label="Buscar proveedores"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           onClear={() => setSearch('')}
         />
       )}
-      <ul className="ob-brain-providers" aria-label="AI providers">
+      <ul className="ob-brain-providers" aria-label="Proveedores de IA">
         {visible.map((item) => {
           const existing = c.existing(item.provider);
           return (
@@ -678,8 +678,8 @@ export function Brain({ arrived, onNext, onBack }: StepProps) {
                     role="img"
                     aria-label={
                       modelProviderInfo[item.provider].catalog === 'bundled'
-                        ? 'Key saved'
-                        : 'Connected'
+                        ? 'Clave guardada'
+                        : 'Conectado'
                     }
                   >
                     <Check size={12} aria-hidden="true" />
@@ -702,7 +702,7 @@ export function Brain({ arrived, onNext, onBack }: StepProps) {
               <span className="ob-brain-lead" aria-hidden="true">
                 <ChevronDown size={12} />
               </span>
-              <span className="ob-brain-provider-name">More providers</span>
+              <span className="ob-brain-provider-name">Más proveedores</span>
               <span className="ob-brain-more-logos" aria-hidden="true">
                 <Logo provider="deepseek" size={16} />
                 <Logo provider="mistral" size={16} />
@@ -728,7 +728,7 @@ export function Brain({ arrived, onNext, onBack }: StepProps) {
         className="ob-brain-messages"
         items={[
           <Bubble>
-            I work with most AI providers. Which one do you want me to use? You can change it later.
+            Trabajo con casi todos los proveedores de IA. ¿Cuál quieres que use? Puedes cambiarlo después.
           </Bubble>,
         ]}
       />
@@ -745,23 +745,23 @@ export function Brain({ arrived, onNext, onBack }: StepProps) {
                 void c.models.refresh();
               }}
             >
-              {c.models.refreshing ? 'Trying again…' : 'Try again'}
+              {c.models.refreshing ? 'Reintentando…' : 'Reintentar'}
             </Button>
           </Notice>
         ) : !c.data ? (
           <div className="ob-brain-status">
             <Spinner />
-            <p className="ob-brain-wait">Loading…</p>
+            <p className="ob-brain-wait">Cargando…</p>
           </div>
         ) : (
           <>
             {c.expired && (
               <p className="ob-brain-expired">
-                Your {modelSource(c.expired)} connection for{' '}
-                <span data-analytics-private>{c.expired.label}</span> needs attention.{' '}
+                Your {modelSource(c.expired)} conexión de{' '}
+                <span data-analytics-private>{c.expired.label}</span> necesita atención.{' '}
                 {c.expired.method === 'api_key'
-                  ? 'Add the connection again to keep using it.'
-                  : 'Sign in again to keep using it.'}
+                  ? 'Añade otra vez la conexión para seguir usándola.'
+                  : 'Vuelve a iniciar sesión para seguir usándola.'}
               </p>
             )}
             {view === 'list' && expanded ? (
@@ -782,7 +782,7 @@ export function Brain({ arrived, onNext, onBack }: StepProps) {
                       <button
                         type="button"
                         className="ob-brain-back"
-                        aria-label="All providers"
+                        aria-label="Todos los proveedores"
                         disabled={c.locked}
                         onClick={back}
                       >
@@ -808,7 +808,7 @@ export function Brain({ arrived, onNext, onBack }: StepProps) {
       <Footer
         show={revealed >= 3}
         onBack={view === 'setup' ? back : (keepCurrent ?? onBack)}
-        backLabel={keepCurrent ? 'Keep current' : 'Back'}
+        backLabel={keepCurrent ? 'Mantener el actual' : 'Atrás'}
         busy={c.locked}
         onNext={onNext}
         nextDisabled={!c.ready || c.models.busy || c.checking || c.signingIn}

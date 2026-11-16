@@ -32,11 +32,11 @@ export function LocalFilesKeepOut() {
   return (
     <section className="account-region">
       <div className="account-preference-row">
-        <span>Kept out of local files</span>
+        <span>Fuera de tus archivos locales</span>
       </div>
       <p className="field-hint">
-        Ros never opens or changes anything in these folders. Tell Ros to add one; only you can
-        remove it here.
+        Ros nunca abre ni cambia nada en estas carpetas. Pídele a Ros que añada una; aquí solo
+        puedes quitarlas tú.
       </p>
       {data.paths.map((folder) => (
         <div key={folder} className="account-preference-row">

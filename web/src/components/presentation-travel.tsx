@@ -42,7 +42,7 @@ function JourneyStops({ journey }: { journey: Journey }) {
                 ? segment.arrival.airport
                 : `${segment.arrival.airport} → ${journey.segments[index + 1]!.departure.airport}`,
             duration: segment.connectionAfter.duration,
-            type: segment.connectionAfter.airportChange === 'yes' ? 'Airport change' : 'Connection',
+            type: segment.connectionAfter.airportChange === 'yes' ? 'Cambio de aeropuerto' : 'Connection',
           },
         ]
       : []),
@@ -82,7 +82,7 @@ export function Flights({ visual, action }: { visual: FlightsVisual; action?: Re
                 return connection
                   ? [
                       connection.airportChange === 'yes'
-                        ? `Airport change: ${segment.arrival.airport} → ${journey.segments[index + 1]!.departure.airport}`
+                        ? `Cambio de aeropuerto: ${segment.arrival.airport} → ${journey.segments[index + 1]!.departure.airport}`
                         : undefined,
                       connection.selfTransfer === 'yes' ? 'Self-transfer' : undefined,
                     ].filter((value): value is string => Boolean(value))
@@ -198,7 +198,7 @@ export function Flights({ visual, action }: { visual: FlightsVisual; action?: Re
                 <details className="flight-disclosure">
                   <summary className="flight-details-toggle">
                     <span className="flight-toggle-closed">Details</span>
-                    <span className="flight-toggle-open">Hide details</span>
+                    <span className="flight-toggle-open">Ocultar detalles</span>
                     <ChevronDown size={16} aria-hidden="true" />
                   </summary>
                   <div className="flight-details">
@@ -209,7 +209,7 @@ export function Flights({ visual, action }: { visual: FlightsVisual; action?: Re
                       <dl className="flight-facts">
                         {flight.bookingReference && (
                           <div>
-                            <dt>Booking reference</dt>
+                            <dt>Referencia de la reserva</dt>
                             <dd>{flight.bookingReference}</dd>
                           </div>
                         )}
@@ -265,7 +265,7 @@ export function Flights({ visual, action }: { visual: FlightsVisual; action?: Re
                                 )}
                                 {segment.operatedBy && (
                                   <p className="flight-segment-meta">
-                                    Operated by {segment.operatedBy}
+                                    Operado por {segment.operatedBy}
                                   </p>
                                 )}
                                 {journey.segments.length > 1 ? (
@@ -300,7 +300,7 @@ export function Flights({ visual, action }: { visual: FlightsVisual; action?: Re
                                 )}
                                 {segment.technicalStops?.map((stop, stopIndex) => (
                                   <div className="flight-stop" key={stopIndex}>
-                                    <strong>Technical stop · {stop.airport}</strong>
+                                    <strong>Escala técnica · {stop.airport}</strong>
                                     {stop.duration && <span>{stop.duration}</span>}
                                     {stop.details && <p>{stop.details}</p>}
                                   </div>
@@ -310,7 +310,7 @@ export function Flights({ visual, action }: { visual: FlightsVisual; action?: Re
                                     className={`flight-connection${segment.connectionAfter.airportChange === 'yes' || segment.connectionAfter.selfTransfer === 'yes' ? ' has-risk' : ''}`}
                                   >
                                     <strong>
-                                      Connection · {segment.arrival.airport}
+                                      Conexión · {segment.arrival.airport}
                                       {segment.arrival.airport !==
                                         journey.segments[index + 1]!.departure.airport &&
                                         ` → ${journey.segments[index + 1]!.departure.airport}`}
@@ -326,7 +326,7 @@ export function Flights({ visual, action }: { visual: FlightsVisual; action?: Re
                                     )}
                                     {(segment.connectionAfter.airportChange === 'unknown' ||
                                       segment.connectionAfter.selfTransfer === 'unknown') && (
-                                      <p>Transfer arrangements unconfirmed.</p>
+                                      <p>Los traslados no están confirmados.</p>
                                     )}
                                     {segment.connectionAfter.details && (
                                       <p>{segment.connectionAfter.details}</p>
@@ -352,7 +352,7 @@ export function Flights({ visual, action }: { visual: FlightsVisual; action?: Re
                     )}
                     {(visual.asOf || visual.sources.length > 0) && (
                       <div className="flight-evidence">
-                        {visual.asOf && <span>As of {visual.asOf}</span>}
+                        {visual.asOf && <span>A fecha de {visual.asOf}</span>}
                         {visual.sources.length > 0 && (
                           <div className="flight-sources" aria-label="Sources">
                             {visual.sources.map((source, index) => (
@@ -463,8 +463,8 @@ export function Seats({ visual }: { visual: SeatsVisual }) {
           <strong>{coverage}</strong>
           <span>
             {shownRowCount}
-            {sectionFilter !== null && ` of ${rowCount}`} rows · {shownSeatCount}
-            {sectionFilter !== null && ` of ${seats.length}`} seats shown
+            {sectionFilter !== null && ` of ${rowCount}`} filas · {shownSeatCount}
+            {sectionFilter !== null && ` of ${seats.length}`} asientos mostrados
           </span>
         </div>
         <p>
@@ -476,7 +476,7 @@ export function Seats({ visual }: { visual: SeatsVisual }) {
         <div
           className="seat-section-controls"
           role="group"
-          aria-label="Cabin and deck"
+          aria-label="Cabina y cubierta"
           aria-controls={planId}
         >
           <button
@@ -485,7 +485,7 @@ export function Seats({ visual }: { visual: SeatsVisual }) {
             aria-controls={planId}
             onClick={() => showSection(null)}
           >
-            All sections
+            Todas las secciones
           </button>
           {visual.sections.map((section) => (
             <button
@@ -624,7 +624,7 @@ export function Seats({ visual }: { visual: SeatsVisual }) {
             {current.seat.price && <strong className="seat-price">{current.seat.price}</strong>}
             {current.seat.note && <p>{current.seat.note}</p>}
           </div>
-          <p className="presentation-footnote">Inspect a seat for details. Nothing is reserved.</p>
+          <p className="presentation-footnote">Toca un asiento para ver el detalle. No hay nada reservado.</p>
         </div>
       </div>
     </>

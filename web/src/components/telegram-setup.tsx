@@ -23,7 +23,7 @@ function TelegramLink({
         <p>{children}</p>
         <Button asChild variant="outline" size="sm">
           <a data-telegram-primary href={url} target="_blank" rel="noopener noreferrer">
-            Open Telegram
+            Abrir Telegram
             <ExternalLink size={14} />
           </a>
         </Button>
@@ -110,7 +110,7 @@ export function TelegramSetup({
       {setupError && <Notice>{setupError}</Notice>}
       {setup?.managed && (
         <p>
-          Telegram is managed by the server environment. Change its settings there and restart Ros.
+          Telegram se gestiona desde el servidor. Cambia ahí su configuración y reinicia Ros.
         </p>
       )}
       {state.paired || setup?.managed ? null : (
@@ -134,12 +134,12 @@ export function TelegramSetup({
                     <div className="telegram-setup-content">
                       <TelegramLink
                         url="https://t.me/BotFather"
-                        title="Scan to open BotFather in Telegram"
+                        title="Escanea para abrir BotFather en Telegram"
                       >
-                        Open <strong>@BotFather</strong> or scan the code.
+                        Open <strong>@BotFather</strong> o escanea el código.
                       </TelegramLink>
                       <p>
-                        Send <code>/newbot</code> and follow the instructions to create your bot.
+                        Send <code>/newbot</code> y sigue las instrucciones para crear tu bot.
                       </p>
                       <Button
                         size="sm"
@@ -155,8 +155,8 @@ export function TelegramSetup({
                   )}
                   {active && step === 2 && (
                     <form className="telegram-setup-content" onSubmit={verify}>
-                      <p>Paste the token or full reply from BotFather.</p>
-                      <Field label="Bot token">
+                      <p>Pega el token o la respuesta completa de BotFather.</p>
+                      <Field label="Token del bot">
                         <Input
                           type="password"
                           autoComplete="off"
@@ -212,7 +212,7 @@ export function TelegramSetup({
                     <div className="telegram-setup-content">
                       {state.needsDelivery ? (
                         <>
-                          <p>Your bot is saved, but Ros could not start receiving messages.</p>
+                          <p>Tu bot está guardado, pero Ros no pudo empezar a recibir mensajes.</p>
                           <Button
                             size="sm"
                             data-telegram-primary
@@ -239,11 +239,11 @@ export function TelegramSetup({
                             >
                               @userinfobot
                             </a>{' '}
-                            in Telegram. Paste the ID it sends you.
+                            en Telegram. Pega el ID que te envía.
                           </p>
                           <Field
-                            label="Your Telegram user ID"
-                            hint="Only this ID will be able to message Ros."
+                            label="Tu ID de usuario de Telegram"
+                            hint="Solo este ID podrá escribirle a Ros."
                           >
                             <Input
                               inputMode="numeric"
@@ -268,7 +268,7 @@ export function TelegramSetup({
                               disabled={busy}
                               onClick={() => onManual(false)}
                             >
-                              Use QR code
+                              Usar código QR
                             </Button>
                           </div>
                         </form>
@@ -278,9 +278,9 @@ export function TelegramSetup({
                             <>
                               <TelegramLink
                                 url={liveUrl}
-                                title="Scan to open your bot and pair Telegram"
+                                title="Escanea para abrir tu bot y vincular Telegram"
                               >
-                                Open your bot or scan the code, then press <strong>Start</strong>.
+                                Abre tu bot o escanea el código y pulsa <strong>Start</strong>.
                               </TelegramLink>
                               {pairingCommand && (
                                 <div data-analytics-private>
@@ -304,7 +304,7 @@ export function TelegramSetup({
 
                                   {copyResult?.url === liveUrl && !copyResult.ok && (
                                     <Input
-                                      aria-label="Pairing command"
+                                      aria-label="Comando de vinculación"
                                       readOnly
                                       value={pairingCommand}
                                     />
@@ -313,9 +313,9 @@ export function TelegramSetup({
                               )}
                               <p className="telegram-setup-waiting" role="status">
                                 <LoaderCircle size={14} aria-hidden="true" />
-                                Waiting for Start…
+                                Esperando a que pulses Start…
                               </p>
-                              <p>Link expires in 15 minutes.</p>
+                              <p>El enlace caduca en 15 minutos.</p>
                             </>
                           ) : (
                             <>
@@ -340,7 +340,7 @@ export function TelegramSetup({
                             disabled={busy}
                             onClick={() => onManual(true)}
                           >
-                            Enter your user ID instead
+                            Prefiero escribir mi ID de usuario
                           </button>
                         </>
                       )}
@@ -348,12 +348,12 @@ export function TelegramSetup({
                   )}
                   {active && step === 4 && candidate && (
                     <div className="telegram-setup-content">
-                      <p>Is this your Telegram account?</p>
+                      <p>¿Es esta tu cuenta de Telegram?</p>
                       <div className="telegram-setup-identity" role="status" data-analytics-private>
                         <strong>{candidate.name || 'Your Telegram account'}</strong>
                         {candidate.username && <span>@{candidate.username.replace(/^@/, '')}</span>}
                       </div>
-                      <p>Only this account will be able to message Ros.</p>
+                      <p>Solo esta cuenta podrá escribirle a Ros.</p>
                       <div className="telegram-setup-actions">
                         <Button
                           size="sm"
@@ -364,7 +364,7 @@ export function TelegramSetup({
                           {busy ? 'Connecting…' : 'Connect account'}
                         </Button>
                         <Button variant="ghost" size="sm" disabled={disabled} onClick={onNewLink}>
-                          Not me
+                          No soy yo
                         </Button>
                       </div>
                     </div>

@@ -82,14 +82,14 @@ export function SetupProgress({
         </div>
         {error && details && (
           <details className="setup-progress-details" open data-analytics-private>
-            <summary>Technical details</summary>
+            <summary>Detalles técnicos</summary>
             <pre>{details}</pre>
           </details>
         )}
         {fraction !== undefined && (
           <progress
             className="setup-progress-download"
-            aria-label="Download progress"
+            aria-label="Descargar el progreso"
             aria-valuetext={line}
             max={1}
             value={fraction}
@@ -99,9 +99,9 @@ export function SetupProgress({
       </div>
       <footer className="setup-progress-footer">
         <p className="setup-progress-note">
-          Your workspace, browser and data stay on {local ? 'this computer' : 'your server'}. Your
-          chosen AI providers process requests; browsing and connected apps contact external
-          services.
+          Tu espacio de trabajo, el navegador y los datos se quedan en{' '}
+          {local ? 'este ordenador' : 'tu servidor'}. Los proveedores de IA que elijas procesan las
+          peticiones; la navegación y las apps conectadas contactan con servicios externos.
         </p>
         {footer}
       </footer>

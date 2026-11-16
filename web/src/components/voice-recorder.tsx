@@ -158,7 +158,7 @@ export function MicrophonePicker({
               panel.current?.querySelector<HTMLButtonElement>(
                 setupOpen
                   ? 'button'
-                  : '[aria-checked="true"], [aria-label="Allow microphone access"]',
+                  : '[aria-checked="true"], [aria-label="Permitir el acceso al micrófono"]',
               ),
             );
             if (setupOpen || (microphoneAccess && (!recorder.microphoneId || selected)))
@@ -215,7 +215,7 @@ export function MicrophonePicker({
               ))}
               {!microphoneAccess && (
                 <ActionMenuItem
-                  aria-label="Allow microphone access"
+                  aria-label="Permitir el acceso al micrófono"
                   aria-disabled={recorder.discovering}
                   onClick={() => {
                     awaitSelected.current = true;
@@ -227,7 +227,7 @@ export function MicrophonePicker({
                   ) : (
                     <Mic size={14} />
                   )}
-                  {recorder.discovering ? 'Waiting for permission…' : 'Allow microphone access'}
+                  {recorder.discovering ? 'Waiting for permission…' : 'Permitir el acceso al micrófono'}
                 </ActionMenuItem>
               )}
               {recorder.microphoneFailure && <p role="alert">{recorder.microphoneFailure}</p>}
@@ -304,7 +304,7 @@ function RecordingPreview({
     setWaiting(false);
   }
   return (
-    <div className="recording-preview" role="group" aria-label="Preview recording">
+    <div className="recording-preview" role="group" aria-label="Escuchar la grabación">
       <audio
         ref={audio}
         src={recording.url}
@@ -383,7 +383,7 @@ function RecordingPreview({
           step={0.05}
           value={Math.min(current, duration)}
           disabled={sending || !duration || failed}
-          aria-label="Seek recording"
+          aria-label="Moverse por la grabación"
           aria-valuetext={`${recordingTime(current * 1000)} of ${recordingTime(Math.ceil(duration) * 1000)}`}
           onChange={(event) => {
             if (!audio.current) return;
@@ -392,7 +392,7 @@ function RecordingPreview({
           }}
         />
       </div>
-      {failed && <p role="alert">Preview unavailable. You can still send this recording.</p>}
+      {failed && <p role="alert">Vista previa no disponible. Puedes enviar la grabación igualmente.</p>}
     </div>
   );
 }
@@ -446,13 +446,13 @@ export function VoiceRecorder({
         ) : phase === 'recording' ? (
           <div className="voice-recorder-input">
             <span className="voice-recorder-dot" aria-hidden="true" />
-            <span className="voice-recorder-time" role="timer" aria-label="Recording duration">
+            <span className="voice-recorder-time" role="timer" aria-label="Duración de la grabación">
               {recordingTime(elapsed)}
             </span>
             <div
               className="voice-recorder-level"
               role="meter"
-              aria-label="Microphone input level"
+              aria-label="Nivel de entrada del micrófono"
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(level * 100)}
@@ -482,9 +482,9 @@ export function VoiceRecorder({
             size="icon"
             aria-label={
               preparing
-                ? 'Cancel sending'
+                ? 'Cancelar el envío'
                 : phase === 'requesting'
-                  ? 'Cancel recording'
+                  ? 'Cancelar la grabación'
                   : 'Discard recording'
             }
             title={
@@ -511,7 +511,7 @@ export function VoiceSetup({ error, onRetry }: { error: string; onRetry(): void 
     <div className="voice-setup">
       <p role="alert">{error}</p>
       <Button type="button" size="sm" onClick={onRetry}>
-        Try again
+        Reintentar
       </Button>
     </div>
   );

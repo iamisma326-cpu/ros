@@ -70,11 +70,11 @@ function TelegramChat({ url }: { url: string }) {
   const id = useId();
   return (
     <section className="channel-chat" aria-labelledby={`${id}-title`}>
-      <h3 id={`${id}-title`}>Chat from Telegram</h3>
+      <h3 id={`${id}-title`}>Chat desde Telegram</h3>
       <div className="channel-chat-actions">
         <Button asChild>
           <a href={url} target="_blank" rel="noopener noreferrer">
-            Open on this computer
+            Abrir en este ordenador
             <ExternalLink size={16} aria-hidden="true" />
           </a>
         </Button>
@@ -84,7 +84,7 @@ function TelegramChat({ url }: { url: string }) {
           aria-controls={`${id}-phone`}
           onClick={() => setPhone((value) => !value)}
         >
-          Scan on phone
+          Escanear con el teléfono
         </Button>
       </div>
       <div className="channel-chat-phone" id={`${id}-phone`} hidden={!phone}>
@@ -95,10 +95,10 @@ function TelegramChat({ url }: { url: string }) {
             marginSize={4}
             level="M"
             role="img"
-            title="Open your Telegram bot on your phone"
+            title="Abrir tu bot de Telegram en el teléfono"
           />
         </div>
-        <p>Scan with your phone camera to open this bot in Telegram.</p>
+        <p>Escanea con la cámara del teléfono para abrir este bot en Telegram.</p>
       </div>
     </section>
   );
@@ -125,17 +125,17 @@ function ChannelSetupStep({
     return (
       <>
         <p>
-          Use a business bot number with Meta’s WhatsApp Cloud API. This does not connect your
-          personal WhatsApp inbox.
+          Usa un número de empresa con la API Cloud de WhatsApp de Meta. Esto no conecta tu
+          WhatsApp personal.
         </p>
         <ul className="channel-requirements">
-          <li>A Meta app with WhatsApp enabled</li>
-          <li>A business sender number and its credentials</li>
-          <li>A public HTTPS callback for messages</li>
+          <li>Una app de Meta con WhatsApp activado</li>
+          <li>Un número de envío de empresa y sus credenciales</li>
+          <li>Una URL HTTPS pública para recibir mensajes</li>
         </ul>
         <p>
-          Replies are available for 24 hours after your message. Delayed proactive messages are not
-          supported.
+          Puedes responder durante las 24 horas siguientes a tu mensaje. Los mensajes proactivos
+          con retraso no están soportados.
         </p>
         <label className="channel-policy">
           <Checkbox
@@ -144,9 +144,9 @@ function ChannelSetupStep({
             onChange={(event) => onPolicy(event.target.checked)}
           />
           <span>
-            I have checked that my use is allowed under the{' '}
+            He comprobado que mi uso está permitido según los{' '}
             <ExternalLinkText href="https://www.whatsapp.com/legal/business-solution-terms">
-              current WhatsApp terms
+              términos actuales de WhatsApp
             </ExternalLinkText>
             .
           </span>
@@ -157,8 +157,8 @@ function ChannelSetupStep({
     return (
       <>
         <Field
-          label="Business phone number ID"
-          hint="Find the sender ID in Meta’s WhatsApp API setup. This is not the phone number itself."
+          label="ID del número de empresa"
+          hint="El ID de envío está en la configuración de la API de WhatsApp de Meta. No es el número de teléfono."
         >
           <Input
             inputMode="numeric"
@@ -169,8 +169,8 @@ function ChannelSetupStep({
           />
         </Field>
         <Field
-          label="Your WhatsApp number"
-          hint="International digits without +. Only messages from this number are accepted."
+          label="Tu número de WhatsApp"
+          hint="Dígitos internacionales sin +. Solo se aceptan mensajes de este número."
         >
           <Input
             inputMode="tel"
@@ -185,11 +185,11 @@ function ChannelSetupStep({
   if (step === 2)
     return (
       <>
-        <p>Copy these from your Meta app. They stay outside chat and are encrypted when saved.</p>
-        <Field label="Business access token">
+        <p>Cópialos de tu app de Meta. No pasan por el chat y se guardan cifrados.</p>
+        <Field label="Token de acceso de empresa">
           <Input type="password" autoComplete="off" required autoFocus {...field('accessToken')} />
         </Field>
-        <Field label="Meta app secret">
+        <Field label="Secreto de la app de Meta">
           <Input type="password" autoComplete="off" required {...field('appSecret')} />
         </Field>
       </>
@@ -197,12 +197,12 @@ function ChannelSetupStep({
   return (
     <>
       <p>
-        Use these same callback settings in Meta, then subscribe the app to messages. Expose only
-        this route; keep the rest of Ros private.
+        Usa esta misma configuración de callback en Meta y suscribe la app a los mensajes. Expón
+        solo esta ruta; deja el resto de Ros privado.
       </p>
       <Field
-        label="Public HTTPS callback"
-        hint="You can leave this blank and finish delivery setup later."
+        label="Callback HTTPS pública"
+        hint="Puedes dejarlo vacío y terminar la entrega de mensajes después."
       >
         <Input
           type="url"
@@ -213,8 +213,8 @@ function ChannelSetupStep({
         />
       </Field>
       <Field
-        label="Webhook verification token"
-        hint="Choose 16–256 letters, digits, underscores or hyphens. Use the same token in Meta; it will not be shown again."
+        label="Token de verificación del webhook"
+        hint="Elige entre 16 y 256 letras, dígitos, guiones o guiones bajos. Usa el mismo token en Meta; no se volverá a mostrar."
       >
         <Input
           type="password"
@@ -300,9 +300,9 @@ function ChannelCard({
       description={provider.description}
       detail={
         error
-          ? `${setup?.managed ? 'Managed by your server. ' : ''}${error}`
+          ? `${setup?.managed ? 'Gestionado por tu servidor. ' : ''}${error}`
           : setup?.managed
-            ? 'Managed by your server'
+            ? 'Gestionado por tu servidor'
             : undefined
       }
       badge={
@@ -320,14 +320,14 @@ function ChannelCard({
             {reconnect}
             {provider.id === 'telegram' && (needsDelivery || needsPairing) ? (
               <Button variant="outline" size="sm" disabled={busy} onClick={onPair}>
-                {needsDelivery ? 'Retry connection' : 'Finish setup'}
+                {needsDelivery ? 'Reintentar conexión' : 'Terminar configuración'}
                 <ArrowRight size={16} />
               </Button>
             ) : needsDelivery ? (
               <Dialog>
                 <DialogTrigger asChild>
                   <Button variant="outline" size="sm" disabled={busy}>
-                    Finish setup
+                    Terminar configuración
                     <ArrowRight size={16} />
                   </Button>
                 </DialogTrigger>
@@ -335,17 +335,17 @@ function ChannelCard({
                   <DialogTitle>Finish {provider.name} setup</DialogTitle>
                   <DialogDescription>
                     {setup?.webhookStatus === 'registration_pending'
-                      ? 'Restart Ros to retry the saved setup.'
-                      : 'Finish the callback in Meta and subscribe to messages.'}
+                      ? 'Reinicia Ros para reintentar la configuración guardada.'
+                      : 'Termina el callback en Meta y suscribe los mensajes.'}
                   </DialogDescription>
                   {setup?.webhookUrl && (
                     <div className="channel-delivery-address">
-                      <span>Callback URL</span>
+                      <span>URL de callback</span>
                       <code>{setup.webhookUrl}</code>
                     </div>
                   )}
                   {setup?.webhookStatus !== 'registration_pending' && (
-                    <p>Use the verification token you saved when connecting this channel.</p>
+                    <p>Usa el token de verificación que guardaste al conectar este canal.</p>
                   )}
                 </DialogContent>
               </Dialog>
@@ -574,18 +574,18 @@ export function Channels() {
       {(error || loadError) && !editing && <Notice>{error || loadError}</Notice>}
       {loadError && !editing && (
         <Button variant="outline" size="sm" disabled={loading || busy} onClick={() => void load()}>
-          {loading ? 'Retrying…' : 'Retry loading'}
+          {loading ? 'Reintentando…' : 'Reintentar carga'}
         </Button>
       )}
       {data?.error && !data.channels.some((channel) => channel.error === data.error) && (
         <Notice>{data.error}</Notice>
       )}
       {settings && !settings.ready && (
-        <Notice>The secure key store needs local setup before you can save a channel.</Notice>
+        <Notice>La caja fuerte de claves necesita configurarse antes de guardar un canal.</Notice>
       )}
       {!data || !settings ? (
         loading ? (
-          <Loading label="Checking channels…" />
+          <Loading label="Comprobando canales…" />
         ) : null
       ) : (
         <>
@@ -699,7 +699,7 @@ export function Channels() {
                   <span className="compact-account-name">
                     {selected?.setup?.accountName ||
                       selected?.setup?.accountHandle ||
-                      'Your account'}
+                      'Tu cuenta'}
                   </span>
                   {selected?.setup?.accountName && selected.setup.accountHandle && (
                     <span className="compact-account-email">{selected.setup.accountHandle}</span>
@@ -730,9 +730,9 @@ export function Channels() {
                     <UserRound size={18} />
                   </span>
                   <div className="compact-account-details">
-                    <span className="channel-identity-label">Allowed account</span>
+                    <span className="channel-identity-label">Cuenta permitida</span>
                     <span className="compact-account-name">
-                      {telegramSetup?.pairedUser || 'Your Telegram account'}
+                      {telegramSetup?.pairedUser || 'Tu cuenta de Telegram'}
                     </span>
                     {telegramSetup?.pairedUsername && (
                       <span className="compact-account-email">
@@ -755,7 +755,7 @@ export function Channels() {
                       setPolicy(false);
                     }}
                   >
-                    Update connection
+                    Actualizar conexión
                   </Button>
                 </div>
               ) : null}
@@ -766,7 +766,7 @@ export function Channels() {
                 <img src="/logos/telegram.svg" alt="" width={24} height={24} />
                 {telegramStatus.paired ? 'Telegram' : 'Conectar Telegram'}
               </DialogTitle>
-              <DialogDescription>Create a bot, then link your account.</DialogDescription>
+              <DialogDescription>Crea un bot y luego vincula tu cuenta.</DialogDescription>
               <TelegramSetup
                 setup={telegramSetup}
                 pairingUrl={pairingUrl}
@@ -806,7 +806,7 @@ export function Channels() {
                     disabled={loading || busy || resuming}
                     onClick={() => void load()}
                   >
-                    {loading ? 'Retrying…' : 'Retry loading'}
+                    {loading ? 'Reintentando…' : 'Reintentar carga'}
                   </Button>
                 )}
               </div>
@@ -819,8 +819,8 @@ export function Channels() {
               </DialogTitle>
               <DialogDescription>
                 {selected?.setup?.connectionState === 'connected'
-                  ? 'Keep Ros running to receive messages.'
-                  : 'Link an account with a QR code.'}
+                  ? 'Mantén Ros en marcha para recibir mensajes.'
+                  : 'Vincula una cuenta con un código QR.'}
               </DialogDescription>
               <WhatsAppSetup
                 setup={channels.find((item) => item.provider.id === 'whatsapp')?.setup}

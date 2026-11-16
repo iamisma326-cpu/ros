@@ -796,7 +796,7 @@ function FeedbackDraftDialog({
                   <div
                     className="feedback-category-options"
                     role="group"
-                    aria-label="Feedback type"
+                    aria-label="Tipo de comentario"
                   >
                     {categories.map((item) => (
                       <button
@@ -866,8 +866,8 @@ function FeedbackDraftDialog({
                         type="button"
                         variant="ghost"
                         size="icon"
-                        aria-label="Attach files"
-                        title="Attach files"
+                        aria-label="Adjuntar archivos"
+                        title="Adjuntar archivos"
                         disabled={frozen}
                         onClick={() => fileInput.current?.click()}
                       >
@@ -900,7 +900,7 @@ function FeedbackDraftDialog({
             </div>
             {!hydrated && (
               <p className="feedback-draft-status" role="status">
-                Restoring your draft…
+                Recuperando tu borrador…
               </p>
             )}
             {draftError && (
@@ -917,14 +917,14 @@ function FeedbackDraftDialog({
                   }}
                 >
                   {receipt?.status === 'submitted' || confirmDiscard
-                    ? 'Try again'
+                    ? 'Reintentar'
                     : 'Save this draft'}
                 </button>
               </div>
             )}
             {confirmDiscard && (
               <div className="feedback-send-notice" role="alert">
-                <strong>Discard this feedback draft?</strong>
+                <strong>¿Descartar este borrador de comentario?</strong>
                 <span>
                   {pendingId
                     ? 'This removes the draft from this device. Any feedback already received remains, and sending it again could create a duplicate.'
@@ -938,7 +938,7 @@ function FeedbackDraftDialog({
                     disabled={discarding}
                     onClick={() => setConfirmDiscard(false)}
                   >
-                    Keep draft
+                    Guardar borrador
                   </Button>
                   <Button
                     type="button"
@@ -946,20 +946,20 @@ function FeedbackDraftDialog({
                     disabled={discarding || (!!busy && busy !== 'checking')}
                     onClick={() => void clearDraft(false)}
                   >
-                    {discarding ? 'Discarding…' : 'Discard draft'}
+                    {discarding ? 'Descartando…' : 'Descartar borrador'}
                   </Button>
                 </div>
               </div>
             )}
             {context?.enabled && context.recipient && (
               <p className="feedback-send-notice">
-                Sends your feedback and selected files as written to {context.recipient}. Check them
-                for private details.
+                Envía tu comentario y los archivos elegidos tal cual a {context.recipient}. Revisa
+                que no haya datos privados.
               </p>
             )}
             {(contextError || (context && !context.enabled)) && (
               <div className="feedback-send-notice" role={contextError ? 'alert' : 'status'}>
-                <span>{contextError || 'Sending isn’t enabled in this build.'}</span>
+                <span>{contextError || 'Enviar no está activado en esta versión.'}</span>
                 {contextError && (
                   <button
                     type="button"
@@ -967,7 +967,7 @@ function FeedbackDraftDialog({
                     disabled={!!busy}
                     onClick={() => setContextAttempt((value) => value + 1)}
                   >
-                    Try again
+                    Reintentar
                   </button>
                 )}
               </div>
@@ -976,8 +976,8 @@ function FeedbackDraftDialog({
               <div className="feedback-send-notice" role="alert">
                 <strong>
                   {receipt.status === 'partial'
-                    ? 'Your feedback was received, but an attachment is missing'
-                    : 'We couldn’t confirm the result'}
+                    ? 'Recibimos tu comentario, pero falta un adjunto'
+                    : 'No pudimos confirmar el resultado'}
                 </strong>
                 <span>
                   {receipt.message ||
@@ -989,7 +989,7 @@ function FeedbackDraftDialog({
                 </span>
                 {receipt.issueUrl && (
                   <a href={receipt.issueUrl} target="_blank" rel="noreferrer">
-                    View feedback
+                    Ver comentario
                   </a>
                 )}
                 {receipt.status === 'unknown' ? (
@@ -1019,7 +1019,7 @@ function FeedbackDraftDialog({
                       disabled={!!busy}
                       onClick={complete}
                     >
-                      Finish without attachments
+                      Terminar sin adjuntos
                     </button>
                   </>
                 )}
@@ -1041,7 +1041,7 @@ function FeedbackDraftDialog({
                     disabled={(!!busy && busy !== 'checking') || discarding}
                     onClick={() => setConfirmDiscard(true)}
                   >
-                    Discard draft
+                    Descartar borrador
                   </Button>
                 )}
               </div>
@@ -1064,8 +1064,8 @@ function FeedbackDraftDialog({
       {toast && (
         <div className="feedback-toast" role="status" aria-live="polite">
           <Check size={16} aria-hidden="true" />
-          <span>Thanks for your feedback!</span>
-          <button type="button" aria-label="Dismiss notification" onClick={() => setToast(false)}>
+          <span>¡Gracias por tu comentario!</span>
+          <button type="button" aria-label="Descartar la notificación" onClick={() => setToast(false)}>
             <X size={16} aria-hidden="true" />
           </button>
         </div>

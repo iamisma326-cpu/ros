@@ -227,7 +227,7 @@ export function WhatsAppSetup({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                WhatsApp terms
+                términos de WhatsApp
               </a>
               .
             </span>

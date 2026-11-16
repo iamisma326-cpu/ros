@@ -63,7 +63,7 @@ export function ApprovalFields({
       </dl>
       {body && <div className="action-card-content">{body}</div>}
       {bodyCut && (
-        <p className="action-card-cut">Only the start is shown. The rest is included too.</p>
+        <p className="action-card-cut">Solo se muestra el principio. El resto también se incluye.</p>
       )}
     </>
   );
@@ -133,7 +133,7 @@ function ApprovalStatus({ state, sends = false }: { state: ApprovalState; sends?
         : state === 'done'
           ? sends
             ? 'Sent'
-            : 'Done'
+            : 'Hecho'
           : state === 'declined'
             ? 'Cancelled'
             : 'Expired'}
@@ -146,11 +146,11 @@ function UncertainNote({ app }: { app: string }) {
     <div className="action-card-note" role="status">
       <p className="action-card-note-title">
         <AlertCircle size={16} aria-hidden="true" />
-        May have run
+        Puede que se haya ejecutado
       </p>
       <p>
-        {app || 'The app'} didn’t confirm it, and Ros won’t retry it. Check {app || 'the app'}{' '}
-        before trying again.
+        {app || 'The app'} no lo confirmó y Ros no lo reintentará. Comprueba {app || 'the app'}{' '}
+        antes de intentarlo otra vez.
       </p>
     </div>
   );
@@ -164,7 +164,7 @@ interface ApprovalProps {
 }
 
 function declineLabel(title: string) {
-  return /^cancel\b/i.test(title) ? 'No' : 'Cancel';
+  return /^cancel\b/i.test(title) ? 'No' : 'Cancelar';
 }
 
 export function ApprovalChoiceCard({
@@ -204,7 +204,7 @@ export function ApprovalChoiceCard({
           ))}
         </div>
       ) : (
-        <div className="choice-card-list" role="group" aria-label="Your answer">
+        <div className="choice-card-list" role="group" aria-label="Tu respuesta">
           <div className="choice-card-row choice-card-chosen">
             {state !== 'expired' && <ChoiceBadge index={chosen} on />}
             <ChoiceCopy label={state === 'expired' ? 'Expired' : rows[chosen]!} />

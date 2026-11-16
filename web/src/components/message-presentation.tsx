@@ -34,7 +34,7 @@ export function MessagePresentation({
   if (!parsed.success)
     return (
       <p className="presentation-unavailable" role="status">
-        This visual is unavailable. The answer is still available above.
+        Esta vista no está disponible. La respuesta sigue estando arriba.
       </p>
     );
   const visual = parsed.data;
@@ -46,7 +46,7 @@ export function MessagePresentation({
         size="icon"
         className="presentation-expand"
         aria-label={`Open ${visual.title}`}
-        title="Open visual"
+        title="Abrir la vista"
         onClick={(event) => {
           drawer.open(`presentation:${messageId}`, {
             element: event.currentTarget,
@@ -88,7 +88,7 @@ export function MessagePresentation({
             <ChevronDown size={14} aria-hidden="true" />
           </summary>
           <div>
-            {visual.asOf && <p>As of {visual.asOf}</p>}
+            {visual.asOf && <p>A fecha de {visual.asOf}</p>}
             {visual.sources.length > 0 && (
               <ul>
                 {visual.sources.map((source, index) => (
@@ -120,7 +120,7 @@ function PresentedImage({ visual }: { visual: Visual<'image'> }) {
     <p className="presentation-empty">
       {visual.alt}
       <br />
-      The image could not be loaded.
+      No se pudo cargar la imagen.
     </p>
   ) : (
     <button

@@ -116,7 +116,7 @@ export function DialogContent({
         {children}
         <DialogPrimitive.Close
           className="button button-ghost button-icon dialog-close"
-          aria-label="Close"
+          aria-label="Cerrar"
         >
           <X size={16} />
         </DialogPrimitive.Close>
@@ -244,7 +244,7 @@ export function Notice({
           variant="ghost"
           size="icon"
           className="notice-dismiss"
-          aria-label="Dismiss notification"
+          aria-label="Descartar la notificación"
           onClick={onDismiss}
         >
           <X size={16} aria-hidden="true" />

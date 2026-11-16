@@ -71,8 +71,8 @@ export function VoiceConnections({
       ? [
           {
             label: `${modelProviderNames[provider]} voice connection`,
-            before: 'Not saved',
-            after: 'Connection details entered',
+            before: 'Sin guardar',
+            after: 'Datos de la conexión introducidos',
           },
         ]
       : [],
@@ -122,7 +122,7 @@ export function VoiceConnections({
     <div className="voice-connections">
       {!models.data && models.loading && !available ? (
         <p className="field-hint" role="status">
-          Loading connection…
+          Cargando la conexión…
         </p>
       ) : (
         (models.data || available) && (
@@ -130,10 +130,10 @@ export function VoiceConnections({
             {!connected && (
               <p className="field-hint">
                 {provider === 'elevenlabs'
-                  ? 'Connect your ElevenLabs account to use its voices.'
+                  ? 'Conecta tu cuenta de ElevenLabs para usar sus voces.'
                   : provider === 'openrouter'
-                    ? 'ElevenLabs and more, using your OpenRouter credits.'
-                    : 'Connect with an OpenAI API key. Separate from a ChatGPT plan.'}
+                    ? 'ElevenLabs y más, usando tus créditos de OpenRouter.'
+                    : 'Conecta con una clave de API de OpenAI. Va aparte de un plan de ChatGPT.'}
               </p>
             )}
             {connected && keyProvider !== provider && (
@@ -152,7 +152,7 @@ export function VoiceConnections({
                       target="_blank"
                       rel="noreferrer"
                     >
-                      Browse voices <ExternalLink size={13} />
+                      Ver voces <ExternalLink size={13} />
                     </a>
                     <Button
                       type="button"
@@ -170,7 +170,7 @@ export function VoiceConnections({
                         size={14}
                         className={refreshing ? 'voice-preview-loading' : undefined}
                       />
-                      Refresh voices
+                      Actualizar voces
                     </Button>
                   </div>
                 )}
@@ -193,12 +193,12 @@ export function VoiceConnections({
                     {flow.pending && !flow.signIn ? (
                       <>
                         <LoaderCircle size={14} className="voice-preview-loading" />
-                        Opening sign-in…
+                        Abriendo el inicio de sesión…
                       </>
                     ) : connected ? (
-                      'Connect another account'
+                      'Conectar otra cuenta'
                     ) : (
-                      'Sign in with OpenRouter'
+                      'Iniciar sesión con OpenRouter'
                     )}
                   </Button>
                 )}
@@ -210,9 +210,9 @@ export function VoiceConnections({
                   onClick={() => addKey(provider)}
                 >
                   {provider === 'openrouter'
-                    ? 'Use API key'
+                    ? 'Usar clave de API'
                     : connected
-                      ? 'Add API key'
+                      ? 'Añadir clave de API'
                       : 'Connect'}
                 </Button>
               </div>
@@ -224,21 +224,21 @@ export function VoiceConnections({
                     <span className="voice-connection-identity" data-analytics-private>
                       <span>
                         {connection.managed
-                          ? 'Set up on this device'
+                          ? 'Configurar en este dispositivo'
                           : connection.method === 'oauth'
                             ? connection.label
                             : connection.keyEnding
                               ? `Key …${connection.keyEnding}`
-                              : 'Saved key'}
+                              : 'Clave guardada'}
                       </span>
                       <small>
                         {connection.status === 'reconnect'
-                          ? 'Reconnect to continue'
+                          ? 'Vuelve a conectar para continuar'
                           : connection.status === 'loading'
-                            ? 'Loading connection…'
+                            ? 'Cargando la conexión…'
                             : connection.id === selectedConnection?.id
-                              ? 'Selected model connection'
-                              : 'Connected'}
+                              ? 'Conexión de modelo seleccionada'
+                              : 'Conectada'}
                       </small>
                     </span>
                     {!connection.managed && (
@@ -272,10 +272,10 @@ export function VoiceConnections({
                 {ambiguous && (
                   <p className="field-hint">
                     {provider === 'elevenlabs' ? (
-                      'Keep one ElevenLabs connection to use its voices.'
+                      'Deja una sola conexión de ElevenLabs para usar sus voces.'
                     ) : (
                       <>
-                        Choose a {modelProviderNames[provider]} model connection in{' '}
+                        Elige una {modelProviderNames[provider]} conexión de modelo en{' '}
                         <a
                           href="/settings/models"
                           onClick={(event) => {
@@ -293,7 +293,7 @@ export function VoiceConnections({
                         >
                           Models
                         </a>
-                        , or disconnect extra accounts.
+                        , o desconecta las cuentas sobrantes.
                       </>
                     )}
                   </p>
@@ -326,13 +326,13 @@ export function VoiceConnections({
                 <ModelKeyHelp provider={provider} />
                 {provider === 'elevenlabs' && (
                   <p className="field-hint">
-                    Allow Text to Speech, Speech to Text and Voices read. You can set a credit
-                    limit.
+                    Permite lectura de texto a voz, voz a texto y voces. Puedes fijar un límite de
+                    crédito.
                   </p>
                 )}
                 <div className="voice-connect-actions">
                   <Button type="submit" size="sm" disabled={disabled || busy || !key.trim()}>
-                    {models.busy ? 'Connecting…' : 'Connect'}
+                    {models.busy ? 'Conectando…' : 'Connect'}
                   </Button>
                   <Button
                     type="button"
@@ -352,7 +352,7 @@ export function VoiceConnections({
             )}
             {flow.signIn?.provider === provider && (
               <div className="voice-connect-form">
-                <p role="status">Finish signing in with OpenRouter, then return here.</p>
+                <p role="status">Termina de iniciar sesión con OpenRouter y vuelve aquí.</p>
                 <div className="voice-connect-actions">
                   <Button
                     type="button"
@@ -361,7 +361,7 @@ export function VoiceConnections({
                     disabled={disabled || flow.pending || models.busy}
                     onClick={flow.reopen}
                   >
-                    Open sign-in <ExternalLink size={14} />
+                    Abrir el inicio de sesión <ExternalLink size={14} />
                   </Button>
                   <Button
                     type="button"
@@ -373,13 +373,13 @@ export function VoiceConnections({
                       void flow.cancel();
                     }}
                   >
-                    Cancel sign-in
+                    Cancelar el inicio de sesión
                   </Button>
                 </div>
                 <details>
-                  <summary>Having trouble?</summary>
+                  <summary>¿Tienes problemas?</summary>
                   <p className="field-hint">
-                    If the browser finishes on a page that won’t load, paste its full address.
+                    Si el navegador acaba en una página que no carga, pega su dirección completa.
                   </p>
                   <form
                     onSubmit={(event) => {
@@ -387,7 +387,7 @@ export function VoiceConnections({
                       void completeCallback();
                     }}
                   >
-                    <Field label="Callback URL">
+                    <Field label="URL de retorno">
                       <Input
                         type="url"
                         data-analytics-private
@@ -404,7 +404,7 @@ export function VoiceConnections({
                       size="sm"
                       disabled={disabled || flow.pending || models.busy || !callback.trim()}
                     >
-                      {models.busy ? 'Connecting…' : 'Complete sign-in'}
+                      {models.busy ? 'Conectando…' : 'Completar inicio de sesión'}
                     </Button>
                   </form>
                 </details>
@@ -427,7 +427,7 @@ export function VoiceConnections({
                 void models.refresh();
               }}
             >
-              Try again
+              Reintentar
             </Button>
           )}
         </Notice>
@@ -441,7 +441,7 @@ export function VoiceConnections({
         <DialogContent aria-describedby={undefined}>
           <DialogTitle>Disconnect {modelProviderNames[provider]}?</DialogTitle>
           <p className="field-hint">
-            Voices and models using this connection will need another account.
+            Las voces y modelos que usan esta conexión necesitarán otra cuenta.
           </p>
           {models.error && <Notice>{models.error}</Notice>}
           <div className="dialog-actions">

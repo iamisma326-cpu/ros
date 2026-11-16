@@ -154,7 +154,7 @@ export function AppAccountManager({
                       ) : (
                         <CircleCheck size={12} aria-hidden="true" />
                       )}
-                      {issue ?? 'Connected'}
+                      {issue ?? 'Conectada'}
                     </span>
                   </div>
                   <div className="app-account-actions">
@@ -204,7 +204,7 @@ export function AppAccountManager({
                 ) : (
                   <Plus size={16} aria-hidden="true" />
                 )}
-                Add account
+                Añadir cuenta
               </Button>
             </div>
           )}
@@ -231,10 +231,10 @@ export function AppAccountManager({
             restoreAccountFocus();
           }}
         >
-          <DialogTitle>Disconnect from {selected?.name.replace(/\s+MCP$/i, '')}?</DialogTitle>
+          <DialogTitle>Desconectar de {selected?.name.replace(/\s+MCP$/i, '')}?</DialogTitle>
           <DialogDescription data-analytics-private>
             {selected && accountLabel(selected)}
-            <span>Ros will lose access to this account. You can connect it again later.</span>
+            <span>Ros perderá el acceso a esta cuenta. Puedes volver a conectarla más adelante.</span>
           </DialogDescription>
           {disconnectError && (
             <div data-analytics-private>
@@ -249,14 +249,14 @@ export function AppAccountManager({
               disabled={disconnecting}
               onClick={() => setSelected(undefined)}
             >
-              Keep account
+              Conservar la cuenta
             </Button>
             <Button
               variant="destructive"
               disabled={disconnecting}
               onClick={() => void disconnect()}
             >
-              {disconnecting ? 'Disconnecting…' : 'Disconnect'}
+              {disconnecting ? 'Desconectando…' : 'Desconectar'}
             </Button>
           </div>
         </DialogContent>

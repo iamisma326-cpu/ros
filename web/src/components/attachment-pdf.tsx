@@ -154,7 +154,7 @@ export function PdfPage({
     >
       {loading && visible && (
         <span className="attachment-pdf-loading" role="status">
-          Loading page…
+          Cargando la página…
         </span>
       )}
       <canvas
@@ -243,15 +243,15 @@ export default function PdfPreview({
     setFit(value);
     setZoom(1);
   }
-  if (!safe) return <div role="status">Preview unavailable</div>;
+  if (!safe) return <div role="status">Vista previa no disponible</div>;
   return (
     <div className="attachment-pdf-preview">
       {failed ? (
         <div className="artifact-empty" role="status">
           <FileText size={32} aria-hidden="true" />
-          <span>PDF preview unavailable</span>
+          <span>Vista previa del PDF no disponible</span>
           <Button variant="outline" size="sm" onClick={() => setAttempt((value) => value + 1)}>
-            Try again
+            Reintentar
           </Button>
         </div>
       ) : document ? (
@@ -261,7 +261,7 @@ export default function PdfPreview({
             ref={scroll}
             tabIndex={0}
             role="region"
-            aria-label="PDF document"
+            aria-label="Documento PDF"
             data-artifact-scroll=""
           >
             <div className="attachment-pdf-pages">
@@ -279,14 +279,14 @@ export default function PdfPreview({
               ))}
             </div>
           </div>
-          <div className="artifact-zoom" role="group" aria-label="PDF view">
+          <div className="artifact-zoom" role="group" aria-label="Vista del PDF">
             <Button
               variant="ghost"
               size="sm"
               aria-pressed={fit === 'page' && zoom === 1}
               onClick={() => fitTo('page')}
             >
-              Fit page
+              Ajustar a la página
             </Button>
             <Button
               variant="ghost"
@@ -294,13 +294,13 @@ export default function PdfPreview({
               aria-pressed={fit === 'width' && zoom === 1}
               onClick={() => fitTo('width')}
             >
-              Fit width
+              Ajustar al ancho
             </Button>
             <span className="artifact-zoom-divider" aria-hidden="true" />
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Zoom out"
+              aria-label="Alejar"
               disabled={zoom <= 0.25}
               onClick={() => setZoom((value) => Math.max(0.25, value - 0.25))}
             >
@@ -310,7 +310,7 @@ export default function PdfPreview({
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Zoom in"
+              aria-label="Acercar"
               disabled={zoom >= 4}
               onClick={() => setZoom((value) => Math.min(4, value + 0.25))}
             >

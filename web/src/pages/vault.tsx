@@ -18,10 +18,10 @@ import { Loading, Notice, SearchField } from '../components/ui';
 type VaultItem = VaultListEntry | VaultSession;
 
 const sessionLabels: Record<VaultSession['state'], string> = {
-  saved: 'Saved session',
-  needs_sign_in: 'Sign-in needed',
-  pending: 'Sign-in not finished',
-  disconnecting: 'Signing out…',
+  saved: 'Sesión guardada',
+  needs_sign_in: 'Hay que iniciar sesión',
+  pending: 'Inicio de sesión sin terminar',
+  disconnecting: 'Cerrando sesión…',
 };
 
 export function vaultItems(entries: VaultListEntry[], sessions: VaultSession[]): VaultItem[] {
@@ -35,7 +35,7 @@ function subtitle(item: VaultItem) {
   if (item.kind === 'card')
     return `${item.brand} •••• ${item.last4} · ${formatCardExpiry(item.expiryMonth, item.expiryYear)}`;
   if (item.kind === 'session') return `${originLabel(item.origin)} · ${sessionLabels[item.state]}`;
-  if (item.unreadable) return 'Can’t be opened';
+  if (item.unreadable) return 'No se puede abrir';
   return item.username || originLabel(item.origin);
 }
 
@@ -217,7 +217,7 @@ export function Vault({ hidden = false, onAsk }: { hidden?: boolean; onAsk?(text
   const detail = adding ? (
     <VaultSurface
       key={`new-${adding}`}
-      label={adding === 'card' ? 'New payment card' : 'New login'}
+      label={adding === 'card' ? 'Nueva tarjeta de pago' : 'Nuevo acceso'}
       autoFocus={false}
       onClose={closeAdd}
     >
@@ -311,7 +311,7 @@ export function Vault({ hidden = false, onAsk }: { hidden?: boolean; onAsk?(text
               </ActionMenuItem>
               <ActionMenuItem onClick={() => start('card')}>
                 <CreditCard size={16} aria-hidden="true" />
-                Payment card
+                Tarjeta de pago
               </ActionMenuItem>
               <ActionMenuItem
                 onClick={() => {
@@ -322,7 +322,7 @@ export function Vault({ hidden = false, onAsk }: { hidden?: boolean; onAsk?(text
                 }}
               >
                 <Import size={16} aria-hidden="true" />
-                Import passwords
+                Importar contraseñas
               </ActionMenuItem>
             </ActionMenu>
           </div>
@@ -333,7 +333,7 @@ export function Vault({ hidden = false, onAsk }: { hidden?: boolean; onAsk?(text
         <Notice>
           {sessions.error}{' '}
           <button type="button" onClick={() => void sessions.refresh()}>
-            Try again
+            Reintentar
           </button>
         </Notice>
       )}
@@ -341,14 +341,14 @@ export function Vault({ hidden = false, onAsk }: { hidden?: boolean; onAsk?(text
         {!pageMode && empty && (
           <div className="statement vault-start">
             <p className="statement-summary">
-              Ros has <b>no logins</b> and <b>no cards</b> yet.
+              Ros todavía no tiene <b>accesos</b> ni <b>tarjetas</b>.
             </p>
             <div className="vault-doors">
               {[
                 {
                   icon: Import,
-                  label: 'Import passwords',
-                  detail: 'From Chrome, 1Password or another manager',
+                  label: 'Importar contraseñas',
+                  detail: 'Desde Chrome, 1Password u otro gestor',
                   run: () => setImporting(true),
                 },
                 {
@@ -388,7 +388,7 @@ export function Vault({ hidden = false, onAsk }: { hidden?: boolean; onAsk?(text
               onChange={(event) => setQuery(event.target.value)}
             />
             {!entries || (!sessions.data && !sessions.error) ? (
-              (loading || sessions.loading) && <Loading label="Opening logins and cards…" />
+              (loading || sessions.loading) && <Loading label="Abriendo accesos y tarjetas…" />
             ) : visible.length ? (
               <div className="vault-items">{visible.map(row)}</div>
             ) : (
