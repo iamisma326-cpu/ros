@@ -259,6 +259,11 @@ func main() {
 		Habilidades: &controladores.ControladorHabilidades{
 			Directorio: conf.DirectorioHabilidades,
 		},
+		Boveda: &controladores.ControladorBoveda{
+			Repo:    repositorios.NuevoRepoBoveda(pool),
+			Boveda:  bovedaDe(conf),
+			OwnerID: conf.AgenteDueno,
+		},
 		Canales: &controladores.ControladorCanales{
 			WA:      wa,
 			Buffer:  bufferQR,
@@ -422,6 +427,19 @@ func nuevoControladorApps(conf *configuracion.Configuracion, repo *repositorios.
 		return nil
 	}
 	return &controladores.ControladorApps{Apps: servicio, OwnerID: conf.AgenteDueno}
+}
+
+// bovedaDe arma la boveda de cifrado, o nil si no hay clave.
+//
+// nil es un estado válido: las rutas de la bóveda responden "falta
+// BOVEDA_CLAVE" en vez de guardar secretos en claro.
+func bovedaDe(conf *configuracion.Configuracion) *servicios.Boveda {
+	bov, err := servicios.NuevaBoveda(conf.BovedaClave)
+	if err != nil {
+		slog.Warn("bóveda sin cifrado: falta BOVEDA_CLAVE", "error", err)
+		return nil
+	}
+	return bov
 }
 
 // nuevoServicioApps arma el servicio de oauth, o nil si no hay clave.

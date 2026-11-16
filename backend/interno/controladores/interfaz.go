@@ -68,9 +68,6 @@ func (c *ControladorInterfaz) Rutas(r chi.Router) {
 	// uso y boveda: formas vacias pero validas para que las pantallas no
 	// pinten errores mientras hay bóveda completa
 	r.Get("/api/models", c.Modelos)
-	r.Get("/api/vault", c.BovedaLista)
-	r.Get("/api/vault/activity", c.BovedaActivity)
-	r.Get("/api/vault/sessions", c.BovedaSessions)
 	r.Get("/api/trust/export", c.TrustExport)
 	r.Put("/api/trust/limit", c.TrustLimit)
 }
@@ -701,19 +698,6 @@ func (c *ControladorInterfaz) Modelos(w http.ResponseWriter, _ *http.Request) {
 // vista porta el contrato completo todavía sin Armadura; lista vacía es lo
 // que hay.
 func (c *ControladorInterfaz) BovedaLista(w http.ResponseWriter, _ *http.Request) {
-	escribirJSON(w, http.StatusOK, []any{})
-}
-
-// BovedaActivity sirve /api/vault/activity con la forma que espera la vista.
-func (c *ControladorInterfaz) BovedaActivity(w http.ResponseWriter, _ *http.Request) {
-	escribirJSON(w, http.StatusOK, map[string]any{
-		"week":    map[string]any{"signIns": 0, "payments": 0, "held": 0},
-		"entries": []any{},
-	})
-}
-
-// BovedaSessions sirve /api/vault/sessions.
-func (c *ControladorInterfaz) BovedaSessions(w http.ResponseWriter, _ *http.Request) {
 	escribirJSON(w, http.StatusOK, []any{})
 }
 
