@@ -165,20 +165,29 @@ func (s *ServicioProgramaciones) avisarFallo(ctx context.Context, p modelos.Prog
 
 // vencida atiende una programacion que ya toca.
 func (s *ServicioProgramaciones) vencida(ctx context.Context, p modelos.Programacion, ahora time.Time) {
+	// una de una sola vez no tiene cron: su hora ya paso o no, y despues de
+	// dispararse queda terminada. calcular "la proxima" desde un cron vacio
+	// la marcaria como rota justo cuando acaba de funcionar
+	siUnaVez := p.Tipo == modelos.TipoUnaVez
+
 	// la proxima se calcula desde "ahora", no desde "toca": si el proceso
 	// estuvo caido una hora, no queremos encadenar doce ejecuciones seguidas
-	proxima, err := ProximaToca(p.Cron, p.Zona, ahora)
-	if err != nil {
-		slog.Error("cron roto en la base", "id", p.ID, "error", err)
-		_, _ = s.Repo.RegistrarEjecucion(ctx, modelos.EjecucionProgramacion{
-			ProgramacionID: p.ID, Resultado: modelos.EjecucionFallida,
-			Motivo: "cron invalido: " + err.Error(), Toca: p.Proxima,
-		}, ahora.Add(24*time.Hour))
-		// un cron roto es de los peores: la programacion parece viva en la
-		// lista y no va a correr nunca. se avisa cada vez que se nota, sin
-		// limite diario, porque no se arregla solo
-		s.avisarFallo(ctx, p, "su cron no es válido ("+err.Error()+")")
-		return
+	proxima := p.Proxima
+	if !siUnaVez {
+		calculada, err := ProximaToca(p.Cron, p.Zona, ahora)
+		if err != nil {
+			slog.Error("cron roto en la base", "id", p.ID, "error", err)
+			_, _ = s.Repo.RegistrarEjecucion(ctx, modelos.EjecucionProgramacion{
+				ProgramacionID: p.ID, Resultado: modelos.EjecucionFallida,
+				Motivo: "cron invalido: " + err.Error(), Toca: p.Proxima,
+			}, ahora.Add(24*time.Hour))
+			// un cron roto es de los peores: la programacion parece viva en la
+			// lista y no va a correr nunca. se avisa cada vez que se nota, sin
+			// limite diario, porque no se arregla solo
+			s.avisarFallo(ctx, p, "su cron no es válido ("+err.Error()+")")
+			return
+		}
+		proxima = calculada
 	}
 
 	// llego tarde: se salta, pero se apunta

@@ -472,7 +472,7 @@ function ScheduleEditorForm({
           void change
             .apply(
               { ...body, expectedRevision: schedule.revision },
-              `Updated ${draft.title.trim()}.`,
+              `Actualizada «${draft.title.trim()}».`,
               undo,
             )
             .then((error) => {
@@ -749,7 +749,7 @@ function TaskScheduleForm({
       pageDataCache.update<Schedule[]>('/api/schedules', (items) => [saved, ...(items ?? [])]);
       void pageDataCache.refresh('/api/schedules', true);
       if (mounted.current) {
-        showToast({ id: Date.now(), text: `Scheduled ${saved.title}.` });
+        showToast({ id: Date.now(), text: `Programada «${saved.title}».` });
         onCreated();
       }
     } catch (cause) {
@@ -980,7 +980,7 @@ export function PlanDetails({
             onOpenChange?.(!open);
           }}
         >
-          {open ? 'Hide details' : 'See details'}
+          {open ? 'Ocultar detalles' : 'Ver detalles'}
           <ChevronDown size={16} aria-hidden="true" />
         </Button>
         {actions && <div className="saved-plan-actions">{actions}</div>}

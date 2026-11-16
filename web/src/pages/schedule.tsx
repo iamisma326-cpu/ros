@@ -123,7 +123,7 @@ export function ScheduleRow({
             : scheduleLabel(schedule.cron ?? '', dateFormat)}
         </span>
         {schedule.kind === 'recurring' && schedule.nextRun && (
-          <span>Next {date(schedule.nextRun)}</span>
+          <span>Próxima {date(schedule.nextRun)}</span>
         )}
         {schedule.timeZone !== dateFormat.timeZone && <span>{schedule.timeZone}</span>}
         {schedule.monthlyUsd !== null && <span>≈{money(schedule.monthlyUsd)} al mes</span>}
@@ -239,8 +239,8 @@ function ScheduleRunRow({ run, openResult }: { run: ScheduleRun; openResult: boo
 function ScheduleRuns({ schedule, resultTurnId }: { schedule: Schedule; resultTurnId?: string }) {
   const history = useScheduleHistory(schedule.id);
   return (
-    <section className="schedule-runs" aria-label={`Runs for ${schedule.title}`}>
-      <h3>Runs</h3>
+    <section className="schedule-runs" aria-label={`Ejecuciones de ${schedule.title}`}>
+      <h3>Ejecuciones</h3>
       {history.error && (
         <Notice>
           No se pudieron cargar las ejecuciones.{' '}

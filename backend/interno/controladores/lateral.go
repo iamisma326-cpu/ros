@@ -11,6 +11,7 @@ package controladores
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -35,6 +36,12 @@ func (c *ControladorLateral) Rutas(r chi.Router) {
 	r.Get("/api/tasks/{id}/commands", c.TareaComandos)
 	r.Post("/api/tasks/{id}/stop", c.DetenerTarea)
 
+	// las de escritura viven en una tabla para que una prueba pueda comprobar
+	// que siguen registradas: ya se perdieron una vez y el sintoma fue un 404
+	// con el texto generico, sin pista de que estaba pasando
+	for _, ruta := range c.rutasDeAgenda() {
+		r.Method(ruta.metodo, ruta.patron, ruta.maneja)
+	}
 	r.Get("/api/schedules", c.Programaciones)
 	r.Post("/api/schedules/{id}/preview", c.VistaPreviaProgramacion)
 	r.Get("/api/schedule-runs", c.Ejecuciones)
@@ -188,29 +195,13 @@ func (c *ControladorLateral) Programaciones(w http.ResponseWriter, r *http.Reque
 
 	salida := make([]programacionUI, 0, len(filas))
 	for _, p := range filas {
-		// una programacion de una sola vez se distingue por no tener cron
-		tipo := "recurring"
-		var cron *string
-		if p.Cron == "" {
-			tipo = "once"
-		} else {
-			valor := p.Cron
-			cron = &valor
+		// una ejecucion viva se marca en la lista para que la pantalla sepa
+		// que esa fila ya esta trabajando antes de que el dueno pulse otra vez
+		var activo *programacionActivaUI
+		if vivo, ok := activoDe(c, r, p.ID).(programacionActivaUI); ok {
+			activo = &vivo
 		}
-		salida = append(salida, programacionUI{
-			ID:        fmt.Sprintf("%d", p.ID),
-			Title:     p.Nombre,
-			Prompt:    p.Instruccion,
-			Kind:      tipo,
-			Cron:      cron,
-			RunAt:     nil,
-			TimeZone:  p.Zona,
-			Enabled:   p.Estado == modelos.ProgramacionActiva,
-			Revision:  p.Revision,
-			NextRun:   fechaUI(&p.Proxima),
-			LastRun:   nil,
-			ActiveRun: nil,
-		})
+		salida = append(salida, programacionAUI(p, activo))
 	}
 	escribirJSON(w, http.StatusOK, salida)
 }
@@ -698,4 +689,471 @@ func (c *ControladorLateral) VistaPreviaProgramacion(w http.ResponseWriter, r *h
 		return
 	}
 	escribirJSON(w, http.StatusOK, map[string]any{"nextRun": proxima.UTC().Format(time.RFC3339)})
+}
+
+// ---------------------------------------------------------------- agenda
+
+// rutaAgenda es una ruta de escritura de la agenda con su metodo, para que el
+// registro y la prueba miren la misma lista.
+type rutaAgenda struct {
+	metodo string
+	patron string
+	maneja http.HandlerFunc
+}
+
+func (c *ControladorLateral) rutasDeAgenda() []rutaAgenda {
+	return []rutaAgenda{
+		{http.MethodPost, "/api/schedules", c.CrearProgramacion},
+		{http.MethodPatch, "/api/schedules/{id}", c.EditarProgramacion},
+		{http.MethodDelete, "/api/schedules/{id}", c.BorrarProgramacion},
+		{http.MethodPost, "/api/schedules/{id}/run", c.EjecutarProgramacion},
+	}
+}
+
+//
+// lo que sigue es lo que la pantalla pedia y nadie contestaba: crear, editar,
+// borrar y lanzar una programacion a mano. sin estas rutas la agenda se veia
+// pero no se podia tocar, y "Ejecutar ahora" daba 404 con el texto generico
+// "No se pudo completar la solicitud".
+
+// entradaProgramacion es lo que manda el editor. nil en el patch = no tocar.
+type entradaProgramacion struct {
+	Title            *string `json:"title"`
+	Prompt           *string `json:"prompt"`
+	Kind             *string `json:"kind"`
+	Cron             *string `json:"cron"`
+	RunAt            *string `json:"runAt"`
+	TimeZone         *string `json:"timeZone"`
+	Enabled          *bool   `json:"enabled"`
+	ExpectedRevision *int64  `json:"expectedRevision"`
+}
+
+// resolverTiempos valida la forma y devuelve tipo, cron, fecha y proxima.
+//
+// se valida aqui, al guardar, y no al ejecutar: un cron invalido debe verse en
+// la pantalla, no en un log de madrugada.
+func resolverTiempos(kind, cron, runAt, zona string, ahora time.Time) (tipo, cronLimpio string,
+	fecha *time.Time, proxima time.Time, mensaje string) {
+
+	tipo = modelos.TipoRepetida
+	if kind == "once" {
+		tipo = modelos.TipoUnaVez
+	}
+
+	if err := servicios.ValidarZona(zona); err != nil {
+		return "", "", nil, time.Time{}, err.Error()
+	}
+
+	if tipo == modelos.TipoUnaVez {
+		if strings.TrimSpace(runAt) == "" {
+			return "", "", nil, time.Time{}, "una programación de una sola vez necesita una fecha y una hora"
+		}
+		momento, err := time.Parse(time.RFC3339, strings.TrimSpace(runAt))
+		if err != nil {
+			return "", "", nil, time.Time{}, "la fecha no es válida"
+		}
+		if !momento.After(ahora) {
+			return "", "", nil, time.Time{}, "elige una fecha futura"
+		}
+		return tipo, "", &momento, momento, ""
+	}
+
+	cronLimpio = strings.TrimSpace(cron)
+	if cronLimpio == "" {
+		return "", "", nil, time.Time{}, "una programación repetida necesita una expresión de horario"
+	}
+	if len(strings.Fields(cronLimpio)) != 5 {
+		return "", "", nil, time.Time{}, "el horario debe tener cinco campos (minuto hora día mes día-de-semana)"
+	}
+	if err := servicios.ValidarCron(cronLimpio); err != nil {
+		return "", "", nil, time.Time{}, err.Error()
+	}
+	calculada, err := servicios.ProximaToca(cronLimpio, zona, ahora)
+	if err != nil {
+		return "", "", nil, time.Time{}, "revisa el horario y la zona horaria"
+	}
+	return tipo, cronLimpio, nil, calculada, ""
+}
+
+func textoDe(valor *string) string {
+	if valor == nil {
+		return ""
+	}
+	return strings.TrimSpace(*valor)
+}
+
+// programacionAUI traduce una fila a lo que espera shared/contracts.ts.
+func programacionAUI(p modelos.Programacion, activo *programacionActivaUI) programacionUI {
+	tipo := "recurring"
+	var cron *string
+	if p.Cron == "" {
+		tipo = "once"
+	} else {
+		valor := p.Cron
+		cron = &valor
+	}
+	salida := programacionUI{
+		ID:        fmt.Sprintf("%d", p.ID),
+		Title:     p.Nombre,
+		Prompt:    p.Instruccion,
+		Kind:      tipo,
+		Cron:      cron,
+		RunAt:     fechaUI(p.RunAt),
+		TimeZone:  p.Zona,
+		Enabled:   p.Estado == modelos.ProgramacionActiva,
+		Revision:  p.Revision,
+		NextRun:   fechaUI(&p.Proxima),
+		LastRun:   nil,
+		ActiveRun: nil,
+	}
+	if activo != nil {
+		salida.ActiveRun = activo
+	}
+	return salida
+}
+
+type programacionActivaUI struct {
+	TurnID string `json:"turnId"`
+	Status string `json:"status"`
+}
+
+// estadoDelTurno traduce los estados internos a los tres que pinta la pantalla.
+func estadoDelTurno(estado string) (string, bool) {
+	switch estado {
+	case "queued":
+		return "queued", true
+	case "running":
+		return "running", true
+	case "esperando":
+		return "waiting", true
+	}
+	return "", false
+}
+
+// CrearProgramacion sirve POST /api/schedules.
+func (c *ControladorLateral) CrearProgramacion(w http.ResponseWriter, r *http.Request) {
+	var in entradaProgramacion
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10)).Decode(&in); err != nil {
+		escribirError(w, http.StatusBadRequest, "no pude leer el formulario")
+		return
+	}
+
+	nombre := textoDe(in.Title)
+	if nombre == "" {
+		escribirError(w, http.StatusBadRequest, "ponle un nombre a la programación")
+		return
+	}
+	instruccion := textoDe(in.Prompt)
+	if instruccion == "" {
+		escribirError(w, http.StatusBadRequest, "escribe qué debe hacer la programación")
+		return
+	}
+
+	zona := textoDe(in.TimeZone)
+	if zona == "" {
+		escribirError(w, http.StatusBadRequest, "falta la zona horaria")
+		return
+	}
+	kind := textoDe(in.Kind)
+	if kind == "" {
+		kind = "recurring"
+	}
+
+	tipo, cron, fecha, proxima, problema := resolverTiempos(kind, textoDe(in.Cron), textoDe(in.RunAt), zona, time.Now().UTC())
+	if problema != "" {
+		escribirError(w, http.StatusBadRequest, problema)
+		return
+	}
+
+	hilo, err := c.Repo.HiloDeChat(r.Context(), c.dueno(), repositorios.ChatWeb(c.dueno()))
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude abrir el chat: "+err.Error())
+		return
+	}
+
+	id, err := c.Repo.CrearProgramacion(r.Context(), modelos.Programacion{
+		OwnerID:     c.dueno(),
+		HiloID:      hilo.ID,
+		Nombre:      nombre,
+		Instruccion: instruccion,
+		Cron:        cron,
+		Zona:        zona,
+		RunAt:       fecha,
+		Tipo:        tipo,
+		Estado:      modelos.ProgramacionActiva,
+		Proxima:     proxima,
+	})
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude guardar la programación: "+err.Error())
+		return
+	}
+
+	guardada, err := c.Repo.ProgramacionPorID(r.Context(), id)
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "se guardó pero no pude releerla: "+err.Error())
+		return
+	}
+	escribirJSON(w, http.StatusCreated, programacionAUI(guardada, nil))
+}
+
+// EditarProgramacion sirve PATCH /api/schedules/{id}.
+func (c *ControladorLateral) EditarProgramacion(w http.ResponseWriter, r *http.Request) {
+	id, err := idDeTexto(chi.URLParam(r, "id"))
+	if err != nil {
+		escribirError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	var in entradaProgramacion
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10)).Decode(&in); err != nil {
+		escribirError(w, http.StatusBadRequest, "no pude leer el formulario")
+		return
+	}
+	if in.ExpectedRevision == nil {
+		escribirError(w, http.StatusBadRequest, "falta la revisión que estás editando")
+		return
+	}
+
+	actual, err := c.Repo.ProgramacionPorID(r.Context(), id)
+	if errors.Is(err, repositorios.ErrProgramacionNoExiste) {
+		escribirError(w, http.StatusNotFound, "esa programación ya no existe")
+		return
+	}
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude leer la programación: "+err.Error())
+		return
+	}
+
+	edicion := repositorios.EdicionProgramacion{Revision: *in.ExpectedRevision}
+	if in.Title != nil {
+		nombre := textoDe(in.Title)
+		if nombre == "" {
+			escribirError(w, http.StatusBadRequest, "el nombre no puede quedar vacío")
+			return
+		}
+		edicion.Nombre = &nombre
+	}
+	if in.Prompt != nil {
+		instruccion := textoDe(in.Prompt)
+		if instruccion == "" {
+			escribirError(w, http.StatusBadRequest, "la instrucción no puede quedar vacía")
+			return
+		}
+		edicion.Instruccion = &instruccion
+	}
+	if in.TimeZone != nil {
+		zona := textoDe(in.TimeZone)
+		if err := servicios.ValidarZona(zona); err != nil {
+			escribirError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		edicion.Zona = &zona
+	}
+
+	// el horario cambia si mandan kind, cron, runAt o zona: la proxima se
+	// recalcula entera, porque un cron nuevo con la proxima vieja dispara a destiempo
+	recalcular := in.Cron != nil || in.RunAt != nil || in.Kind != nil || in.TimeZone != nil
+	if recalcular {
+		kind := ""
+		if in.Kind != nil {
+			kind = textoDe(in.Kind)
+		} else if actual.Cron == "" {
+			kind = "once"
+		} else {
+			kind = "recurring"
+		}
+		cron := actual.Cron
+		if in.Cron != nil {
+			cron = textoDe(in.Cron)
+		}
+		runAt := ""
+		if in.RunAt != nil {
+			runAt = textoDe(in.RunAt)
+		} else if actual.RunAt != nil {
+			runAt = actual.RunAt.UTC().Format(time.RFC3339)
+		}
+		zona := actual.Zona
+		if in.TimeZone != nil {
+			zona = textoDe(in.TimeZone)
+		}
+
+		tipo, cronLimpio, fecha, proxima, problema := resolverTiempos(kind, cron, runAt, zona, time.Now().UTC())
+		if problema != "" {
+			escribirError(w, http.StatusBadRequest, problema)
+			return
+		}
+		edicion.Tipo = &tipo
+		edicion.Cron = &cronLimpio
+		edicion.RunAt = fecha
+		edicion.Proxima = &proxima
+	}
+
+	if in.Enabled != nil {
+		estado := modelos.ProgramacionPausada
+		if *in.Enabled {
+			estado = modelos.ProgramacionActiva
+		}
+		edicion.Estado = &estado
+		if *in.Enabled && actual.Estado == modelos.ProgramacionTerminada {
+			// reanimar una que ya termino: si su hora pasó, se replanifica
+			if actual.Tipo == modelos.TipoUnaVez && !actual.Proxima.After(time.Now().UTC()) {
+				escribirError(w, http.StatusBadRequest,
+					"esa programación ya se ejecutó; crea una nueva con otra fecha")
+				return
+			}
+		}
+	}
+
+	if err := c.Repo.EditarProgramacion(r.Context(), id, edicion); err != nil {
+		if errors.Is(err, repositorios.ErrRevisionVieja) {
+			escribirError(w, http.StatusConflict, "la programación cambió mientras la editabas; vuelve a abrirla")
+			return
+		}
+		escribirError(w, http.StatusInternalServerError, "no pude guardar los cambios: "+err.Error())
+		return
+	}
+
+	guardada, err := c.Repo.ProgramacionPorID(r.Context(), id)
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "se guardó pero no pude releerla: "+err.Error())
+		return
+	}
+	escribirJSON(w, http.StatusOK, programacionAUI(guardada, nil))
+}
+
+// BorrarProgramacion sirve DELETE /api/schedules/{id}.
+func (c *ControladorLateral) BorrarProgramacion(w http.ResponseWriter, r *http.Request) {
+	id, err := idDeTexto(chi.URLParam(r, "id"))
+	if err != nil {
+		escribirError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err := c.Repo.BorrarProgramacion(r.Context(), id); err != nil {
+		if errors.Is(err, repositorios.ErrProgramacionNoExiste) {
+			escribirError(w, http.StatusNotFound, "esa programación ya no existe")
+			return
+		}
+		escribirError(w, http.StatusInternalServerError, "no pude borrarla: "+err.Error())
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// EjecutarProgramacion sirve POST /api/schedules/{id}/run.
+//
+// lanzar a mano NO es lo mismo que esperar al reloj: el turno se encola igual
+// (asi pasa por el tope de gasto y por las herramientas como cualquier otro),
+// pero la proxima no se mueve. si el dueno la tenia a las 10:00, sigue a las
+// 10:00 aunque la mire ahora.
+func (c *ControladorLateral) EjecutarProgramacion(w http.ResponseWriter, r *http.Request) {
+	id, err := idDeTexto(chi.URLParam(r, "id"))
+	if err != nil {
+		escribirError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	var in struct {
+		RequestID        string `json:"requestId"`
+		ExpectedRevision *int64 `json:"expectedRevision"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10)).Decode(&in); err != nil {
+		escribirError(w, http.StatusBadRequest, "no pude leer la petición")
+		return
+	}
+	requestID := strings.TrimSpace(in.RequestID)
+	if requestID == "" || len(requestID) > 120 {
+		escribirError(w, http.StatusBadRequest, "falta el identificador de la ejecución")
+		return
+	}
+
+	p, err := c.Repo.ProgramacionPorID(r.Context(), id)
+	if errors.Is(err, repositorios.ErrProgramacionNoExiste) {
+		escribirError(w, http.StatusNotFound, "esa programación ya no existe")
+		return
+	}
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude leer la programación: "+err.Error())
+		return
+	}
+
+	// reintento tras un timeout: si este requestId ya lanzo un turno, se
+	// devuelve ese y no se crea otro
+	if previo, existe, err := c.Repo.EjecucionManualPrevia(r.Context(), id, requestID); err == nil && existe {
+		escribirJSON(w, http.StatusOK, map[string]any{
+			"turnId":    fmt.Sprintf("%d", previo),
+			"activeRun": activoDe(c, r, id),
+		})
+		return
+	}
+
+	if in.ExpectedRevision != nil && p.Revision != *in.ExpectedRevision {
+		escribirError(w, http.StatusConflict,
+			"la programación cambió mientras mirabas; vuelve a abrirla antes de ejecutarla")
+		return
+	}
+
+	if _, estado, hay, err := c.Repo.TurnoActivoDe(r.Context(), id); err == nil && hay {
+		motivo := "esa programación ya tiene una ejecución en marcha"
+		if estado == "esperando" {
+			motivo = "esa programación está esperando tu respuesta"
+		}
+		escribirError(w, http.StatusConflict, motivo)
+		return
+	}
+
+	ahora := time.Now().UTC()
+	turnoID, nuevo, err := c.Repo.Encolar(r.Context(), modelos.Turno{
+		HiloID:      p.HiloID,
+		Origen:      "manual",
+		SourceID:    "manual:" + requestID,
+		Instruccion: p.Instruccion,
+	})
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude encolar la ejecución: "+err.Error())
+		return
+	}
+	if !nuevo {
+		// el turno ya estaba: se devuelve ese en vez de inventar un error.
+		// pasa si el proceso se cayo justo entre encolar y apuntar
+		previo, existe, err := c.Repo.TurnoPorOrigen(r.Context(), p.HiloID, "manual:"+requestID)
+		if err != nil || !existe {
+			escribirError(w, http.StatusConflict, "esa ejecución ya estaba en cola")
+			return
+		}
+		escribirJSON(w, http.StatusOK, map[string]any{
+			"turnId":    fmt.Sprintf("%d", previo),
+			"activeRun": activoDe(c, r, id),
+		})
+		return
+	}
+
+	_, err = c.Repo.RegistrarEjecucionManual(r.Context(), modelos.EjecucionProgramacion{
+		ProgramacionID: id,
+		TurnoID:        &turnoID,
+		Resultado:      modelos.EjecucionProgramada,
+		Motivo:         "lanzada a mano",
+		Toca:           ahora,
+	}, requestID)
+	if err != nil {
+		// el turno ya existe: se apunta el fallo pero no se miente al dueno
+		escribirError(w, http.StatusInternalServerError,
+			"la ejecución se encoló pero no pude registrarla: "+err.Error())
+		return
+	}
+
+	escribirJSON(w, http.StatusAccepted, map[string]any{
+		"turnId":    fmt.Sprintf("%d", turnoID),
+		"activeRun": activoDe(c, r, id),
+	})
+}
+
+// activoDe devuelve la ejecución viva de una programacion, o nil.
+func activoDe(c *ControladorLateral, r *http.Request, id int64) any {
+	turnoID, estado, hay, err := c.Repo.TurnoActivoDe(r.Context(), id)
+	if err != nil || !hay {
+		return nil
+	}
+	nombre, vale := estadoDelTurno(estado)
+	if !vale {
+		return nil
+	}
+	return programacionActivaUI{TurnID: fmt.Sprintf("%d", turnoID), Status: nombre}
 }

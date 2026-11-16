@@ -16,12 +16,12 @@ const CanalWhatsApp = "whatsapp"
 
 // Hilo es una conversacion con el agente.
 type Hilo struct {
-	ID    int64
+	ID int64
 	// UUID es el id publico del hilo: es el que ve la interfaz y el que
 	// usan las rutas, para no exponer el bigint interno
-	UUID        uuid.UUID
-	OwnerID     string
-	ChatJID     string
+	UUID    uuid.UUID
+	OwnerID string
+	ChatJID string
 	// Canal dice por donde llega y sale esta conversacion: web (la
 	// interfaz) o whatsapp. el hilo web no tiene chat real detras
 	Canal       string
@@ -42,13 +42,13 @@ type Pregunta struct {
 }
 
 type Turno struct {
-	ID            int64
-	HiloID        int64
-	Origen        string // mensaje | manual | programado
+	ID     int64
+	HiloID int64
+	Origen string // mensaje | manual | programado
 	// Canal dice por donde se entrega la respuesta: web o whatsapp. se
 	// copia del hilo al encolar para que un cambio de canal no desvie un
 	// turno ya en curso
-	Canal         string
+	Canal string
 	// Autor es quien mando el mensaje cuando no es el dueno (whatsapp)
 	Autor         string
 	SourceID      string
@@ -240,15 +240,18 @@ const (
 
 // Programacion es una instruccion que el agente recibe cada cierto tiempo.
 type Programacion struct {
-	ID              int64
-	OwnerID         string
-	HiloID          int64
-	Nombre          string
-	Instruccion     string
-	Cron            string
-	Zona            string
-	Tipo            string
-	Estado          string
+	ID          int64
+	OwnerID     string
+	HiloID      int64
+	Nombre      string
+	Instruccion string
+	Cron        string
+	Zona        string
+	Tipo        string
+	Estado      string
+	// RunAt es la fecha exacta de una programacion de una sola vez. Nil en
+	// las repetidas, que se guian por cron.
+	RunAt           *time.Time
 	Proxima         time.Time
 	Revision        int64
 	Saltos          int

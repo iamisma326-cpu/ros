@@ -58,16 +58,9 @@ func TestElNombreLlevaSiempreElEmoji(t *testing.T) {
 
 	for i, trozo := range strings.Split(p, "Rous")[1:] {
 		if !strings.HasPrefix(trozo, " ✨") {
-			t.Errorf("el Rous numero %d va sin el emoji, detras viene %q", i+1, recortar(trozo))
+			t.Errorf("el Rous numero %d va sin el emoji, detras viene %q", i+1, recortar(trozo, 24))
 		}
 	}
-}
-
-func recortar(s string) string {
-	if len(s) > 24 {
-		return s[:24] + "…"
-	}
-	return s
 }
 
 // el orden importa: la identidad va primero.
