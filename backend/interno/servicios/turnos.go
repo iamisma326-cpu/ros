@@ -1,0 +1,336 @@
+// turnos: la cola y el drenaje.
+//
+// un mensaje encola un turno; un solo trabajador lo reclama y lo ejecuta. el
+// estado vive en la base, no en memoria, para que un reinicio no pierda
+// trabajo pendiente (§15.7, §15.8).
+package servicios
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"strings"
+	"time"
+
+	"crm-wa/backend/interno/canal"
+	"crm-wa/backend/interno/modelos"
+	"crm-wa/backend/interno/repositorios"
+)
+
+// AvisosTope recuerda si ya se aviso hoy del tope de gasto.
+//
+// es una interfaz para que el servicio no dependa de como se guarda: con la
+// tabla preferences basta hoy.
+type AvisosTope interface {
+	AvisoTopeEnviado(ctx context.Context, clave, zona string) (bool, error)
+	MarcarAvisoTope(ctx context.Context, clave, zona string) error
+}
+
+// ServicioTurnos encola y ejecuta turnos.
+type ServicioTurnos struct {
+	Repo *repositorios.RepoAgente
+	WA   canal.Transporte
+	// Armar prepara el agente de un turno. es una funcion porque el agente
+	// necesita el ejecutor de herramientas, que depende del turno.
+	Armar func() *Agente
+
+	// OwnerID es de quien es la memoria y el tope de gasto
+	OwnerID string
+	// GastoMaximoDiarioUSD corta el agente si se pasa (§15.9)
+	GastoMaximoDiarioUSD float64
+	// Zona decide cuando cambia el dia para el tope
+	Zona string
+	// Aviso recuerda si ya se aviso hoy del tope. nil = no se avisa
+	Aviso AvisosTope
+	// ChatAviso es a donde va el aviso. vacio = solo log
+	ChatAviso string
+	// Intervalo es cada cuanto mira la cola
+	Intervalo time.Duration
+	// EsperaMaxima es cuanto vale una pregunta de ask_user sin respuesta.
+	// 0 = 12h. mas alla se abandona y el mensaje abre un turno nuevo
+	EsperaMaxima time.Duration
+}
+
+// EncolarMensaje apunta un turno por un mensaje entrante.
+//
+// no ejecuta: solo apunta. devuelve false si ya habia un turno para ese
+// mensaje, que es lo normal cuando whatsapp reenvia al reconectar.
+func (s *ServicioTurnos) EncolarMensaje(ctx context.Context, chatJID, msgID, texto string) (bool, error) {
+	if s == nil || s.Repo == nil {
+		return false, nil
+	}
+	if s.OwnerID == "" {
+		s.OwnerID = "dueno"
+	}
+
+	// en un canal solo publican los administradores: el agente no debe
+	// gastar un turno en algo que whatsapp rechaza al enviar
+	if strings.HasSuffix(chatJID, "@newsletter") {
+		return false, nil
+	}
+
+	hilo, err := s.Repo.HiloDeChat(ctx, s.OwnerID, chatJID)
+	if err != nil {
+		return false, err
+	}
+	if hilo.Pausado {
+		return false, nil
+	}
+
+	// si el agente pregunto algo, este mensaje es la respuesta: se reanuda el
+	// turno en vez de crear uno nuevo. sin esto el modelo recibiria un "la 2"
+	// suelto, sin saber a que le estan contestando
+	if esperando, ok, errEsp := s.Repo.PreguntaViva(ctx, hilo.ID); errEsp != nil {
+		slog.Error("no pude mirar si el hilo esperaba respuesta", "error", errEsp)
+	} else if ok {
+		if s.caducada(esperando) {
+			_ = s.Repo.CancelarEspera(ctx, esperando.ID, "la pregunta caduco sin respuesta")
+			slog.Info("pregunta caducada, se encola un turno nuevo", "turno", esperando.ID)
+		} else if err := s.Repo.Reanudar(ctx, esperando.ID, texto); err != nil {
+			slog.Error("no pude reanudar el turno que esperaba", "error", err)
+		} else {
+			slog.Info("turno reanudado con la respuesta del cliente", "turno", esperando.ID)
+			return true, nil
+		}
+	}
+
+	_, nuevo, err := s.Repo.Encolar(ctx, modelos.Turno{
+		HiloID:      hilo.ID,
+		Origen:      "mensaje",
+		SourceID:    msgID,
+		Instruccion: texto,
+	})
+	return nuevo, err
+}
+
+// Correr drena la cola hasta que se cancele el contexto.
+func (s *ServicioTurnos) Correr(ctx context.Context) {
+	if s == nil || s.Repo == nil || s.Armar == nil {
+		slog.Info("agente apagado: no hay turnos que drenar")
+		return
+	}
+
+	intervalo := s.Intervalo
+	if intervalo <= 0 {
+		intervalo = 2 * time.Second
+	}
+
+	tick := time.NewTicker(intervalo)
+	defer tick.Stop()
+
+	slog.Info("drenaje de turnos arrancado", "cada", intervalo.String())
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+			s.drenar(ctx)
+		}
+	}
+}
+
+// drenar ejecuta los turnos pendientes que quepan en una pasada.
+// Drenar procesa una pasada de la cola. Correr lo llama cada intervalo;
+// exponerlo permite probar y forzar un drenaje sin esperar al ticker.
+func (s *ServicioTurnos) Drenar(ctx context.Context) { s.drenar(ctx) }
+
+func (s *ServicioTurnos) drenar(ctx context.Context) {
+	// un limite por pasada: si hay cien mensajes atrasados, no se queda seis
+	// horas dentro de un solo tick sin volver a mirar el contexto
+	for i := 0; i < 5; i++ {
+		if err := ctx.Err(); err != nil {
+			return
+		}
+
+		hiloID, hay, err := s.Repo.SiguientePendiente(ctx, s.OwnerID)
+		if err != nil {
+			slog.Error("no pude mirar la cola", "error", err)
+			return
+		}
+		if !hay {
+			return
+		}
+
+		turnos, err := s.Repo.Reclamar(ctx, hiloID)
+		if err != nil {
+			slog.Error("no pude reclamar el turno", "error", err)
+			return
+		}
+		for _, t := range turnos {
+			s.ejecutar(ctx, t)
+		}
+	}
+}
+
+// zona es la del dueño, con Lima por defecto.
+func (s *ServicioTurnos) zona() string {
+	if strings.TrimSpace(s.Zona) != "" {
+		return s.Zona
+	}
+	return "America/Lima"
+}
+
+// avisarTope manda un aviso al dueño una sola vez al dia.
+//
+// si avisara en cada turno rechazado, un dia ocupado serian cientos de
+// mensajes iguales. se marca en preferences que ya se aviso hoy.
+func (s *ServicioTurnos) avisarTope(ctx context.Context, gastado float64) {
+	if s.Aviso == nil {
+		return
+	}
+	clave := "agente.aviso_tope"
+
+	ya, err := s.Aviso.AvisoTopeEnviado(ctx, clave, s.zona())
+	if err != nil || ya {
+		return
+	}
+	if err := s.Aviso.MarcarAvisoTope(ctx, clave, s.zona()); err != nil {
+		slog.Error("no pude marcar el aviso de tope", "error", err)
+		return
+	}
+	// el aviso sale por whatsapp si hay un chat configurado; si no, queda en
+	// el log, que ya es mejor que morir en silencio
+	if s.ChatAviso != "" && s.WA != nil {
+		texto := fmt.Sprintf("⚠️ El agente llegó a su tope de gasto de hoy (%.2f de %.2f USD) y dejó de responder. Se reanuda solo mañana.",
+			gastado, s.GastoMaximoDiarioUSD)
+		if _, err := s.WA.Enviar(ctx, s.ChatAviso, texto); err != nil {
+			slog.Error("no pude mandar el aviso de tope", "error", err)
+		}
+	}
+	slog.Warn("aviso de tope enviado al dueño", "gastado", gastado,
+		"tope", s.GastoMaximoDiarioUSD)
+}
+
+// avisarTurnoProgramadoFallido cuenta en el chat de aviso que una
+// programacion no pudo hacer su trabajo.
+//
+// el mensaje no culpa al agente de nada: dice que la programacion no corrio y
+// deja el detalle para quien lo arregle. enviarlo al mismo chat que se queria
+// vigilar seria inutil si lo que fallo es ese chat
+func (s *ServicioTurnos) avisarTurnoProgramadoFallido(ctx context.Context, chatGolpeado string, err error) {
+	destino := s.ChatAviso
+	if destino == "" || destino == chatGolpeado || s.WA == nil {
+		// sin destino no hay a quien avisar: el log ya tiene el error
+		return
+	}
+
+	texto := fmt.Sprintf("⚠️ Una programación no pudo completarse.\n\nDetalle: %s\n\nPuedes revisarla o pausarla cuando quieras.",
+		recortar(err.Error(), 300))
+	if _, err := s.WA.Enviar(ctx, destino, texto); err != nil {
+		slog.Error("no pude avisar del fallo de una programacion", "error", err)
+	}
+}
+
+// recortar deja un texto a lo sumo en n caracteres, por runas.
+func recortar(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n]) + "…"
+}
+
+// caducada dice si una pregunta lleva demasiado tiempo sin respuesta.
+//
+// reanudar un turno de hace dos dias con un "ok" suelto confunde mas que
+// ayudar: el modelo cree estar en una conversacion que ya no existe.
+func (s *ServicioTurnos) caducada(t modelos.Turno) bool {
+	if t.EsperandoDesde == nil {
+		return false
+	}
+	vida := s.EsperaMaxima
+	if vida <= 0 {
+		vida = 12 * time.Hour
+	}
+	return time.Since(*t.EsperandoDesde) > vida
+}
+
+// ejecutar corre un turno reclamado y lo cierra.
+func (s *ServicioTurnos) ejecutar(ctx context.Context, t modelos.Turno) {
+	// el "tope diario" se comprueba por turno, no por mensaje: un turno que se
+	// paso del presupuesto se rechaza antes de gastar mas
+	if s.GastoMaximoDiarioUSD > 0 {
+		gastado, err := s.Repo.GastoDeHoy(ctx, s.OwnerID, s.zona())
+		if err == nil && gastado >= s.GastoMaximoDiarioUSD {
+			t.Estado = modelos.TurnoFallido
+			t.Error = "tope de gasto diario alcanzado"
+			_ = s.Repo.Terminar(ctx, t)
+			slog.Warn("turno rechazado por tope de gasto", "gastado", gastado)
+
+			// que el dueño se entere. sin esto el agente se apaga solo y los
+			// mensajes se quedan sin contestar sin que nadie sepa por que
+			s.avisarTope(ctx, gastado)
+			return
+		}
+	}
+
+	agente := s.Armar()
+	if agente == nil {
+		t.Estado = modelos.TurnoFallido
+		t.Error = "no hay agente configurado"
+		_ = s.Repo.Terminar(ctx, t)
+		return
+	}
+
+	// el chat sale del hilo, no del mensaje: el turno puede ejecutarse mucho
+	// despues de que el mensaje llegara
+	chatJID, err := s.Repo.ChatDeHilo(ctx, t.HiloID)
+	if err != nil {
+		t.Estado = modelos.TurnoFallido
+		t.Error = "no pude resolver el chat del hilo"
+		_ = s.Repo.Terminar(ctx, t)
+		return
+	}
+
+	res, err := agente.Ejecutar(ctx, EntradaAgente{
+		TurnoID:     t.ID,
+		ChatJID:     chatJID,
+		Instruccion: t.Instruccion,
+		OwnerID:     s.OwnerID,
+		HiloID:      t.HiloID,
+	}, s.WA)
+
+	t.Respuesta = res.Respuesta
+	t.TokensEntrada = res.TokensEntrada
+	t.TokensSalida = res.TokensSalida
+	t.CosteUSD = res.CosteUSD
+
+	// pregunto algo: el turno NO se cierra, queda esperando. la respuesta del
+	// cliente lo reanuda con la pregunta en contexto
+	if res.Pregunta != nil && err == nil {
+		ctxCierre := context.WithoutCancel(ctx)
+		if errEsp := s.Repo.DejarEsperando(ctxCierre, t.ID, *res.Pregunta); errEsp != nil {
+			slog.Error("no pude dejar el turno esperando", "turno", t.ID, "error", errEsp)
+			t.Estado = modelos.TurnoFallido
+			t.Error = "no pude registrar la pregunta: " + errEsp.Error()
+		} else {
+			slog.Info("turno esperando respuesta", "turno", t.ID,
+				"pregunta", res.Pregunta.Texto)
+			return
+		}
+	}
+
+	if err != nil {
+		t.Estado = modelos.TurnoFallido
+		t.Error = err.Error()
+		slog.Error("un turno fallo", "turno", t.ID, "error", err)
+
+		// un turno que viene de una programacion tiene que avisar: nadie
+		// esta mirando el chat a esa hora, y la vigilancia parece viva
+		// aunque lleve dias sin ejecutarse
+		if t.Origen == "programado" {
+			s.avisarTurnoProgramadoFallido(context.WithoutCancel(ctx), chatJID, err)
+		}
+	} else {
+		t.Estado = modelos.TurnoHecho
+		slog.Info("turno terminado", "turno", t.ID, "vueltas", res.Vueltas,
+			"tokens", res.TokensEntrada+res.TokensSalida, "coste", res.CosteUSD)
+	}
+
+	// el cierre usa un contexto sin cancelar: si el proceso esta parando, el
+	// turno debe quedar cerrado y no "running" para siempre
+	if err := s.Repo.Terminar(context.WithoutCancel(ctx), t); err != nil {
+		slog.Error("no pude cerrar el turno", "turno", t.ID, "error", err)
+	}
+}

@@ -1,0 +1,22 @@
+# dependencias
+node_modules/
+web/node_modules/
+
+# construccion
+dist/
+web/dist/
+
+# binarios go
+backend/servidor
+backend/sonda
+
+# entorno y secretos
+.env
+backend/.env
+*.env.local
+CLAVES*.txt
+*.secreto
+
+# sistema
+.DS_Store
+*.log

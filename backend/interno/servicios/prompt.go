@@ -1,0 +1,144 @@
+// prompt: arma el system prompt del turno.
+//
+// los bloques de texto viven en prompt/*.md y no como strings de Go: se leen y
+// se corrigen sin tocar codigo, y un diff de texto se revisa de verdad.
+package servicios
+
+import (
+	"embed"
+	"fmt"
+	"io/fs"
+	"sort"
+	"strings"
+	"time"
+)
+
+//go:embed prompt/*.md
+var bloquesPrompt embed.FS
+
+// ordenDeBloques fija en que orden se concatenan. el orden importa: la
+// identidad va primero y las herramientas al final, que es lo mas cercano a la
+// pregunta del usuario.
+var ordenDeBloques = []string{
+	"identidad.md",
+	"honestidad.md",
+	"memoria.md",
+	"herramientas.md",
+	"contexto.md",
+}
+
+// Habilidad es una guia del catalogo.
+//
+// la descripcion no es adorno: es lo que dice cuando usar esa guia. sin ella
+// el agente sabe que las habilidades existen pero no para que sirven, y no
+// las lee nunca.
+type Habilidad struct {
+	Nombre      string
+	Descripcion string
+}
+
+// ContextoPrompt es lo que cambia de un turno a otro.
+type ContextoPrompt struct {
+	// nombre con el que el dueño se refiere a si mismo, si se sabe
+	NombreDueno string
+	Ahora       time.Time
+	Zona        string
+	// notas de memoria relevantes, ya formateadas
+	Memoria []string
+	// habilidades disponibles, para que sepa que existen y cuando usarlas
+	Habilidades []Habilidad
+}
+
+// ArmarSystemPrompt junta los bloques y añade el contexto variable.
+//
+// si falta un bloque no falla: un prompt sin el bloque de memoria sigue
+// sirviendo. fallar el turno entero por un archivo ausente seria peor.
+func ArmarSystemPrompt(ctx ContextoPrompt) string {
+	partes := make([]string, 0, len(ordenDeBloques)+3)
+
+	for _, nombre := range ordenDeBloques {
+		texto, err := bloquesPrompt.ReadFile("prompt/" + nombre)
+		if err != nil {
+			continue
+		}
+		limpio := strings.TrimSpace(string(texto))
+		if limpio != "" {
+			partes = append(partes, limpio)
+		}
+	}
+
+	if bloque := bloqueVariables(ctx); bloque != "" {
+		partes = append(partes, bloque)
+	}
+
+	return strings.Join(partes, "\n\n")
+}
+
+// bloqueVariables es la parte que cambia en cada turno.
+func bloqueVariables(ctx ContextoPrompt) string {
+	var b strings.Builder
+
+	b.WriteString("## Contexto de este turno\n\n")
+
+	if ctx.NombreDueno != "" {
+		fmt.Fprintf(&b, "Le hablas a %s.\n", ctx.NombreDueno)
+	}
+
+	if !ctx.Ahora.IsZero() {
+		zona := ctx.Zona
+		if zona == "" {
+			zona = "UTC"
+		}
+		loc, err := time.LoadLocation(zona)
+		if err != nil {
+			loc = time.UTC
+		}
+		local := ctx.Ahora.In(loc)
+		fmt.Fprintf(&b, "Ahora es %s (%s).\n",
+			local.Format("2006-01-02 15:04 lunes"), zona)
+		b.WriteString("Si el dueño dice «hoy» o «mañana», habla en su hora local.\n")
+	}
+
+	if len(ctx.Memoria) > 0 {
+		b.WriteString("\n### Lo que recuerdas\n\n")
+		notas := append([]string(nil), ctx.Memoria...)
+		sort.Strings(notas)
+		for _, n := range notas {
+			fmt.Fprintf(&b, "- %s\n", n)
+		}
+	}
+
+	if len(ctx.Habilidades) > 0 {
+		b.WriteString("\n### Habilidades disponibles\n\n")
+		hab := append([]Habilidad(nil), ctx.Habilidades...)
+		sort.Slice(hab, func(i, j int) bool { return hab[i].Nombre < hab[j].Nombre })
+		b.WriteString("Cada línea es una guía escrita para una tarea concreta. " +
+			"Léela con la herramienta `skills` antes de improvisar:\n\n")
+		for _, h := range hab {
+			if h.Descripcion == "" {
+				fmt.Fprintf(&b, "- %s\n", h.Nombre)
+				continue
+			}
+			fmt.Fprintf(&b, "- **%s**: %s\n", h.Nombre, h.Descripcion)
+		}
+	}
+
+	return strings.TrimSpace(b.String())
+}
+
+// BloquesDisponibles lista los .md que hay, para poder detectar que falta uno.
+// existe para el test que compara contra el golden.
+func BloquesDisponibles() []string {
+	entradas, err := fs.ReadDir(bloquesPrompt, "prompt")
+	if err != nil {
+		return nil
+	}
+	salida := make([]string, 0, len(entradas))
+	for _, e := range entradas {
+		if !e.IsDir() {
+			salida = append(salida, e.Name())
+		}
+	}
+	sort.Strings(salida)
+	return salida
+}

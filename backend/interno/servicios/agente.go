@@ -1,0 +1,489 @@
+// agente: el bucle del turno.
+//
+// recibe una instruccion, le da contexto al modelo, ejecuta las herramientas
+// que pida, y repite hasta que el modelo deja de pedir herramientas. el
+// resultado se entrega por whatsapp desde la propia herramienta send_message,
+// no desde aqui: asi el agente decide si responde o se calla.
+package servicios
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"crm-wa/backend/interno/canal"
+	"crm-wa/backend/interno/modelos"
+)
+
+// ContextoHerramientas es lo que una herramienta necesita saber del turno.
+// AlmacenProgramaciones es lo que el agente necesita para programar.
+type AlmacenProgramaciones interface {
+	CrearProgramacion(ctx context.Context, p modelos.Programacion) (int64, error)
+	ProgramacionesDeHilo(ctx context.Context, ownerID string, hiloID int64) ([]modelos.Programacion, error)
+	ProgramacionPorID(ctx context.Context, id int64) (modelos.Programacion, error)
+	ActualizarProgramacion(ctx context.Context, id, revisionAntigua int64, instruccion, cron, zona string, proxima time.Time) error
+	PausarProgramacion(ctx context.Context, id int64, pausar bool) error
+}
+
+// AlmacenMemoria es lo que el agente necesita para recordar. lo cumple
+// *repositorios.RepoAgente; la interfaz existe para poder probar sin base.
+type AlmacenMemoria interface {
+	GuardarMemoria(ctx context.Context, m modelos.Memoria) (int64, error)
+	BuscarMemoria(ctx context.Context, ownerID, consulta, area string, limite int) ([]modelos.Memoria, error)
+	ArchivarMemoria(ctx context.Context, ownerID, area, slug, motivo, por string) error
+	ContarMemoria(ctx context.Context, ownerID string) (map[string]int, error)
+}
+
+// AlmacenTareas es lo que el agente necesita para apuntar trabajo pendiente.
+//
+// lo cumple *repositorios.RepoAgente. la interfaz existe para poder probar el
+// turno sin base, igual que AlmacenMemoria.
+type AlmacenTareas interface {
+	CrearTarea(ctx context.Context, t modelos.Tarea) (modelos.Tarea, error)
+	ListarTareas(ctx context.Context, ownerID, estado string, soloAbiertas bool, limite int) ([]modelos.Tarea, error)
+	CambiarEstadoTarea(ctx context.Context, ownerID string, id int64, estado string) (modelos.Tarea, error)
+	TareaPorID(ctx context.Context, ownerID string, id int64) (modelos.Tarea, error)
+}
+
+// AlmacenObservaciones es donde una programacion guarda el valor que vio.
+type AlmacenObservaciones interface {
+	GuardarObservacion(ctx context.Context, o modelos.ObservacionProgramacion) (int64, error)
+	UltimaObservacion(ctx context.Context, programacionID int64, clave string) (modelos.ObservacionProgramacion, bool, error)
+	ObservacionesDeProgramacion(ctx context.Context, programacionID int64) ([]modelos.ObservacionProgramacion, error)
+}
+
+type ContextoHerramientas struct {
+	ChatJID   string
+	MsgID     string
+	WA        canal.Transporte
+	Respuesta *string
+	Estado    *string
+	// OwnerID es de quien es la memoria
+	OwnerID string
+	// Memoria es el almacen de notas del agente. nil = sin memoria
+	Memoria AlmacenMemoria
+	// Programaciones es el almacen de programaciones. nil = sin ellas
+	Programaciones AlmacenProgramaciones
+	// Tareas es el trabajo pendiente del dueño. nil = el agente no apunta nada
+	Tareas AlmacenTareas
+	// Observaciones guarda lo que vio una programacion. nil = sin vigilancia
+	Observaciones AlmacenObservaciones
+	// DirectorioFuente es la raiz del codigo que el agente puede leer
+	DirectorioFuente string
+	// Apps son las integraciones conectadas (fase 7). nil = ninguna
+	Apps AlmacenAppsAgente
+	// HiloID es el hilo del turno
+	HiloID int64
+	// Pregunta la rellena ask_user. si queda puesta, el bucle no cierra el
+	// turno: lo deja esperando la respuesta del cliente
+	Pregunta *modelos.Pregunta
+}
+
+// ejecutorDeTurno arma las herramientas de este turno concreto.
+func (a *Agente) ejecutorDeTurno(wa canal.Transporte, in EntradaAgente, respuesta, estado *string, pregunta *modelos.Pregunta) (EjecutorHerramientas, error) {
+	hctx := ContextoHerramientas{
+		ChatJID:          in.ChatJID,
+		MsgID:            in.MsgID,
+		WA:               wa,
+		Respuesta:        respuesta,
+		Estado:           estado,
+		Pregunta:         pregunta,
+		OwnerID:          in.OwnerID,
+		Memoria:          a.Memoria,
+		Programaciones:   a.Programaciones,
+		Tareas:           a.Tareas,
+		Observaciones:    a.Observaciones,
+		DirectorioFuente: a.DirectorioFuente,
+		Apps:             a.Apps,
+		HiloID:           in.HiloID,
+	}
+	if a.Registrar != nil {
+		return a.Registrar(hctx), nil
+	}
+	if a.Herramientas == nil {
+		return nil, errors.New("no hay herramientas configuradas")
+	}
+	return a.Herramientas, nil
+}
+
+// EjecutorHerramientas es lo que el agente necesita para usar herramientas.
+type EjecutorHerramientas interface {
+	Definiciones() []DefinicionHerramienta
+	Ejecutar(ctx context.Context, nombre string, args json.RawMessage) (string, error)
+}
+
+// RepoAgente es lo que el bucle necesita de la base.
+type RepoAgente interface {
+	MemoriaParaPrompt(ctx context.Context, ownerID string, limite int) ([]string, error)
+	AnotarEvento(ctx context.Context, e modelos.EventoTurno) error
+	MensajesDeChat(ctx context.Context, chatJID string, limite int) ([]modelos.Mensaje, error)
+}
+
+// Agente corre un turno completo.
+type Agente struct {
+	LLM          ClienteLLM
+	Repo         RepoAgente
+	Herramientas EjecutorHerramientas
+	// DirectorioHabilidades es donde vive el catalogo de SKILL.md
+	DirectorioHabilidades string
+	// Registrar arma el registro de herramientas de un turno. si es nil se
+	// usan las que traiga Herramientas tal cual.
+	Registrar func(hctx ContextoHerramientas) EjecutorHerramientas
+	// NombreDueno y Zona entran en el prompt
+	// Memoria es el almacen de notas. nil = el agente no recuerda nada
+	Memoria AlmacenMemoria
+	// Programaciones es el almacen de programaciones. nil = no puede programar
+	Programaciones AlmacenProgramaciones
+	// Tareas es donde apunta trabajo en curso. nil = no puede apuntar
+	Tareas AlmacenTareas
+	// Observaciones es donde una vigilancia guarda lo que vio
+	Observaciones AlmacenObservaciones
+	// DirectorioFuente es la raiz del codigo que read_source puede leer
+	DirectorioFuente string
+	// Apps son las integraciones conectadas que el agente puede usar
+	Apps        AlmacenAppsAgente
+	NombreDueno string
+	Zona        string
+	// LimiteVueltas corta un bucle que no termina. sin esto, un modelo que
+	// insiste en una herramienta rota consume tokens hasta el infinito.
+	LimiteVueltas int
+	// GastoMaximoUSD por turno es un segundo cinturon ademas del tope diario
+	GastoMaximoUSD float64
+}
+
+// EntradaAgente es lo que dispara un turno.
+type EntradaAgente struct {
+	TurnoID     int64
+	ChatJID     string
+	MsgID       string
+	Instruccion string
+	// OwnerID es de quien es la memoria y el tope de gasto
+	OwnerID string
+	// HiloID es el hilo del turno; sin el no se puede programar
+	HiloID int64
+}
+
+// ResultadoAgente es lo que salio del turno.
+type ResultadoAgente struct {
+	Respuesta     string
+	Estado        string
+	TokensEntrada int64
+	TokensSalida  int64
+	CosteUSD      float64
+	// Pregunta es la que se hizo con ask_user. si no es nil el turno queda
+	// esperando y no se cierra
+	Pregunta *modelos.Pregunta
+	Vueltas  int
+}
+
+// Ejecutar corre el turno hasta que el modelo termina.
+//
+// no devuelve error por un fallo del modelo: devuelve un Resultado con el
+// motivo. el turno se cierra igual y el siguiente no se queda colgado esperando.
+func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transporte) (ResultadoAgente, error) {
+	res := ResultadoAgente{Respuesta: "", Estado: ""}
+
+	if a.LLM == nil {
+		return res, errors.New("no hay modelo configurado")
+	}
+
+	limite := a.LimiteVueltas
+	if limite <= 0 {
+		limite = 8
+	}
+
+	// el ejecutor de este turno: sabe a que chat escribe y donde deja la
+	// respuesta. el agente nunca elige destinatario
+	var respuesta, estado string
+	// si el modelo pregunta, aqui queda la pregunta y el turno no cierra
+	var pregunta modelos.Pregunta
+	ejecutor, err := a.ejecutorDeTurno(wa, in, &respuesta, &estado, &pregunta)
+	if err != nil {
+		return res, err
+	}
+
+	// el prompt se arma por turno porque la memoria y la hora cambian
+	ctxPrompt := ContextoPrompt{
+		NombreDueno: a.NombreDueno,
+		Ahora:       time.Now(),
+		Zona:        a.Zona,
+		Habilidades: a.catalogo(ejecutor),
+	}
+	// la memoria entra en el prompt para que el agente no pregunte lo que ya
+	// sabe. si falla, el turno sigue: perder el contexto es malo, no arrancar
+	// es peor
+	if a.Repo != nil {
+		dueno := in.OwnerID
+		if dueno == "" {
+			dueno = "dueno"
+		}
+		if notas, err := a.Repo.MemoriaParaPrompt(ctx, dueno, 20); err == nil {
+			ctxPrompt.Memoria = notas
+		}
+	}
+
+	mensajes := []MensajeLLM{
+		{Rol: "system", Contenido: ArmarSystemPrompt(ctxPrompt)},
+	}
+
+	// el historial reciente da contexto sin gastar demasiado
+	mensajes = append(mensajes, a.historial(ctx, in.ChatJID)...)
+	mensajes = append(mensajes, MensajeLLM{Rol: "user", Contenido: in.Instruccion})
+
+	for vuelta := 1; vuelta <= limite; vuelta++ {
+		res.Vueltas = vuelta
+
+		if err := ctx.Err(); err != nil {
+			return res, err
+		}
+
+		// se corta antes de gastar mas: el tope por turno es un cinturon
+		// aparte del diario
+		if a.GastoMaximoUSD > 0 && res.CosteUSD >= a.GastoMaximoUSD && res.CosteUSD > 0 {
+			a.anotar(ctx, in.TurnoID, modelos.EventoTurno{
+				Tipo: modelos.EventoError,
+				Contenido: fmt.Sprintf("turno cortado: gastó %.4f USD, tope %.4f",
+					res.CosteUSD, a.GastoMaximoUSD),
+			})
+			return res, nil
+		}
+
+		resp, err := a.LLM.Completar(ctx, mensajes, ejecutor.Definiciones())
+		if err != nil {
+			a.anotar(ctx, in.TurnoID, modelos.EventoTurno{
+				Tipo: modelos.EventoError, Contenido: err.Error(),
+			})
+			return res, err
+		}
+
+		res.TokensEntrada += resp.TokensEntrada
+		res.TokensSalida += resp.TokensSalida
+		// el gasto del turno, sin el cual el tope diario no puede saltar
+		if co, ok := a.LLM.(Costeador); ok {
+			res.CosteUSD += co.Coste(resp)
+		}
+
+		// sin herramientas pedidas, el modelo termino de pensar
+		if len(resp.Llamadas) == 0 {
+			a.anotar(ctx, in.TurnoID, modelos.EventoTurno{
+				Tipo: modelos.EventoMensaje, Contenido: resp.Texto,
+			})
+			if respuesta == "" && resp.Texto != "" {
+				// el modelo contesto sin llamar a send_message: se entrega
+				// igual, porque perder la respuesta es peor que entregarla
+				respuesta = resp.Texto
+			}
+			break
+		}
+
+		// ya se gasto lo maximo: no se le da otra vuelta al modelo
+		if a.GastoMaximoUSD > 0 && res.CosteUSD >= a.GastoMaximoUSD {
+			a.anotar(ctx, in.TurnoID, modelos.EventoTurno{
+				Tipo: modelos.EventoError,
+				Contenido: fmt.Sprintf("turno cortado: gastó %.4f USD, tope %.4f",
+					res.CosteUSD, a.GastoMaximoUSD),
+			})
+			return res, nil
+		}
+
+		// anotar lo que el modelo quiso hacer, con sus argumentos
+		mensajes = append(mensajes, MensajeLLM{
+			Rol:       "assistant",
+			Contenido: resp.Texto,
+			Llamadas:  resp.Llamadas,
+		})
+
+		for _, llamada := range resp.Llamadas {
+			resultado, errHer := a.ejecutarHerramienta(ctx, ejecutor, llamada, in.TurnoID)
+
+			mensajes = append(mensajes, MensajeLLM{
+				Rol:       "tool",
+				Contenido: resultado,
+				LlamadaID: llamada.ID,
+			})
+
+			if errHer != nil {
+				// el error se le cuenta al modelo, no rompe el turno: puede
+				// intentar otra cosa
+				slog.Warn("una herramienta fallo", "herramienta", llamada.Nombre, "error", errHer)
+			}
+		}
+
+		// pregunto algo: el turno queda esperando la respuesta del cliente.
+		// se mira aqui, despues de ejecutar: es ask_user quien rellena la
+		// pregunta, no el modelo al responder
+		if pregunta.Texto != "" {
+			res.Pregunta = &pregunta
+			res.Respuesta = ""
+			a.anotar(ctx, in.TurnoID, modelos.EventoTurno{
+				Tipo:      modelos.EventoMensaje,
+				Contenido: "pregunta al cliente: " + pregunta.Texto,
+			})
+			return res, nil
+		}
+	}
+
+	res.Respuesta = respuesta
+	res.Estado = estado
+
+	// si el modelo pidio la ultima vuelta con una herramienta, el bucle acaba
+	// por limite, no por decision del modelo. se marca como fallo parcial
+	if res.Vueltas >= limite && respuesta == "" {
+		return res, fmt.Errorf("el agente no termino en %d vueltas", limite)
+	}
+	return res, nil
+}
+
+// ejecutarHerramienta llama al registro y anota el resultado.
+func (a *Agente) ejecutarHerramienta(ctx context.Context, ejecutor EjecutorHerramientas, llamada LlamadaHerramienta, turnoID int64) (string, error) {
+	if ejecutor == nil {
+		return "error: no hay herramientas disponibles", errors.New("sin herramientas")
+	}
+
+	resultado, err := ejecutor.Ejecutar(ctx, llamada.Nombre, json.RawMessage(llamada.Argumentos))
+	if err != nil {
+		mensaje := fmt.Sprintf("error: %v", err)
+		a.anotar(ctx, turnoID, modelos.EventoTurno{
+			Tipo:        modelos.EventoHerramienta,
+			Herramienta: llamada.Nombre,
+			Contenido:   mensaje,
+		})
+		return mensaje, err
+	}
+
+	a.anotar(ctx, turnoID, modelos.EventoTurno{
+		Tipo:        modelos.EventoHerramienta,
+		Herramienta: llamada.Nombre,
+		Contenido:   resultado,
+	})
+	return resultado, nil
+}
+
+// anotar guarda la traza sin romper el turno si falla.
+func (a *Agente) anotar(ctx context.Context, turnoID int64, e modelos.EventoTurno) {
+	// solo se salta si no hay donde escribir. el id 0 es un turno que aun no
+	// se guardo: la traza se anota igual, porque perder el rastro justo cuando
+	// algo va mal es lo peor que puede pasar al depurar
+	if a.Repo == nil {
+		return
+	}
+	e.TurnoID = turnoID
+	// el contexto del turno puede estar cancelado; la traza debe quedar igual
+	if err := a.Repo.AnotarEvento(context.WithoutCancel(ctx), e); err != nil {
+		slog.Warn("no pude anotar el evento del turno", "error", err)
+	}
+}
+
+// historial trae los ultimos mensajes del chat como contexto.
+func (a *Agente) historial(ctx context.Context, chatJID string) []MensajeLLM {
+	if a.Repo == nil || chatJID == "" {
+		return nil
+	}
+	msgs, err := a.Repo.MensajesDeChat(ctx, chatJID, 20)
+	if err != nil {
+		return nil
+	}
+
+	salida := make([]MensajeLLM, 0, len(msgs))
+	for _, m := range msgs {
+		texto := m.Texto
+		if texto == "" {
+			texto = m.Caption
+		}
+		if texto == "" {
+			texto = "(" + m.Tipo + ")"
+		}
+		rol := "user"
+		if m.DesdeMi {
+			rol = "assistant"
+		}
+		salida = append(salida, MensajeLLM{Rol: rol, Contenido: texto})
+	}
+	return salida
+}
+
+// catalogo lista las habilidades disponibles para el prompt.
+//
+// lo pregunta al ejecutor del turno y no a un registro fijo: en produccion el
+// registro se arma por turno, asi que a.Herramientas es nil y leer el
+// catalogo desde ahi devolvia siempre nada. el prompt se quedaba sin
+// mencionar ninguna habilidad, que es justo el bug que decia el traspaso.
+//
+// si el ejecutor no sabe dar el catalogo, se cae al directorio: mejor un
+// catalogo leido del disco que ninguno.
+func (a *Agente) catalogo(ejecutor EjecutorHerramientas) []Habilidad {
+	type conCatalogo interface{ Catalogo() []Habilidad }
+	if c, ok := ejecutor.(conCatalogo); ok {
+		if hab := c.Catalogo(); len(hab) > 0 {
+			return hab
+		}
+	}
+	if a.DirectorioHabilidades == "" {
+		return nil
+	}
+	return leerCatalogo(a.DirectorioHabilidades)
+}
+
+// leerCatalogo es la version que no depende del ejecutor: lee el disco.
+//
+// vive en servicios y no en herramientas para no crear un ciclo de import:
+// herramientas ya importa servicios.
+func leerCatalogo(dir string) []Habilidad {
+	entradas, err := os.ReadDir(dir)
+	if err != nil {
+		return nil
+	}
+	var salida []Habilidad
+	for _, e := range entradas {
+		if !e.IsDir() {
+			continue
+		}
+		ruta := filepath.Join(dir, e.Name(), "SKILL.md")
+		datos, err := os.ReadFile(ruta)
+		if err != nil {
+			continue
+		}
+		salida = append(salida, Habilidad{
+			Nombre:      e.Name(),
+			Descripcion: descripcionDeFrontmatter(string(datos)),
+		})
+	}
+	return salida
+}
+
+// descripcionDeFrontmatter saca la linea `description:` del frontmatter.
+func descripcionDeFrontmatter(texto string) string {
+	if !strings.HasPrefix(texto, "---\n") {
+		return ""
+	}
+	resto := texto[len("---\n"):]
+	fin := strings.Index(resto, "\n---")
+	if fin < 0 {
+		return ""
+	}
+	for _, cruda := range strings.Split(resto[:fin], "\n") {
+		linia := strings.TrimSpace(cruda)
+		if !strings.HasPrefix(linia, "description:") {
+			continue
+		}
+		valor := strings.TrimSpace(strings.TrimPrefix(linia, "description:"))
+		return strings.Trim(valor, `"'`)
+	}
+	return ""
+}
+
+// AlmacenAppsAgente es lo que el agente necesita de las apps conectadas.
+//
+// se declara aqui y no se reutiliza ServicioApps para que el paquete de
+// herramientas no dependa de la implementacion de oauth: en un test se puede
+// pasar un doble de cuatro lineas.
+type AlmacenAppsAgente interface {
+	ListarApps(ctx context.Context, ownerID string) ([]modelos.AppDelTurno, error)
+	LlamarApp(ctx context.Context, ownerID, slug, herramienta string, argumentos map[string]any) (string, error)
+}
