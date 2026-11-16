@@ -40,6 +40,8 @@ type ControladorInterfaz struct {
 	LLMListo  bool
 	// Prefs guarda los ajustes de la cuenta (tema, uso, perfil de primera vez)
 	Prefs *repositorios.RepoPreferencias
+	// Adjuntos resuelve los archivos que el dueno sube al chat
+	Adjuntos *repositorios.RepoAdjuntos
 	// ModoDev habilita POST /api/dev/entrar, que reparte el token en una
 	// cookie. nunca debe estar encendido en produccion
 	ModoDev bool
@@ -187,6 +189,7 @@ func (c *ControladorInterfaz) conversacion(ctx context.Context) (modelos.Hilo, [
 			Reaction:    m.Reaccion,
 		})
 	}
+	c.ponerAdjuntos(ctx, mensajes)
 
 	turnos, err := c.Repo.TurnosDelHilo(ctx, hilo.ID, 50)
 	if err != nil {
@@ -451,6 +454,8 @@ func (c *ControladorInterfaz) Enviar(w http.ResponseWriter, r *http.Request) {
 			ChoiceIDs []string `json:"choiceIds"`
 			Custom    bool     `json:"custom"`
 		} `json:"questionAnswer"`
+		// AttachmentIDs son los archivos ya subidos con /api/uploads
+		AttachmentIDs []string `json:"attachmentIds"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 		escribirError(w, http.StatusBadRequest, "cuerpo invalido")
@@ -488,12 +493,27 @@ func (c *ControladorInterfaz) Enviar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// los adjuntos se enlazan despues de guardar el mensaje: primero tiene que
+	// existir la fila a la que colgarlos
+	adjuntos := []repositorios.Adjunto(nil)
+	if c.Adjuntos != nil && len(in.AttachmentIDs) > 0 {
+		if err := c.Adjuntos.Enlazar(ctx, owner, msg.ID, in.AttachmentIDs); err != nil {
+			escribirError(w, http.StatusInternalServerError, "no pude enlazar los adjuntos: "+err.Error())
+			return
+		}
+		if porMensaje, err := c.Adjuntos.DeMensajes(ctx, owner, []int64{msg.ID}); err == nil {
+			adjuntos = porMensaje[msg.ID]
+		}
+	}
+
 	if c.Turnos == nil {
 		escribirError(w, http.StatusServiceUnavailable, "el agente no esta corriendo")
 		return
 	}
 
-	turnoID, _, err := c.Turnos.EncolarWeb(ctx, hilo, texto, msg.ID)
+	// el modelo solo ve texto: los adjuntos viajan dentro de la instruccion,
+	// no como campo aparte. el mensaje guardado queda limpio
+	turnoID, _, err := c.Turnos.EncolarWeb(ctx, hilo, texto+c.notaDeAdjuntos(ctx, adjuntos), msg.ID)
 	if err != nil {
 		escribirError(w, http.StatusInternalServerError, "no pude encolar el turno: "+err.Error())
 		return
@@ -820,5 +840,6 @@ func (c *ControladorInterfaz) Alrededor(w http.ResponseWriter, r *http.Request) 
 			Reaction:    m.Reaccion,
 		})
 	}
+	c.ponerAdjuntos(r.Context(), mensajes)
 	escribirJSON(w, http.StatusOK, mensajes)
 }

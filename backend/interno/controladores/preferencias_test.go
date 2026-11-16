@@ -19,7 +19,7 @@ func TestPreferenciasSiempreTraenElContratoCompleto(t *testing.T) {
 
 func TestLoGuardadoGanaAlDefecto(t *testing.T) {
 	p := preferenciasPorDefecto(map[string]any{
-		"timeZone":      "America/Lima",
+		"timeZone":        "America/Lima",
 		"proactivePaused": true,
 	})
 	if p["timeZone"] != "America/Lima" {

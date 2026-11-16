@@ -35,6 +35,8 @@ type Dependencias struct {
 	Boveda *ControladorBoveda
 	// Voz dice si hay transcripcion y sintesis, y guarda la voz elegida
 	Voz *ControladorVoz
+	// Adjuntos guarda y sirve los archivos que el dueno sube al chat
+	Adjuntos *ControladorAdjuntos
 	// WebhookMeta solo se monta con TRANSPORTE_WA=meta. va fuera del candado
 	// del token porque quien llama es meta, que no lo tiene
 	WebhookMeta *ControladorWebhookMeta
@@ -115,6 +117,9 @@ func NuevoEnrutador(d Dependencias, origenes []string) chi.Router {
 		}
 		if d.Voz != nil {
 			d.Voz.Rutas(corta)
+		}
+		if d.Adjuntos != nil {
+			d.Adjuntos.Rutas(corta)
 		}
 		if d.Lateral != nil {
 			d.Lateral.Rutas(corta)

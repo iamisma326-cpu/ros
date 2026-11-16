@@ -7,8 +7,10 @@
 package controladores
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -183,4 +185,37 @@ func (c *ControladorInterfaz) RegistrarAjustes(r chi.Router) {
 	r.Post("/api/onboarding/suggestions", c.SugerenciasDeOnboarding)
 	r.Post("/api/onboarding/updates-email", c.CorreoDeOnboarding)
 	r.Get("/api/vault/{id}/icon", c.IconoDeBoveda)
+}
+
+// ponerAdjuntos rellena el campo Attachments de los mensajes en una sola
+// consulta: una por globo serían decenas de viajes por cada carga del chat.
+func (c *ControladorInterfaz) ponerAdjuntos(ctx context.Context, mensajes []mensajeUI) {
+	if c.Adjuntos == nil || len(mensajes) == 0 {
+		return
+	}
+	ids := make([]int64, 0, len(mensajes))
+	for _, m := range mensajes {
+		if n, err := strconv.ParseInt(m.ID, 10, 64); err == nil {
+			ids = append(ids, n)
+		}
+	}
+	porMensaje, err := c.Adjuntos.DeMensajes(ctx, c.dueno(), ids)
+	if err != nil {
+		return
+	}
+	for i := range mensajes {
+		n, err := strconv.ParseInt(mensajes[i].ID, 10, 64)
+		if err != nil {
+			continue
+		}
+		lista := porMensaje[n]
+		if len(lista) == 0 {
+			continue
+		}
+		salida := make([]any, 0, len(lista))
+		for _, a := range lista {
+			salida = append(salida, artefactoUI(a))
+		}
+		mensajes[i].Attachments = salida
+	}
 }

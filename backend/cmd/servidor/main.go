@@ -249,10 +249,15 @@ func main() {
 			Modelo:    conf.LLMModelo,
 			LLMListo:  servTurnos != nil,
 			Prefs:     repositorios.NuevoRepoPreferencias(pool),
+			Adjuntos:  repositorios.NuevoRepoAdjuntos(pool),
 			ModoDev:   os.Getenv("ROS_MODO_DEV") == "true",
 		},
 		Voz: &controladores.ControladorVoz{
 			Prefs: repositorios.NuevoRepoPreferencias(pool),
+		},
+		Adjuntos: &controladores.ControladorAdjuntos{
+			Repo:    repositorios.NuevoRepoAdjuntos(pool),
+			OwnerID: conf.AgenteDueno,
 		},
 		WebhookMeta: alcanceMeta,
 		Historial:   historialCtl,
