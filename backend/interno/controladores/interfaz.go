@@ -77,6 +77,7 @@ func (c *ControladorInterfaz) Rutas(r chi.Router) {
 	// uso y boveda: formas vacias pero validas para que las pantallas no
 	// pinten errores mientras hay bóveda completa
 	r.Get("/api/models", c.Modelos)
+	c.RegistrarModelos(r)
 	r.Get("/api/trust/export", c.TrustExport)
 	r.Put("/api/trust/limit", c.TrustLimit)
 }
@@ -706,15 +707,6 @@ func (c *ControladorInterfaz) TrustLimit(w http.ResponseWriter, _ *http.Request)
 func (c *ControladorInterfaz) TrustExport(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	_, _ = w.Write([]byte("Ros✨ — registro de confianza (vacío)\n"))
-}
-
-// Modelos sirve /api/models. ros configura el modelo por entorno (no por la
-// interfaz), y la vista de uso necesita la forma vacía pero válida.
-func (c *ControladorInterfaz) Modelos(w http.ResponseWriter, _ *http.Request) {
-	escribirJSON(w, http.StatusOK, map[string]any{
-		"connections": []any{},
-		"selection":   nil,
-	})
 }
 
 // BovedaLista sirve /api/vault. la bóveda existe en el backend, pero la
