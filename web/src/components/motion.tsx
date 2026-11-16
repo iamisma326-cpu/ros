@@ -106,7 +106,7 @@ export function NodGlyph({
             setPhase(live.current.thinking ? 'spin' : 'rest');
         }}
       >
-        {dot}
+        {(orbiting || reaction || thinking) && dot}
       </g>
     </svg>
   );

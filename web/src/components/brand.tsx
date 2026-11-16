@@ -28,6 +28,10 @@ export function CatMark({
         stroke="currentColor"
         strokeWidth={strokeWidth}
       />
+      {/* interior de las orejas: el rosa de la marca, sin el punto que antes
+          parecia una notificacion sobre la oreja */}
+      <path d="M8.26 10.85 7.32 6.83 11.18 8.15Z" fill="var(--brand-pink)" opacity="0.9" />
+      <path d="M23.74 10.85 24.68 6.83 20.82 8.15Z" fill="var(--brand-pink)" opacity="0.9" />
       {/* cara */}
       <path
         d="M16 8.05c4.75 0 8.2 3.02 8.2 7.75 0 5-3.45 9.4-8.2 9.4s-8.2-4.4-8.2-9.4c0-4.73 3.45-7.75 8.2-7.75Z"
