@@ -1033,10 +1033,10 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                         type="button"
                         className="composer-file-retry"
                         onClick={() => retryAttachment(item)}
-                        aria-label={`Retry ${item.artifact ? 'checking' : 'uploading'} ${item.name}`}
+                        aria-label={`Reintentar ${item.artifact ? 'la comprobación' : 'la subida'} de ${item.name}`}
                       >
                         <RotateCcw size={12} />
-                        Retry
+                        Reintentar
                       </button>
                     </Tooltip>
                   )}

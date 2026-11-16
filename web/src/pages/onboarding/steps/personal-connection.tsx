@@ -102,7 +102,7 @@ export function PersonalConnection({
     : !configuration.data || !apps.data
       ? 'No se pudieron comprobar tus conexiones de apps.'
       : !configuration.data.integrationsReady
-        ? `${kind === 'email' ? 'Email' : 'Calendar'} connections aren’t available right now.`
+        ? `${kind === 'email' ? 'Correo' : 'Calendario'}: las conexiones no están disponibles ahora mismo.`
         : '';
   const canConnect = (slug: PersonalProvider) => {
     const entry = providers.find((item) => item.slug === slug)!;
@@ -264,14 +264,14 @@ export function PersonalConnection({
                     <Button
                       variant="secondary"
                       size="sm"
-                      aria-label={`${reconnect ? 'Reconnect' : 'Connect'} ${name}${reconnect ? '' : ' via Composio'}`}
+                      aria-label={`${reconnect ? 'Volver a conectar' : 'Conectar'} ${name}${reconnect ? '' : ' con Composio'}`}
                       disabled={!canConnect(slug) || Boolean(pending)}
                       onClick={() => connect(slug)}
                     >
                       {error && provider === slug ? (
-                        'Try again'
+                        'Reintentar'
                       ) : reconnect ? (
-                        'Reconnect'
+                        'Volver a conectar'
                       ) : (
                         <>
                           <ComposioMark />

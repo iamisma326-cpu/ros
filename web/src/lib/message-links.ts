@@ -35,7 +35,7 @@ export function setupLink(
   const app = {
     href: link.href,
     setup: 'app',
-    label: appLabel.test(label) ? label : 'Connect app',
+    label: appLabel.test(label) ? label : 'Conectar la app',
   } as const;
   if (link.kind === 'external') {
     const url = new URL(link.href);
@@ -46,7 +46,7 @@ export function setupLink(
   return {
     href: link.href,
     setup: link.setup,
-    label: label && !label.includes(link.href) ? label : 'Open Vault',
+    label: label && !label.includes(link.href) ? label : 'Abrir la bóveda',
   };
 }
 

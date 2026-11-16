@@ -213,7 +213,7 @@ export function VoiceConnections({
                     ? 'Usar clave de API'
                     : connected
                       ? 'Añadir clave de API'
-                      : 'Connect'}
+                      : 'Conectar'}
                 </Button>
               </div>
             )}
@@ -263,7 +263,7 @@ export function VoiceConnections({
                           disabled={disabled || busy || Boolean(key.trim())}
                           onClick={() => setDisconnecting(connection)}
                         >
-                          Disconnect
+                          Desconectar
                         </Button>
                       </div>
                     )}
@@ -291,7 +291,7 @@ export function VoiceConnections({
                             navigate('/settings/models');
                           }}
                         >
-                          Models
+                          Modelos
                         </a>
                         , o desconecta las cuentas sobrantes.
                       </>
@@ -332,7 +332,7 @@ export function VoiceConnections({
                 )}
                 <div className="voice-connect-actions">
                   <Button type="submit" size="sm" disabled={disabled || busy || !key.trim()}>
-                    {models.busy ? 'Conectando…' : 'Connect'}
+                    {models.busy ? 'Conectando…' : 'Conectar'}
                   </Button>
                   <Button
                     type="button"
@@ -345,7 +345,7 @@ export function VoiceConnections({
                       models.setError('');
                     }}
                   >
-                    Cancel
+                    Cancelar
                   </Button>
                 </div>
               </form>
@@ -439,7 +439,7 @@ export function VoiceConnections({
         }}
       >
         <DialogContent aria-describedby={undefined}>
-          <DialogTitle>Disconnect {modelProviderNames[provider]}?</DialogTitle>
+          <DialogTitle>Desconectar {modelProviderNames[provider]}?</DialogTitle>
           <p className="field-hint">
             Las voces y modelos que usan esta conexión necesitarán otra cuenta.
           </p>
@@ -451,7 +451,7 @@ export function VoiceConnections({
               disabled={models.busy}
               onClick={() => setDisconnecting(null)}
             >
-              Cancel
+              Cancelar
             </Button>
             <Button
               type="button"
@@ -469,7 +469,7 @@ export function VoiceConnections({
                   });
               }}
             >
-              Disconnect
+              Desconectar
             </Button>
           </div>
         </DialogContent>

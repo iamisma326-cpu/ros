@@ -178,7 +178,7 @@ function SetupAction({
         ) : (
           <Icon size={28} aria-hidden="true" />
         )}
-        <span className="setup-app-name">{app?.name ?? label.replace(/^Connect\s+/i, '')}</span>
+        <span className="setup-app-name">{app?.name ?? label.replace(/^Conectar( la app)?\s*/i, '')}</span>
         <Button
           type="button"
           variant="outline"
@@ -186,13 +186,13 @@ function SetupAction({
           data-setup={setup}
           className="setup-app-action"
           disabled={app?.available === false}
-          aria-label={`${app?.available === false ? 'Expired' : 'Connect'} ${app?.name ?? label.replace(/^Connect\s+/i, '')}`}
+          aria-label={`${app?.available === false ? 'Caducado' : 'Conectar'} ${app?.name ?? label.replace(/^Conectar( la app)?\s*/i, '')}`}
           onClick={(event) => {
             captureAnalytics('setup_link_clicked', { setup });
             onConnect(href, event.currentTarget);
           }}
         >
-          {app?.available === false ? 'Expired' : 'Connect'}
+          {app?.available === false ? 'Caducado' : 'Conectar'}
         </Button>
       </div>
     );
@@ -317,8 +317,8 @@ export function SetupActions({
     try {
       if (popup) {
         popup.opener = null;
-        popup.document.title = 'Connect to Ros';
-        popup.document.body.textContent = 'Preparing secure sign-in…';
+        popup.document.title = 'Conectar con Ros';
+        popup.document.body.textContent = 'Preparando el acceso seguro…';
       }
     } catch {}
     const previous = apps.get(href);

@@ -151,10 +151,10 @@ export function PrivateEntryWorkspace({
             aria-modal={narrow || undefined}
             aria-label={
               entry.kind === 'card'
-                ? 'New payment card'
+                ? 'Nueva tarjeta de pago'
                 : entry.kind === 'payment'
-                  ? 'Private payment'
-                  : 'Private sign-in'
+                  ? 'Pago privado'
+                  : 'Inicio de sesión privado'
             }
             tabIndex={-1}
             data-analytics-private

@@ -128,15 +128,15 @@ function ApprovalStatus({ state, sends = false }: { state: ApprovalState; sends?
       {state === 'declined' && <X size={16} aria-hidden="true" />}
       {state === 'working'
         ? sends
-          ? 'Sending…'
-          : 'Working…'
+          ? 'Enviando…'
+          : 'Trabajando…'
         : state === 'done'
           ? sends
-            ? 'Sent'
+            ? 'Enviado'
             : 'Hecho'
           : state === 'declined'
-            ? 'Cancelled'
-            : 'Expired'}
+            ? 'Cancelado'
+            : 'Caducado'}
     </span>
   );
 }
@@ -207,7 +207,7 @@ export function ApprovalChoiceCard({
         <div className="choice-card-list" role="group" aria-label="Tu respuesta">
           <div className="choice-card-row choice-card-chosen">
             {state !== 'expired' && <ChoiceBadge index={chosen} on />}
-            <ChoiceCopy label={state === 'expired' ? 'Expired' : rows[chosen]!} />
+            <ChoiceCopy label={state === 'expired' ? 'Caducado' : rows[chosen]!} />
             {(state === 'working' || state === 'done') && <ApprovalStatus state={state} />}
           </div>
         </div>
@@ -277,8 +277,8 @@ export function CodeRequestCard({ kind }: { kind: 'otp' | 'payment' }) {
   const otp = kind === 'otp';
   return (
     <ActionCard
-      label={otp ? 'Waiting for a verification code' : 'Waiting for a security code'}
-      title={otp ? 'Verification code' : 'Card security code'}
+      label={otp ? 'Esperando un código de verificación' : 'Esperando un código de seguridad'}
+      title={otp ? 'Código de verificación' : 'Código de seguridad de la tarjeta'}
     >
       <div className="code-card-slots" aria-hidden="true">
         {Array.from({ length: otp ? 6 : 3 }, (_, index) => (

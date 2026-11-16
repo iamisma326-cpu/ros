@@ -553,7 +553,7 @@ async function readDeck(buffer: ArrayBuffer): Promise<Deck> {
     return parts.get(path);
   };
   const presentation = part('ppt/presentation.xml');
-  if (!presentation) throw new Error('Not a presentation.');
+  if (!presentation) throw new Error('No es una presentación.');
   const size = child(presentation.doc.documentElement, 'sldSz');
   const width = numeric(size, 'cx') ?? 12_192_000;
   const height = numeric(size, 'cy') ?? 6_858_000;

@@ -505,10 +505,10 @@ export function VaultDetails({
                 disabled={saving}
                 onClick={discardChanges}
               >
-                Cancel
+                Cancelar
               </Button>
               <Button type="submit" size="sm" form={formId} disabled={saving || !dirty}>
-                {saving ? 'Guardando…' : 'Save'}
+                {saving ? 'Guardando…' : 'Guardar'}
               </Button>
             </>
           ) : (
@@ -520,7 +520,7 @@ export function VaultDetails({
               disabled={!details || saving}
               onClick={() => startEditing()}
             >
-              Edit
+              Editar
             </Button>
           )}
         </div>
@@ -661,10 +661,10 @@ export function VaultDetails({
                 setDeleting(false);
               }}
             >
-              Cancel
+              Cancelar
             </Button>
             <Button variant="destructive" disabled={saving} onClick={() => void remove()}>
-              {saving ? 'Borrando…' : `Delete ${item}`}
+              {saving ? 'Borrando…' : `Borrar ${item}`}
             </Button>
           </div>
         </DialogContent>

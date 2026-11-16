@@ -8,10 +8,10 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, Loading, Notice 
 type Command = NonNullable<TrustStep['command']>;
 
 function commandStatus(command: Command) {
-  if (command.state === 'running') return 'Running';
-  if (command.state === 'interrupted') return 'Interrupted';
-  if (command.state === 'failed') return 'Failed';
-  return command.exitCode === null ? 'Finished' : `Exit ${command.exitCode}`;
+  if (command.state === 'running') return 'Ejecutando';
+  if (command.state === 'interrupted') return 'Interrumpido';
+  if (command.state === 'failed') return 'Falló';
+  return command.exitCode === null ? 'Terminado' : `Salió con ${command.exitCode}`;
 }
 
 export function WorkspaceCommandLine({ command, onOpen }: { command: Command; onOpen(): void }) {

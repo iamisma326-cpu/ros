@@ -182,16 +182,16 @@ function TaskCards({
     const connection = connections.find((entry) => entry.slug === task.source);
     const label =
       state === 'working'
-        ? 'On it…'
+        ? 'En eso…'
         : state === 'needs_you'
           ? 'Esperándote'
           : state === 'waiting'
-            ? 'Waiting'
+            ? 'Esperando'
             : state === 'sent'
-              ? 'Request sent'
+              ? 'Solicitud enviada'
               : task.kind === 'ongoing'
-                ? 'Set up'
-                : 'Done';
+                ? 'Configurar'
+                : 'Hecha';
     return (
       <Rise key={task.id} show={shown} index={index} className="task-card-rise">
         <button
@@ -2131,7 +2131,7 @@ export function Chat({
                     setUnreadAttempt((value) => value + 1);
                   }}
                 >
-                  Retry
+                  Reintentar
                 </Button>
               </div>
             )}
@@ -2151,7 +2151,7 @@ export function Chat({
                       </span>
                     </Tooltip>
                     <Button variant="ghost" size="sm" onClick={() => void history(true)}>
-                      Retry
+                      Reintentar
                     </Button>
                   </>
                 ) : loadingHistory ? (
@@ -2401,8 +2401,8 @@ export function Chat({
                   size="sm"
                   aria-label={
                     unseen
-                      ? `Back to latest, ${unseen} new ${unseen === 1 ? 'reply' : 'replies'}`
-                      : 'Back to latest'
+                      ? `Volver al final, ${unseen} ${unseen === 1 ? 'respuesta nueva' : 'respuestas nuevas'}`
+                      : 'Volver al final'
                   }
                   onClick={() => {
                     unreadPositioned.current = currentUnreadVisit.current;
@@ -2414,8 +2414,8 @@ export function Chat({
                 >
                   <ArrowDown size={16} />
                   {unseen
-                    ? `${unseen > 99 ? '99+' : unseen} new ${unseen === 1 ? 'reply' : 'replies'}`
-                    : 'Back to latest'}
+                    ? `${unseen > 99 ? '99+' : unseen} ${unseen === 1 ? 'respuesta nueva' : 'respuestas nuevas'}`
+                    : 'Volver al final'}
                 </Button>
               )}
             </div>

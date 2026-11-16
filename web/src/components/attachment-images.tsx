@@ -65,7 +65,7 @@ function AttachmentThumbnail({ image }: { image: ImagePreview }) {
         <AttachmentVideo item={image} preview />
         <span className="attachment-media-label" aria-hidden="true">
           <Play size={24} />
-          Video
+          Vídeo
         </span>
       </>
     );

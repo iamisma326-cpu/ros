@@ -85,7 +85,7 @@ function TaskActivity({ id }: { id: string }) {
           ) : (
             <span>
               {event.type === 'tool_failed' && (
-                <CircleAlert size={14} aria-label="Failed" className="task-activity-failed" />
+                <CircleAlert size={14} aria-label="Falló" className="task-activity-failed" />
               )}
               {event.parentRunId ? 'Ayudante · ' : ''}
               {event.summary}

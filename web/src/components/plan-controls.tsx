@@ -908,7 +908,7 @@ function TaskScheduleForm({
         )}
         {draft && (
           <Button type="submit" size="sm" disabled={busy || !valid}>
-            {busy ? 'Creating…' : 'Create schedule'}
+            {busy ? 'Creando…' : 'Crear programación'}
           </Button>
         )}
       </div>
@@ -974,7 +974,7 @@ export function PlanDetails({
           className="saved-plan-more"
           aria-expanded={open}
           aria-controls={id}
-          aria-label={`${open ? 'Hide' : 'See'} details for ${label}`}
+          aria-label={`${open ? 'Ocultar' : 'Ver'} los detalles de ${label}`}
           onClick={() => {
             setOpen(!open);
             onOpenChange?.(!open);

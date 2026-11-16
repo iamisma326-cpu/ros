@@ -78,7 +78,7 @@ export function ManualMcpDialog({
           </div>
         </div>
         <form onSubmit={(event) => void submit(event)} autoComplete="off">
-          <Field label="Name">
+          <Field label="Nombre">
             <Input
               name="name"
               placeholder="Mi espacio de trabajo"

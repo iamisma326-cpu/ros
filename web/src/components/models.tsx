@@ -394,7 +394,7 @@ function AzureKeyFields({
           }}
         />
       </Field>
-      <Field label="Model">
+      <Field label="Modelo">
         <select
           className="input"
           value={value.model}
@@ -500,7 +500,7 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
         ? [
             {
               label: `${modelProviderNames[keyProvider]} connection`,
-              before: 'Not saved',
+              before: 'Sin guardar',
               after: 'Connection details entered',
             },
           ]
@@ -572,17 +572,17 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
               {selectedModel?.audio && (
                 <span>
                   {selectedModel.textModelName
-                    ? `Text support: ${selectedModel.textModelName}`
-                    : 'Text model unavailable'}
+                    ? `Compatibilidad de texto: ${selectedModel.textModelName}`
+                    : 'Modelo de texto no disponible'}
                 </span>
               )}
             </div>
-            <ModelPicker manageConnections={false} surface="settings" label="Change" />
+            <ModelPicker manageConnections={false} surface="settings" label="Cambiar" />
           </div>
         </section>
       )}
       <div className="model-section-heading">
-        <h3>{connections.length ? 'Connections' : 'Connect a model'}</h3>
+        <h3>{connections.length ? 'Conexiones' : 'Conecta un modelo'}</h3>
         {!!connections.length && (
           <Button
             type="button"
@@ -596,7 +596,7 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
             }}
           >
             <Plus size={16} />
-            Add
+            Añadir
           </Button>
         )}
       </div>
@@ -676,7 +676,7 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
                 ? `Connect ${modelProviderNames[panel.provider]}`
                 : panelProvider
                   ? modelProviderNames[panelProvider]
-                  : 'Connections'}
+                  : 'Conexiones'}
           </DialogTitle>
           {panel?.type === 'providers' && (
             <>
@@ -780,10 +780,10 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
                             }
                           >
                             {connection.status === 'connected'
-                              ? 'Reload models'
+                              ? 'Recargar modelos'
                               : connection.status === 'loading'
-                                ? 'Load models'
-                                : 'Try again'}
+                                ? 'Cargar modelos'
+                                : 'Reintentar'}
                           </Button>
                         )}
                         {!connection.managed && (
@@ -924,14 +924,14 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
                   )}
                   <div className="model-dialog-actions">
                     <Button type="button" variant="ghost" disabled={busy} onClick={closePanel}>
-                      Cancel
+                      Cancelar
                     </Button>
                     <Button type="submit" disabled={busy || !canSaveKey}>
                       {models.busy
                         ? 'Saving…'
                         : modelProviderInfo[panel.provider].catalog === 'bundled'
-                          ? 'Save key'
-                          : 'Connect'}
+                          ? 'Guardar la clave'
+                          : 'Conectar'}
                     </Button>
                   </div>
                 </form>
@@ -1192,18 +1192,18 @@ export function ModelPicker({
             ? `Choose model: ${model.name}, ${sourceDescription}`
             : canChoose
               ? 'Elige un modelo'
-              : 'Connect a model'
+              : 'Conecta un modelo'
         }
         title={
           model
-            ? `${model.name} · ${sourceDescription}${model.audio ? ` · ${model.textModelName ? `Text support: ${model.textModelName}` : 'Text model unavailable'}` : ''}`
+            ? `${model.name} · ${sourceDescription}${model.audio ? ` · ${model.textModelName ? `Compatibilidad de texto: ${model.textModelName}` : 'Modelo de texto no disponible'}` : ''}`
             : undefined
         }
       >
         {label ?? (
           <>
             <span className="model-picker-name">
-              {model?.name ?? (canChoose ? 'Elige un modelo' : 'Connect a model')}
+              {model?.name ?? (canChoose ? 'Elige un modelo' : 'Conecta un modelo')}
             </span>
             {model ? <ChevronDown size={12} /> : <Plus size={16} />}
           </>
@@ -1294,7 +1294,7 @@ export function ModelPicker({
                       ? item.pricing === 'variable'
                         ? 'Price varies'
                         : !item.pricing
-                          ? 'Price unavailable'
+                          ? 'Precio no disponible'
                           : item.pricing.input === 0 && item.pricing.output === 0
                             ? 'Free tokens'
                             : `${modelPrice.format(item.pricing.input)} in · ${modelPrice.format(item.pricing.output)} out / 1M`
@@ -1325,8 +1325,8 @@ export function ModelPicker({
                         {item.audio && (
                           <span className="model-option-detail">
                             {item.textModelName
-                              ? `Text support: ${item.textModelName}`
-                              : 'Text model unavailable'}
+                              ? `Compatibilidad de texto: ${item.textModelName}`
+                              : 'Modelo de texto no disponible'}
                           </span>
                         )}
                       </span>
@@ -1421,7 +1421,7 @@ export function ModelPicker({
             trigger.current?.focus();
           }}
         >
-          <DialogTitle>Models</DialogTitle>
+          <DialogTitle>Modelos</DialogTitle>
           <ModelSettings />
         </DialogContent>
       </Dialog>

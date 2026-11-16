@@ -56,7 +56,7 @@ export function VoiceSample({
   onPlay(): void;
 }) {
   const label = voice
-    ? `${loading || playing ? 'Stop' : 'Play'} ${voice.name} sample, ${voice.description}`
+    ? `${loading || playing ? 'Detener' : 'Reproducir'} la muestra de ${voice.name}, ${voice.description}`
     : 'Preview voice';
   return (
     <Button
@@ -201,9 +201,9 @@ export function VoicePicker({
           <span id={`${id}-value`}>
             {value === null
               ? voices.length
-                ? 'Automatic'
+                ? 'Automática'
                 : 'Elige la voz'
-              : (selected?.name ?? 'Unavailable voice')}
+              : (selected?.name ?? 'Voz no disponible')}
           </span>
           <ChevronDown size={12} />
         </Button>
@@ -272,7 +272,7 @@ export function VoicePicker({
                 setQuery('');
                 search.current?.focus();
               }}
-              clearLabel="Clear voice search"
+              clearLabel="Limpiar la búsqueda de voz"
             />
             {showAutomatic && (
               <ActionMenuItem
@@ -282,7 +282,7 @@ export function VoicePicker({
                 onClick={() => onChange(null)}
               >
                 <span className="voice-picker-label">
-                  <span>Automatic</span>
+                  <span>Automática</span>
                   <small>Coincide con el idioma de la conversación</small>
                 </span>
                 {value === null && <Check size={16} />}
@@ -345,12 +345,12 @@ export function VoicePicker({
                       {!local
                         ? 'No disponible en este servidor'
                         : initializing
-                          ? 'Preparing voices…'
+                          ? 'Preparando las voces…'
                           : downloading
-                            ? `Downloading · ${Math.round(progress)}%`
+                            ? `Descargando · ${Math.round(progress)}%`
                             : local.state === 'failed' || preparationError
-                              ? 'Download interrupted'
-                              : '180 MB download'}
+                              ? 'Descarga interrumpida'
+                              : 'Descarga de 180 MB'}
                     </small>
                   </span>
                   {local && (!downloading || preparing) && (
@@ -359,19 +359,19 @@ export function VoicePicker({
                       disabled={disabled}
                       aria-label={
                         downloading
-                          ? 'Cancel voice download'
+                          ? 'Cancelar la descarga de voces'
                           : local.state === 'failed' || preparationError
-                            ? 'Retry voice download'
-                            : 'Download free voices'
+                            ? 'Reintentar la descarga de voces'
+                            : 'Descargar voces gratuitas'
                       }
                       onClick={downloading ? onCancelPreparation : onPrepare}
                     >
                       {!downloading && <Download size={14} />}
                       {downloading
-                        ? 'Cancel'
+                        ? 'Cancelar'
                         : local.state === 'failed' || preparationError
-                          ? 'Retry'
-                          : 'Download'}
+                          ? 'Reintentar'
+                          : 'Descargar'}
                     </ActionMenuItem>
                   )}
                 </div>
@@ -379,11 +379,11 @@ export function VoicePicker({
                   className="voice-download-progress"
                   data-active={downloading}
                   role={downloading ? 'progressbar' : undefined}
-                  aria-label={downloading ? 'Voice download' : undefined}
+                  aria-label={downloading ? 'Descarga de voces' : undefined}
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={downloading ? progress : undefined}
-                  aria-valuetext={initializing ? 'Downloaded. Preparing voices.' : undefined}
+                  aria-valuetext={initializing ? 'Descargado. Preparando las voces.' : undefined}
                 >
                   <span style={{ width: `${progress}%` }} />
                 </div>
@@ -397,7 +397,7 @@ export function VoicePicker({
             {more.length > 0 && (
               <div className="voice-choice-group" role="group" aria-label="Conexiones de voz">
                 <div className="voice-choice-heading">
-                  {groups.some((group) => group !== 'local') ? 'Connections' : 'More voices'}
+                  {groups.some((group) => group !== 'local') ? 'Conexiones' : 'Más voces'}
                 </div>
                 {more.map((provider) => (
                   <ActionMenuItem

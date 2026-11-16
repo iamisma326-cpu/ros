@@ -567,7 +567,7 @@ function TrustLog({
                       onCommand={setCommandId}
                     />
                   ) : (
-                    <span className="usage-log-pending" aria-label="Loading" />
+                    <span className="usage-log-pending" aria-label="Cargando" />
                   )}
                 </li>
               );
@@ -785,7 +785,7 @@ function Statement({
     days.set(label, [...(days.get(label) ?? []), row]);
   }
   return (
-    <section className="vault-days" aria-label="Activity">
+    <section className="vault-days" aria-label="Actividad">
       {[...days].map(([label, items]) => (
         <div key={label} className="vault-day">
           <h4>{label}</h4>

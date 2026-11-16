@@ -443,7 +443,7 @@ function NoteDetail({
                   }}
                 >
                   <CalendarClock size={16} aria-hidden="true" />
-                  {note.expires ? 'Change end date' : 'Set end date'}
+                  {note.expires ? 'Cambiar la fecha de fin' : 'Poner fecha de fin'}
                 </ActionMenuItem>
                 {note.status !== 'stated' && (
                   <ActionMenuItem
@@ -530,10 +530,10 @@ function NoteDetail({
           </Field>
           <div className="memory-actions">
             <Button type="submit" size="sm" disabled={busy || !text.trim() || !dirty}>
-              Save
+              Guardar
             </Button>
             <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={discard}>
-              Cancel
+              Cancelar
             </Button>
           </div>
         </form>
@@ -841,7 +841,7 @@ function SkillDetail({
               onChange={(event) => setDescription(event.target.value)}
             />
           </Field>
-          <Field label="Steps">
+          <Field label="Pasos">
             <textarea
               className="input memory-skill-body"
               value={body}
@@ -857,10 +857,10 @@ function SkillDetail({
               size="sm"
               disabled={busy || !description.trim() || !body.trim() || !dirty}
             >
-              Save
+              Guardar
             </Button>
             <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={discard}>
-              Cancel
+              Cancelar
             </Button>
           </div>
         </form>
@@ -959,7 +959,7 @@ function AddNote({
             onChange={(event) => setText(event.target.value)}
           />
           <div className="memory-dialog-row">
-            <Field label="Kind">
+            <Field label="Tipo">
               <select
                 className="input"
                 value={area}
@@ -1178,7 +1178,7 @@ function ImportNotes({
                       requestAnimationFrame(() => answer.current?.focus());
                     }}
                   >
-                    Back
+                    Volver
                   </Button>
                 )}
                 <Button type="submit" disabled={busy || !kept.length}>

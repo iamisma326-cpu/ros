@@ -2,12 +2,12 @@ import { CircleCheck, CircleDashed, LoaderCircle, MessageCircle, CircleAlert } f
 import type { TurnStatus } from '../shared/contracts';
 
 export const statusLabels: Record<TurnStatus, string> = {
-  queued: 'Queued',
-  running: 'Working',
+  queued: 'En cola',
+  running: 'Trabajando',
   waiting: 'Necesita tu respuesta',
-  succeeded: 'Done',
+  succeeded: 'Hecha',
   failed: 'No pudo terminar',
-  cancelled: 'Stopped',
+  cancelled: 'Detenida',
 };
 
 export function StatusIcon({ status }: { status: TurnStatus }) {

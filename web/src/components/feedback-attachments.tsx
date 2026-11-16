@@ -1593,7 +1593,7 @@ function AttachmentEditor({
                         variant="ghost"
                         onClick={() => requestClose('comment')}
                       >
-                        Cancel
+                        Cancelar
                       </Button>
                       <Button
                         type="button"
@@ -1668,7 +1668,7 @@ function AttachmentEditor({
               disabled={saving}
               onClick={() => requestClose()}
             >
-              Cancel
+              Cancelar
             </Button>
             <Button
               type="button"
@@ -1676,7 +1676,7 @@ function AttachmentEditor({
               disabled={locked || !!draft || !!movePreview || panning || !dirty}
               onClick={() => void save()}
             >
-              {saving ? 'Saving…' : 'Save changes'}
+              {saving ? 'Guardando…' : 'Guardar los cambios'}
             </Button>
           </footer>
         </DialogContent>

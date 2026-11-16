@@ -50,7 +50,7 @@ export function ScheduleRow({
     : schedule.activeRun
       ? statusLabels[schedule.activeRun.status]
       : pendingRun.current
-        ? 'Try again'
+        ? 'Reintentar'
         : 'Ejecutar ahora';
   async function runNow() {
     if (working.current || schedule.activeRun) return;
@@ -250,7 +250,7 @@ function ScheduleRuns({ schedule, resultTurnId }: { schedule: Schedule; resultTu
             disabled={history.refreshing}
             onClick={() => void history.refresh()}
           >
-            {history.refreshing ? 'Reintentando…' : 'Try again'}
+            {history.refreshing ? 'Reintentando…' : 'Reintentar'}
           </Button>
         </Notice>
       )}

@@ -526,7 +526,7 @@ function Connected({ c, onReconnect }: { c: Connect; onReconnect: () => void }) 
       </div>
       {source.status === 'connected' && (c.ready || choosing) && (
         <div className="ob-brain-model" data-analytics-private>
-          <span className="ob-brain-model-label">{choosing ? 'Model' : 'Using'}</span>
+          <span className="ob-brain-model-label">{choosing ? 'Modelo' : 'Usando'}</span>
           <ModelPicker manageConnections={false} surface="onboarding" />
         </div>
       )}

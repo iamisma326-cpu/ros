@@ -190,7 +190,7 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
       <Footer
         onBack={onBack}
         onNext={() => void advance()}
-        nextLabel={error?.field === 'server' ? 'Continue to chat' : (nextLabel ?? 'Continue')}
+        nextLabel={error?.field === 'server' ? 'Continuar al chat' : (nextLabel ?? 'Continuar')}
         busy={saving}
       />
     </section>

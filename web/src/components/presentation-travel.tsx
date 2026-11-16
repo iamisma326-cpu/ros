@@ -42,7 +42,7 @@ function JourneyStops({ journey }: { journey: Journey }) {
                 ? segment.arrival.airport
                 : `${segment.arrival.airport} → ${journey.segments[index + 1]!.departure.airport}`,
             duration: segment.connectionAfter.duration,
-            type: segment.connectionAfter.airportChange === 'yes' ? 'Cambio de aeropuerto' : 'Connection',
+            type: segment.connectionAfter.airportChange === 'yes' ? 'Cambio de aeropuerto' : 'Conexión',
           },
         ]
       : []),
@@ -215,7 +215,7 @@ export function Flights({ visual, action }: { visual: FlightsVisual; action?: Re
                         )}
                         {(booked || bookingUnknown) && flight.price && (
                           <div>
-                            <dt>Price</dt>
+                            <dt>Precio</dt>
                             <dd>{flight.price}</dd>
                           </div>
                         )}
@@ -504,11 +504,11 @@ export function Seats({ visual }: { visual: SeatsVisual }) {
       <div className="seat-legend">
         <span>
           <i className="is-available" />
-          Available
+          Disponible
         </span>
         <span>
           <i className="is-unavailable" />
-          Unavailable
+          No disponible
         </span>
         <span>
           <i className="is-unknown" />
@@ -618,8 +618,8 @@ export function Seats({ visual }: { visual: SeatsVisual }) {
               {current.seat.status === 'unknown'
                 ? 'Availability unknown'
                 : current.seat.status === 'available'
-                  ? 'Available in source'
-                  : 'Unavailable in source'}
+                  ? 'Disponible en la fuente'
+                  : 'No disponible en la fuente'}
             </span>
             {current.seat.price && <strong className="seat-price">{current.seat.price}</strong>}
             {current.seat.note && <p>{current.seat.note}</p>}

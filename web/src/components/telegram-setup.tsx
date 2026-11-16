@@ -87,11 +87,11 @@ export function TelegramSetup({
         pairingCommand = `/start ${code}`;
     } catch {}
   }
-  const steps = ['Create a bot', 'Add token', 'Vincula tu cuenta', 'Confirm account'];
+  const steps = ['Crear un bot', 'Añadir el token', 'Vincula tu cuenta', 'Confirma la cuenta'];
   const setupError =
     error ||
     (unavailable && !state.paired && !setup?.managed
-      ? 'Set up Ros’s secure key store to connect Telegram.'
+      ? 'Configura la bóveda segura de Ros para conectar Telegram.'
       : '');
 
   function verify(event: React.FormEvent) {
@@ -136,10 +136,10 @@ export function TelegramSetup({
                         url="https://t.me/BotFather"
                         title="Escanea para abrir BotFather en Telegram"
                       >
-                        Open <strong>@BotFather</strong> o escanea el código.
+                        Abre <strong>@BotFather</strong> o escanea el código.
                       </TelegramLink>
                       <p>
-                        Send <code>/newbot</code> y sigue las instrucciones para crear tu bot.
+                        Envía <code>/newbot</code> y sigue las instrucciones para crear tu bot.
                       </p>
                       <Button
                         size="sm"
@@ -203,7 +203,7 @@ export function TelegramSetup({
                             setHasToken(false);
                           }}
                         >
-                          Back
+                          Volver
                         </Button>
                       </div>
                     </form>
@@ -219,7 +219,7 @@ export function TelegramSetup({
                             disabled={disabled}
                             onClick={onNewLink}
                           >
-                            {busy ? 'Connecting…' : 'Retry connection'}
+                            {busy ? 'Conectando…' : 'Reintentar la conexión'}
                           </Button>
                         </>
                       ) : manual ? (
@@ -280,7 +280,7 @@ export function TelegramSetup({
                                 url={liveUrl}
                                 title="Escanea para abrir tu bot y vincular Telegram"
                               >
-                                Abre tu bot o escanea el código y pulsa <strong>Start</strong>.
+                                Abre tu bot o escanea el código y pulsa <strong>Iniciar</strong>.
                               </TelegramLink>
                               {pairingCommand && (
                                 <div data-analytics-private>
@@ -361,7 +361,7 @@ export function TelegramSetup({
                           disabled={disabled}
                           onClick={onConfirm}
                         >
-                          {busy ? 'Connecting…' : 'Connect account'}
+                          {busy ? 'Conectando…' : 'Conectar la cuenta'}
                         </Button>
                         <Button variant="ghost" size="sm" disabled={disabled} onClick={onNewLink}>
                           No soy yo

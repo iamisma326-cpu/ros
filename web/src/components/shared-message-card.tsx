@@ -115,7 +115,7 @@ export function SharedMessageCard({
           </div>
         ))
       ) : (
-        <p role="status">{failed ? 'Preview unavailable' : 'Loading…'}</p>
+        <p role="status">{failed ? 'Vista previa no disponible' : 'Cargando…'}</p>
       )}
       {content && 'contacts' in content && content.contacts.length > 3 && (
         <p>{content.contacts.length - 3} contactos más en el archivo</p>

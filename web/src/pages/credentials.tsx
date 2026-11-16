@@ -626,7 +626,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
                 onClick={() => setManager(null)}
               >
                 <ChevronLeft size={16} aria-hidden="true" />
-                Back
+                Volver
               </Button>
             )}
             {request && manager?.stage === 'account' && (
@@ -653,7 +653,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
                   />
                 </Field>
                 <Button className="credential-submit" type="submit" disabled={saving}>
-                  Continue
+                  Continuar
                 </Button>
               </form>
             )}
@@ -746,7 +746,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
                     {password && (
                       <Field
                         label={
-                          fields.find((field) => field.kind === 'password')?.label || 'Password'
+                          fields.find((field) => field.kind === 'password')?.label || 'Contraseña'
                         }
                       >
                         <Input
@@ -765,7 +765,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
                   {saving
                     ? 'Continuing…'
                     : request.kind === 'otp'
-                      ? 'Continue'
+                      ? 'Continuar'
                       : 'Guardar y continuar'}
                 </Button>
               </form>

@@ -79,7 +79,7 @@ export function Privacy({ arrived, onNext, onBack, nextLabel, traces, usageShare
             </Button>
           </>
         ) : (
-          <Button onClick={onNext}>{nextLabel ?? 'Continue'}</Button>
+          <Button onClick={onNext}>{nextLabel ?? 'Continuar'}</Button>
         )}
         {error && (
           <p className="ob-choices-error" role="alert" data-analytics-private>

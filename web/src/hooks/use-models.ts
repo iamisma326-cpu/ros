@@ -197,7 +197,7 @@ export function useModelSignIn(
           return;
         }
         if (result.status === 'failed') {
-          models.setError(result.error ?? 'Sign-in failed. Start a new connection.');
+          models.setError(result.error ?? 'No se pudo iniciar sesión. Empieza una conexión nueva.');
           void models.refresh();
           finish();
           return;
@@ -207,7 +207,7 @@ export function useModelSignIn(
         models.setError(errorMessage(cause));
       }
       if (Date.now() >= expires) {
-        models.setError('Sign-in expired. Start a new connection.');
+        models.setError('El inicio de sesión caducó. Empieza una conexión nueva.');
         void api(`/api/models/oauth/${signIn!.attempt}`, { method: 'DELETE' }).catch(() => {});
         finish();
       } else timer = setTimeout(() => void check(), 2000);

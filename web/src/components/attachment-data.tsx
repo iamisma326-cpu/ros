@@ -63,7 +63,7 @@ const numberLike = /^[-+(]?[$€£¥]?\s?\d[\d,.\s]*%?\)?(?:\s?[$€£¥]|\s?[A-
 
 export function PreviewUnavailable({
   item,
-  message = 'Preview unavailable',
+  message = 'Vista previa no disponible',
 }: {
   item: ImagePreview;
   message?: string;
@@ -76,7 +76,7 @@ export function PreviewUnavailable({
         <Button variant="outline" size="sm" asChild>
           <a href={item.downloadUrl} download={item.name}>
             <Download size={16} aria-hidden="true" />
-            Download
+            Descargar
           </a>
         </Button>
       )}
@@ -440,7 +440,7 @@ function MarkdownView({ text }: { text: string }) {
                 <span>{children}</span>
               );
             },
-            img: ({ alt }) => <span>{alt || 'Image'}</span>,
+            img: ({ alt }) => <span>{alt || 'Imagen'}</span>,
             pre: ({ children }) => {
               const code = children as ReactElement<{ className?: string; children?: ReactNode }>;
               const language = /language-([\w+-]+)/.exec(code?.props?.className ?? '')?.[1];

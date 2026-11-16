@@ -105,7 +105,7 @@ export function VaultImportDialog({
               }}
             >
               <Button type="submit" autoFocus>
-                Done
+                Listo
               </Button>
             </form>
           </>

@@ -539,8 +539,9 @@ export function QuietHours() {
           />
         </div>
         <p className="field-hint">
-          Prepare useful work from app changes. Spends from a $5 monthly allowance by default.
-          Change it in Usage. Turning this off also pauses automatic email checks.
+          Prepara trabajo útil a partir de los cambios en tus apps. Gasta de una asignación de $5
+          al mes por defecto. Cámbialo en Uso. Apagar esto también pausa las revisiones automáticas
+          del correo.
         </p>
       </section>
       <section className="account-region account-quiet-hours" aria-labelledby={`${id}-heading`}>

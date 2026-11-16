@@ -589,9 +589,9 @@ function ArtifactDrawer({
               variant="ghost"
               size="icon"
               className="artifact-drawer-expand"
-              aria-label={expanded ? 'Show chat' : 'Full width'}
+              aria-label={expanded ? 'Mostrar el chat' : 'Ancho completo'}
               aria-pressed={expanded}
-              title={expanded ? 'Show chat' : 'Full width'}
+              title={expanded ? 'Mostrar el chat' : 'Ancho completo'}
               onClick={() => setExpanded((value) => !value)}
             >
               {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}

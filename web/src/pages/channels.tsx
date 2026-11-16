@@ -796,7 +796,7 @@ export function Channels() {
                     disabled={busy || resuming}
                     onClick={() => confirmDisconnect('telegram')}
                   >
-                    Disconnect
+                    Desconectar
                   </Button>
                 )}
                 {loadError && (
@@ -884,7 +884,7 @@ export function Channels() {
                       ? 'Comprobando…'
                       : step === whatsappSteps.length - 1
                         ? 'Comprobar y guardar'
-                        : 'Continue'}
+                        : 'Continuar'}
                     {!busy && step < whatsappSteps.length - 1 && <ArrowRight size={16} />}
                   </Button>
                 </div>

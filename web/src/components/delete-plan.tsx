@@ -147,7 +147,7 @@ export function DeletePlan({ id, title }: { id: string; title: string }) {
         {error && <Notice kind={uncertain ? 'info' : 'error'}>{error}</Notice>}
         <div className="delete-plan-actions">
           <Button variant="ghost" data-keep-plan disabled={busy} onClick={close}>
-            {uncertain ? 'Close' : 'Keep schedule'}
+            {uncertain ? 'Cerrar' : 'Conservar la programación'}
           </Button>
           {uncertain && (
             <>
@@ -162,7 +162,7 @@ export function DeletePlan({ id, title }: { id: string; title: string }) {
             </>
           )}
           <Button variant="destructive" disabled={busy || uncertain} onClick={() => void remove()}>
-            {busy ? 'Deleting…' : 'Delete schedule'}
+            {busy ? 'Borrando…' : 'Borrar la programación'}
           </Button>
         </div>
       </DialogContent>

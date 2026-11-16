@@ -1,12 +1,12 @@
 import { SearchPicker } from './search-picker';
 
 const timeZoneLabels = {
-  choose: 'Choose time zone',
-  search: 'Search time zones',
+  choose: 'Elegir zona horaria',
+  search: 'Buscar zonas horarias',
   placeholder: 'Buscar ciudad o zona horaria',
-  clear: 'Clear time zone search',
-  list: 'Time zones',
-  empty: 'No time zones found.',
+  clear: 'Limpiar la búsqueda de zona horaria',
+  list: 'Zonas horarias',
+  empty: 'No se encontraron zonas horarias.',
 };
 
 export function TimeZonePicker({

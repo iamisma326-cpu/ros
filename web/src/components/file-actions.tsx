@@ -106,7 +106,7 @@ export function FileActions({
     return () => target.removeEventListener('contextmenu', open);
   }, [item.id, item.url, item.downloadUrl, image]);
   useEffect(() => {
-    if (!notice || notice === 'Saved to Downloads') return;
+    if (!notice || notice === 'Guardado en Descargas') return;
     const timer = setTimeout(() => setNotice(''), 5000);
     return () => clearTimeout(timer);
   }, [notice]);
@@ -124,7 +124,7 @@ export function FileActions({
       if (action === 'copy') {
         await copyImage(artifact.url);
         capture('artifact_action', { kind, location, action: 'copy' });
-        if (activeId.current === id) setNotice('Image copied');
+        if (activeId.current === id) setNotice('Imagen copiada');
       } else {
         await desktopFileAction(artifact.id, action as 'save' | 'open' | 'show' | 'prepare');
         if (action === 'save') capture('artifact_action', { kind, location, action: 'download' });
@@ -134,7 +134,7 @@ export function FileActions({
             location,
             action: action === 'open' ? 'open' : 'reveal',
           });
-        if (activeId.current === id) setNotice(action === 'save' ? 'Saved to Downloads' : '');
+        if (activeId.current === id) setNotice(action === 'save' ? 'Guardado en Descargas' : '');
       }
     } catch (cause) {
       if (activeId.current === id) setNotice(errorMessage(cause));
@@ -283,10 +283,10 @@ export function FileActions({
           }}
         >
           {notice}
-          {notice === 'Saved to Downloads' && (
+          {notice === 'Guardado en Descargas' && (
             <>
               <Button type="button" variant="ghost" size="sm" onClick={() => void run('open')}>
-                Open
+                Abrir
               </Button>
               <Button type="button" variant="ghost" size="sm" onClick={() => void run('show')}>
                 Mostrar en la carpeta

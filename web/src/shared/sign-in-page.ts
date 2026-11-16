@@ -7,11 +7,11 @@ export function signInPage(succeeded: boolean, nonce: string, provider?: 'ChatGP
       'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
     },
     html: `<!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${succeeded ? 'Signed in' : 'Sign-in failed'} · Ros</title>
+  <title>${succeeded ? 'Sesión iniciada' : 'No se pudo iniciar sesión'} · Ros</title>
   <style nonce="${nonce}">
     :root { color-scheme: light dark; --background: #fdfcfe; --foreground: #211c28; --muted: #6d6273; }
     * { box-sizing: border-box; }
@@ -30,9 +30,9 @@ export function signInPage(succeeded: boolean, nonce: string, provider?: 'ChatGP
 <body>
   <main aria-labelledby="title">
     <div class="brand"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="10" stroke="currentColor" stroke-width="4"/><circle cx="25" cy="6" r="4" fill="#ff91ac"/></svg><span>Ros</span></div>
-    <h1 id="title">${succeeded ? `${provider ?? 'Tu modelo'} está conectado` : 'Sign-in didn’t finish'}</h1>
-    <p>${succeeded ? 'Puedes cerrar esta pestaña y volver a Ros.' : 'Return to Ros and try connecting again.'}</p>
-    ${succeeded ? '<button type="button" id="close">Close page</button>' : ''}
+    <h1 id="title">${succeeded ? `${provider ?? 'Tu modelo'} está conectado` : 'El inicio de sesión no terminó'}</h1>
+    <p>${succeeded ? 'Puedes cerrar esta pestaña y volver a Ros.' : 'Vuelve a Ros e intenta conectar otra vez.'}</p>
+    ${succeeded ? '<button type="button" id="close">Cerrar la página</button>' : ''}
   </main>
   <script nonce="${nonce}">
     try { history.replaceState(null, '', location.pathname); } catch {}

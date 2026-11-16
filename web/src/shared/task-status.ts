@@ -1,14 +1,14 @@
 import type { Task, TaskStatus } from './contracts.ts';
 
 export const taskLabels: Record<TaskStatus, string> = {
-  queued: 'Queued',
-  failed: 'Failed',
-  working: 'Working',
+  queued: 'En cola',
+  failed: 'Falló',
+  working: 'Trabajando',
   needs_you: 'Te necesita',
-  waiting: 'Waiting',
-  scheduled: 'Checking back',
-  done: 'Done',
-  cancelled: 'Stopped',
+  waiting: 'Esperando',
+  scheduled: 'Vuelve a revisar',
+  done: 'Hecha',
+  cancelled: 'Detenida',
 };
 
 export function taskHeadline(task: Task) {

@@ -152,11 +152,11 @@ export function BrowserNotificationSettings({ ownerId }: { ownerId: string }) {
       </div>
       <p className="field-hint">
         {!choice.available
-          ? 'Notifications need a supported browser and a secure connection.'
+          ? 'Las notificaciones necesitan un navegador compatible y una conexión segura.'
           : choice.permission === 'denied'
             ? 'Bloqueadas por tu navegador. Permite las notificaciones para este sitio en los ajustes del navegador.'
             : choice.permission === 'default'
-              ? 'Allow notifications for new replies.'
+              ? 'Permitir las notificaciones de respuestas nuevas.'
               : choice.enabled
                 ? 'Las respuestas nuevas aparecen aunque no estés. Mantén esta pestaña abierta.'
                 : 'Recibe un aviso con cada respuesta nueva. Mantén esta pestaña abierta.'}

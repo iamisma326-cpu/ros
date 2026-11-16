@@ -1,32 +1,32 @@
 const browserErrors = {
   browser_click_intercepted:
-    'The click was not performed because another element covers the target. Inspect the page again and dismiss the covering dialog or choose another visible control before retrying.',
+    'No se hizo el clic porque otro elemento tapa el objetivo. Revisa la página otra vez, cierra el diálogo que tapa o elige otro control visible antes de reintentar.',
   browser_navigation_failed:
-    'The website did not load successfully. Open another public page or retry navigation later; taking screenshots cannot recover a failed page.',
+    'El sitio no cargó bien. Abre otra página pública o vuelve a intentar la navegación más tarde; una captura no puede recuperar una página que falló.',
   browser_action_failed:
-    'The page did not accept that browser action. Take a fresh snapshot and use a current control.',
+    'La página no aceptó esa acción del navegador. Toma una captura nueva y usa un control que siga vigente.',
   browser_dialog_open:
-    'A JavaScript dialog blocks the page, so the action did not run. Take a snapshot to read it, then use accept_dialog or dismiss_dialog.',
-  browser_not_open: 'No page is open in the browser. Open the website first.',
+    'Un diálogo de JavaScript bloquea la página, así que la acción no se ejecutó. Toma una captura para leerlo y luego usa accept_dialog o dismiss_dialog.',
+  browser_not_open: 'No hay ninguna página abierta en el navegador. Abre el sitio primero.',
   browser_observation_failed:
-    'The browser could not read the updated page. Take a fresh screenshot before requesting another snapshot. Keep the current page open and check its state before repeating any click or submission.',
+    'El navegador no pudo leer la página actualizada. Toma una captura nueva antes de pedir otro resumen. Deja la página abierta y revisa su estado antes de repetir cualquier clic o envío.',
   browser_card_paused:
-    'A private entry document is still open. Reload it before Pi reads or controls it. Check the result before another attempt.',
+    'Todavía hay un documento de entrada privada abierto. Recárgalo antes de que Ros lo lea o lo controle. Revisa el resultado antes de otro intento.',
   browser_script_paused:
-    'Ros filled a private value on this page, so page scripts are paused here. Use snapshot or screenshot, or reload or move on before running a script.',
+    'Ros rellenó un valor privado en esta página, así que los scripts están en pausa aquí. Usa una captura, o recarga o cambia de página antes de ejecutar un script.',
   browser_card_reload:
-    'A script ran on this document, so Ros will not enter a saved value on it. Reload the page and take a fresh snapshot before a new private operation.',
+    'Un script se ejecutó en este documento, así que Ros no escribirá en él un valor guardado. Recarga la página y toma una captura nueva antes de otra operación privada.',
   browser_card_field:
-    'Ros could not verify a card field, so nothing more was entered. Check the result before another attempt.',
+    'Ros no pudo verificar el campo de la tarjeta, así que no se escribió nada más. Revisa el resultado antes de otro intento.',
   browser_card_site:
-    'The approved card field could not accept the value, so nothing more was entered. Check the result before another attempt.',
+    'El campo de la tarjeta aprobado no aceptó el valor, así que no se escribió nada más. Revisa el resultado antes de otro intento.',
   browser_card_changed:
-    'The checkout page changed. The operation may have reached the site. Check the result before another attempt.',
+    'La página de pago cambió. Puede que la operación haya llegado al sitio. Revisa el resultado antes de otro intento.',
   browser_target_changed:
-    'Ros could not confirm it was still on the page and control it checked, so nothing was done. Take a fresh snapshot and choose the control again.',
-  browser_script_writes: 'This script changes the page, so it needs a check before it runs.',
+    'Ros no pudo confirmar que seguía en la página y el control que revisó, así que no se hizo nada. Toma una captura nueva y elige el control otra vez.',
+  browser_script_writes: 'Este script cambia la página, así que necesita una revisión antes de correr.',
   browser_download_control:
-    'This control is not a download link. Click it, then download without a selector to save the file it starts.',
+    'Este control no es un enlace de descarga. Haz clic y luego descarga sin selector para guardar el archivo que abre.',
 } as const;
 
 export type BrowserErrorCode = keyof typeof browserErrors;

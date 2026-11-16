@@ -66,7 +66,7 @@ function ReportValue({ value, depth = 0 }: { value: unknown; depth?: number }) {
         ))}
       </ul>
     ) : (
-      <span>None</span>
+      <span>Ninguno</span>
     );
   const fields = Object.entries(value);
   return fields.length ? (

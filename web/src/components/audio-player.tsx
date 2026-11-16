@@ -96,7 +96,7 @@ function Player({ item, selected = false, onDuration }: AudioPlayerProps) {
     setCurrent(element.currentTime);
   };
   const progress = duration ? Math.min(1, current / duration) : 0;
-  const playLabel = failed ? 'Retry audio' : playing ? 'Pause audio' : 'Play audio';
+  const playLabel = failed ? 'Reintentar el audio' : playing ? 'Pausar el audio' : 'Reproducir el audio';
   const bars = peaks ? (
     peaks.map((peak, index) => (
       <rect key={index} x={index * 5} y={24 - peak * 16} width="3" height={peak * 32} rx="1.5" />
@@ -235,10 +235,10 @@ function Player({ item, selected = false, onDuration }: AudioPlayerProps) {
           variant="ghost"
           size="icon"
           className="audio-player-download"
-          title="Download audio"
+          title="Descargar el audio"
           asChild
         >
-          <a href={item.url} download={item.name} aria-label={`Download ${item.name}`}>
+          <a href={item.url} download={item.name} aria-label={`Descargar ${item.name}`}>
             <Download size={16} aria-hidden="true" />
           </a>
         </Button>

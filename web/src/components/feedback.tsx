@@ -41,7 +41,7 @@ import { Button, Dialog, DialogContent, DialogTitle } from './ui';
 const categories = [
   { id: 'bug', title: 'Bug', icon: Bug },
   { id: 'feature', title: 'Idea', icon: Lightbulb },
-  { id: 'other', title: 'Other', icon: MessageCircle },
+  { id: 'other', title: 'Otro', icon: MessageCircle },
 ] as const;
 
 async function encodeAttachment(file: File): Promise<SubmittedAttachment> {
@@ -1010,7 +1010,7 @@ function FeedbackDraftDialog({
                         disabled={!!busy}
                         onClick={() => void retryAttachments()}
                       >
-                        {busy === 'repairing' ? 'Retrying…' : 'Retry attachments'}
+                        {busy === 'repairing' ? 'Reintentando…' : 'Reintentar los adjuntos'}
                       </button>
                     )}
                     <button

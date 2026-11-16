@@ -50,7 +50,7 @@ export function MicrophonePicker({
         { id: '', label: 'System default' },
         ...recorder.microphones.map((device, index) => ({
           id: device.deviceId,
-          label: device.label || `Microphone ${index + 1}`,
+          label: device.label || `Micrófono ${index + 1}`,
         })),
       ]
     : [];
@@ -133,7 +133,7 @@ export function MicrophonePicker({
           className={setupOpen ? 'microphone-setup' : 'microphone-picker menu action-menu-surface'}
           data-analytics-private
           role={setupOpen ? 'dialog' : 'menu'}
-          aria-label={setupOpen ? 'Audio messages' : 'Microphone'}
+          aria-label={setupOpen ? 'Mensajes de audio' : 'Micrófono'}
           align="end"
           side="top"
           sideOffset={8}
@@ -196,7 +196,7 @@ export function MicrophonePicker({
             setup
           ) : (
             <>
-              <p className="microphone-picker-heading">Microphone</p>
+              <p className="microphone-picker-heading">Micrófono</p>
               {choices.map((choice) => (
                 <ActionMenuItem
                   key={choice.id}
@@ -227,7 +227,7 @@ export function MicrophonePicker({
                   ) : (
                     <Mic size={14} />
                   )}
-                  {recorder.discovering ? 'Waiting for permission…' : 'Permitir el acceso al micrófono'}
+                  {recorder.discovering ? 'Esperando el permiso…' : 'Permitir el acceso al micrófono'}
                 </ActionMenuItem>
               )}
               {recorder.microphoneFailure && <p role="alert">{recorder.microphoneFailure}</p>}
@@ -432,7 +432,7 @@ export function VoiceRecorder({
   return (
     <section
       className="voice-recorder voice-recorder-inline"
-      aria-label="Audio message"
+      aria-label="Mensaje de audio"
       data-analytics-private
     >
       <div className="voice-recorder-bar">
@@ -465,12 +465,12 @@ export function VoiceRecorder({
             <LoaderCircle size={16} className="spin" />
             <span>
               {phase === 'requesting'
-                ? 'Waiting for microphone…'
+                ? 'Esperando el micrófono…'
                 : preparing
-                  ? `Preparing audio messages${progress === undefined ? '…' : ` · ${progress}%`}`
+                  ? `Preparando los mensajes de audio${progress === undefined ? '…' : ` · ${progress}%`}`
                   : sending
-                    ? 'Sending…'
-                    : 'Preparing audio…'}
+                    ? 'Enviando…'
+                    : 'Preparando el audio…'}
             </span>
           </div>
         )}
@@ -485,14 +485,14 @@ export function VoiceRecorder({
                 ? 'Cancelar el envío'
                 : phase === 'requesting'
                   ? 'Cancelar la grabación'
-                  : 'Discard recording'
+                  : 'Descartar la grabación'
             }
             title={
               preparing
-                ? 'Cancel sending'
+                ? 'Cancelar el envío'
                 : phase === 'requesting'
-                  ? 'Cancel recording'
-                  : 'Discard recording'
+                  ? 'Cancelar la grabación'
+                  : 'Descartar la grabación'
             }
             onClick={preparing ? onCancel : onDiscard}
             disabled={sending && !preparing}

@@ -365,7 +365,7 @@ export function VoiceSettings({ onBusyChange }: { onBusyChange(busy: boolean): v
       {data ? (
         <>
           <div ref={voiceRow} className="account-preference-row">
-            <span id={`${id}-voice`}>Voice</span>
+            <span id={`${id}-voice`}>Voz</span>
             <div className="voice-settings-choice">
               <VoicePicker
                 voices={voices}
@@ -430,7 +430,7 @@ export function VoiceSettings({ onBusyChange }: { onBusyChange(busy: boolean): v
                   size="sm"
                   onClick={() => prepareRequest.current?.abort()}
                 >
-                  Cancel
+                  Cancelar
                 </Button>
               )}
             </p>
@@ -442,8 +442,8 @@ export function VoiceSettings({ onBusyChange }: { onBusyChange(busy: boolean): v
                 [
                   ['auto', 'Auto'],
                   ['voice', 'Después del audio'],
-                  ['always', 'Always'],
-                  ['never', 'Off'],
+                  ['always', 'Siempre'],
+                  ['never', 'Nunca'],
                 ] as const
               ).map(([value, label]) => (
                 <button
