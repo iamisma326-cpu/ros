@@ -656,7 +656,7 @@ func (r *RepoAgente) MensajesAlrededor(ctx context.Context, ownerID, mensajeID s
 		select id, papel, texto, turno_id, creado, reaccion
 		from mensajes_hilo
 		where hilo_id = $1
-		  and id between $2 - $3 and $2 + $3
+		  and id between $2::bigint - $3::bigint and $2::bigint + $3::bigint
 		order by creado, id`, hiloID, id, cuantos/2)
 	if err != nil {
 		return nil, err
