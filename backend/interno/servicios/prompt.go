@@ -10,6 +10,8 @@ import (
 	"io/fs"
 	"sort"
 	"strings"
+
+	"ros/backend/interno/modelos"
 	"time"
 )
 
@@ -47,6 +49,8 @@ type ContextoPrompt struct {
 	Memoria []string
 	// habilidades disponibles, para que sepa que existen y cuando usarlas
 	Habilidades []Habilidad
+	// Canal es por donde el dueno esta leyendo: web o whatsapp.
+	Canal string
 }
 
 // ArmarSystemPrompt junta los bloques y añade el contexto variable.
@@ -79,6 +83,13 @@ func bloqueVariables(ctx ContextoPrompt) string {
 	var b strings.Builder
 
 	b.WriteString("## Contexto de este turno\n\n")
+
+	// sin esto el modelo asume whatsapp y contesta "no puedo enviar el
+	// mensaje, whatsapp no esta conectado" aunque el dueno este escribiendo
+	// en el chat web, donde send_message siempre funciona
+	if ctx.Canal == modelos.CanalWeb {
+		b.WriteString("El dueño te está leyendo en el chat web de Ros. send_message entrega el mensaje en ese mismo chat: no hace falta WhatsApp y no debes pedirlo.\n")
+	}
 
 	if ctx.NombreDueno != "" {
 		fmt.Fprintf(&b, "Le hablas a %s.\n", ctx.NombreDueno)

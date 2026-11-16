@@ -496,3 +496,13 @@ func (r *RepoAgente) LigarMensajeATurno(ctx context.Context, mensajeID, turnoID 
 		update mensajes_hilo set turno_id = $2 where id = $1`, mensajeID, turnoID)
 	return err
 }
+
+// HiloPorID devuelve un hilo por su clave interna.
+func (r *RepoAgente) HiloPorID(ctx context.Context, id int64) (modelos.Hilo, error) {
+	var h modelos.Hilo
+	err := r.pool.QueryRow(ctx, `
+		select id, uuid, owner_id, chat_jid, canal, titulo, pausado, creado, actualizado
+		from hilos where id = $1`, id).
+		Scan(&h.ID, &h.UUID, &h.OwnerID, &h.ChatJID, &h.Canal, &h.Titulo, &h.Pausado, &h.Creado, &h.Actualizado)
+	return h, err
+}

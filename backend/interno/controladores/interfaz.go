@@ -32,6 +32,11 @@ type ControladorInterfaz struct {
 	// Token es el mismo que protege la api; se usa solo para la cookie de
 	// desarrollo
 	Token string
+	// Proveedor y Modelo son los que la interfaz muestra en el aviso de
+	// modelo. LLMListo decide si el chat deja escribir.
+	Proveedor string
+	Modelo    string
+	LLMListo  bool
 	// ModoDev habilita POST /api/dev/entrar, que reparte el token en una
 	// cookie. nunca debe estar encendido en produccion
 	ModoDev bool
@@ -174,6 +179,22 @@ func (c *ControladorInterfaz) Entrar(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
+// configuracionUI dice si el modelo esta listo.
+//
+// sin esto la interfaz cree que hay que elegir modelo y tapa el compositor
+// con "Choose a model to start chatting": el chat se ve pero no se puede
+// escribir. llmReady es lo unico que decide si se pinta el aviso.
+func (c *ControladorInterfaz) configuracionUI() map[string]any {
+	return map[string]any{
+		"provider":                 c.Proveedor,
+		"model":                    c.Modelo,
+		"llmReady":                 c.LLMListo,
+		"modelReconnect":           false,
+		"integrationsReady":        false,
+		"conversationResetEnabled": true,
+	}
+}
+
 // Sesion sirve GET /api/session.
 //
 // ros es de un solo dueno y no tiene cuentas: la interfaz portada pregunta
@@ -214,7 +235,7 @@ func (c *ControladorInterfaz) Estado(w http.ResponseWriter, r *http.Request) {
 		Turns:         turnos,
 		Tasks:         []any{},
 		Activity:      []any{},
-		Configuration: map[string]any{},
+		Configuration: c.configuracionUI(),
 	})
 }
 
@@ -279,10 +300,19 @@ func (c *ControladorInterfaz) Enviar(w http.ResponseWriter, r *http.Request) {
 	// avisar a la interfaz de que hay algo nuevo que leer
 	c.publicarRefresh(hilo.UUID.String())
 
+	// messageId devuelve el id que mando la interfaz, no el de la base. la
+	// interfaz pinta un globo optimista con su propio id y comprueba que le
+	// devuelvan el mismo; si no coincide, borra el globo y avisa de que el
+	// mensaje no se pudo confirmar, aunque el turno si corrio
+	idConfirmado := in.ClientMessageID
+	if idConfirmado == "" {
+		idConfirmado = fmt.Sprintf("%d", msg.ID)
+	}
+
 	escribirJSON(w, http.StatusOK, map[string]any{
 		"threadId":  hilo.UUID.String(),
 		"turnId":    fmt.Sprintf("%d", turnoID),
-		"messageId": fmt.Sprintf("%d", msg.ID),
+		"messageId": idConfirmado,
 	})
 }
 

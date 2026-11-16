@@ -45,6 +45,8 @@ type ServicioTurnos struct {
 	Aviso AvisosTope
 	// ChatAviso es a donde va el aviso. vacio = solo log
 	ChatAviso string
+	// Difusor avisa a la interfaz cuando hay una respuesta nueva. nil = sin SSE
+	Difusor *Difusor
 	// Intervalo es cada cuanto mira la cola
 	Intervalo time.Duration
 	// EsperaMaxima es cuanto vale una pregunta de ask_user sin respuesta.
@@ -332,8 +334,37 @@ func (s *ServicioTurnos) ejecutar(ctx context.Context, t modelos.Turno) {
 
 	// el cierre usa un contexto sin cancelar: si el proceso esta parando, el
 	// turno debe quedar cerrado y no "running" para siempre
-	if err := s.Repo.Terminar(context.WithoutCancel(ctx), t); err != nil {
+	ctxCierre := context.WithoutCancel(ctx)
+	if err := s.Repo.Terminar(ctxCierre, t); err != nil {
 		slog.Error("no pude cerrar el turno", "turno", t.ID, "error", err)
+	}
+
+	// el turno ya guardo su respuesta en `turnos.respuesta`, pero la interfaz
+	// pinta `mensajes_hilo`: sin esto el agente contesta y la web no lo ve.
+	// se guarda despues de cerrar para que un fallo al cerrar no deje el
+	// mensaje sin turno
+	if err == nil && strings.TrimSpace(t.Respuesta) != "" {
+		if _, errMsg := s.Repo.AgregarMensajeAlHilo(ctxCierre, t.HiloID, "assistant", t.Respuesta, &t.ID); errMsg != nil {
+			slog.Error("no pude guardar la respuesta en el hilo", "turno", t.ID, "error", errMsg)
+		} else {
+			// avisar a la interfaz de que hay algo nuevo que leer
+			if s.Difusor != nil {
+				var uuid string
+				if h, errHilo := s.Repo.HiloPorID(ctxCierre, t.HiloID); errHilo == nil {
+					uuid = h.UUID.String()
+				}
+				s.Difusor.Publicar(Difusion{
+					Tipo: "refresh",
+					Dato: map[string]any{
+						"type":     "delta",
+						"threadId": uuid,
+						"turnId":   fmt.Sprintf("%d", t.ID),
+						"text":     t.Respuesta,
+						"done":     true,
+					},
+				})
+			}
+		}
 	}
 }
 

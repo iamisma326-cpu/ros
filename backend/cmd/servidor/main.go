@@ -235,12 +235,15 @@ func main() {
 		Agente:      agenteCtl,
 		Apps:        nuevoControladorApps(conf, repositorios.NuevoRepoAgente(pool)),
 		Interfaz: &controladores.ControladorInterfaz{
-			Repo:    repositorios.NuevoRepoAgente(pool),
-			Turnos:  servTurnos,
-			Difusor: difusor,
-			OwnerID: conf.AgenteDueno,
-			Token:   conf.TokenCRM,
-			ModoDev: os.Getenv("ROS_MODO_DEV") == "true",
+			Repo:      repositorios.NuevoRepoAgente(pool),
+			Turnos:    servTurnos,
+			Difusor:   difusor,
+			OwnerID:   conf.AgenteDueno,
+			Token:     conf.TokenCRM,
+			Proveedor: proveedorVisible(conf.LLMBaseURL),
+			Modelo:    conf.LLMModelo,
+			LLMListo:  servTurnos != nil,
+			ModoDev:   os.Getenv("ROS_MODO_DEV") == "true",
 		},
 		WebhookMeta: alcanceMeta,
 		Historial:   historialCtl,
@@ -345,6 +348,7 @@ func armarAgente(conf *configuracion.Configuracion, pool *pgxpool.Pool,
 	return &servicios.ServicioTurnos{
 		Repo:                 repo,
 		WA:                   wa,
+		Difusor:              difusor,
 		Armar:                armar,
 		OwnerID:              conf.AgenteDueno,
 		GastoMaximoDiarioUSD: conf.AgenteTopeDiario,
@@ -376,6 +380,20 @@ func (credencialesDelEntorno) CredencialesDe(slug string) (servicios.Credenciale
 //
 // sin BOVEDA_CLAVE no se puede cifrar un token, y guardarlo en claro no es una
 // opcion. los endpoints responden "no configuradas" en vez de mentir.
+// proveedorVisible saca de la url el nombre que espera ver el dueno:
+// openrouter, nvidia, etc. la interfaz solo lo pinta.
+func proveedorVisible(baseURL string) string {
+	switch {
+	case strings.Contains(baseURL, "openrouter"):
+		return "openrouter"
+	case strings.Contains(baseURL, "nvidia"):
+		return "nvidia"
+	case strings.Contains(baseURL, "openai"):
+		return "openai"
+	}
+	return "personalizado"
+}
+
 func nuevoControladorApps(conf *configuracion.Configuracion, repo *repositorios.RepoAgente) *controladores.ControladorApps {
 	servicio := nuevoServicioApps(conf, repo)
 	if servicio == nil {

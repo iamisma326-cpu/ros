@@ -219,6 +219,7 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 		Ahora:       time.Now(),
 		Zona:        a.Zona,
 		Habilidades: a.catalogo(ejecutor),
+		Canal:       in.Canal,
 	}
 	// la memoria entra en el prompt para que el agente no pregunte lo que ya
 	// sabe. si falla, el turno sigue: perder el contexto es malo, no arrancar
