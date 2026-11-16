@@ -45,6 +45,10 @@ jobs:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/ros_test?sslmode=disable
           TOKEN_CRM: token-de-prueba
         run: |
+          # whatsmeow crea sus propias tablas al conectar (sqlstore.New).
+          # En CI no hay conexion, asi que se adelanta la unica que tocan
+          # las migraciones.
+          psql "$DATABASE_URL" -c 'CREATE TABLE IF NOT EXISTS whatsmeow_device (jid TEXT PRIMARY KEY)'
           go run ./cmd/servidor &
           servidor=$!
           for i in $(seq 1 30); do
