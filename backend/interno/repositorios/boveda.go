@@ -141,6 +141,7 @@ func (r *RepoBoveda) Actualizar(ctx context.Context, ownerID, uuid string, campo
 		ownerID = "dueno"
 	}
 	var e EntradaBoveda
+	var tieneSecreto bool
 	err := r.pool.QueryRow(ctx, `
 		update boveda_elementos set
 			etiqueta     = coalesce($3, etiqueta),
@@ -157,14 +158,19 @@ func (r *RepoBoveda) Actualizar(ctx context.Context, ownerID, uuid string, campo
 			actualizado  = now()
 		where owner_id = $1 and uuid = $2
 		returning id, uuid::text, owner_id, tipo, etiqueta, origen, usuario,
+		          (secreto is not null) as tiene_secreto,
 		          tiene_totp, marca, ultimos4, titular, caduca_mes, caduca_anio,
 		          creado, actualizado`,
 		ownerID, uuid, campos.Etiqueta, campos.Origen, campos.Usuario, campos.Secreto,
 		campos.TieneTOTP, campos.TOTP, campos.Marca, campos.Ultimos4, campos.Titular,
 		campos.CaducaMes, campos.CaducaAno).
 		Scan(&e.ID, &e.UUID, &e.OwnerID, &e.Tipo, &e.Etiqueta, &e.Origen, &e.Usuario,
-			&e.TieneTOTP, &e.Marca, &e.Ultimos4, &e.Titular, &e.CaducaMes, &e.CaducaAno,
-			&e.Creado, &e.Actualizado)
+			&tieneSecreto, &e.TieneTOTP, &e.Marca, &e.Ultimos4, &e.Titular,
+			&e.CaducaMes, &e.CaducaAno, &e.Creado, &e.Actualizado)
+	if tieneSecreto && err == nil {
+		// no se devuelve el blob (no hace falta), solo que existe
+		e.Secreto = []byte{0}
+	}
 	return e, err
 }
 
@@ -201,11 +207,17 @@ func (r *RepoBoveda) Anotar(ctx context.Context, a ActividadBoveda) error {
 	if a.OwnerID == "" {
 		a.OwnerID = "dueno"
 	}
+	// un time.Time cero no es NULL: pasarlo tal cual guardaria 0001-01-01 y
+	// coalesce no lo arregla. nil deja que la base ponga now()
+	var momento *time.Time
+	if !a.Momento.IsZero() {
+		momento = &a.Momento
+	}
 	_, err := r.pool.Exec(ctx, `
 		insert into boveda_actividad (owner_id, momento, accion, origen, entrada_id,
 			tipo_entrada, tarea, motivo, importe_minor, moneda)
 		values ($1, coalesce($2, now()), $3, $4, $5, $6, $7, $8, $9, nullif($10,''))`,
-		a.OwnerID, a.Momento, a.Accion, a.Origen, a.EntradaID, a.TipoEntrada,
+		a.OwnerID, momento, a.Accion, a.Origen, a.EntradaID, a.TipoEntrada,
 		a.Tarea, a.Motivo, a.ImporteMinor, a.Moneda)
 	return err
 }
