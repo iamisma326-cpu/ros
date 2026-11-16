@@ -38,7 +38,10 @@ func (c *ControladorBoveda) Rutas(r chi.Router) {
 	r.Get("/api/vault/activity", c.Actividad)
 	r.Get("/api/vault/sessions", c.Sesiones)
 	r.Delete("/api/vault/sessions/{id}", c.CerrarSesion)
+	// la interfaz pide los detalles con POST (lleva cuerpo vacío): se aceptan
+	// los dos verbos para no romper el contrato portado
 	r.Get("/api/vault/{id}/details", c.Detalles)
+	r.Post("/api/vault/{id}/details", c.Detalles)
 	r.Post("/api/vault/{id}/password", c.RevelarPassword)
 	r.Post("/api/vault/{id}/card-number", c.RevelarTarjeta)
 	r.Patch("/api/vault/{id}", c.Actualizar)
