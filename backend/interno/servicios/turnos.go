@@ -132,7 +132,7 @@ func (s *ServicioTurnos) guardarEnElHilo(ctx context.Context, hiloID int64, text
 		return
 	}
 	turno := turnoID
-	if _, err := s.Repo.AgregarMensajeAlHilo(ctx, hiloID, "user", texto, &turno); err != nil {
+	if _, err := s.Repo.AgregarMensajeAlHilo(ctx, hiloID, "", "user", texto, &turno); err != nil {
 		slog.Error("no pude guardar el mensaje en el hilo", "hilo", hiloID, "error", err)
 	}
 }
@@ -387,7 +387,7 @@ func (s *ServicioTurnos) ejecutar(ctx context.Context, t modelos.Turno) {
 		// (en un canal el rastro lo deja el propio envio de whatsapp; en web no
 		// hay envio, asi que sin escribir aqui la pregunta se pierde)
 		if texto := textoPregunta(*res.Pregunta); texto != "" {
-			if _, errMsg := s.Repo.AgregarMensajeAlHilo(ctxCierre, t.HiloID, "assistant", texto, &t.ID); errMsg != nil {
+			if _, errMsg := s.Repo.AgregarMensajeAlHilo(ctxCierre, t.HiloID, "", "assistant", texto, &t.ID); errMsg != nil {
 				slog.Error("no pude guardar la pregunta como mensaje", "turno", t.ID, "error", errMsg)
 			}
 		}
@@ -437,7 +437,7 @@ func (s *ServicioTurnos) ejecutar(ctx context.Context, t modelos.Turno) {
 	// se guarda despues de cerrar para que un fallo al cerrar no deje el
 	// mensaje sin turno
 	if err == nil && strings.TrimSpace(t.Respuesta) != "" {
-		if _, errMsg := s.Repo.AgregarMensajeAlHilo(ctxCierre, t.HiloID, "assistant", t.Respuesta, &t.ID); errMsg != nil {
+		if _, errMsg := s.Repo.AgregarMensajeAlHilo(ctxCierre, t.HiloID, "", "assistant", t.Respuesta, &t.ID); errMsg != nil {
 			slog.Error("no pude guardar la respuesta en el hilo", "turno", t.ID, "error", errMsg)
 		} else {
 			// avisar a la interfaz de que hay algo nuevo que leer.

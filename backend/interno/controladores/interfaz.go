@@ -185,7 +185,7 @@ func (c *ControladorInterfaz) conversacion(ctx context.Context) (modelos.Hilo, [
 	mensajes := make([]mensajeUI, 0, len(filas))
 	for _, m := range filas {
 		mensajes = append(mensajes, mensajeUI{
-			ID:          fmt.Sprintf("%d", m.ID),
+			ID:          idPublico(m),
 			Role:        m.Papel,
 			Text:        m.Texto,
 			TurnID:      m.TurnoID,
@@ -518,8 +518,10 @@ func (c *ControladorInterfaz) registrarMensajeDelDueno(w http.ResponseWriter, r 
 	}
 
 	// el mensaje del dueno se guarda ya, para que la interfaz lo vea aunque
-	// el turno tarde o falle
-	msg, err := c.Repo.AgregarMensajeAlHilo(ctx, hilo.ID, "user", texto, nil)
+	// el turno tarde o falle. se guarda con el uuid que mando su cliente: si no,
+	// el globo optimista y el persistido no se reconocen y el mensaje sale dos
+	// veces (una con su respuesta y otra suelto al final del chat)
+	msg, err := c.Repo.AgregarMensajeAlHilo(ctx, hilo.ID, in.ClientMessageID, "user", texto, nil)
 	if err != nil {
 		escribirError(w, http.StatusInternalServerError, "no pude guardar el mensaje: "+err.Error())
 		return
@@ -647,6 +649,18 @@ func (c *ControladorInterfaz) publicarRefresh(threadID string) {
 	})
 }
 
+// idPublico es el id con el que la interfaz conoce un mensaje.
+//
+// el chat portado de nod usa el uuid que genera el cliente al enviar, asi que
+// se manda ese; el id numerico se queda para la base. si falta el uuid (filas
+// viejas) se cae al numerico para no dejar el mensaje sin identidad.
+func idPublico(m repositorios.MensajeDeHilo) string {
+	if m.PublicID != "" {
+		return m.PublicID
+	}
+	return fmt.Sprintf("%d", m.ID)
+}
+
 // --- traducciones al vocabulario de la interfaz ---
 
 // los estados de la interfaz son TurnStatus en shared/contracts.ts:
@@ -759,7 +773,7 @@ func (c *ControladorInterfaz) BuscarMensajes(w http.ResponseWriter, r *http.Requ
 	salida := make([]map[string]any, 0, len(res))
 	for _, m := range res {
 		fila := map[string]any{
-			"id":        fmt.Sprintf("%d", m.ID),
+			"id":        idPublico(m.MensajeDeHilo),
 			"role":      m.Papel,
 			"text":      m.Texto,
 			"turnId":    m.TurnoID,
@@ -833,7 +847,7 @@ func (c *ControladorInterfaz) Alrededor(w http.ResponseWriter, r *http.Request) 
 	mensajes := make([]mensajeUI, 0, len(lista))
 	for _, m := range lista {
 		mensajes = append(mensajes, mensajeUI{
-			ID:          fmt.Sprintf("%d", m.ID),
+			ID:          idPublico(m),
 			Role:        m.Papel,
 			Text:        m.Texto,
 			TurnID:      m.TurnoID,

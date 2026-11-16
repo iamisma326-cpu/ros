@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -390,8 +391,12 @@ func canalDe(t modelos.Turno) string {
 
 // MensajeDeHilo es un mensaje ya resuelto para pintar: quien lo dijo y que.
 type MensajeDeHilo struct {
-	ID      int64
-	Papel   string // user | assistant
+	ID int64
+	// PublicID es el id que ve la interfaz. para lo que escribe el dueno es el
+	// uuid que manda su cliente, asi que el globo optimista y el guardado se
+	// reconocen como el mismo; con el id numerico salian los dos.
+	PublicID string
+	Papel    string // user | assistant
 	Texto   string
 	TurnoID *string
 	Creado  time.Time
@@ -403,15 +408,23 @@ type MensajeDeHilo struct {
 //
 // el papel distingue lo que dijo el dueno de lo que contesto el agente: la
 // interfaz los pinta distinto y el modelo necesita saber cual es cual.
-func (r *RepoAgente) AgregarMensajeAlHilo(ctx context.Context, hiloID int64, papel, texto string, turnoID *int64) (MensajeDeHilo, error) {
+func (r *RepoAgente) AgregarMensajeAlHilo(ctx context.Context, hiloID int64, publicID, papel, texto string, turnoID *int64) (MensajeDeHilo, error) {
+	// el uuid lo manda el cliente; si no lo es (curl, tests) la base genera uno
+	if publicID != "" {
+		if _, err := uuid.Parse(publicID); err != nil {
+			publicID = ""
+		}
+	}
 	var m MensajeDeHilo
 	var creado time.Time
+	// publicID vacio: la base genera uno. el uuid del cliente solo se acepta
+	// si lo es, para no romper el tipo de la columna con ids de prueba
 	err := r.pool.QueryRow(ctx, `
-		insert into mensajes_hilo (hilo_id, papel, texto, turno_id)
-		values ($1, $2, $3, $4)
-		returning id, papel, texto, creado`,
-		hiloID, papel, texto, turnoID).
-		Scan(&m.ID, &m.Papel, &m.Texto, &creado)
+		insert into mensajes_hilo (hilo_id, public_id, papel, texto, turno_id)
+		values ($1, coalesce(nullif($2, '')::uuid, gen_random_uuid()), $3, $4, $5)
+		returning id, public_id, papel, texto, creado`,
+		hiloID, publicID, papel, texto, turnoID).
+		Scan(&m.ID, &m.PublicID, &m.Papel, &m.Texto, &creado)
 	m.Creado = creado
 	if turnoID != nil {
 		s := fmt.Sprintf("%d", *turnoID)
@@ -424,7 +437,7 @@ func (r *RepoAgente) AgregarMensajeAlHilo(ctx context.Context, hiloID int64, pap
 // mas nuevo (la interfaz los pinta en ese orden).
 func (r *RepoAgente) MensajesDelHilo(ctx context.Context, hiloID int64, limite int) ([]MensajeDeHilo, error) {
 	filas, err := r.pool.Query(ctx, `
-		select id, papel, texto, turno_id, creado, reaccion
+		select id, public_id, papel, texto, turno_id, creado, reaccion
 		from mensajes_hilo
 		where hilo_id = $1
 		order by creado desc, id desc
@@ -438,7 +451,7 @@ func (r *RepoAgente) MensajesDelHilo(ctx context.Context, hiloID int64, limite i
 	for filas.Next() {
 		var m MensajeDeHilo
 		var turno *int64
-		if err := filas.Scan(&m.ID, &m.Papel, &m.Texto, &turno, &m.Creado, &m.Reaccion); err != nil {
+		if err := filas.Scan(&m.ID, &m.PublicID, &m.Papel, &m.Texto, &turno, &m.Creado, &m.Reaccion); err != nil {
 			return nil, err
 		}
 		if turno != nil {
@@ -545,7 +558,7 @@ func (r *RepoAgente) BuscarMensajes(ctx context.Context, ownerID, consulta strin
 	}
 
 	filas, err := r.pool.Query(ctx, `
-		select m.id, m.papel, m.texto, m.turno_id, m.creado,
+		select m.id, m.public_id, m.papel, m.texto, m.turno_id, m.creado,
 		       coalesce(ts_headline('spanish', m.texto,
 		           websearch_to_tsquery('spanish', $2),
 		           'StartSel=<, StopSel=>, MaxWords=24, MinWords=6'), ''),
@@ -569,7 +582,7 @@ func (r *RepoAgente) BuscarMensajes(ctx context.Context, ownerID, consulta strin
 	for filas.Next() {
 		var res ResultadoBusqueda
 		var turno *int64
-		if err := filas.Scan(&res.ID, &res.Papel, &res.Texto, &turno, &res.Creado,
+		if err := filas.Scan(&res.ID, &res.PublicID, &res.Papel, &res.Texto, &turno, &res.Creado,
 			&res.Snippet, &res.HiloCanal); err != nil {
 			return nil, err
 		}
@@ -582,6 +595,37 @@ func (r *RepoAgente) BuscarMensajes(ctx context.Context, ownerID, consulta strin
 	return salida, filas.Err()
 }
 
+// IDDeMensaje traduce el id que usa la interfaz (el uuid publico) al id
+// interno. acepta tambien el numerico, que es lo que mandan las rutas viejas y
+// los tests.
+func (r *RepoAgente) IDDeMensaje(ctx context.Context, ownerID, mensajeID string) (int64, bool, error) {
+	if ownerID == "" {
+		ownerID = "dueno"
+	}
+	var id int64
+	// el case evita castear a uuid lo que no lo es (postgres no garantiza el
+	// orden de evaluacion de un or)
+	err := r.pool.QueryRow(ctx, `
+		select m.id
+		from mensajes_hilo m
+		join hilos h on h.id = m.hilo_id
+		where h.owner_id = $1
+		  and (
+		    m.id = case when $2 ~ '^[0-9]{1,18}$' then $2::bigint end
+		    or m.public_id = case
+		         when $2 ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+		         then $2::uuid end
+		  )
+		limit 1`, ownerID, mensajeID).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, false, nil
+	}
+	if err != nil {
+		return 0, false, err
+	}
+	return id, true, nil
+}
+
 // ReaccionarAMensaje pone o quita la reaccion del dueno a un mensaje del hilo.
 // reaccion vacia la quita. devuelve false si el mensaje no existe o es de otro
 // dueno: el controlador responde 404 sin distinguir los dos casos.
@@ -589,15 +633,22 @@ func (r *RepoAgente) ReaccionarAMensaje(ctx context.Context, ownerID, mensajeID,
 	if ownerID == "" {
 		ownerID = "dueno"
 	}
+	id, existe, err := r.IDDeMensaje(ctx, ownerID, mensajeID)
+	if err != nil {
+		return false, err
+	}
+	if !existe {
+		return false, nil
+	}
 	var marcador int
-	err := r.pool.QueryRow(ctx, `
+	err = r.pool.QueryRow(ctx, `
 		update mensajes_hilo m
 		set reaccion = nullif($3, '')
 		from hilos h
 		where m.id = $1
 		  and h.id = m.hilo_id
 		  and h.owner_id = $2
-		returning 1`, mensajeID, ownerID, reaccion).Scan(&marcador)
+		returning 1`, id, ownerID, reaccion).Scan(&marcador)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -632,8 +683,11 @@ func (r *RepoAgente) ReiniciarConversacion(ctx context.Context, ownerID string) 
 // mas nuevo. Es lo que usa la interfaz al saltar a un resultado de busqueda:
 // sin contexto alrededor, el mensaje aparece solo y no se entiende.
 func (r *RepoAgente) MensajesAlrededor(ctx context.Context, ownerID, mensajeID string, cuantos int) ([]MensajeDeHilo, error) {
-	var id int64
-	if _, err := fmt.Sscan(mensajeID, &id); err != nil {
+	id, existe, err := r.IDDeMensaje(ctx, ownerID, mensajeID)
+	if err != nil {
+		return nil, err
+	}
+	if !existe {
 		return []MensajeDeHilo{}, nil
 	}
 	if cuantos <= 0 || cuantos > 100 {
@@ -642,7 +696,7 @@ func (r *RepoAgente) MensajesAlrededor(ctx context.Context, ownerID, mensajeID s
 	// hay que acotar por el hilo del mensaje, no por el chat web: el salto
 	// puede caer en una conversacion vieja ya reiniciada
 	var hiloID int64
-	err := r.pool.QueryRow(ctx, `
+	err = r.pool.QueryRow(ctx, `
 		select h.id from hilos h join mensajes_hilo m on m.hilo_id = h.id
 		where m.id = $1 and h.owner_id = $2`, id, ownerID).Scan(&hiloID)
 	if err != nil {
@@ -653,7 +707,7 @@ func (r *RepoAgente) MensajesAlrededor(ctx context.Context, ownerID, mensajeID s
 	}
 
 	filas, err := r.pool.Query(ctx, `
-		select id, papel, texto, turno_id, creado, reaccion
+		select id, public_id, papel, texto, turno_id, creado, reaccion
 		from mensajes_hilo
 		where hilo_id = $1
 		  and id between $2::bigint - $3::bigint and $2::bigint + $3::bigint
@@ -667,7 +721,7 @@ func (r *RepoAgente) MensajesAlrededor(ctx context.Context, ownerID, mensajeID s
 	for filas.Next() {
 		var m MensajeDeHilo
 		var turno *int64
-		if err := filas.Scan(&m.ID, &m.Papel, &m.Texto, &turno, &m.Creado, &m.Reaccion); err != nil {
+		if err := filas.Scan(&m.ID, &m.PublicID, &m.Papel, &m.Texto, &turno, &m.Creado, &m.Reaccion); err != nil {
 			return nil, err
 		}
 		if turno != nil {
