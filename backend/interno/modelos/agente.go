@@ -261,7 +261,11 @@ type Programacion struct {
 }
 
 // EjecucionProgramacion es el registro de un despertar.
+// EjecucionProgramacion es una vez que una programacion desperto (o se lanzo a
+// mano). EstadoTurno no se guarda aqui: se rellena al leer, con el estado del
+// turno, para que la pantalla no diga "en cola" de algo que ya termino.
 type EjecucionProgramacion struct {
+	EstadoTurno    string
 	ID             int64
 	ProgramacionID int64
 	TurnoID        *int64

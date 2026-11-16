@@ -253,12 +253,16 @@ func (c *ControladorLateral) Ejecuciones(w http.ResponseWriter, r *http.Request)
 		if e.Motivo != "" {
 			resumen = &e.Motivo
 		}
+		estado := estadoEjecucionUI(e.Resultado)
+		if vivo, vale := estadoTurnoUI(e.EstadoTurno); vale {
+			estado = vivo
+		}
 		salida = append(salida, ejecucionUI{
 			ID:         fmt.Sprintf("%d", e.ID),
 			ScheduleID: fmt.Sprintf("%d", e.ProgramacionID),
 			Title:      nombre,
 			TurnID:     turno,
-			Status:     estadoEjecucionUI(e.Resultado),
+			Status:     estado,
 			StartedAt:  e.Toca.UTC().Format(time.RFC3339Nano),
 			FinishedAt: nil,
 			Summary:    resumen,
@@ -817,8 +821,20 @@ type programacionActivaUI struct {
 	Status string `json:"status"`
 }
 
-// estadoDelTurno traduce los estados internos a los tres que pinta la pantalla.
+// estadoDelTurno traduce un turno vivo a los tres estados de activeRun.
 func estadoDelTurno(estado string) (string, bool) {
+	switch estado {
+	case "queued", "running", "esperando":
+		return estadoTurnoUI(estado)
+	}
+	return "", false
+}
+
+// estadoTurnoUI traduce cualquier estado de turno al vocabulario de la pantalla.
+//
+// hacian falta los finales: un turno terminado sin esto se quedaba en "En cola"
+// para siempre, porque la fila de la ejecucion solo guarda que se programo.
+func estadoTurnoUI(estado string) (string, bool) {
 	switch estado {
 	case "queued":
 		return "queued", true
@@ -826,6 +842,12 @@ func estadoDelTurno(estado string) (string, bool) {
 		return "running", true
 	case "esperando":
 		return "waiting", true
+	case "done":
+		return "succeeded", true
+	case "failed":
+		return "failed", true
+	case "cancelled":
+		return "cancelled", true
 	}
 	return "", false
 }

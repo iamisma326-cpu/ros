@@ -379,11 +379,16 @@ func (r *RepoAgente) EjecucionesDe(ctx context.Context, programacionID int64, li
 	if limite <= 0 || limite > 100 {
 		limite = 20
 	}
+	// el estado del turno manda sobre el resultado apuntado: una ejecucion
+	// recien encolada figura como "programada" para siempre si solo se mira
+	// su fila, y la pantalla diria que sigue en cola cuando ya esta trabajando
 	filas, err := r.pool.Query(ctx, `
-		select id, programacion_id, turno_id, resultado, motivo, toca, creada
-		from ejecuciones_programacion
-		where programacion_id = $1
-		order by creada desc
+		select e.id, e.programacion_id, e.turno_id, e.resultado, e.motivo, e.toca,
+		       e.creada, coalesce(t.estado, '')
+		from ejecuciones_programacion e
+		left join turnos t on t.id = e.turno_id
+		where e.programacion_id = $1
+		order by e.creada desc
 		limit $2`, programacionID, limite)
 	if err != nil {
 		return nil, err
@@ -394,7 +399,7 @@ func (r *RepoAgente) EjecucionesDe(ctx context.Context, programacionID int64, li
 	for filas.Next() {
 		var e modelos.EjecucionProgramacion
 		if err := filas.Scan(&e.ID, &e.ProgramacionID, &e.TurnoID, &e.Resultado,
-			&e.Motivo, &e.Toca, &e.Creada); err != nil {
+			&e.Motivo, &e.Toca, &e.Creada, &e.EstadoTurno); err != nil {
 			return nil, err
 		}
 		salida = append(salida, e)
