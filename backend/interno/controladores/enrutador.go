@@ -33,6 +33,8 @@ type Dependencias struct {
 	Habilidades *ControladorHabilidades
 	// Boveda son las credenciales del dueno (logins y tarjetas)
 	Boveda *ControladorBoveda
+	// Voz dice si hay transcripcion y sintesis, y guarda la voz elegida
+	Voz *ControladorVoz
 	// WebhookMeta solo se monta con TRANSPORTE_WA=meta. va fuera del candado
 	// del token porque quien llama es meta, que no lo tiene
 	WebhookMeta *ControladorWebhookMeta
@@ -110,6 +112,9 @@ func NuevoEnrutador(d Dependencias, origenes []string) chi.Router {
 		if d.Interfaz != nil {
 			d.Interfaz.Rutas(corta)
 			d.Interfaz.RegistrarAjustes(corta)
+		}
+		if d.Voz != nil {
+			d.Voz.Rutas(corta)
 		}
 		if d.Lateral != nil {
 			d.Lateral.Rutas(corta)

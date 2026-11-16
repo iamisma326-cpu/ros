@@ -251,6 +251,9 @@ func main() {
 			Prefs:     repositorios.NuevoRepoPreferencias(pool),
 			ModoDev:   os.Getenv("ROS_MODO_DEV") == "true",
 		},
+		Voz: &controladores.ControladorVoz{
+			Prefs: repositorios.NuevoRepoPreferencias(pool),
+		},
 		WebhookMeta: alcanceMeta,
 		Historial:   historialCtl,
 		Lateral: &controladores.ControladorLateral{
