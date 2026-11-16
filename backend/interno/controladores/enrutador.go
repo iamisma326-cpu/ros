@@ -20,6 +20,8 @@ type Dependencias struct {
 	Media       *ControladorMedia
 	Agente      *ControladorAgente
 	Apps        *ControladorApps
+	// Interfaz sirve el chat web que habla el react portado de nod
+	Interfaz    *ControladorInterfaz
 	// WebhookMeta solo se monta con TRANSPORTE_WA=meta. va fuera del candado
 	// del token porque quien llama es meta, que no lo tiene
 	WebhookMeta *ControladorWebhookMeta
@@ -88,6 +90,9 @@ func NuevoEnrutador(d Dependencias, origenes []string) chi.Router {
 		} else {
 			RutasApagadas(corta)
 		}
+		if d.Interfaz != nil {
+			d.Interfaz.Rutas(corta)
+		}
 	})
 
 	// (b) SSE aparte: token si, timeout no. el timeout del grupo (a) habria
@@ -97,6 +102,9 @@ func NuevoEnrutador(d Dependencias, origenes []string) chi.Router {
 
 		if d.Eventos != nil {
 			d.Eventos.Rutas(stream)
+		}
+		if d.Interfaz != nil {
+			d.Interfaz.RutasStream(stream)
 		}
 	})
 

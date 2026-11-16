@@ -234,6 +234,12 @@ func main() {
 		Media:       mediaCtl,
 		Agente:      agenteCtl,
 		Apps:        nuevoControladorApps(conf, repositorios.NuevoRepoAgente(pool)),
+		Interfaz: &controladores.ControladorInterfaz{
+			Repo:    repositorios.NuevoRepoAgente(pool),
+			Turnos:  servTurnos,
+			Difusor: difusor,
+			OwnerID: conf.AgenteDueno,
+		},
 		WebhookMeta: alcanceMeta,
 		Historial:   historialCtl,
 		Token:       conf.TokenCRM,

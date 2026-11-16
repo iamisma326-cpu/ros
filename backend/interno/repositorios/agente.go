@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -383,4 +384,115 @@ func canalDe(t modelos.Turno) string {
 		return modelos.CanalWeb
 	}
 	return t.Canal
+}
+
+// --- lo que necesita el chat de la interfaz ---
+
+// MensajeDeHilo es un mensaje ya resuelto para pintar: quien lo dijo y que.
+type MensajeDeHilo struct {
+	ID      int64
+	Papel   string // user | assistant
+	Texto   string
+	TurnoID *string
+	Creado  time.Time
+}
+
+// AgregarMensajeAlHilo guarda un mensaje en el hilo y devuelve la fila creada.
+//
+// el papel distingue lo que dijo el dueno de lo que contesto el agente: la
+// interfaz los pinta distinto y el modelo necesita saber cual es cual.
+func (r *RepoAgente) AgregarMensajeAlHilo(ctx context.Context, hiloID int64, papel, texto string, turnoID *int64) (MensajeDeHilo, error) {
+	var m MensajeDeHilo
+	var creado time.Time
+	err := r.pool.QueryRow(ctx, `
+		insert into mensajes_hilo (hilo_id, papel, texto, turno_id)
+		values ($1, $2, $3, $4)
+		returning id, papel, texto, creado`,
+		hiloID, papel, texto, turnoID).
+		Scan(&m.ID, &m.Papel, &m.Texto, &creado)
+	m.Creado = creado
+	if turnoID != nil {
+		s := fmt.Sprintf("%d", *turnoID)
+		m.TurnoID = &s
+	}
+	return m, err
+}
+
+// MensajesDelHilo devuelve los ultimos mensajes del hilo, del mas viejo al
+// mas nuevo (la interfaz los pinta en ese orden).
+func (r *RepoAgente) MensajesDelHilo(ctx context.Context, hiloID int64, limite int) ([]MensajeDeHilo, error) {
+	filas, err := r.pool.Query(ctx, `
+		select id, papel, texto, turno_id, creado
+		from mensajes_hilo
+		where hilo_id = $1
+		order by creado desc, id desc
+		limit $2`, hiloID, limite)
+	if err != nil {
+		return nil, err
+	}
+	defer filas.Close()
+
+	var lista []MensajeDeHilo
+	for filas.Next() {
+		var m MensajeDeHilo
+		var turno *int64
+		if err := filas.Scan(&m.ID, &m.Papel, &m.Texto, &turno, &m.Creado); err != nil {
+			return nil, err
+		}
+		if turno != nil {
+			s := fmt.Sprintf("%d", *turno)
+			m.TurnoID = &s
+		}
+		lista = append(lista, m)
+	}
+	if err := filas.Err(); err != nil {
+		return nil, err
+	}
+
+	// la consulta viene del mas nuevo al mas viejo para poder cortar por
+	// limite; se invierte para que la interfaz los pinte en orden
+	for i, j := 0, len(lista)-1; i < j; i, j = i+1, j-1 {
+		lista[i], lista[j] = lista[j], lista[i]
+	}
+	return lista, nil
+}
+
+// TurnosDelHilo devuelve los ultimos turnos, del mas nuevo al mas viejo.
+func (r *RepoAgente) TurnosDelHilo(ctx context.Context, hiloID int64, limite int) ([]modelos.Turno, error) {
+	filas, err := r.pool.Query(ctx, `
+		select id, estado, origen, error, creado, terminado
+		from turnos
+		where hilo_id = $1
+		order by creado desc, id desc
+		limit $2`, hiloID, limite)
+	if err != nil {
+		return nil, err
+	}
+	defer filas.Close()
+
+	var lista []modelos.Turno
+	for filas.Next() {
+		var t modelos.Turno
+		if err := filas.Scan(&t.ID, &t.Estado, &t.Origen, &t.Error, &t.Creado, &t.Terminado); err != nil {
+			return nil, err
+		}
+		t.HiloID = hiloID
+		lista = append(lista, t)
+	}
+	return lista, filas.Err()
+}
+
+// CancelarPendientes marca como cancelados los turnos que aun no corrian.
+func (r *RepoAgente) CancelarPendientes(ctx context.Context, hiloID int64) error {
+	_, err := r.pool.Exec(ctx, `
+		update turnos set estado = 'cancelled', terminado = now()
+		where hilo_id = $1 and estado = 'queued'`, hiloID)
+	return err
+}
+
+// LigarMensajeATurno deja dicho que turno responde a un mensaje del dueno.
+func (r *RepoAgente) LigarMensajeATurno(ctx context.Context, mensajeID, turnoID int64) error {
+	_, err := r.pool.Exec(ctx, `
+		update mensajes_hilo set turno_id = $2 where id = $1`, mensajeID, turnoID)
+	return err
 }

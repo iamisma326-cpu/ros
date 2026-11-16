@@ -7,6 +7,7 @@ package servicios
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -334,4 +335,35 @@ func (s *ServicioTurnos) ejecutar(ctx context.Context, t modelos.Turno) {
 	if err := s.Repo.Terminar(context.WithoutCancel(ctx), t); err != nil {
 		slog.Error("no pude cerrar el turno", "turno", t.ID, "error", err)
 	}
+}
+
+// EncolarWeb apunta un turno que viene del chat de la interfaz.
+//
+// se diferencia de EncolarMensaje en que no hay que buscar la pregunta viva
+// ni comprobar pautas de canal: el dueno escribe en su propio hilo y siempre
+// quiere una respuesta. el canal va como web para que la salida no dependa de
+// tener whatsapp vinculado.
+func (s *ServicioTurnos) EncolarWeb(ctx context.Context, hilo modelos.Hilo, instruccion string, mensajeID int64) (int64, bool, error) {
+	if s == nil || s.Repo == nil {
+		return 0, false, errors.New("el servicio de turnos no esta disponible")
+	}
+
+	id, nuevo, err := s.Repo.Encolar(ctx, modelos.Turno{
+		HiloID:      hilo.ID,
+		Origen:      "manual",
+		Instruccion: instruccion,
+		Canal:       modelos.CanalWeb,
+	})
+	if err != nil {
+		return 0, false, err
+	}
+
+	// ligar el mensaje del dueno con su turno, para que la interfaz sepa que
+	// ese globo ya tiene respuesta en camino
+	if nuevo && mensajeID > 0 {
+		if err := s.Repo.LigarMensajeATurno(ctx, mensajeID, id); err != nil {
+			slog.Error("no pude ligar el mensaje al turno", "mensaje", mensajeID, "turno", id, "error", err)
+		}
+	}
+	return id, nuevo, nil
 }
