@@ -3,6 +3,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import type { ChannelLinkStatus, ChannelSetupSummary } from '../shared/contracts';
 import { api, errorMessage } from '../lib/api';
 import { Button, Checkbox, Field, Input, Notice } from './ui';
+import { TransportSelector } from './transport-selector';
 
 export function WhatsAppSetup({
   setup,
@@ -143,6 +144,7 @@ export function WhatsAppSetup({
   return (
     <div className="channel-wizard-step" data-analytics-private>
       {(error || failure) && <Notice>{error || failure}</Notice>}
+      <TransportSelector disabled={busy} />
       {!saved ? (
         <form
           onSubmit={(event) => {
