@@ -63,7 +63,7 @@ function browserRegion() {
 }
 
 export function regionLocale(region: string) {
-  return `en-${region}`;
+  return `es-${region}`;
 }
 
 function savedFormattingLocale(saved: string | null | undefined) {

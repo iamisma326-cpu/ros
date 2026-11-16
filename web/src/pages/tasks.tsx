@@ -54,7 +54,7 @@ const showMessage = (messageId: string) =>
 
 function TaskActivity({ id }: { id: string }) {
   const data = usePageData<TaskDetail>(`/api/tasks/${id}`);
-  if (data.error) return <Notice>Could not load activity.</Notice>;
+  if (data.error) return <Notice>No se pudo cargar la actividad.</Notice>;
   const rows: Array<TaskDetail['events'][number] & { count: number }> = [];
   for (const event of data.data?.events ?? []) {
     const last = rows.at(-1);
@@ -112,9 +112,9 @@ function TaskCommands({ id }: { id: string }) {
       {data.error ? (
         <Notice>{data.error}</Notice>
       ) : !data.data ? (
-        <Loading label="Loading commands…" />
+        <Loading label="Cargando comandos…" />
       ) : !commands.length ? (
-        <p className="task-preview-meta">No commands yet.</p>
+        <p className="task-preview-meta">Aún no hay comandos.</p>
       ) : (
         <ol role="list">
           {commands.map((command) => (
@@ -316,26 +316,26 @@ export function TaskCard({
               <ul className="task-facts">
                 {task.waitingFor.map((wait) => (
                   <li key={`${wait.who}:${wait.via}`}>
-                    <span>Waiting on</span>
+                    <span>Esperando</span>
                     {wait.who} · {wait.via}
                   </li>
                 ))}
                 {task.nextCheck && (
                   <li>
-                    <span>Next check</span>
+                    <span>Próxima comprobación</span>
                     {when(task.nextCheck)}
                   </li>
                 )}
                 {task.doneWhen && (
                   <li>
-                    <span>Done when</span>
+                    <span>Listo cuando</span>
                     {task.doneWhen}
                   </li>
                 )}
               </ul>
             )}
             {(task.revision ?? 0) > (task.appliedRevision ?? 0) && !closed(task) && (
-              <p className="task-preview-meta">Owner update queued</p>
+              <p className="task-preview-meta">Novedad para ti en cola</p>
             )}
             <div className="task-preview-actions">
               {handoffMessage ? (
@@ -416,7 +416,7 @@ export function TaskCard({
                     }
                   }}
                 >
-                  {stopping ? 'Stopping…' : 'Stop this task'}
+                  {stopping ? 'Deteniendo…' : 'Detener esta tarea'}
                 </Button>
               )}
             </div>
@@ -442,9 +442,9 @@ function LoadError({
 }) {
   return (
     <Notice>
-      Could not load {what}.{' '}
+      No se pudo cargar {what}.{' '}
       <Button variant="ghost" size="sm" disabled={refreshing} onClick={() => void retry()}>
-        {refreshing ? 'Retrying…' : 'Try again'}
+        {refreshing ? 'Reintentando…' : 'Reintentar'}
       </Button>
     </Notice>
   );
@@ -479,17 +479,17 @@ export function Scheduled({
       <header className="page-heading secondary-heading">
         <PageTitle path="/tasks" />
         <div className="secondary-heading-actions">
-          <Button variant="ghost" size="sm" onClick={() => onAsk('Show my rules')}>
-            Rules
+          <Button variant="ghost" size="sm" onClick={() => onAsk('Enséñame mis reglas')}>
+            Reglas
           </Button>
           {!empty && <NewPlan onAsk={onAsk} />}
         </div>
       </header>
       {schedules.error && (
-        <LoadError what="schedules" refreshing={schedules.refreshing} retry={schedules.refresh} />
+        <LoadError what="las programaciones" refreshing={schedules.refreshing} retry={schedules.refresh} />
       )}
       {tasks.error && (
-        <LoadError what="tasks" refreshing={tasks.refreshing} retry={tasks.refresh} />
+        <LoadError what="las tareas" refreshing={tasks.refreshing} retry={tasks.refresh} />
       )}
       {open.length > 0 && (
         <div className="saved-plan-list open-task-list">
@@ -503,7 +503,7 @@ export function Scheduled({
         </div>
       )}
       {!schedules.data ? (
-        schedules.loading && <Pending label="Loading schedules…" />
+        schedules.loading && <Pending label="Cargando programaciones…" />
       ) : (
         <>
           {upcoming.length ? (
@@ -517,21 +517,21 @@ export function Scheduled({
               <span className="schedule-empty-icon" aria-hidden="true">
                 <CalendarClock size={32} />
               </span>
-              <h2 id="schedule-empty-title">Your first schedule</h2>
+              <h2 id="schedule-empty-title">Tu primera programación</h2>
               <p>
-                Set up a reminder, a regular summary or a check-in. Ros will help you work out what
-                to do and when.
+                Configura un recordatorio, un resumen periódico o un punto de control. Ros te ayuda a
+                decidir qué hacer y cuándo.
               </p>
               <NewPlan onAsk={onAsk} />
-              <span className="schedule-empty-note">Start with a conversation.</span>
+              <span className="schedule-empty-note">Empieza con una conversación.</span>
             </section>
           ) : (
-            <p className="muted">No upcoming schedules.</p>
+            <p className="muted">No hay programaciones próximas.</p>
           )}
           {inactive.length > 0 && (
             <details className="schedule-inactive" open={!upcoming.length}>
               <summary>
-                Inactive <span>{inactive.length}</span>
+                Inactivas <span>{inactive.length}</span>
                 <ChevronDown size={16} aria-hidden="true" />
               </summary>
               <div className="saved-plan-list">

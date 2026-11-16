@@ -2191,9 +2191,9 @@ export function Chat({
                       className="unread-divider"
                       ref={unreadDivider}
                       role="separator"
-                      aria-label="New messages"
+                      aria-label="Mensajes nuevos"
                     >
-                      <span aria-hidden="true">New messages</span>
+                      <span aria-hidden="true">Mensajes nuevos</span>
                     </div>
                   )}
                   {message.suggestions ? (

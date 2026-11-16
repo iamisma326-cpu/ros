@@ -35,12 +35,12 @@ const providers = [
   {
     id: 'telegram' as const,
     name: 'Telegram',
-    description: 'Chat with Ros in Telegram.',
+    description: 'Habla con Ros en Telegram.',
   },
   {
     id: 'whatsapp' as const,
     name: 'WhatsApp',
-    description: 'Chat with Ros in WhatsApp.',
+    description: 'Habla con Ros en WhatsApp.',
   },
 ];
 const channelStatus = {
@@ -368,12 +368,12 @@ function ChannelCard({
               variant="outline"
               size="sm"
               className="channel-connect"
-              aria-label={`Connect ${provider.name}`}
+              aria-label={`Conectar ${provider.name}`}
               data-connect-channel={provider.id}
               disabled={busy}
               onClick={onConnect}
             >
-              Connect
+              Conectar
             </Button>
           )
         )
@@ -567,8 +567,8 @@ export function Channels() {
       <header className="page-heading secondary-heading">
         <PageTitle path="/channels" />
         <p className="channel-runtime-note">
-          Ros must be running to receive messages. If Ros runs on this computer, keep the computer
-          awake.
+          Ros debe estar en marcha para recibir mensajes. Si Ros corre en esta computadora,
+          mantenla despierta.
         </p>
       </header>
       {(error || loadError) && !editing && <Notice>{error || loadError}</Notice>}
@@ -704,7 +704,7 @@ export function Channels() {
                   )}
                   <span className="app-account-status">
                     <CircleCheck size={12} aria-hidden="true" />
-                    Connected
+                    Conectado
                   </span>
                 </div>
                 <div className="app-account-actions">
@@ -762,7 +762,7 @@ export function Channels() {
             <>
               <DialogTitle className="channel-wizard-title">
                 <img src="/logos/telegram.svg" alt="" width={24} height={24} />
-                {telegramStatus.paired ? 'Telegram' : 'Connect Telegram'}
+                {telegramStatus.paired ? 'Telegram' : 'Conectar Telegram'}
               </DialogTitle>
               <DialogDescription>Create a bot, then link your account.</DialogDescription>
               <TelegramSetup
@@ -813,7 +813,7 @@ export function Channels() {
             <>
               <DialogTitle className="channel-wizard-title">
                 <img src="/logos/whatsapp.svg" alt="" width={24} height={24} />
-                {selected?.setup?.connectionState === 'connected' ? 'WhatsApp' : 'Connect WhatsApp'}
+                {selected?.setup?.connectionState === 'connected' ? 'WhatsApp' : 'Conectar WhatsApp'}
               </DialogTitle>
               <DialogDescription>
                 {selected?.setup?.connectionState === 'connected'
@@ -850,7 +850,7 @@ export function Channels() {
               <DialogTitle>{whatsappSteps[step]}</DialogTitle>
               <DialogDescription>
                 {step === 0
-                  ? 'Connect in a few small steps. Ros checks your credentials before saving.'
+                  ? 'Conéctalo en unos pocos pasos. Ros comprueba tus credenciales antes de guardarlas.'
                   : 'Credentials stay in this secure form, outside the conversation.'}
               </DialogDescription>
               {error && <Notice>{error}</Notice>}

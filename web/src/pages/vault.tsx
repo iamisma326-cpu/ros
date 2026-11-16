@@ -238,7 +238,7 @@ export function Vault({ hidden = false, onAsk }: { hidden?: boolean; onAsk?(text
       key={selected.id}
       session={selected}
       autoFocus={chosen && selectedId === selected.id}
-      backLabel={backToUsage ? 'Usage' : 'Vault'}
+      backLabel={backToUsage ? 'Uso' : 'Bóveda'}
       onClose={closeDetail}
       onRemoved={removed}
       onAsk={onAsk}
@@ -249,7 +249,7 @@ export function Vault({ hidden = false, onAsk }: { hidden?: boolean; onAsk?(text
       entry={selected}
       visible={!hidden}
       autoFocus={chosen && selectedId === selected.id}
-      backLabel={backToUsage ? 'Usage' : 'Vault'}
+      backLabel={backToUsage ? 'Uso' : 'Bóveda'}
       onClose={closeDetail}
       onSaved={(entry) => {
         save(entry);
@@ -289,7 +289,7 @@ export function Vault({ hidden = false, onAsk }: { hidden?: boolean; onAsk?(text
           <PageTitle path="/vault" />
           <div className="secondary-heading-actions">
             <ActionMenu
-              label="Add to Vault"
+              label="Añadir a la Bóveda"
               open={menu}
               onOpenChange={setMenu}
               contentClassName="vault-new-menu"
@@ -301,13 +301,13 @@ export function Vault({ hidden = false, onAsk }: { hidden?: boolean; onAsk?(text
               trigger={
                 <button ref={newTrigger} type="button" className="button button-primary button-sm">
                   <Plus size={16} aria-hidden="true" />
-                  Add
+                  Añadir
                 </button>
               }
             >
               <ActionMenuItem onClick={() => start('login')}>
                 <Globe size={16} aria-hidden="true" />
-                Login
+                Acceso
               </ActionMenuItem>
               <ActionMenuItem onClick={() => start('card')}>
                 <CreditCard size={16} aria-hidden="true" />
@@ -353,14 +353,14 @@ export function Vault({ hidden = false, onAsk }: { hidden?: boolean; onAsk?(text
                 },
                 {
                   icon: KeyRound,
-                  label: 'Add a login',
-                  detail: 'Ros signs in when a task needs it',
+                  label: 'Añadir un acceso',
+                  detail: 'Ros inicia sesión cuando una tarea lo necesita',
                   run: () => start('login'),
                 },
                 {
                   icon: CreditCard,
-                  label: 'Add a card',
-                  detail: 'You approve each payment with its security code',
+                  label: 'Añadir una tarjeta',
+                  detail: 'Apruebas cada pago con su código de seguridad',
                   run: () => start('card'),
                 },
               ].map(({ icon: Icon, label, detail, run }) => (
@@ -383,8 +383,8 @@ export function Vault({ hidden = false, onAsk }: { hidden?: boolean; onAsk?(text
               className="vault-search"
               type="search"
               value={query}
-              placeholder="Search"
-              aria-label="Search logins and cards"
+              placeholder="Buscar"
+              aria-label="Buscar accesos y tarjetas"
               onChange={(event) => setQuery(event.target.value)}
             />
             {!entries || (!sessions.data && !sessions.error) ? (

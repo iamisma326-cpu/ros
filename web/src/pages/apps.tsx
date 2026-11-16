@@ -47,7 +47,7 @@ function categoryKey(value: string) {
 
 function categoryLabel(value: string) {
   const label = value.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().toLocaleLowerCase();
-  if (label === 'model context protocol') return 'MCP servers';
+  if (label === 'model context protocol') return 'Servidores MCP';
   return `${label.charAt(0).toLocaleUpperCase()}${label.slice(1)}`.replace(
     /\b(ai|api|crm|erp|hr|it|llm|mcp|pdf|seo|sms|sql|ui|url|ux)\b/gi,
     (word) => word.toUpperCase(),
@@ -595,7 +595,7 @@ export function Apps({
                     disabled={service.status === 'not_configured' || locked}
                     onClick={() => void connect(service, 'apps')}
                   >
-                    {busy === `connect:${service.slug}` ? 'Opening…' : 'Connect'}
+                    {busy === `connect:${service.slug}` ? 'Abriendo…' : 'Conectar'}
                   </Button>
                 )
               }
@@ -619,7 +619,7 @@ export function Apps({
           onClick={(event) => openManualMcp(event.currentTarget)}
         >
           <Plus size={16} aria-hidden="true" />
-          Connect MCP
+          Conectar MCP
         </Button>
       </header>
       {configuration && <SetupNotice configuration={configuration} />}
@@ -629,14 +629,14 @@ export function Apps({
           {loadError}{' '}
           {!connections && (
             <Button variant="ghost" size="sm" disabled={loading} onClick={() => void refresh()}>
-              Retry
+              Reintentar
             </Button>
           )}
         </Notice>
       )}
       {!connections ? (
         loading ? (
-          <Loading label="Checking apps…" />
+          <Loading label="Comprobando apps…" />
         ) : null
       ) : (
         <>
@@ -644,11 +644,11 @@ export function Apps({
             id={tabsId}
             panelId={`${tabsId}-panel`}
             className="apps-views"
-            label="App views"
+            label="Vistas de apps"
             value={view}
             items={[
-              { value: 'all', label: 'All', count: groups.length },
-              { value: 'connected', label: 'Connected', count: connectedCount },
+              { value: 'all', label: 'Todas', count: groups.length },
+              { value: 'connected', label: 'Conectadas', count: connectedCount },
             ]}
             onValueChange={(value) => {
               selectView(value);
@@ -659,8 +659,8 @@ export function Apps({
             <SearchField
               inputRef={appSearch}
               type="search"
-              aria-label="Search apps"
-              placeholder="Search apps"
+              aria-label="Buscar apps"
+              placeholder="Buscar apps"
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
@@ -673,18 +673,18 @@ export function Apps({
             />
             <SearchPicker
               multiple
-              triggerLabel="Categories"
+              triggerLabel="Categorías"
               icon={<ListFilter size={16} aria-hidden="true" />}
               className="app-category-trigger"
               value={selectedCategories}
               options={categories.map((value) => ({ value, label: categoryLabel(value) }))}
               labels={{
-                choose: 'Filter by categories',
-                search: 'Search categories',
-                placeholder: 'Search categories',
-                clear: 'Clear category search',
-                list: 'App categories',
-                empty: 'No matching categories.',
+                choose: 'Filtrar por categorías',
+                search: 'Buscar categorías',
+                placeholder: 'Buscar categorías',
+                clear: 'Borrar la búsqueda de categorías',
+                list: 'Categorías de apps',
+                empty: 'No hay coincidencias.',
               }}
               onChange={(values) => {
                 setSelectedCategories(values);
@@ -693,14 +693,14 @@ export function Apps({
             />
           </div>
           {selectedCategories.length > 0 && (
-            <div className="app-category-filters" aria-label="Selected categories">
+            <div className="app-category-filters" aria-label="Categorías elegidas">
               {selectedCategories.map((name) => (
                 <Button
                   key={name}
                   variant="secondary"
                   size="sm"
                   className="app-category-chip"
-                  aria-label={`Remove ${categoryLabel(name)} filter`}
+                  aria-label={`Quitar el filtro ${categoryLabel(name)}`}
                   onClick={() => toggleCategory(name)}
                 >
                   <span>{categoryLabel(name)}</span>
@@ -708,7 +708,7 @@ export function Apps({
                 </Button>
               ))}
               <Button variant="ghost" size="sm" onClick={clearCategories}>
-                Clear all
+                Quitar todas
               </Button>
             </div>
           )}
@@ -721,26 +721,26 @@ export function Apps({
           >
             {view === 'all' && catalogError && (
               <Notice>
-                More apps could not be loaded. {catalogError}{' '}
+                No se pudo cargar más apps. {catalogError}{' '}
                 <Button
                   variant="ghost"
                   size="sm"
                   disabled={catalogLoading || catalogRefreshing}
                   onClick={() => void refreshCatalog()}
                 >
-                  Retry
+                  Reintentar
                 </Button>
               </Notice>
             )}
             {connected.length > 0 && (
-              <section className="apps-group" aria-label="Connected apps">
-                {view === 'all' && <h2 id="apps-connected">Connected</h2>}
+              <section className="apps-group" aria-label="Apps conectadas">
+                {view === 'all' && <h2 id="apps-connected">Conectadas</h2>}
                 {cards(connected)}
               </section>
             )}
             {view === 'all' && available.length > 0 && (
               <section className="apps-group" aria-labelledby="apps-available">
-                <h2 id="apps-available">More</h2>
+                <h2 id="apps-available">Más</h2>
                 {cards(available.slice(0, visibleCount), true)}
                 {available.length > visibleCount && (
                   <div className="app-catalog-end" ref={catalogEnd} aria-hidden="true" />
@@ -748,25 +748,25 @@ export function Apps({
               </section>
             )}
             {view === 'all' && catalogLoading && !available.length && (
-              <Loading label="Loading more apps…" />
+              <Loading label="Cargando más apps…" />
             )}
             {empty && (
               <div className="apps-empty">
                 <h2>
                   {hasFilters
                     ? view === 'connected'
-                      ? 'No connected apps found'
-                      : 'No apps found'
+                      ? 'No hay apps conectadas'
+                      : 'No se encontraron apps'
                     : view === 'connected'
-                      ? 'No connected apps yet'
-                      : 'No apps available'}
+                      ? 'Todavía no hay apps conectadas'
+                      : 'No hay apps disponibles'}
                 </h2>
                 <p>
                   {hasFilters
-                    ? 'Try a different search or clear your filters.'
+                    ? 'Prueba otra búsqueda o quita tus filtros.'
                     : view === 'connected'
-                      ? 'Connect your first app to use it with Ros.'
-                      : 'Reload the catalog to check for available apps.'}
+                      ? 'Conecta tu primera app para usarla con Ros.'
+                      : 'Recarga el catálogo para ver las apps disponibles.'}
                 </p>
                 <Button
                   variant="outline"
@@ -788,13 +788,13 @@ export function Apps({
                 >
                   {hasFilters
                     ? selectedCategories.length
-                      ? 'Clear filters'
-                      : 'Clear search'
+                      ? 'Quitar filtros'
+                      : 'Borrar búsqueda'
                     : view === 'connected'
-                      ? 'Browse apps'
+                      ? 'Ver apps'
                       : catalogRefreshing
-                        ? 'Reloading…'
-                        : 'Reload apps'}
+                        ? 'Recargando…'
+                        : 'Recargar apps'}
                 </Button>
               </div>
             )}
@@ -802,9 +802,9 @@ export function Apps({
               <IntegrationCard
                 id="app-connection-help"
                 className="app-connection-help"
-                name="Connect another tool"
+                name="Conectar otra herramienta"
                 logo={<MessageCircle aria-hidden="true" />}
-                description="Tell Ros what you use and get help setting it up."
+                description="Dile a Ros qué usas y te ayuda a conectarte."
                 actions={
                   <Button
                     variant="outline"
@@ -812,12 +812,12 @@ export function Apps({
                     onClick={() =>
                       onAsk(
                         query.trim()
-                          ? `Help me connect ${query.trim()}. Guide me through setting it up.`
-                          : 'Help me connect a tool. Ask me which tool I want to connect, then guide me through setting it up.',
+                          ? `Ayúdame a conectar ${query.trim()}. Guíame para configurarla.`
+                          : 'Ayúdame a conectar una herramienta. Pregúntame cuál quiero conectar y guíame para configurarla.',
                       )
                     }
                   >
-                    Ask Ros
+                    Pregúntale a Ros
                   </Button>
                 }
               />

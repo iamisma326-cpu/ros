@@ -49,20 +49,20 @@ import { WorkspaceCommandDialog, WorkspaceCommandLine } from '../components/work
 const day = 86_400_000;
 const sources: Record<TrustSource, { icon: typeof Zap; label: string }> = {
   chat: { icon: MessageCircle, label: '' },
-  task: { icon: MessageCircle, label: 'Task' },
-  started: { icon: ScanSearch, label: 'Task Ros started' },
-  schedule: { icon: CalendarClock, label: 'Schedule' },
+  task: { icon: MessageCircle, label: 'Tarea' },
+  started: { icon: ScanSearch, label: 'Tarea iniciada por Ros' },
+  schedule: { icon: CalendarClock, label: 'Programación' },
   event: { icon: Zap, label: '' },
-  check: { icon: ScanSearch, label: 'Activity check' },
+  check: { icon: ScanSearch, label: 'Comprobación de actividad' },
   resume: { icon: Undo2, label: '' },
 };
 
 const outsideNames: Record<TrustOutside['kind'], string> = {
-  email: 'email checks',
-  memory: 'memory upkeep',
-  style: 'writing style',
-  ideas: 'first task ideas',
-  other: 'other work',
+  email: 'revisión de correo',
+  memory: 'mantenimiento de memoria',
+  style: 'estilo de escritura',
+  ideas: 'ideas de primeras tareas',
+  other: 'otro trabajo',
 };
 
 function date(ms: number, format: DateFormat) {
@@ -923,7 +923,7 @@ export function Usage({ hidden = false }: { hidden?: boolean }) {
             }
           >
             <Download size={16} aria-hidden="true" />
-            Export
+            Exportar
           </Button>
         </div>
       </header>

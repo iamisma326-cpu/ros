@@ -86,7 +86,7 @@ export function FeedbackLauncher({
         onClick={onFeedback}
       >
         <MessageSquarePlus size={16} aria-hidden="true" />
-        Send feedback
+        Enviar comentarios
       </Button>
       {onDismissDiscovery &&
         createPortal(

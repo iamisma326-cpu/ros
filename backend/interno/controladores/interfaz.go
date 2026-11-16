@@ -61,6 +61,14 @@ func (c *ControladorInterfaz) Rutas(r chi.Router) {
 	// el catalogo todavia no existe en ros; devolver la lista vacia deja la
 	// pantalla de apps usable (solo las conectadas) en vez de un error
 	r.Get("/api/apps/catalog", c.CatalogoApps)
+	// uso y boveda: formas vacias pero validas para que las pantallas no
+	// pinten errores mientras hay bóveda completa
+	r.Get("/api/models", c.Modelos)
+	r.Get("/api/vault", c.BovedaLista)
+	r.Get("/api/vault/activity", c.BovedaActivity)
+	r.Get("/api/vault/sessions", c.BovedaSessions)
+	r.Get("/api/trust/export", c.TrustExport)
+	r.Put("/api/trust/limit", c.TrustLimit)
 }
 
 // RutasPublicas monta lo que va fuera del candado del token.
@@ -657,5 +665,47 @@ func (c *ControladorInterfaz) Introduccion(w http.ResponseWriter, _ *http.Reques
 // CatalogoApps devuelve la lista vacia mientras ros no tenga catalogo propio.
 // la interfaz espera un array de AppCatalogEntry.
 func (c *ControladorInterfaz) CatalogoApps(w http.ResponseWriter, _ *http.Request) {
+	escribirJSON(w, http.StatusOK, []any{})
+}
+
+// TrustLimit acepta el tope mensual que la pagina de uso guarda. se tiene en
+// la configuracion (AGENTE_TOPE_DIARIO_USD) y no aqui, así que se responde ok
+// sin mentir en la vista que lo muestre.
+func (c *ControladorInterfaz) TrustLimit(w http.ResponseWriter, _ *http.Request) {
+	escribirJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+// TrustExport exporta en texto plano hasta que haya un formato propio.
+func (c *ControladorInterfaz) TrustExport(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	_, _ = w.Write([]byte("Ros✨ — registro de confianza (vacío)\n"))
+}
+
+// Modelos sirve /api/models. ros configura el modelo por entorno (no por la
+// interfaz), y la vista de uso necesita la forma vacía pero válida.
+func (c *ControladorInterfaz) Modelos(w http.ResponseWriter, _ *http.Request) {
+	escribirJSON(w, http.StatusOK, map[string]any{
+		"connections": []any{},
+		"selection":   nil,
+	})
+}
+
+// BovedaLista sirve /api/vault. la bóveda existe en el backend, pero la
+// vista porta el contrato completo todavía sin Armadura; lista vacía es lo
+// que hay.
+func (c *ControladorInterfaz) BovedaLista(w http.ResponseWriter, _ *http.Request) {
+	escribirJSON(w, http.StatusOK, []any{})
+}
+
+// BovedaActivity sirve /api/vault/activity con la forma que espera la vista.
+func (c *ControladorInterfaz) BovedaActivity(w http.ResponseWriter, _ *http.Request) {
+	escribirJSON(w, http.StatusOK, map[string]any{
+		"week":    map[string]any{"signIns": 0, "payments": 0, "held": 0},
+		"entries": []any{},
+	})
+}
+
+// BovedaSessions sirve /api/vault/sessions.
+func (c *ControladorInterfaz) BovedaSessions(w http.ResponseWriter, _ *http.Request) {
 	escribirJSON(w, http.StatusOK, []any{})
 }

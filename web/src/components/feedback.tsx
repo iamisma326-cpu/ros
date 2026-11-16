@@ -767,7 +767,7 @@ function FeedbackDraftDialog({
           }}
         >
           <header className="feedback-header">
-            <DialogTitle>Send feedback</DialogTitle>
+            <DialogTitle>Enviar comentarios</DialogTitle>
           </header>
           <form className="feedback-form" onSubmit={sendForm}>
             <div
@@ -825,10 +825,10 @@ function FeedbackDraftDialog({
                       onUpload={addAttachments}
                       placeholder={
                         kind === 'bug'
-                          ? 'What were you trying to do? What happened instead?'
+                          ? '¿Qué intentabas hacer? ¿Qué pasó en su lugar?'
                           : kind === 'feature'
-                            ? 'What would this help you do?'
-                            : 'Tell us what’s on your mind.'
+                            ? '¿Qué te dejaría hacer esto?'
+                            : 'Cuéntanos lo que tienes en mente.'
                       }
                     />
                     <FeedbackAttachments
@@ -1055,7 +1055,7 @@ function FeedbackDraftDialog({
                 }
               >
                 <Send size={16} aria-hidden="true" />
-                {busy === 'sending' ? 'Sending…' : 'Send feedback'}
+                {busy === 'sending' ? 'Enviando…' : 'Enviar comentarios'}
               </Button>
             </footer>
           </form>

@@ -156,7 +156,7 @@ async function requireOk(response: Response, signal?: AbortSignal) {
       ? body.workspaces.map(({ id, name }) => ({ id, name }))
       : undefined;
   throw new ApiError(
-    typeof body?.error === 'string' ? body.error : 'The request could not be completed. Try again.',
+    typeof body?.error === 'string' ? body.error : 'No se pudo completar la solicitud. Inténtalo otra vez.',
     response.status,
     typeof body?.step === 'string' ? body.step : undefined,
     workspaces,

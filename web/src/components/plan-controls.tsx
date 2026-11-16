@@ -995,12 +995,12 @@ export function NewPlan({ onAsk }: { onAsk(text: string): void }) {
       size="sm"
       onClick={() =>
         onAsk(
-          'Help me create a schedule. Ask me one question at a time to work out what to do and when.',
+          'Ayúdame a crear una programación. Pregúntame de a una para decidir qué hacer y cuándo.',
         )
       }
     >
       <Plus size={16} aria-hidden="true" />
-      New schedule
+      Nueva programación
     </Button>
   );
 }

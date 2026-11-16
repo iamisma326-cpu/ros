@@ -12,22 +12,22 @@ export const integrationServices: Record<
   IntegrationService,
   { name: string; description: string }
 > = {
-  gmail: { name: 'Gmail', description: 'Find email and stay on top of replies.' },
+  gmail: { name: 'Gmail', description: 'Encuentra correos y sigue las respuestas al día.' },
   googlecalendar: {
     name: 'Google Calendar',
-    description: 'Plan your time and follow meeting changes.',
+    description: 'Organiza tu tiempo y sigue los cambios de tus reuniones.',
   },
   googledrive: {
     name: 'Google Drive',
-    description: 'Find files and keep documents within reach.',
+    description: 'Encuentra archivos y ten tus documentos a mano.',
   },
-  googlesheets: { name: 'Google Sheets', description: 'Read and update your spreadsheets.' },
-  googledocs: { name: 'Google Docs', description: 'Work with your notes and documents.' },
-  slack: { name: 'Slack', description: 'Find conversations and keep up with your team.' },
-  notion: { name: 'Notion', description: 'Find and work with your pages and databases.' },
-  linear: { name: 'Linear', description: 'Find and work with your projects and issues.' },
-  n8n: { name: 'n8n', description: 'Build, test and run your workflows and agents.' },
-  outlook: { name: 'Outlook', description: 'Read email and plan your calendar.' },
+  googlesheets: { name: 'Google Sheets', description: 'Lee y actualiza tus hojas de cálculo.' },
+  googledocs: { name: 'Google Docs', description: 'Trabaja con tus notas y documentos.' },
+  slack: { name: 'Slack', description: 'Encuentra conversaciones y sigue a tu equipo.' },
+  notion: { name: 'Notion', description: 'Encuentra y trabaja con tus páginas y bases de datos.' },
+  linear: { name: 'Linear', description: 'Encuentra y trabaja con tus proyectos e incidencias.' },
+  n8n: { name: 'n8n', description: 'Crea, prueba y ejecuta tus flujos y agentes.' },
+  outlook: { name: 'Outlook', description: 'Lee tu correo y organiza tu calendario.' },
 };
 
 export const integrationServiceIds = Object.keys(integrationServices);
