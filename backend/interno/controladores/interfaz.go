@@ -370,6 +370,22 @@ func (c *ControladorInterfaz) configuracionUI() map[string]any {
 // quien eres antes de pintar nada, y la respuesta honesta es "el dueno".
 // devolver null dejaria la interfaz en la pantalla de entrar.
 func (c *ControladorInterfaz) Sesion(w http.ResponseWriter, r *http.Request) {
+	// lo que se guardó con PATCH /api/account se lee aquí: si no, el tema
+	// elegido se perdía en cada recarga
+	tema, uso, trazas := "system", false, false
+	if c.Prefs != nil {
+		if guardadas, err := c.Prefs.Obtener(r.Context()); err == nil {
+			if v, ok := guardadas["theme"].(string); ok && v != "" {
+				tema = v
+			}
+			if v, ok := guardadas["usageData"].(bool); ok {
+				uso = v
+			}
+			if v, ok := guardadas["traces"].(bool); ok {
+				trazas = v
+			}
+		}
+	}
 	escribirJSON(w, http.StatusOK, map[string]any{
 		"user": map[string]any{
 			"id":        c.dueno(),
@@ -378,10 +394,10 @@ func (c *ControladorInterfaz) Sesion(w http.ResponseWriter, r *http.Request) {
 			"avatarUrl": nil,
 		},
 		"settings": map[string]any{
-			"theme":               "system",
+			"theme":               tema,
 			"onboardingCompleted": true,
-			"usageData":           false,
-			"traces":              false,
+			"usageData":           uso,
+			"traces":              trazas,
 		},
 		"capabilities": map[string]any{
 			"developer":    false,
