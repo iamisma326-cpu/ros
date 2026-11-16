@@ -55,14 +55,14 @@ export function CatMark({
       {/* orejas */}
       <path
         d="M17.4 8.9l-.4-3.4 3.1 2.1"
-        fill="#fff"
+        fill="#2e2a3b"
         stroke="#2e2a3b"
         strokeWidth={1.6 * s}
         strokeLinejoin="round"
       />
       <path
         d="M23.3 7.4l3.4-2.3-.2 3.4"
-        fill="#fff"
+        fill="#2e2a3b"
         stroke="#2e2a3b"
         strokeWidth={1.6 * s}
         strokeLinejoin="round"
