@@ -39,7 +39,7 @@ func (r *RepoAdjuntos) Crear(ctx context.Context, ownerID, nombre, mime string, 
 	err := r.pool.QueryRow(ctx, `
 		insert into adjuntos (owner_id, nombre, mime, tamano, datos)
 		values ($1, $2, $3, $4, $5)
-		returning uuid::text, owner_id, nombre, mime, tamano, creado`,
+		returning id::text, owner_id, nombre, mime, tamano, creado`,
 		ownerID, nombre, mime, int64(len(datos)), datos).
 		Scan(&a.UUID, &a.OwnerID, &a.Nombre, &a.MIME, &a.Tamano, &a.Creado)
 	return a, err
@@ -52,7 +52,7 @@ func (r *RepoAdjuntos) PorUUID(ctx context.Context, ownerID, uuid string) (Adjun
 	}
 	var a Adjunto
 	err := r.pool.QueryRow(ctx, `
-		select uuid::text, owner_id, nombre, mime, tamano, creado
+		select id::text, owner_id, nombre, mime, tamano, creado
 		from adjuntos
 		where owner_id = $1 and id = $2`, ownerID, uuid).
 		Scan(&a.UUID, &a.OwnerID, &a.Nombre, &a.MIME, &a.Tamano, &a.Creado)
@@ -68,7 +68,7 @@ func (r *RepoAdjuntos) Datos(ctx context.Context, ownerID, uuid string) (Adjunto
 	var a Adjunto
 	var datos []byte
 	err := r.pool.QueryRow(ctx, `
-		select uuid::text, owner_id, nombre, mime, tamano, creado, datos
+		select id::text, owner_id, nombre, mime, tamano, creado, datos
 		from adjuntos
 		where owner_id = $1 and id = $2`, ownerID, uuid).
 		Scan(&a.UUID, &a.OwnerID, &a.Nombre, &a.MIME, &a.Tamano, &a.Creado, &datos)
@@ -86,7 +86,7 @@ func (r *RepoAdjuntos) Varios(ctx context.Context, ownerID string, uuids []strin
 		return nil, nil
 	}
 	filas, err := r.pool.Query(ctx, `
-		select uuid::text, owner_id, nombre, mime, tamano, creado
+		select id::text, owner_id, nombre, mime, tamano, creado
 		from adjuntos
 		where owner_id = $1 and id = any($2::uuid[])
 		order by creado`, ownerID, uuids)
@@ -147,7 +147,7 @@ func (r *RepoAdjuntos) DeMensajes(ctx context.Context, ownerID string, mensajeID
 		return salida, nil
 	}
 	filas, err := r.pool.Query(ctx, `
-		select m.id, a.uuid::text, a.owner_id, a.nombre, a.mime, a.tamano, a.creado
+		select m.id, a.id::text, a.owner_id, a.nombre, a.mime, a.tamano, a.creado
 		from mensajes_hilo m
 		cross join lateral unnest(m.adjuntos) as ref(id)
 		join adjuntos a on a.id = ref.id and a.owner_id = $1
