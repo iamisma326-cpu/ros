@@ -19,6 +19,7 @@ import (
 
 	"ros/backend/interno/canal"
 	"ros/backend/interno/modelos"
+	"ros/backend/interno/repositorios"
 )
 
 // ContextoHerramientas es lo que una herramienta necesita saber del turno.
@@ -81,6 +82,8 @@ type ContextoHerramientas struct {
 	DirectorioFuente string
 	// Apps son las integraciones conectadas (fase 7). nil = ninguna
 	Apps AlmacenAppsAgente
+	// Busqueda busca en la conversacion pasada. nil = sin historial
+	Busqueda AlmacenBusqueda
 	// HiloID es el hilo del turno
 	HiloID int64
 	// Pregunta la rellena ask_user. si queda puesta, el bucle no cierra el
@@ -104,6 +107,7 @@ func (a *Agente) ejecutorDeTurno(wa canal.Transporte, in EntradaAgente, respuest
 		Observaciones:    a.Observaciones,
 		DirectorioFuente: a.DirectorioFuente,
 		Apps:             a.Apps,
+		Busqueda:         a.Busqueda,
 		HiloID:           in.HiloID,
 	}
 	if a.Registrar != nil {
@@ -128,6 +132,11 @@ type RepoAgente interface {
 	MensajesDeChat(ctx context.Context, chatJID string, limite int) ([]modelos.Mensaje, error)
 }
 
+// AlmacenBusqueda es lo que history_search necesita. lo cumple RepoAgente.
+type AlmacenBusqueda interface {
+	BuscarMensajes(ctx context.Context, ownerID, consulta string, limite int) ([]repositorios.ResultadoBusqueda, error)
+}
+
 // Agente corre un turno completo.
 type Agente struct {
 	LLM          ClienteLLM
@@ -150,7 +159,10 @@ type Agente struct {
 	// DirectorioFuente es la raiz del codigo que read_source puede leer
 	DirectorioFuente string
 	// Apps son las integraciones conectadas que el agente puede usar
-	Apps        AlmacenAppsAgente
+	Apps AlmacenAppsAgente
+	// Busqueda es el historial de conversaciones que history_search puede
+	// buscar. nil = sin historial
+	Busqueda    AlmacenBusqueda
 	NombreDueno string
 	Zona        string
 	// LimiteVueltas corta un bucle que no termina. sin esto, un modelo que

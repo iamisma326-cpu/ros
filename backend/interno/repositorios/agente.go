@@ -516,3 +516,66 @@ func (r *RepoAgente) HiloPorID(ctx context.Context, id int64) (modelos.Hilo, err
 		Scan(&h.ID, &h.UUID, &h.OwnerID, &h.ChatJID, &h.Canal, &h.Titulo, &h.Pausado, &h.Creado, &h.Actualizado)
 	return h, err
 }
+
+// ResultadoBusqueda es un mensaje que matchea una busqueda de texto.
+type ResultadoBusqueda struct {
+	MensajeDeHilo
+	// Snippet es el texto con la coincidencia marcada (ts_headline). la
+	// interfaz lo pinta debajo del remitente; vacio significa que el match
+	// fue por ilike y el texto entero sirve igual
+	Snippet   string `json:"snippet,omitempty"`
+	HiloCanal string   `json:"-"`
+}
+
+// BuscarMensajes busca en toda la conversacion del dueno: el hilo de la web y
+// los hilos de whatsapp a la vez, porque "donde lo dijimos" no depende del
+// canal. ordena por relevancia del match (ts_rank) y de ahí por fecha.
+func (r *RepoAgente) BuscarMensajes(ctx context.Context, ownerID, consulta string, limite int) ([]ResultadoBusqueda, error) {
+	consulta = strings.TrimSpace(consulta)
+	if consulta == "" {
+		return []ResultadoBusqueda{}, nil
+	}
+	if limite <= 0 || limite > 50 {
+		limite = 20
+	}
+	if ownerID == "" {
+		ownerID = "dueno"
+	}
+
+	filas, err := r.pool.Query(ctx, `
+		select m.id, m.papel, m.texto, m.turno_id, m.creado,
+		       coalesce(ts_headline('spanish', m.texto,
+		           websearch_to_tsquery('spanish', $2),
+		           'StartSel=<, StopSel=>, MaxWords=24, MinWords=6'), ''),
+		       h.canal
+		from mensajes_hilo m
+		join hilos h on h.id = m.hilo_id
+		where h.owner_id = $1
+		  and (
+		        m.busqueda @@ websearch_to_tsquery('spanish', $2)
+		        or m.texto ilike '%' || $2 || '%'
+		      )
+		order by ts_rank(m.busqueda, websearch_to_tsquery('spanish', $2)) desc,
+		        m.creado desc
+		limit $3`, ownerID, consulta, limite)
+	if err != nil {
+		return nil, err
+	}
+	defer filas.Close()
+
+	salida := []ResultadoBusqueda{}
+	for filas.Next() {
+		var res ResultadoBusqueda
+		var turno *int64
+		if err := filas.Scan(&res.ID, &res.Papel, &res.Texto, &turno, &res.Creado,
+			&res.Snippet, &res.HiloCanal); err != nil {
+			return nil, err
+		}
+		if turno != nil {
+			s := fmt.Sprintf("%d", *turno)
+			res.TurnoID = &s
+		}
+		salida = append(salida, res)
+	}
+	return salida, filas.Err()
+}

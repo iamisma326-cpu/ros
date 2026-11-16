@@ -44,7 +44,9 @@ func TestElPromptDeProduccionTraeLasTreintaSkills(t *testing.T) {
 		t.Errorf("%d skills van sin descripcion", sinDescripcion)
 	}
 
-	if n := len(r.Definiciones()); n != 20 {
+	if n := len(r.Definiciones()); n != 21 {
+		// 21: las 20 base + history_search (a fines de 2025). web_search solo
+		// aparece cuando TAVILY_API_KEY esta puesta y en CI no lo esta
 		t.Errorf("el turno expone %d herramientas, esperaba 20", n)
 	}
 }

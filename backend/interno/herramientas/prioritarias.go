@@ -65,6 +65,8 @@ type Contexto struct {
 	DirectorioFuente string
 	// Apps son las integraciones conectadas (fase 7). nil = ninguna
 	Apps Apps
+	// Busqueda busca en la conversacion pasada. nil = sin historial buscable
+	Busqueda Buscador
 }
 
 // RegistrarPrioritarias añade las cinco herramientas de la fase 6.3.
@@ -507,6 +509,7 @@ func RegistrarParaTurno(directorio string) func(servicios.ContextoHerramientas) 
 			Observaciones:    ch.Observaciones,
 			DirectorioFuente: ch.DirectorioFuente,
 			Apps:             ch.Apps,
+			Busqueda:         ch.Busqueda,
 			// se olvido igual que las programaciones: sin esto ask_user
 			// manda la pregunta pero el turno NO queda esperando, asi que
 			// el dueno contesta y su respuesta abre un turno nuevo sin
@@ -519,6 +522,7 @@ func RegistrarParaTurno(directorio string) func(servicios.ContextoHerramientas) 
 		RegistrarProgramaciones(r, ctx)
 		RegistrarProactivas(r, ctx)
 		RegistrarApps(r, ctx)
+		RegistrarBusqueda(r, ctx)
 		return r
 	}
 }

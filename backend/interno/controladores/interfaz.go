@@ -49,6 +49,7 @@ func (c *ControladorInterfaz) Rutas(r chi.Router) {
 	r.Get("/api/session", c.Sesion)
 	r.Get("/api/state", c.Estado)
 	r.Get("/api/messages", c.Mensajes)
+	r.Get("/api/messages/search", c.BuscarMensajes)
 	r.Post("/api/messages", c.Enviar)
 	r.Post("/api/thread/stop", c.Detener)
 	// el chat pinta el aviso de tope de gasto con esto; sin la ruta el panel
@@ -708,4 +709,34 @@ func (c *ControladorInterfaz) BovedaActivity(w http.ResponseWriter, _ *http.Requ
 // BovedaSessions sirve /api/vault/sessions.
 func (c *ControladorInterfaz) BovedaSessions(w http.ResponseWriter, _ *http.Request) {
 	escribirJSON(w, http.StatusOK, []any{})
+}
+
+// BuscarMensajes sirve GET /api/messages/search: el Ctrl+K del chat.
+//
+// la interfaz espera un array de Message con snippet; se forma desde
+// ResultadoBusqueda con los mismos ids relativos que pinta /api/state.
+func (c *ControladorInterfaz) BuscarMensajes(w http.ResponseWriter, r *http.Request) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if q == "" {
+		escribirJSON(w, http.StatusOK, []any{})
+		return
+	}
+	res, err := c.Repo.BuscarMensajes(r.Context(), c.dueno(), q, 20)
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude buscar: "+err.Error())
+		return
+	}
+	salida := make([]map[string]any, 0, len(res))
+	for _, m := range res {
+		fila := map[string]any{
+			"id":        fmt.Sprintf("%d", m.ID),
+			"role":      m.Papel,
+			"text":      m.Texto,
+			"turnId":    m.TurnoID,
+			"createdAt": fechaUI(&m.Creado),
+			"snippet":   m.Snippet,
+		}
+		salida = append(salida, fila)
+	}
+	escribirJSON(w, http.StatusOK, salida)
 }
