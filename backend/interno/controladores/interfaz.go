@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -60,6 +61,7 @@ func (c *ControladorInterfaz) Rutas(r chi.Router) {
 	r.Post("/api/messages/{id}/reaction", c.Reaccionar)
 	r.Post("/api/conversation/reset", c.Reiniciar)
 	r.Post("/api/messages", c.Enviar)
+	r.Post("/api/messages/audio", c.EnviarAudio)
 	r.Post("/api/thread/stop", c.Detener)
 	// el chat pinta el aviso de tope de gasto con esto; sin la ruta el panel
 	// se queda sin datos y el aviso no aparece nunca
@@ -464,7 +466,34 @@ func (c *ControladorInterfaz) Enviar(w http.ResponseWriter, r *http.Request) {
 		escribirError(w, http.StatusBadRequest, "cuerpo invalido")
 		return
 	}
-	texto := strings.TrimSpace(in.Text)
+	c.registrarMensajeDelDueno(w, r, registroEntrante{
+		Texto:           in.Text,
+		ClientMessageID: in.ClientMessageID,
+		QuestionAnswer:  in.QuestionAnswer,
+		AttachmentIDs:   in.AttachmentIDs,
+	})
+}
+
+// registroEntrante es lo que comparten el mensaje escrito y la nota de voz.
+type registroEntrante struct {
+	Texto           string
+	ClientMessageID string
+	QuestionAnswer  *struct {
+		ChoiceIDs []string `json:"choiceIds"`
+		Custom    bool     `json:"custom"`
+	}
+	AttachmentIDs []string
+	// YaGuardados son adjuntos creados en esta misma petición (la nota de voz)
+	YaGuardados []repositorios.Adjunto
+	// NotaExtra se añade a la instrucción del turno y no al mensaje guardado
+	NotaExtra string
+}
+
+// registrarMensajeDelDueno guarda el mensaje, enlaza adjuntos y encola el turno.
+// Lo usan /api/messages y /api/messages/audio: el camino tiene que ser el mismo
+// o una nota de voz y un texto se comportarían distinto.
+func (c *ControladorInterfaz) registrarMensajeDelDueno(w http.ResponseWriter, r *http.Request, in registroEntrante) {
+	texto := strings.TrimSpace(in.Texto)
 
 	ctx := r.Context()
 	owner := c.dueno()
@@ -498,9 +527,13 @@ func (c *ControladorInterfaz) Enviar(w http.ResponseWriter, r *http.Request) {
 
 	// los adjuntos se enlazan despues de guardar el mensaje: primero tiene que
 	// existir la fila a la que colgarlos
-	adjuntos := []repositorios.Adjunto(nil)
-	if c.Adjuntos != nil && len(in.AttachmentIDs) > 0 {
-		if err := c.Adjuntos.Enlazar(ctx, owner, msg.ID, in.AttachmentIDs); err != nil {
+	ids := in.AttachmentIDs
+	for _, ya := range in.YaGuardados {
+		ids = append(ids, ya.UUID)
+	}
+	adjuntos := in.YaGuardados
+	if c.Adjuntos != nil && len(ids) > 0 {
+		if err := c.Adjuntos.Enlazar(ctx, owner, msg.ID, ids); err != nil {
 			escribirError(w, http.StatusInternalServerError, "no pude enlazar los adjuntos: "+err.Error())
 			return
 		}
@@ -516,7 +549,8 @@ func (c *ControladorInterfaz) Enviar(w http.ResponseWriter, r *http.Request) {
 
 	// el modelo solo ve texto: los adjuntos viajan dentro de la instruccion,
 	// no como campo aparte. el mensaje guardado queda limpio
-	turnoID, _, err := c.Turnos.EncolarWeb(ctx, hilo, texto+c.notaDeAdjuntos(ctx, adjuntos), msg.ID)
+	instruccion := texto + in.NotaExtra + c.notaDeAdjuntos(ctx, adjuntos)
+	turnoID, _, err := c.Turnos.EncolarWeb(ctx, hilo, instruccion, msg.ID)
 	if err != nil {
 		escribirError(w, http.StatusInternalServerError, "no pude encolar el turno: "+err.Error())
 		return
@@ -810,4 +844,70 @@ func (c *ControladorInterfaz) Alrededor(w http.ResponseWriter, r *http.Request) 
 	}
 	c.ponerAdjuntos(r.Context(), mensajes)
 	escribirJSON(w, http.StatusOK, mensajes)
+}
+
+// EnviarAudio sirve POST /api/messages/audio.
+//
+// la interfaz manda multipart con el mensaje en el campo `message` y la
+// grabación en `file`. ros no transcribe voz (no hay proveedor de STT), así que
+// el audio se guarda como adjunto y el turno recibe el aviso: el dueño ve su
+// nota en el chat y el modelo sabe que existe y que no puede oírla. fingir que
+// la escuchó sería peor que decir que no.
+func (c *ControladorInterfaz) EnviarAudio(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, topeAdjunto+1<<20)
+	if err := r.ParseMultipartForm(8 << 20); err != nil {
+		escribirError(w, http.StatusBadRequest, "cuerpo invalido")
+		return
+	}
+
+	var in struct {
+		ThreadID        string   `json:"threadId"`
+		ClientMessageID string   `json:"clientMessageId"`
+		Text            string   `json:"text"`
+		AttachmentIDs   []string `json:"attachmentIds"`
+	}
+	if crudo := r.FormValue("message"); crudo != "" {
+		if err := json.Unmarshal([]byte(crudo), &in); err != nil {
+			escribirError(w, http.StatusBadRequest, "el mensaje no es JSON válido")
+			return
+		}
+	}
+
+	guardados := []repositorios.Adjunto(nil)
+	if archivo, cabecera, err := r.FormFile("file"); err == nil {
+		defer archivo.Close()
+		datos, err := io.ReadAll(io.LimitReader(archivo, topeAdjunto+1))
+		if err != nil {
+			escribirError(w, http.StatusBadRequest, "no pude leer la grabación")
+			return
+		}
+		if int64(len(datos)) > topeAdjunto {
+			escribirError(w, http.StatusRequestEntityTooLarge, "la grabación pasa de 25 MB")
+			return
+		}
+		if c.Adjuntos != nil {
+			guardado, err := c.Adjuntos.Crear(r.Context(), c.dueno(),
+				nombreSeguro(cabecera.Filename),
+				mimeSeguro(cabecera.Filename, datos, cabecera.Header.Get("Content-Type")),
+				datos)
+			if err != nil {
+				escribirError(w, http.StatusInternalServerError, "no pude guardar la grabación: "+err.Error())
+				return
+			}
+			guardados = append(guardados, guardado)
+		}
+	}
+
+	texto := strings.TrimSpace(in.Text)
+	if texto == "" {
+		texto = "Nota de voz"
+	}
+	c.registrarMensajeDelDueno(w, r, registroEntrante{
+		Texto:           texto,
+		ClientMessageID: in.ClientMessageID,
+		AttachmentIDs:   in.AttachmentIDs,
+		YaGuardados:     guardados,
+		NotaExtra: "\n\n[el dueño mandó una nota de voz. no podés escucharla: " +
+			"decíselo y pedile que te lo escriba, sin inventar lo que dice]",
+	})
 }
