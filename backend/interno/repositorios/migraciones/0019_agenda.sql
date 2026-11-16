@@ -12,7 +12,7 @@ alter table programaciones alter column cron drop not null;
 
 -- el titulo es lo que el dueno ve; la instruccion es lo que recibe el agente.
 -- 0005 solo tenia nombre, y la pantalla manda los dos por separado.
-alter table programaciones alter column nombre drop constraint if exists programaciones_nombre_check;
+alter table programaciones drop constraint if exists programaciones_nombre_check;
 alter table programaciones
     add constraint programaciones_nombre_check
     check (char_length(nombre) between 1 and 120);
