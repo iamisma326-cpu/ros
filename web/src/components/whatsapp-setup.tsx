@@ -157,7 +157,7 @@ export function WhatsAppSetup({
         >
           {!selfChatOnly && (
             <fieldset disabled={busy} className="channel-modes">
-              <legend>Choose how you will message Ros</legend>
+              <legend>Elige cómo hablarás con Ros</legend>
               <label>
                 <input
                   type="radio"
@@ -165,7 +165,7 @@ export function WhatsAppSetup({
                   checked={mode === 'bot'}
                   onChange={() => setMode('bot')}
                 />{' '}
-                Separate bot number
+                Número de bot aparte
               </label>
               <label>
                 <input
@@ -174,19 +174,19 @@ export function WhatsAppSetup({
                   checked={mode === 'self-chat'}
                   onChange={() => setMode('self-chat')}
                 />{' '}
-                Use my own number
+                Usar mi propio número
               </label>
             </fieldset>
           )}
           {!selfChatOnly && mode === 'bot' ? (
             <>
               <p>
-                Register a second number in WhatsApp or the WhatsApp Business app. You will link
-                that account to Ros.
+                Registra un segundo número en WhatsApp o en WhatsApp Business. Ese número
+                será el que vincules a Ros.
               </p>
               <Field
-                label="Your personal WhatsApp number"
-                hint="Include the country code, without + or spaces. Only this number can start work."
+                label="Tu número personal de WhatsApp"
+                hint="Incluye el código de país, sin + ni espacios. Solo este número puede dar órdenes."
               >
                 <Input
                   type="tel"
@@ -203,12 +203,12 @@ export function WhatsAppSetup({
             </>
           ) : (
             <p>
-              Use <strong>Message yourself</strong> to chat with Ros. Other chats stay outside Ros.
+              Usa <strong>Mensaje a ti mismo</strong> para hablar con Ros. Los demás chats quedan fuera de Ros.
             </p>
           )}
           <p>
-            WhatsApp doesn’t officially support this connection, so there’s a small risk of account
-            restrictions. Ros only messages you.
+            WhatsApp no admite oficialmente esta conexión, así que hay un pequeño riesgo de
+            restricciones en la cuenta. Ros solo te escribe a ti.
             {!selfChatOnly && ' A separate bot number keeps your own chats safe.'}
           </p>
           <label className="channel-policy">
@@ -219,7 +219,7 @@ export function WhatsAppSetup({
               onChange={(event) => setPolicy(event.target.checked)}
             />
             <span>
-              I understand this risk and have checked the{' '}
+              Entiendo este riesgo y he leído los{' '}
               <a
                 href="https://www.whatsapp.com/legal/terms-of-service"
                 target="_blank"
@@ -232,12 +232,12 @@ export function WhatsAppSetup({
           </label>
           <div className="channel-wizard-actions">
             <Button type="submit" disabled={busy || !ready || !policy}>
-              {busy ? 'Preparing connection…' : 'Show QR code'}
+              {busy ? 'Preparando la conexión…' : 'Mostrar código QR'}
             </Button>
           </div>
           {!selfChatOnly && onCloud && (
             <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onCloud}>
-              Use Meta Cloud API instead
+              Usar la API de Meta
             </Button>
           )}
         </form>
@@ -262,21 +262,21 @@ export function WhatsAppSetup({
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Open WhatsApp
+                      Abrir WhatsApp
                     </a>
                   ) : (
-                    'Open WhatsApp'
+                    'Abrir WhatsApp'
                   )}
                   {setup?.linkMode === 'self-chat'
-                    ? ', select Message yourself, and send Ros a message.'
+                    ? ', elige Mensaje a ti mismo y envíale un mensaje a Ros.'
                     : ' on your phone and send a message to the linked number.'}
                 </p>
               </>
             ) : state === 'awaiting_scan' ? (
               <>
                 <p>
-                  In WhatsApp, open <strong>Settings → Linked Devices → Link a Device</strong>, then
-                  scan this code.
+                  En WhatsApp, abre <strong>Ajustes → Dispositivos vinculados → Vincular un dispositivo</strong>, y
+                  escanea este código.
                 </p>
                 {link?.qr && link.expiresAt && Date.parse(link.expiresAt) > Date.now() ? (
                   <div className="whatsapp-setup-qr">
@@ -289,28 +289,28 @@ export function WhatsAppSetup({
                     />
                   </div>
                 ) : (
-                  <p>Waiting for a new QR code…</p>
+                  <p>Esperando un código QR nuevo…</p>
                 )}
               </>
             ) : state === 'connecting' || state === 'disconnected' ? (
               <p>
                 {state === 'connecting'
-                  ? 'Connecting to WhatsApp…'
-                  : (link?.error ?? 'WhatsApp is disconnected. Ros is trying to connect again.')}
+                  ? 'Conectando con WhatsApp…'
+                  : (link?.error ?? 'WhatsApp está desconectado. Ros intenta reconectar.')}
               </p>
             ) : (
               <Notice>
                 {link?.error ??
                   (state === 'expired'
-                    ? 'The QR setup expired. Start again to get a new code.'
+                    ? 'El código QR caducó. Vuelve a empezar para generar uno nuevo.'
                     : state === 'logged_out'
-                      ? 'WhatsApp signed out this device. Link the account again.'
-                      : 'WhatsApp could not connect. Check your connection, then try again.')}
+                      ? 'WhatsApp cerró la sesión de este dispositivo. Vincula la cuenta otra vez.'
+                      : 'No se pudo conectar con WhatsApp. Revisa tu conexión e inténtalo de nuevo.')}
               </Notice>
             )}
           </div>
           {!hasAccount && link?.pairingId && !canRestart && (
-            <p className="whatsapp-setup-hint">Closing this window cancels setup.</p>
+            <p className="whatsapp-setup-hint">Si cierras esta ventana se cancela la vinculación.</p>
           )}
           {(hasAccount || canRestart) && (
             <div className="channel-wizard-actions">
@@ -321,12 +321,12 @@ export function WhatsAppSetup({
                   disabled={busy || restarting}
                   onClick={onDisconnect}
                 >
-                  Disconnect
+                  Desconectar
                 </Button>
               )}
               {state === 'connected' && (
                 <Button type="button" onClick={onDone}>
-                  Done
+                  Listo
                 </Button>
               )}
               {canRestart && (
@@ -335,7 +335,7 @@ export function WhatsAppSetup({
                   onClick={() => void restart()}
                   disabled={busy || restarting || !link?.pairingId}
                 >
-                  {restarting ? 'Preparing connection…' : 'Start again'}
+                  {restarting ? 'Preparando la conexión…' : 'Empezar de nuevo'}
                 </Button>
               )}
             </div>

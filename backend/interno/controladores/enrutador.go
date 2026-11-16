@@ -25,6 +25,10 @@ type Dependencias struct {
 	// Lateral sirve las pantallas de la barra lateral: memoria, tareas y
 	// programaciones
 	Lateral *ControladorLateral
+	// Canales traduce whatsapp al contrato de la pantalla de canales
+	Canales *ControladorCanales
+	// Preferencias son los ajustes del dueno (zona horaria, reglas, silencio)
+	Preferencias *ControladorPreferencias
 	// WebhookMeta solo se monta con TRANSPORTE_WA=meta. va fuera del candado
 	// del token porque quien llama es meta, que no lo tiene
 	WebhookMeta *ControladorWebhookMeta
@@ -102,6 +106,12 @@ func NuevoEnrutador(d Dependencias, origenes []string) chi.Router {
 		}
 		if d.Lateral != nil {
 			d.Lateral.Rutas(corta)
+		}
+		if d.Canales != nil {
+			d.Canales.Rutas(corta)
+		}
+		if d.Preferencias != nil {
+			d.Preferencias.Rutas(corta)
 		}
 	})
 

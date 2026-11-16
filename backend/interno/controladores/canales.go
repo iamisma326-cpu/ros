@@ -1,0 +1,287 @@
+// canales: adapta el estado real de whatsapp al contrato que ya habla la
+// pantalla de canales del react portado (ChannelSetupSummary/ChannelLinkStatus).
+//
+// la sesion de whatsapp vive en whatsmeow; aqui solo se guarda la decision del
+// dueno (canal encendido, propio numero o numero aparte) y se traduce el estado
+// a los nombres que la interfaz entiende.
+package controladores
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+
+	"ros/backend/interno/canal"
+	"ros/backend/interno/repositorios"
+)
+
+const proveedorWhatsApp = "whatsapp"
+
+// vigenciaQR es lo que la interfaz deja ver un codigo. whatsapp emite uno
+// nuevo cada ~20 s; 25 s cubre el cambio sin dejar un codigo muerto.
+const vigenciaQR = 25 * time.Second
+
+type ControladorCanales struct {
+	WA      canal.Transporte
+	Buffer  *canal.BufferQR
+	Vincula func(*http.Request) error
+	Repo    *repositorios.RepoCanales
+
+	mu            sync.Mutex
+	generando     bool
+	ultimoIntento time.Time
+}
+
+func (c *ControladorCanales) Rutas(r chi.Router) {
+	r.Get("/api/channels", c.Lista)
+	r.Get("/api/channel-settings", c.Ajustes)
+	r.Put("/api/channel-settings/{proveedor}", c.Guardar)
+	r.Delete("/api/channel-settings/{proveedor}", c.Borrar)
+	r.Post("/api/channel-settings/{proveedor}/reconnect", c.Reconectar)
+
+	r.Get("/api/channel-settings/whatsapp/pairing", c.EstadoEnlace)
+	r.Post("/api/channel-settings/whatsapp/pairing", c.ReanudarEnlace)
+	r.Delete("/api/channel-settings/whatsapp/pairing", c.CancelarEnlace)
+}
+
+func (c *ControladorCanales) Lista(w http.ResponseWriter, r *http.Request) {
+	e := c.WA.Estado()
+	cfg, err := c.Repo.Obtener(r.Context(), proveedorWhatsApp)
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude leer el canal: "+err.Error())
+		return
+	}
+	estado := "setup_required"
+	if cfg.Habilitado || e.Vinculado || e.Conectado {
+		estado = "configured"
+	}
+	escribirJSON(w, http.StatusOK, map[string]any{
+		"channels": []map[string]any{{
+			"provider":  proveedorWhatsApp,
+			"status":    estado,
+			"missing":   []string{},
+			"available": true,
+		}},
+		"error": nil,
+	})
+}
+
+func (c *ControladorCanales) Ajustes(w http.ResponseWriter, r *http.Request) {
+	cfg, err := c.Repo.Obtener(r.Context(), proveedorWhatsApp)
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude leer el canal: "+err.Error())
+		return
+	}
+	escribirJSON(w, http.StatusOK, map[string]any{
+		"ready":    true,
+		"channels": []map[string]any{c.resumen(cfg)},
+	})
+}
+
+// Guardar guarda la eleccion del dueno y arranca el QR. la interfaz manda
+// {mode: 'self-chat'|'bot', allowedNumber?, policyConfirmed: true}.
+func (c *ControladorCanales) Guardar(w http.ResponseWriter, r *http.Request) {
+	if chi.URLParam(r, "proveedor") != proveedorWhatsApp {
+		escribirError(w, http.StatusNotFound, "canal desconocido")
+		return
+	}
+	var in struct {
+		Mode            string `json:"mode"`
+		AllowedNumber   string `json:"allowedNumber"`
+		PolicyConfirmed bool   `json:"policyConfirmed"`
+		AccessToken     string `json:"accessToken"`
+		PhoneNumberID   string `json:"phoneNumberId"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&in); err != nil {
+		escribirError(w, http.StatusBadRequest, "cuerpo invalido")
+		return
+	}
+	if in.AccessToken != "" || in.PhoneNumberID != "" {
+		escribirError(w, http.StatusBadRequest,
+			"este despliegue vincula whatsapp por QR (whatsmeow); la API de meta se configura con TRANSPORTE_WA=meta")
+		return
+	}
+	modo := in.Mode
+	if modo != "self-chat" && modo != "bot" {
+		modo = "bot"
+	}
+	cfg := repositorios.Canal{
+		Proveedor:       proveedorWhatsApp,
+		Habilitado:      true,
+		Modo:            "linked",
+		EnlaceModo:      modo,
+		NumeroPermitido: soloDigitos(in.AllowedNumber),
+	}
+	if err := c.Repo.Guardar(r.Context(), cfg); err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude guardar el canal: "+err.Error())
+		return
+	}
+	c.pedirQR(r, true)
+	escribirJSON(w, http.StatusOK, map[string]any{"channel": c.resumen(cfg)})
+}
+
+// Borrar desconecta: cierra la sesion de whatsapp si el transporte puede y
+// borra la eleccion. no se deja la sesion viva: el dueno pidio desconectar.
+func (c *ControladorCanales) Borrar(w http.ResponseWriter, r *http.Request) {
+	if chi.URLParam(r, "proveedor") != proveedorWhatsApp {
+		escribirError(w, http.StatusNotFound, "canal desconocido")
+		return
+	}
+	if d, ok := c.WA.(canal.Desvinculable); ok {
+		if err := d.Desvincular(r.Context()); err != nil {
+			escribirError(w, http.StatusInternalServerError, "no pude cerrar la sesion: "+err.Error())
+			return
+		}
+	}
+	c.Buffer.Limpiar()
+	if err := c.Repo.Borrar(r.Context(), proveedorWhatsApp); err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude borrar el canal: "+err.Error())
+		return
+	}
+	escribirJSON(w, http.StatusOK, map[string]any{"channel": map[string]any{
+		"provider":        proveedorWhatsApp,
+		"enabled":         false,
+		"mode":            "linked",
+		"connectionState": "disconnected",
+	}})
+}
+
+func (c *ControladorCanales) Reconectar(w http.ResponseWriter, r *http.Request) {
+	if chi.URLParam(r, "proveedor") != proveedorWhatsApp {
+		escribirError(w, http.StatusNotFound, "canal desconocido")
+		return
+	}
+	cfg, err := c.Repo.Obtener(r.Context(), proveedorWhatsApp)
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude leer el canal: "+err.Error())
+		return
+	}
+	c.pedirQR(r, true)
+	escribirJSON(w, http.StatusOK, map[string]any{"channel": c.resumen(cfg)})
+}
+
+// EstadoEnlace es el sondeo cada 2 s que hace el QR. si el canal esta
+// encendido y no hay codigo fresco, arranca la vinculacion en segundo plano.
+func (c *ControladorCanales) EstadoEnlace(w http.ResponseWriter, r *http.Request) {
+	cfg, err := c.Repo.Obtener(r.Context(), proveedorWhatsApp)
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude leer el canal: "+err.Error())
+		return
+	}
+	e := c.WA.Estado()
+	if cfg.Habilitado && !e.Vinculado && !e.Conectado {
+		if _, _, hay := c.Buffer.ObtenerDetalle(vigenciaQR); !hay {
+			c.pedirQR(r, false)
+		}
+	}
+	escribirJSON(w, http.StatusOK, c.enlaceDe(e))
+}
+
+// ReanudarEnlace es el boton "otra vez" cuando el QR caduco o fallo.
+func (c *ControladorCanales) ReanudarEnlace(w http.ResponseWriter, r *http.Request) {
+	c.Buffer.Limpiar()
+	c.pedirQR(r, true)
+	escribirJSON(w, http.StatusOK, c.enlaceDe(c.WA.Estado()))
+}
+
+// CancelarEnlace se llama al cerrar el dialogo. no cierra la sesion (puede
+// estar ya vinculada): solo descarta el QR que ya nadie mira.
+func (c *ControladorCanales) CancelarEnlace(w http.ResponseWriter, r *http.Request) {
+	c.Buffer.Limpiar()
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// pedirQR arranca la vinculacion sin bloquear el sondeo. forzar ignora el
+// freno: el dueno pulso reanudar y merece un intento ya.
+func (c *ControladorCanales) pedirQR(r *http.Request, forzar bool) {
+	if c.Vincula == nil {
+		return
+	}
+	c.mu.Lock()
+	if c.generando || (!forzar && time.Since(c.ultimoIntento) < 5*time.Second) {
+		c.mu.Unlock()
+		return
+	}
+	c.generando = true
+	c.ultimoIntento = time.Now()
+	c.mu.Unlock()
+
+	// la peticion del navegador muere cuando responde, y con ella su contexto.
+	// la vinculacion sigue viva, asi que se clona con contexto propio.
+	copia := r.Clone(context.Background())
+	go func() {
+		defer func() {
+			c.mu.Lock()
+			c.generando = false
+			c.mu.Unlock()
+		}()
+		_ = c.Vincula(copia)
+	}()
+}
+
+func (c *ControladorCanales) resumen(cfg repositorios.Canal) map[string]any {
+	e := c.WA.Estado()
+	enlace := c.enlaceDe(e)
+	salida := map[string]any{
+		"provider":        proveedorWhatsApp,
+		"enabled":         cfg.Habilitado,
+		"mode":            "linked",
+		"connectionState": enlace["state"],
+	}
+	if cfg.EnlaceModo != "" {
+		salida["linkMode"] = cfg.EnlaceModo
+	}
+	if numero, ok := enlace["accountHandle"]; ok {
+		salida["accountHandle"] = numero
+		salida["accountName"] = numero
+	}
+	return salida
+}
+
+// enlaceDe traduce el estado del transporte al ChannelLinkStatus de la
+// interfaz. es puro para poder probarlo sin whatsapp ni base.
+func (c *ControladorCanales) enlaceDe(e canal.Estado) map[string]any {
+	codigo, momento, hayQR := c.Buffer.ObtenerDetalle(vigenciaQR)
+	return traducirEnlace(e, codigo, momento, hayQR)
+}
+
+func traducirEnlace(e canal.Estado, codigo string, momento time.Time, hayQR bool) map[string]any {
+	salida := map[string]any{"pairingId": proveedorWhatsApp}
+	switch {
+	case e.Vinculado || e.Conectado:
+		salida["state"] = "connected"
+		if e.Numero != "" {
+			numero := "+" + strings.TrimPrefix(e.Numero, "+")
+			salida["accountHandle"] = numero
+			salida["accountName"] = numero
+		}
+	case hayQR && codigo != "":
+		salida["state"] = "awaiting_scan"
+		salida["qr"] = codigo
+		salida["expiresAt"] = momento.Add(vigenciaQR).UTC().Format(time.RFC3339)
+	case strings.Contains(strings.ToLower(e.UltimoError), "sesion cerrada"):
+		salida["state"] = "logged_out"
+		salida["error"] = e.UltimoError
+	case e.UltimoError != "":
+		salida["state"] = "failed"
+		salida["error"] = e.UltimoError
+	default:
+		salida["state"] = "connecting"
+	}
+	return salida
+}
+
+func soloDigitos(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if r >= '0' && r <= '9' {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}

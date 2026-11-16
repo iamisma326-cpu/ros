@@ -256,6 +256,15 @@ func main() {
 			Repo:    repositorios.NuevoRepoAgente(pool),
 			OwnerID: conf.AgenteDueno,
 		},
+		Canales: &controladores.ControladorCanales{
+			WA:      wa,
+			Buffer:  bufferQR,
+			Vincula: vinculable,
+			Repo:    repositorios.NuevoRepoCanales(pool),
+		},
+		Preferencias: &controladores.ControladorPreferencias{
+			Repo: repositorios.NuevoRepoPreferencias(pool),
+		},
 		Token: conf.TokenCRM,
 	}, strings.Split(conf.OrigenesPermitidos, ","))
 

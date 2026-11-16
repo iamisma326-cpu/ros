@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes } from 'react';
 import { cn } from '../lib/utils';
+import { CatMark } from './brand';
 
 export function prefersReducedMotion() {
   return (
@@ -86,7 +87,7 @@ export function NodGlyph({
           )}
         </>
       )}
-      <circle cx="16" cy="16" r="10" stroke="currentColor" strokeWidth="4" />
+      <CatMark strokeWidth={2.1} />
       <g
         className="ob-glyph-orbit"
         data-phase={phase}

@@ -21,15 +21,15 @@ export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> 
       if (!response.ok) {
         setError(
           response.status === 401
-            ? 'Check your token and try again.'
-            : 'Could not connect. Try again.',
+            ? 'El token no es correcto. Revísalo e inténtalo otra vez.'
+            : 'No se pudo conectar. Inténtalo otra vez.',
         );
         return;
       }
-      if (!(await onConnected())) throw new Error('The server session could not be opened.');
+      if (!(await onConnected())) throw new Error('No se pudo abrir la sesión del servidor.');
       setKey('');
     } catch {
-      setError('Could not connect. Try again.');
+      setError('No se pudo conectar. Inténtalo otra vez.');
     } finally {
       setBusy(false);
     }
@@ -43,10 +43,10 @@ export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> 
       >
         <header className="server-access-header">
           <NodGlyph size={72} mode="still" />
-          <h1 id="server-access-title">Connect to Ros</h1>
-          <p>Enter your server’s token to open your assistant.</p>
+          <h1 id="server-access-title">Conecta con Ros</h1>
+          <p>Escribe el token de tu servidor para abrir tu asistente.</p>
         </header>
-        <Field label="Authentication token">
+        <Field label="Token de acceso">
           <Input
             type="password"
             autoComplete="current-password"
@@ -59,10 +59,10 @@ export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> 
         </Field>
         {error && <Notice>{error}</Notice>}
         <Button type="submit" disabled={busy || !key.trim()}>
-          {busy ? 'Connecting…' : 'Connect'}
+          {busy ? 'Conectando…' : 'Conectar'}
         </Button>
         <p className="server-access-note">
-          Your chats, files and connected apps stay on this server.
+          Tus chats, archivos y apps conectadas se quedan en este servidor.
         </p>
       </form>
     </main>

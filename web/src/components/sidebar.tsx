@@ -35,16 +35,16 @@ export function Sidebar({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const unreadLabel =
     unreadCount > 99
-      ? 'More than 99 unread messages'
+      ? 'Más de 99 mensajes sin leer'
       : unreadPending
         ? unreadCount
-          ? `${unreadCount} or more unread messages`
-          : 'Checking unread messages'
-        : `${unreadCount} unread ${unreadCount === 1 ? 'message' : 'messages'}`;
+          ? `${unreadCount} o más mensajes sin leer`
+          : 'Comprobando mensajes sin leer'
+        : `${unreadCount} ${unreadCount === 1 ? 'mensaje sin leer' : 'mensajes sin leer'}`;
   const chatLabel = [
     'Chat',
     unreadCount || unreadPending ? unreadLabel : null,
-    presence === 'waiting' ? 'waiting for you' : presence === 'working' ? 'Ros is working' : null,
+    presence === 'waiting' ? 'esperando por ti' : presence === 'working' ? 'Ros está trabajando' : null,
   ]
     .filter(Boolean)
     .join(', ');
@@ -67,7 +67,7 @@ export function Sidebar({
   const mobileSheet = useRef<HTMLDialogElement>(null);
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => 'light');
   const ThemeIcon = theme === 'dark' ? Sun : Moon;
-  const themeLabel = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+  const themeLabel = theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro';
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   const desktop = desktopSettingsAvailable();
@@ -199,7 +199,7 @@ export function Sidebar({
     };
   }, [mac, desktop]);
   return (
-    <aside className="sidebar" aria-label="Sidebar">
+    <aside className="sidebar" aria-label="Barra lateral">
       <div className="sidebar-header">
         <a
           href="/"
@@ -215,7 +215,7 @@ export function Sidebar({
           <span>Ros</span>
         </a>
       </div>
-      <nav className="main-nav" aria-label="Main navigation" id="sidebar-navigation">
+      <nav className="main-nav" aria-label="Navegación principal" id="sidebar-navigation">
         <ul
           onKeyDown={(event) => {
             if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
@@ -307,7 +307,7 @@ export function Sidebar({
           type="button"
           ref={mobileTrigger}
           className="mobile-menu-trigger"
-          aria-label="Navigation menu"
+          aria-label="Menú de navegación"
           aria-haspopup="dialog"
           aria-expanded={mobileMenuOpen}
           onClick={() => setMobileMenuOpen(true)}
@@ -317,14 +317,14 @@ export function Sidebar({
         <dialog
           ref={mobileSheet}
           className="mobile-sheet"
-          aria-label="Navigation menu"
+          aria-label="Menú de navegación"
           onClose={closeMobileMenu}
           onClick={(event) => {
             if (event.target === event.currentTarget) closeMobileMenu();
           }}
         >
           <div className="mobile-sheet-body" tabIndex={-1}>
-            <nav className="mobile-sections" aria-label="Sections">
+            <nav className="mobile-sections" aria-label="Secciones">
               {sidebarItems.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -369,7 +369,7 @@ export function Sidebar({
                   }}
                 >
                   <Settings size={20} aria-hidden="true" />
-                  <span>Settings</span>
+                  <span>Ajustes</span>
                 </button>
               </div>
             )}
@@ -386,13 +386,13 @@ export function Sidebar({
               onClick={toggleTheme}
             >
               <ThemeIcon size={20} aria-hidden="true" />
-              <span className="nav-label">{theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
+              <span className="nav-label">{theme === 'dark' ? 'Tema claro' : 'Tema oscuro'}</span>
             </button>
           </Tooltip>
         )}
         {account && (
           <Tooltip
-            content="Settings"
+            content="Ajustes"
             shortcut={desktop ? shortcutLabel(',', mac) : undefined}
             side="right"
             forceOpen={hints}
@@ -400,13 +400,13 @@ export function Sidebar({
             <button
               type="button"
               className={`nav-link ${path.startsWith('/settings') ? 'nav-link-active' : ''}`}
-              aria-label="Settings"
+              aria-label="Ajustes"
               aria-current={path.startsWith('/settings') ? 'page' : undefined}
               aria-keyshortcuts={desktop ? `${mac ? 'Meta' : 'Control'}+,` : undefined}
               onClick={(event) => account.onSettings('General', event.currentTarget)}
             >
               <Settings size={20} solid={path.startsWith('/settings')} aria-hidden="true" />
-              <span className="nav-label">Settings</span>
+              <span className="nav-label">Ajustes</span>
             </button>
           </Tooltip>
         )}

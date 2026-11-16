@@ -113,7 +113,7 @@ function Welcome() {
   return (
     <div className="welcome">
       <BrandMark />
-      <h2>What’s on your mind?</h2>
+      <h2>¿Qué tienes en mente?</h2>
     </div>
   );
 }
@@ -329,11 +329,11 @@ export function Chat({
       <BrandMark />
       <h2>
         {state.configuration.modelReconnect
-          ? 'Reconnect your model to keep chatting'
-          : 'Choose a model to start chatting'}
+          ? 'Reconecta tu modelo para seguir conversando'
+          : 'Elige un modelo para empezar a conversar'}
       </h2>
       <Button variant="outline" asChild>
-        <a href="/settings/models">Open Settings &gt; Models</a>
+        <a href="/settings/models">Abrir Ajustes &gt; Modelos</a>
       </Button>
     </div>
   );

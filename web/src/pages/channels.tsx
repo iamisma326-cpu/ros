@@ -44,16 +44,16 @@ const providers = [
   },
 ];
 const channelStatus = {
-  'needs-setup': 'Needs setup',
-  'coming-soon': 'Coming soon',
-  'connection-failed': 'Connection failed',
-  connecting: 'Connecting',
+  'needs-setup': 'Falta configurar',
+  'coming-soon': 'Próximamente',
+  'connection-failed': 'Falló la conexión',
+  connecting: 'Conectando',
 };
 const whatsappSteps = [
-  'Before you begin',
-  'Choose the numbers',
-  'Verify your business app',
-  'Set up message delivery',
+  'Antes de empezar',
+  'Elige los números',
+  'Verifica tu app de empresa',
+  'Configura la entrega de mensajes',
 ];
 
 function ExternalLinkText({ href, children }: { href: string; children: React.ReactNode }) {
@@ -591,13 +591,13 @@ export function Channels() {
         <>
           {connected.length > 0 && (
             <section className="channels-group" aria-labelledby="channels-connected">
-              <h2 id="channels-connected">Your channels</h2>
+              <h2 id="channels-connected">Tus canales</h2>
               {cards(connected)}
             </section>
           )}
           {available.length > 0 && (
             <section className="channels-group" aria-labelledby="channels-available">
-              <h2 id="channels-available">{connected.length ? 'More' : 'Available'}</h2>
+              <h2 id="channels-available">{connected.length ? 'Más' : 'Disponibles'}</h2>
               {cards(available)}
             </section>
           )}

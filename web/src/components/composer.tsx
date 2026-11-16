@@ -165,7 +165,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     submit: () => {},
     upload: (_files: File[], _method: 'paste') => {},
   });
-  const placeholder = busy ? 'Send another message to Ros…' : 'Message Ros…';
+  const placeholder = busy ? 'Envía otro mensaje a Ros…' : 'Escríbele a Ros…';
   const currentPlaceholder = useRef(placeholder);
   currentPlaceholder.current = placeholder;
   const extensions = useMemo(
@@ -184,7 +184,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     editorProps: {
       attributes: {
         role: 'textbox',
-        'aria-label': 'Message Ros',
+        'aria-label': 'Mensaje para Ros',
         'aria-multiline': 'true',
         'aria-describedby': 'composer-keyboard-hint',
         class: 'composer-editor message-text',
@@ -862,10 +862,10 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         ? 'Press and hold to record\nRight-click for microphone settings'
         : `${microphoneLabel}\nRight-click for microphone settings`);
   const sendLabel = sendingAudio
-    ? 'Sending audio'
+    ? 'Enviando audio'
     : hasRecording
-      ? 'Send audio message'
-      : 'Send message';
+      ? 'Enviar audio'
+      : 'Enviar mensaje';
   const sendDisabled =
     !ready ||
     Boolean(lengthError) ||

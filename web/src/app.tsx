@@ -253,7 +253,7 @@ function Workspace({
                 <div className="initial-loading">
                   <Notice>{error}</Notice>
                   <Button variant="outline" onClick={() => void refresh()}>
-                    Try again
+                    Reintentar
                   </Button>
                 </div>
               ) : (
@@ -702,13 +702,13 @@ function AccountApp({
           <p>Open Ros in the desktop app.</p>
         </main>
       );
-  if (sessionState.loading) return <SetupProgress title="Opening Ros…" />;
+  if (sessionState.loading) return <SetupProgress title="Abriendo Ros…" />;
   if (!session?.user || !session.settings)
     return (
       <main className="initial-loading">
-        <Notice>{sessionState.error || 'Ros could not be opened.'}</Notice>
+        <Notice>{sessionState.error || 'No se pudo abrir Ros.'}</Notice>
         <Button variant="outline" onClick={() => void sessionState.refresh()}>
-          Try again
+          Reintentar
         </Button>
       </main>
     );
@@ -758,7 +758,7 @@ export function App({ sessionState }: { sessionState: ReturnType<typeof useSessi
     <>
       {desktopSettingsAvailable() && <div className="desktop-titlebar" aria-hidden="true" />}
       {updating ? (
-        <SetupProgress title="Updating Ros…" description="Ros reopens when it’s done." />
+        <SetupProgress title="Actualizando Ros…" description="Ros se abre de nuevo cuando termina." />
       ) : /^\/privacy\/?$/.test(path) ? (
         <Privacy />
       ) : (

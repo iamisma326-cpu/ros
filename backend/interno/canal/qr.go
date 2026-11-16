@@ -25,15 +25,23 @@ func (b *BufferQR) Guardar(codigo string) error {
 
 // Obtener devuelve el codigo vigente y si sigue fresco.
 func (b *BufferQR) Obtener(vigencia time.Duration) (string, bool) {
+	codigo, _, listo := b.ObtenerDetalle(vigencia)
+	return codigo, listo
+}
+
+// ObtenerDetalle ademas dice cuando llego el codigo. la interfaz necesita
+// saber cuando caduca para esconder el QR en vez de dejar uno viejo en
+// pantalla.
+func (b *BufferQR) ObtenerDetalle(vigencia time.Duration) (string, time.Time, bool) {
 	b.mu.RLock()
 	defer b.mu.RUnlock()
 	if b.codigo == "" {
-		return "", false
+		return "", time.Time{}, false
 	}
 	if time.Since(b.momento) > vigencia {
-		return "", false
+		return "", time.Time{}, false
 	}
-	return b.codigo, true
+	return b.codigo, b.momento, true
 }
 
 func (b *BufferQR) Limpiar() {

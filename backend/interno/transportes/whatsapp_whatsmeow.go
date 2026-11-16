@@ -250,6 +250,15 @@ func (w *WhatsAppWhatsmeow) Estado() Estado {
 	return e
 }
 
+// Desvincular cierra la sesion en whatsapp (equivale a "cerrar sesion" en el
+// telefono). se usa cuando el dueno desconecta el canal desde la interfaz.
+func (w *WhatsAppWhatsmeow) Desvincular(ctx context.Context) error {
+	if w.cliente == nil {
+		return nil
+	}
+	return w.cliente.Logout(ctx)
+}
+
 func (w *WhatsAppWhatsmeow) emitir(ev Evento) {
 	select {
 	case w.salida <- ev:

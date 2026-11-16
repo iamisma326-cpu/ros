@@ -60,10 +60,12 @@ func RutasApagadasPublicas(r chi.Router) {
 	})
 }
 
-// Listar devuelve el catalogo con su estado.
+// Listar devuelve las apps con el contrato que espera la interfaz: un array
+// de Connection, no un objeto {apps}. el react portado hace connections.map
+// directamente; con el objeto anterior la pantalla de apps se rompia.
 func (c *ControladorApps) Listar(w http.ResponseWriter, r *http.Request) {
 	if c.Apps == nil {
-		escribirJSON(w, http.StatusOK, map[string]any{"apps": []any{}})
+		escribirJSON(w, http.StatusOK, []any{})
 		return
 	}
 
@@ -75,17 +77,29 @@ func (c *ControladorApps) Listar(w http.ResponseWriter, r *http.Request) {
 
 	out := make([]map[string]any, 0, len(lista))
 	for _, e := range lista {
-		out = append(out, map[string]any{
-			"slug":         e.App.Slug,
-			"nombre":       e.App.Nombre,
-			"transporte":   e.App.Transporte,
-			"conectada":    e.Conectada,
-			"configurada":  e.Configurada,
-			"cuenta":       e.Cuenta,
-			"ultimo_error": e.UltimoError,
-		})
+		estado := "not_configured"
+		switch {
+		case e.Conectada:
+			estado = "connected"
+		case e.Configurada:
+			estado = "disconnected"
+		}
+		fila := map[string]any{
+			"slug":            e.App.Slug,
+			"name":            e.App.Nombre,
+			"description":     e.App.Transporte,
+			"status":          estado,
+			"triggersEnabled": false,
+		}
+		if e.Cuenta != "" {
+			fila["accountName"] = e.Cuenta
+		}
+		if e.UltimoError != "" {
+			fila["error"] = e.UltimoError
+		}
+		out = append(out, fila)
 	}
-	escribirJSON(w, http.StatusOK, map[string]any{"apps": out})
+	escribirJSON(w, http.StatusOK, out)
 }
 
 // Conectar manda al proveedor con un state nuevo.

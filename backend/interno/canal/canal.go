@@ -86,6 +86,13 @@ type Estado struct {
 	UltimoError string
 }
 
+// Desvinculable es un transporte que puede cerrar la sesion desde el servidor.
+// no todos pueden: la api de meta no tiene sesion que cerrar. el controlador
+// de canales lo comprueba con esta interfaz en vez de importar transportes.
+type Desvinculable interface {
+	Desvincular(ctx context.Context) error
+}
+
 // ErrNoSePuedeEscribir es un chat donde whatsapp no deja escribir, como un
 // canal: solo publican los administradores.
 var ErrNoSePuedeEscribir = errors.New("no se puede escribir en este chat")

@@ -65,7 +65,7 @@ export function ChatSkeleton({
           ) : (
             <div className="welcome ghost-welcome">
               <BrandMark />
-              <h2>What’s on your mind?</h2>
+              <h2>¿Qué tienes en mente?</h2>
             </div>
           )}
         </div>
@@ -74,15 +74,15 @@ export function ChatSkeleton({
         <div className="chat-bottom-fade" aria-hidden="true" />
         <p className="skeleton-note" role="status">
           {long ? (
-            <span key="long">Still working on it.</span>
+            <span key="long">Sigo trabajando en ello.</span>
           ) : slow ? (
-            <span key="slow">Getting things ready…</span>
+            <span key="slow">Preparando las cosas…</span>
           ) : (
-            <span className="sr-only">Opening Ros…</span>
+            <span className="sr-only">Abriendo Ros…</span>
           )}
         </p>
         <div className="composer ghost-composer" aria-hidden="true">
-          <p>Message Ros…</p>
+          <p>Escríbele a Ros…</p>
           <div className="composer-tools">
             <div className="composer-left" />
             <div className="composer-right">

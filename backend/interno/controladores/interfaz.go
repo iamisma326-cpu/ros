@@ -51,6 +51,16 @@ func (c *ControladorInterfaz) Rutas(r chi.Router) {
 	r.Get("/api/messages", c.Mensajes)
 	r.Post("/api/messages", c.Enviar)
 	r.Post("/api/thread/stop", c.Detener)
+	// el chat pinta el aviso de tope de gasto con esto; sin la ruta el panel
+	// se queda sin datos y el aviso no aparece nunca
+	r.Get("/api/trust", c.Trust)
+	// la bienvenida se pide sola cuando el hilo esta vacio. si falta, la
+	// interfaz pinta un error encima del chat vacio
+	r.Post("/api/account/welcome", c.Bienvenida)
+	r.Get("/api/onboarding/introduction", c.Introduccion)
+	// el catalogo todavia no existe en ros; devolver la lista vacia deja la
+	// pantalla de apps usable (solo las conectadas) en vez de un error
+	r.Get("/api/apps/catalog", c.CatalogoApps)
 }
 
 // RutasPublicas monta lo que va fuera del candado del token.
@@ -608,3 +618,44 @@ func preguntaUITurno(p *modelos.Pregunta) *preguntaUI {
 
 // silenciar el import si algun dia sobra
 var _ = errors.New
+
+// Trust sirve /api/trust. ros ya guarda el gasto por turno, pero el contrato
+// completo de la pagina de confianza todavia no; se devuelve la forma que el
+// chat necesita para el aviso de tope, con ceros, en vez de un 404.
+func (c *ControladorInterfaz) Trust(w http.ResponseWriter, r *http.Request) {
+	ahora := time.Now().UTC()
+	inicioMes := time.Date(ahora.Year(), ahora.Month(), 1, 0, 0, 0, 0, time.UTC)
+	escribirJSON(w, http.StatusOK, map[string]any{
+		"entries": []any{},
+		"next":    nil,
+		"week": map[string]any{
+			"things": 0, "actions": 0, "spentUsd": 0, "planUsd": 0,
+		},
+		"month": map[string]any{
+			"start": inicioMes.Format(time.RFC3339), "days": 30,
+			"elapsedDays": ahora.Day(), "spentUsd": 0, "forecastUsd": 0,
+			"planUsd": 0, "daily": []any{}, "unpriced": false,
+			"planUsage": false, "backgroundUsd": 0, "outside": []any{},
+		},
+		"limit":   nil,
+		"taskUsd": nil,
+	})
+}
+
+// Bienvenida se pide al abrir un hilo vacio. no hay mensaje que crear: se
+// responde ok para que la interfaz no pinte un error.
+func (c *ControladorInterfaz) Bienvenida(w http.ResponseWriter, _ *http.Request) {
+	escribirJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+// Introduccion dice que mensaje de bienvenida mostrar. vacio hasta que el
+// onboarding escriba uno.
+func (c *ControladorInterfaz) Introduccion(w http.ResponseWriter, _ *http.Request) {
+	escribirJSON(w, http.StatusOK, map[string]any{"messageId": nil})
+}
+
+// CatalogoApps devuelve la lista vacia mientras ros no tenga catalogo propio.
+// la interfaz espera un array de AppCatalogEntry.
+func (c *ControladorInterfaz) CatalogoApps(w http.ResponseWriter, _ *http.Request) {
+	escribirJSON(w, http.StatusOK, []any{})
+}
