@@ -343,7 +343,7 @@ export function VoicePicker({
                     <span>Voces gratuitas</span>
                     <small>
                       {!local
-                        ? 'No disponible en este servidor'
+                        ? 'No disponible aquí'
                         : initializing
                           ? 'Preparando las voces…'
                           : downloading

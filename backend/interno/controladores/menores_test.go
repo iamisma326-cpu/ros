@@ -85,7 +85,7 @@ func TestComentarioGuardadoLocal(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("codigo %d", rec.Code)
 	}
-	if !strings.Contains(rec.Body.String(), "no se envía a ningún servidor") {
+	if !strings.Contains(rec.Body.String(), "no se envía a ningún sitio") {
 		t.Fatalf("respuesta: %s", rec.Body.String())
 	}
 }

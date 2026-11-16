@@ -86,7 +86,7 @@ func (c *Conmutador) Elegir(nombre string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if _, ok := c.porNombre[nombre]; !ok {
-		return errors.New("ese transporte no está disponible en este servidor")
+		return errors.New("ese transporte no está disponible aquí")
 	}
 	c.activo = nombre
 	return nil

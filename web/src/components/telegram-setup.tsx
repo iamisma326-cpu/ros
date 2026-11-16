@@ -110,7 +110,7 @@ export function TelegramSetup({
       {setupError && <Notice>{setupError}</Notice>}
       {setup?.managed && (
         <p>
-          Telegram se gestiona desde el servidor. Cambia ahí su configuración y reinicia Ros.
+          Telegram ya está configurado en Ros. Cambia su configuración ahí y reinicia Ros.
         </p>
       )}
       {state.paired || setup?.managed ? null : (

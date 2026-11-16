@@ -21,7 +21,7 @@ function differentiators(local: boolean) {
     },
     {
       icon: LockKeyhole,
-      title: `Funciona en tu ${local ? 'ordenador' : 'servidor'}`,
+      title: local ? 'Funciona en tu ordenador' : 'Funciona en privado',
       text: 'Ros trabaja en un espacio privado. Inicia sesión con tu proveedor de IA o usa tu propia clave.',
     },
     {

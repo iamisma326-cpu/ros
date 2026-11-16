@@ -26,7 +26,7 @@ export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> 
         );
         return;
       }
-      if (!(await onConnected())) throw new Error('No se pudo abrir la sesión del servidor.');
+      if (!(await onConnected())) throw new Error('No se pudo abrir la sesión.');
       setKey('');
     } catch {
       setError('No se pudo conectar. Inténtalo otra vez.');
@@ -44,7 +44,7 @@ export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> 
         <header className="server-access-header">
           <NodGlyph size={72} mode="still" />
           <h1 id="server-access-title">Conecta con Ros</h1>
-          <p>Escribe el token de tu servidor para abrir tu asistente.</p>
+          <p>Escribe tu token de acceso para abrir tu asistente.</p>
         </header>
         <Field label="Token de acceso">
           <Input
@@ -62,7 +62,7 @@ export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> 
           {busy ? 'Conectando…' : 'Conectar'}
         </Button>
         <p className="server-access-note">
-          Tus chats, archivos y apps conectadas se quedan en este servidor.
+          Tus chats, archivos y apps conectadas se quedan en privado.
         </p>
       </form>
     </main>

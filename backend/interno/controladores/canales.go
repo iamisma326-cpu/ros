@@ -436,5 +436,5 @@ func motivoDeMeta(faltan []string) string {
 	if len(faltan) == 0 {
 		return ""
 	}
-	return "faltan variables en el servidor: " + strings.Join(faltan, ", ")
+	return "faltan variables de configuración: " + strings.Join(faltan, ", ")
 }

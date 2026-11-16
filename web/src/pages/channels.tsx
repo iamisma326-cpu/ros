@@ -300,9 +300,9 @@ function ChannelCard({
       description={provider.description}
       detail={
         error
-          ? `${setup?.managed ? 'Gestionado por tu servidor. ' : ''}${error}`
+          ? `${setup?.managed ? 'Gestionado por Ros. ' : ''}${error}`
           : setup?.managed
-            ? 'Gestionado por tu servidor'
+            ? 'Gestionado por Ros'
             : undefined
       }
       badge={

@@ -94,7 +94,7 @@ func (c *ControladorMenores) PrepararCuenta(w http.ResponseWriter, r *http.Reque
 func (c *ControladorMenores) ModeloYaConfigurado(w http.ResponseWriter, _ *http.Request) {
 	if !c.LLMListo {
 		escribirError(w, http.StatusServiceUnavailable,
-			"el modelo se configura en el servidor: faltan LLM_MODELO o la clave del proveedor")
+			"el modelo se configura en Ros: faltan LLM_MODELO o la clave del proveedor")
 		return
 	}
 	escribirJSON(w, http.StatusOK, map[string]any{
@@ -194,7 +194,7 @@ func (c *ControladorComentarios) Guardar(w http.ResponseWriter, r *http.Request)
 	escribirJSON(w, http.StatusOK, map[string]any{
 		"submissionId": id,
 		"status":       "submitted",
-		"message":      "guardado en tu instalación; no se envía a ningún servidor",
+		"message":      "guardado en privado; no se envía a ningún sitio",
 	})
 }
 
@@ -203,7 +203,7 @@ func (c *ControladorComentarios) Leer(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, map[string]any{
 		"submissionId": chi.URLParam(r, "id"),
 		"status":       "submitted",
-		"message":      "guardado en tu instalación; no se envía a ningún servidor",
+		"message":      "guardado en privado; no se envía a ningún sitio",
 	})
 }
 

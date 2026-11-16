@@ -29,7 +29,7 @@ func (c *ControladorInterfaz) modeloEnUso() (conexion map[string]any, seleccion 
 		"id":       "entorno",
 		"provider": proveedor,
 		"method":   "api_key",
-		"label":    "Configurado en el servidor",
+		"label":    "Configurado en Ros",
 		"status":   "connected",
 		"managed":  true,
 		"models": []any{map[string]any{
@@ -61,7 +61,7 @@ func (c *ControladorInterfaz) Modelos(w http.ResponseWriter, _ *http.Request) {
 // noSeCambiaAqui es la respuesta de todo lo que escribiría el modelo.
 func noSeCambiaAqui(w http.ResponseWriter, _ *http.Request) {
 	escribirError(w, http.StatusConflict,
-		"el modelo se configura en el servidor (LLM_MODELO y la clave del proveedor), "+
+		"el modelo se configura en Ros (LLM_MODELO y la clave del proveedor), "+
 			"no desde la interfaz")
 }
 
@@ -101,7 +101,7 @@ func (c *ControladorInterfaz) RegistrarModelos(r chi.Router) {
 
 func sinOAuth(w http.ResponseWriter, _ *http.Request) {
 	escribirError(w, http.StatusConflict,
-		"ros no usa oauth con el proveedor: la clave vive en el servidor")
+		"ros no usa oauth con el proveedor: la clave está guardada en Ros")
 }
 
 // descripcionDelModelo es lo que el aviso del chat muestra: proveedor y modelo

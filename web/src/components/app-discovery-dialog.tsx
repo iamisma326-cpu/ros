@@ -537,7 +537,7 @@ export function AppDiscoveryDialog({
                 label={`Tu dirección de ${discovery.name}`}
                 hint={
                   discovery.localAddress &&
-                  (desktopRuntimeAvailable() ? 'Encontrado en este ordenador.' : 'Encontrado en tu servidor.')
+                  (desktopRuntimeAvailable() ? 'Encontrado en este ordenador.' : 'Encontrado aquí.')
                 }
               >
                 <Input

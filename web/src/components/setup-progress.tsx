@@ -99,9 +99,9 @@ export function SetupProgress({
       </div>
       <footer className="setup-progress-footer">
         <p className="setup-progress-note">
-          Tu espacio de trabajo, el navegador y los datos se quedan en{' '}
-          {local ? 'este ordenador' : 'tu servidor'}. Los proveedores de IA que elijas procesan las
-          peticiones; la navegación y las apps conectadas contactan con servicios externos.
+          Tu espacio de trabajo, el navegador y los datos se quedan en privado. Los proveedores de
+          IA que elijas procesan las peticiones; la navegación y las apps conectadas contactan con
+          servicios externos.
         </p>
         {footer}
       </footer>
