@@ -51,6 +51,45 @@ func TestEnlaceSinSesionNiQRSeQuedaConectando(t *testing.T) {
 	}
 }
 
+// el fallo que dejaba el QR invisible: durante la vinculacion whatsmeow
+// mantiene el socket abierto SIN sesion. si eso se traduce como "connected",
+// la pantalla dice que esta vinculado y nunca pinta el codigo.
+func TestEnlaceConSocketSinSesionNoSeCreeConectado(t *testing.T) {
+	s := traducirEnlace(canal.Estado{Conectado: true}, "2@abc", time.Now(), true)
+	if s["state"] != "awaiting_scan" {
+		t.Fatalf("estado %v, queria awaiting_scan", s["state"])
+	}
+	sinQR := traducirEnlace(canal.Estado{Conectado: true}, "", time.Time{}, false)
+	if sinQR["state"] != "connecting" {
+		t.Fatalf("estado %v con socket sin sesion, queria connecting", sinQR["state"])
+	}
+}
+
+// sesion vinculada con el socket caido: no es "connected" ni "connecting"
+// eterno, es una reconexion, y la interfaz tiene que poder decirlo.
+func TestEnlaceVinculadoSinSocketSeVeDesconectado(t *testing.T) {
+	s := traducirEnlace(canal.Estado{Vinculado: true, Numero: "51987654321"}, "", time.Time{}, false)
+	if s["state"] != "disconnected" {
+		t.Fatalf("estado %v, queria disconnected", s["state"])
+	}
+	if s["accountHandle"] != "+51987654321" {
+		t.Fatalf("handle %v", s["accountHandle"])
+	}
+}
+
+// un QR viejo no tapa un error vivo: si la vinculacion fallo, la pantalla
+// tiene que ofrecer "empezar de nuevo", no un codigo muerto.
+func TestEnlaceConErrorNoPintaElQRViejo(t *testing.T) {
+	s := traducirEnlace(canal.Estado{UltimoError: "no se pudo vincular: rechazado"},
+		"2@abc", time.Now(), true)
+	if s["state"] != "failed" {
+		t.Fatalf("estado %v, queria failed", s["state"])
+	}
+	if _, hay := s["qr"]; hay {
+		t.Fatal("con error no se ofrece QR")
+	}
+}
+
 func TestEnlaceConSesionCerradaPideVincularOtraVez(t *testing.T) {
 	s := traducirEnlace(canal.Estado{UltimoError: "sesion cerrada desde el telefono"},
 		"", time.Time{}, false)

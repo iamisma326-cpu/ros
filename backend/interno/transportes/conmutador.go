@@ -184,14 +184,43 @@ func (c *Conmutador) DescargarMedia(ctx context.Context, chatJID, msgID string) 
 	return c.actual().DescargarMedia(ctx, chatJID, msgID)
 }
 
-// Desvincular cierra la sesión del transporte que la tenga. la cloud api de
-// meta no tiene sesión: solo whatsmeow puede.
+// Desvincular cierra la sesion de los transportes que la tengan. la cloud api
+// de meta no tiene sesion: que no haya nada que cerrar no es un error, es que
+// ya esta cerrada. antes eso devolvia 500 y el dueno no podia desconectar.
 func (c *Conmutador) Desvincular(ctx context.Context) error {
-	d, ok := c.actual().(canal.Desvinculable)
-	if !ok {
-		return errors.New("este transporte no tiene sesión que cerrar")
+	var primero error
+	for _, t := range c.todos() {
+		d, ok := t.(canal.Desvinculable)
+		if !ok {
+			continue
+		}
+		if err := d.Desvincular(ctx); err != nil && primero == nil {
+			primero = err
+		}
 	}
-	return d.Desvincular(ctx)
+	return primero
+}
+
+// DetenerVinculacion corta los bucles de QR abiertos. el controlador lo llama
+// al cerrar el dialogo y al desconectar.
+func (c *Conmutador) DetenerVinculacion() {
+	for _, t := range c.todos() {
+		if v, ok := t.(canal.Vinculable); ok {
+			v.DetenerVinculacion()
+		}
+	}
+}
+
+// todos devuelve una copia de los transportes arrancados, para poder
+// recorrerlos sin sostener el candado durante una llamada de red.
+func (c *Conmutador) todos() []canal.Transporte {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	salida := make([]canal.Transporte, 0, len(c.porNombre))
+	for _, t := range c.porNombre {
+		salida = append(salida, t)
+	}
+	return salida
 }
 
 // EnviarArchivo delega en el transporte activo si sabe mandar archivos.

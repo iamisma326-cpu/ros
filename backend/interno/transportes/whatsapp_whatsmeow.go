@@ -56,6 +56,11 @@ type WhatsAppWhatsmeow struct {
 	mu        sync.RWMutex
 	estado    Estado
 	arrancado bool
+
+	// log se guarda para poder rearmar el cliente tras cerrar sesion
+	log waLog.Logger
+	// cancelarQR corta el bucle del QR en curso. nil = no hay vinculacion
+	cancelarQR context.CancelFunc
 }
 
 // NuevaWhatsmeow prepara el transporte. No conecta todavia: eso es Arrancar.
@@ -75,6 +80,7 @@ func NuevaWhatsmeow(urlBaseDatos, nombreSesion, aliasDisp string, guardarQR func
 // transporte listo para vincular con PedirQR.
 func (w *WhatsAppWhatsmeow) Arrancar(ctx context.Context) error {
 	log := waLog.Stdout("whatsmeow", "INFO", true)
+	w.log = log
 
 	// sqlstore crea las tablas whatsmeow_* la primera vez
 	almacen, err := sqlstore.New(ctx, "pgx", w.urlBaseDatos, log)
@@ -117,57 +123,137 @@ func (w *WhatsAppWhatsmeow) Arrancar(ctx context.Context) error {
 }
 
 // PedirQR emite codigos de vinculacion hasta que alguien los escanee.
+//
+// el sondeo de la interfaz llama aqui cada dos segundos mientras no haya un
+// codigo fresco, asi que solo puede haber una vinculacion viva: si cada
+// llamada abriera su propio bucle, el socket se quedaria conectado sin sesion
+// y el intento siguiente moriria con "already connected" para siempre.
 func (w *WhatsAppWhatsmeow) PedirQR(ctx context.Context) error {
 	if w.cliente == nil {
 		return errors.New("el transporte no esta arrancado")
 	}
 	if w.cliente.IsLoggedIn() {
-		return errors.New("ya hay una sesion vinculada")
+		// ya vinculado: no es un fallo, no hay nada que pedir
+		return nil
 	}
 
-	codigos, err := w.cliente.GetQRChannel(ctx)
+	w.mu.RLock()
+	enCurso := w.cancelarQR != nil
+	w.mu.RUnlock()
+	if enCurso {
+		return nil
+	}
+
+	// un socket abierto sin sesion es justo el que sostiene el QR. whatsmeow
+	// se niega a abrir un canal de QR si ya hay conexion, asi que se cierra
+	// antes de empezar.
+	if w.cliente.IsConnected() {
+		w.cliente.Disconnect()
+	}
+
+	ctxQR, cancelar := context.WithCancel(ctx)
+	codigos, err := w.cliente.GetQRChannel(ctxQR)
 	if err != nil {
+		cancelar()
+		// entre la comprobacion y ahora pudo completarse la vinculacion
+		if errors.Is(err, whatsmeow.ErrQRStoreContainsID) ||
+			errors.Is(err, whatsmeow.ErrQRAlreadyConnected) {
+			return nil
+		}
 		return fmt.Errorf("GetQRChannel: %w", err)
 	}
 
+	w.mu.Lock()
+	w.cancelarQR = cancelar
+	w.mu.Unlock()
+
 	if err := w.cliente.Connect(); err != nil {
+		cancelar()
+		w.mu.Lock()
+		w.cancelarQR = nil
+		w.mu.Unlock()
 		return fmt.Errorf("Connect para vincular: %w", err)
 	}
 
-	go func() {
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case item, vivo := <-codigos:
-				if !vivo {
-					return
-				}
-				switch item.Event {
-				case "code":
-					if w.guardarQR != nil {
-						if err := w.guardarQR(item.Code); err != nil {
-							slog.Error("no pude guardar el QR", "error", err)
-						}
-					}
-				case "success":
-					slog.Info("whatsapp vinculado")
-					w.mu.Lock()
-					w.estado.Vinculado = true
-					if w.cliente.Store.ID != nil {
-						w.estado.Numero = w.cliente.Store.ID.User
-					}
-					w.mu.Unlock()
-				case "error":
-					slog.Error("fallo la vinculacion", "error", item.Error)
-					w.emitir(Evento{Tipo: EventoSesionCerrada})
-					return
-				}
-			}
-		}
+	go w.escucharQR(codigos, cancelar)
+	return nil
+}
+
+// escucharQR traduce el canal de whatsmeow (codigos, exito, error) al estado
+// que consulta la interfaz.
+func (w *WhatsAppWhatsmeow) escucharQR(codigos <-chan whatsmeow.QRChannelItem, cancelar context.CancelFunc) {
+	defer func() {
+		cancelar()
+		w.mu.Lock()
+		w.cancelarQR = nil
+		w.mu.Unlock()
 	}()
 
-	return nil
+	for item := range codigos {
+		switch item.Event {
+		case "code":
+			// un codigo nuevo borra el error del intento anterior: si no, la
+			// pantalla seguiria en "fallo" con un QR valido delante
+			w.mu.Lock()
+			w.estado.UltimoError = ""
+			w.mu.Unlock()
+			if w.guardarQR != nil {
+				if err := w.guardarQR(item.Code); err != nil {
+					slog.Error("no pude guardar el QR", "error", err)
+				}
+			}
+
+		case "success":
+			slog.Info("whatsapp vinculado")
+			w.mu.Lock()
+			w.estado.Vinculado = true
+			w.estado.Conectado = w.cliente != nil && w.cliente.IsConnected()
+			w.estado.UltimoError = ""
+			if w.cliente != nil && w.cliente.Store.ID != nil {
+				w.estado.Numero = w.cliente.Store.ID.User
+			}
+			w.mu.Unlock()
+			w.emitir(Evento{Tipo: EventoConectado})
+
+		case "error":
+			// whatsmeow manda aqui su propio texto (rechazo, version vieja…).
+			// se guarda traducido a lo que el dueno puede accionar.
+			mensaje := "no se pudo vincular"
+			if item.Error != nil {
+				mensaje = "no se pudo vincular: " + item.Error.Error()
+				slog.Error("fallo la vinculacion", "error", item.Error)
+			}
+			w.mu.Lock()
+			w.estado.UltimoError = mensaje
+			w.mu.Unlock()
+			w.emitir(Evento{Tipo: EventoSesionCerrada})
+
+		case "timeout", "err-unexpected-state", "err-client-outdated", "err-scanned-without-multidevice":
+			// el QR caduco sin escanearse (o el cliente es viejo): no se marca
+			// como fallo, el siguiente sondeo pide codigos nuevos
+			slog.Warn("vinculacion sin completar", "motivo", item.Event)
+		}
+	}
+}
+
+// DetenerVinculacion corta el bucle del QR en curso.
+//
+// se llama al cerrar el dialogo y al desconectar. importa porque el socket
+// puede quedar abierto sin sesion: eso hacia que la interfaz se creyera
+// conectada y que el intento siguiente no pudiera abrir un QR.
+func (w *WhatsAppWhatsmeow) DetenerVinculacion() {
+	w.mu.Lock()
+	cancelar := w.cancelarQR
+	w.cancelarQR = nil
+	cliente := w.cliente
+	w.mu.Unlock()
+
+	if cliente != nil && !cliente.IsLoggedIn() && cliente.IsConnected() {
+		cliente.Disconnect()
+	}
+	if cancelar != nil {
+		cancelar()
+	}
 }
 
 // Detener cierra el socket. El almacen no se cierra: es de database/sql.
@@ -323,11 +409,79 @@ func (w *WhatsAppWhatsmeow) Estado() Estado {
 
 // Desvincular cierra la sesion en whatsapp (equivale a "cerrar sesion" en el
 // telefono). se usa cuando el dueno desconecta el canal desde la interfaz.
+//
+// tres cosas que antes rompian esto:
+//   - sin sesion, whatsmeow devuelve "the store doesn't contain a device JID"
+//     y la interfaz mostraba ese texto en ingles en vez de desconectar
+//   - tras cerrar sesion whatsmeow borra el dispositivo, asi que el mismo
+//     cliente ya no sirve para volver a vincular: hay que rearmarlo
+//   - el bucle del QR se quedaba vivo y el socket conectado sin sesion, con
+//     lo que el intento siguiente fallaba con "already connected"
 func (w *WhatsAppWhatsmeow) Desvincular(ctx context.Context) error {
-	if w.cliente == nil {
+	w.DetenerVinculacion()
+
+	w.mu.RLock()
+	cliente := w.cliente
+	w.mu.RUnlock()
+	if cliente == nil {
 		return nil
 	}
-	return w.cliente.Logout(ctx)
+
+	if cliente.IsLoggedIn() {
+		if err := cliente.Logout(ctx); err != nil && !errors.Is(err, whatsmeow.ErrNotLoggedIn) {
+			// whatsapp no confirmo: se borra la sesion local igual, que es lo
+			// que pidio el dueno, y se deja constancia en el log
+			slog.Warn("whatsapp no confirmo el cierre de sesion", "error", err)
+			if borrado := cliente.Store.Delete(ctx); borrado != nil {
+				slog.Warn("no pude borrar la sesion local", "error", borrado)
+			}
+			cliente.Disconnect()
+		}
+	} else {
+		// sin sesion no hay nada que cerrar en whatsapp: solo el socket
+		cliente.Disconnect()
+	}
+
+	return w.rearmar()
+}
+
+// rearmar deja el transporte listo para una sesion nueva. tras un cierre de
+// sesion el dispositivo queda borrado y el cliente con stores vacios, asi que
+// se construye otro sobre el almacen: sin esto, el QR siguiente guardaria la
+// sesion en un store de descarte.
+func (w *WhatsAppWhatsmeow) rearmar() error {
+	if w.almacen == nil {
+		return nil
+	}
+	dispositivo, err := w.almacen.GetFirstDevice(context.Background())
+	if err != nil {
+		return fmt.Errorf("GetFirstDevice: %w", err)
+	}
+
+	registro := w.log
+	if registro == nil {
+		registro = waLog.Stdout("whatsmeow", "INFO", true)
+	}
+	cliente := whatsmeow.NewClient(dispositivo, registro)
+	cliente.AddEventHandler(w.procesarEvento)
+
+	w.mu.Lock()
+	w.cliente = cliente
+	w.estado = Estado{}
+	if dispositivo.ID != nil {
+		w.estado.Vinculado = true
+		w.estado.Numero = dispositivo.ID.User
+	}
+	w.mu.Unlock()
+
+	// si quedo un dispositivo (el cierre fallo del todo) se reconecta; si no,
+	// queda esperando el QR
+	if dispositivo.ID != nil {
+		if err := cliente.Connect(); err != nil {
+			return fmt.Errorf("Connect tras rearmar: %w", err)
+		}
+	}
+	return nil
 }
 
 func (w *WhatsAppWhatsmeow) emitir(ev Evento) {

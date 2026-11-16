@@ -354,8 +354,8 @@ function ChannelCard({
               variant="ghost"
               size="icon"
               data-manage-channel={provider.id}
-              title={`Manage ${provider.name}`}
-              aria-label={`Manage ${provider.name}`}
+              title={`Gestionar ${provider.name}`}
+              aria-label={`Gestionar ${provider.name}`}
               disabled={busy}
               onClick={onConnect}
             >
@@ -632,9 +632,11 @@ export function Channels() {
               )?.focus({ preventScroll: true });
           }}
         >
-          <DialogTitle>Disconnect {removing === 'whatsapp' ? 'WhatsApp' : 'Telegram'}?</DialogTitle>
+          <DialogTitle>
+            ¿Desconectar {removing === 'whatsapp' ? 'WhatsApp' : 'Telegram'}?
+          </DialogTitle>
           <DialogDescription>
-            Ros will stop receiving messages here. You can connect again later.
+            Ros dejará de recibir mensajes aquí. Puedes volver a conectarlo cuando quieras.
           </DialogDescription>
           {removeError && <Notice>{removeError}</Notice>}
           <div className="channel-remove-actions">
@@ -644,10 +646,10 @@ export function Channels() {
               disabled={busy}
               onClick={() => setRemoving(null)}
             >
-              Keep connected
+              Mantener conectado
             </Button>
             <Button variant="destructive" disabled={busy} onClick={() => void disconnect()}>
-              {busy ? 'Disconnecting…' : 'Disconnect'}
+              {busy ? 'Desconectando…' : 'Desconectar'}
             </Button>
           </div>
         </DialogContent>
@@ -713,8 +715,8 @@ export function Channels() {
                     size="icon"
                     className="account-disconnect"
                     data-channel-disconnect
-                    aria-label={`Disconnect ${selected?.provider.name}`}
-                    title={`Disconnect ${selected?.provider.name}`}
+                    aria-label={`Desconectar ${selected?.provider.name}`}
+                    title={`Desconectar ${selected?.provider.name}`}
                     disabled={busy}
                     onClick={() => confirmDisconnect(editing!)}
                   >

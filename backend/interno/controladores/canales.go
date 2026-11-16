@@ -147,6 +147,10 @@ func (c *ControladorCanales) Guardar(w http.ResponseWriter, r *http.Request) {
 
 // Borrar desconecta: cierra la sesion de whatsapp si el transporte puede y
 // borra la eleccion. no se deja la sesion viva: el dueno pidio desconectar.
+//
+// desconectar sin sesion es un exito, no un fallo: el estado tiene que quedar
+// limpio y la pantalla decir "desconectado" en vez de repetir el error interno
+// de whatsmeow ("the store doesn't contain a device JID").
 func (c *ControladorCanales) Borrar(w http.ResponseWriter, r *http.Request) {
 	if chi.URLParam(r, "proveedor") != proveedorWhatsApp {
 		escribirError(w, http.StatusNotFound, "canal desconocido")
@@ -154,10 +158,11 @@ func (c *ControladorCanales) Borrar(w http.ResponseWriter, r *http.Request) {
 	}
 	if d, ok := c.WA.(canal.Desvinculable); ok {
 		if err := d.Desvincular(r.Context()); err != nil {
-			escribirError(w, http.StatusInternalServerError, "no pude cerrar la sesion: "+err.Error())
+			escribirError(w, http.StatusInternalServerError, "no pude desconectar whatsapp: "+err.Error())
 			return
 		}
 	}
+	c.detenerVinculacion()
 	c.Buffer.Limpiar()
 	if err := c.Repo.Borrar(r.Context(), proveedorWhatsApp); err != nil {
 		escribirError(w, http.StatusInternalServerError, "no pude borrar el canal: "+err.Error())
@@ -169,6 +174,13 @@ func (c *ControladorCanales) Borrar(w http.ResponseWriter, r *http.Request) {
 		"mode":            "linked",
 		"connectionState": "disconnected",
 	}})
+}
+
+// detenerVinculacion corta el bucle del QR si el transporte lo soporta.
+func (c *ControladorCanales) detenerVinculacion() {
+	if v, ok := c.WA.(canal.Vinculable); ok {
+		v.DetenerVinculacion()
+	}
 }
 
 func (c *ControladorCanales) Reconectar(w http.ResponseWriter, r *http.Request) {
@@ -187,6 +199,10 @@ func (c *ControladorCanales) Reconectar(w http.ResponseWriter, r *http.Request) 
 
 // EstadoEnlace es el sondeo cada 2 s que hace el QR. si el canal esta
 // encendido y no hay codigo fresco, arranca la vinculacion en segundo plano.
+//
+// la condicion no mira si el socket esta conectado: durante la vinculacion
+// whatsmeow mantiene el socket abierto SIN sesion, y eso es precisamente el
+// estado en el que hay que generar el QR.
 func (c *ControladorCanales) EstadoEnlace(w http.ResponseWriter, r *http.Request) {
 	cfg, err := c.Repo.Obtener(r.Context(), proveedorWhatsApp)
 	if err != nil {
@@ -194,24 +210,29 @@ func (c *ControladorCanales) EstadoEnlace(w http.ResponseWriter, r *http.Request
 		return
 	}
 	e := c.WA.Estado()
-	if cfg.Habilitado && !e.Vinculado && !e.Conectado {
+	if cfg.Habilitado && !e.Vinculado {
 		if _, _, hay := c.Buffer.ObtenerDetalle(vigenciaQR); !hay {
 			c.pedirQR(r, false)
 		}
 	}
-	escribirJSON(w, http.StatusOK, c.enlaceDe(e))
+	escribirJSON(w, http.StatusOK, c.enlaceDe(e, cfg.Habilitado))
 }
 
 // ReanudarEnlace es el boton "otra vez" cuando el QR caduco o fallo.
 func (c *ControladorCanales) ReanudarEnlace(w http.ResponseWriter, r *http.Request) {
+	// soltar la vinculacion vieja antes de pedir otra: si no, el socket queda
+	// conectado sin sesion y el QR nuevo no llega nunca
+	c.detenerVinculacion()
 	c.Buffer.Limpiar()
 	c.pedirQR(r, true)
-	escribirJSON(w, http.StatusOK, c.enlaceDe(c.WA.Estado()))
+	escribirJSON(w, http.StatusOK, c.enlaceDe(c.WA.Estado(), true))
 }
 
 // CancelarEnlace se llama al cerrar el dialogo. no cierra la sesion (puede
-// estar ya vinculada): solo descarta el QR que ya nadie mira.
+// estar ya vinculada): solo descarta el QR que ya nadie mira y corta el bucle
+// que lo estaba generando.
 func (c *ControladorCanales) CancelarEnlace(w http.ResponseWriter, r *http.Request) {
+	c.detenerVinculacion()
 	c.Buffer.Limpiar()
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -246,7 +267,7 @@ func (c *ControladorCanales) pedirQR(r *http.Request, forzar bool) {
 
 func (c *ControladorCanales) resumen(cfg repositorios.Canal) map[string]any {
 	e := c.WA.Estado()
-	enlace := c.enlaceDe(e)
+	enlace := c.enlaceDe(e, cfg.Habilitado)
 	salida := map[string]any{
 		"provider":        proveedorWhatsApp,
 		"enabled":         cfg.Habilitado,
@@ -265,35 +286,53 @@ func (c *ControladorCanales) resumen(cfg repositorios.Canal) map[string]any {
 
 // enlaceDe traduce el estado del transporte al ChannelLinkStatus de la
 // interfaz. es puro para poder probarlo sin whatsapp ni base.
-func (c *ControladorCanales) enlaceDe(e canal.Estado) map[string]any {
+func (c *ControladorCanales) enlaceDe(e canal.Estado, habilitado bool) map[string]any {
 	codigo, momento, hayQR := c.Buffer.ObtenerDetalle(vigenciaQR)
-	return traducirEnlace(e, codigo, momento, hayQR)
+	salida := traducirEnlace(e, codigo, momento, hayQR)
+	if !habilitado && !e.Vinculado {
+		// canal apagado y sin sesion: "connecting" dejaria la pantalla girando
+		// para siempre sobre algo que nadie encendio
+		salida = map[string]any{"pairingId": proveedorWhatsApp, "state": "disconnected"}
+	}
+	return salida
 }
 
 func traducirEnlace(e canal.Estado, codigo string, momento time.Time, hayQR bool) map[string]any {
 	salida := map[string]any{"pairingId": proveedorWhatsApp}
 	switch {
-	case e.Vinculado || e.Conectado:
+	case e.Vinculado && e.Conectado:
 		salida["state"] = "connected"
-		if e.Numero != "" {
-			numero := "+" + strings.TrimPrefix(e.Numero, "+")
-			salida["accountHandle"] = numero
-			salida["accountName"] = numero
-		}
-	case hayQR && codigo != "":
-		salida["state"] = "awaiting_scan"
-		salida["qr"] = codigo
-		salida["expiresAt"] = momento.Add(vigenciaQR).UTC().Format(time.RFC3339)
+		siHayNumero(salida, e.Numero)
+	case e.Vinculado:
+		// hay sesion pero el socket se cayo: whatsmeow reconecta solo, y la
+		// interfaz lo dice en vez de fingir que todo va bien
+		salida["state"] = "disconnected"
+		siHayNumero(salida, e.Numero)
 	case strings.Contains(strings.ToLower(e.UltimoError), "sesion cerrada"):
 		salida["state"] = "logged_out"
 		salida["error"] = e.UltimoError
 	case e.UltimoError != "":
 		salida["state"] = "failed"
 		salida["error"] = e.UltimoError
+	case hayQR && codigo != "":
+		salida["state"] = "awaiting_scan"
+		salida["qr"] = codigo
+		salida["expiresAt"] = momento.Add(vigenciaQR).UTC().Format(time.RFC3339)
 	default:
+		// sin sesion: aunque el socket este abierto, esto es una vinculacion en
+		// curso. tratarlo como "connected" es lo que dejaba el QR invisible.
 		salida["state"] = "connecting"
 	}
 	return salida
+}
+
+func siHayNumero(salida map[string]any, numero string) {
+	if numero == "" {
+		return
+	}
+	visible := "+" + strings.TrimPrefix(numero, "+")
+	salida["accountHandle"] = visible
+	salida["accountName"] = visible
 }
 
 func soloDigitos(s string) string {

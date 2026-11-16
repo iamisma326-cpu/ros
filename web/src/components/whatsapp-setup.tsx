@@ -211,7 +211,7 @@ export function WhatsAppSetup({
           <p>
             WhatsApp no admite oficialmente esta conexión, así que hay un pequeño riesgo de
             restricciones en la cuenta. Ros solo te escribe a ti.
-            {!selfChatOnly && ' A separate bot number keeps your own chats safe.'}
+            {!selfChatOnly && ' Un número de bot aparte mantiene tus chats personales a salvo.'}
           </p>
           <label className="channel-policy">
             <Checkbox
@@ -250,7 +250,7 @@ export function WhatsAppSetup({
               <>
                 <div className="whatsapp-connected-identity">
                   <strong>
-                    {link?.accountName || setup?.accountName || 'Your WhatsApp account'}
+                    {link?.accountName || setup?.accountName || 'Tu cuenta de WhatsApp'}
                   </strong>
                   {(link?.accountHandle || setup?.accountHandle) && (
                     <span>{link?.accountHandle || setup?.accountHandle}</span>
@@ -271,7 +271,7 @@ export function WhatsAppSetup({
                   )}
                   {setup?.linkMode === 'self-chat'
                     ? ', elige Mensaje a ti mismo y envíale un mensaje a Ros.'
-                    : ' on your phone and send a message to the linked number.'}
+                    : ' en tu teléfono y envíale un mensaje al número vinculado.'}
                 </p>
               </>
             ) : state === 'awaiting_scan' ? (
@@ -287,7 +287,7 @@ export function WhatsAppSetup({
                       size={196}
                       marginSize={4}
                       level="M"
-                      title="Link WhatsApp to Ros"
+                      title="Vincular WhatsApp a Ros"
                     />
                   </div>
                 ) : (

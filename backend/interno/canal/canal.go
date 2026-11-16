@@ -93,6 +93,14 @@ type Desvinculable interface {
 	Desvincular(ctx context.Context) error
 }
 
+// Vinculable es un transporte que vincula por QR y que, por tanto, puede
+// cortar una vinculacion en curso (al cerrar el dialogo o al desconectar).
+// sin esto el bucle del QR sigue emitiendo codigos que ya nadie mira y deja
+// el socket conectado sin sesion, que es lo que rompe el intento siguiente.
+type Vinculable interface {
+	DetenerVinculacion()
+}
+
 // ErrNoSePuedeEscribir es un chat donde whatsapp no deja escribir, como un
 // canal: solo publican los administradores.
 var ErrNoSePuedeEscribir = errors.New("no se puede escribir en este chat")
