@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -36,6 +37,9 @@ func (c *ControladorBoveda) Rutas(r chi.Router) {
 	r.Get("/api/vault", c.Lista)
 	r.Post("/api/vault", c.Crear)
 	r.Get("/api/vault/activity", c.Actividad)
+	// importar un csv de otro gestor: la interfaz ya parsea el archivo, aquí
+	// solo se valida y se guarda lo que falta
+	r.Post("/api/vault/import", c.Importar)
 	r.Get("/api/vault/sessions", c.Sesiones)
 	r.Delete("/api/vault/sessions/{id}", c.CerrarSesion)
 	// la interfaz pide los detalles con POST (lleva cuerpo vacío): se aceptan
@@ -194,6 +198,129 @@ func (c *ControladorBoveda) Crear(w http.ResponseWriter, r *http.Request) {
 		Motivo:      "owner",
 	})
 	escribirJSON(w, http.StatusCreated, entradaUI(creada))
+}
+
+// Importar sirve POST /api/vault/import.
+//
+// la interfaz ya convirtió el CSV en logins; aquí se descartan los vacíos, se
+// saltan los que ya existen (mismo origen y mismo usuario) y se cuenta lo que
+// pasó. no se pisa nada: importar dos veces no duplica ni cambia contraseñas.
+func (c *ControladorBoveda) Importar(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Logins []struct {
+			Label            string `json:"label"`
+			Origin           string `json:"origin"`
+			Username         string `json:"username"`
+			Password         string `json:"password"`
+			AuthenticatorKey string `json:"authenticatorKey"`
+		} `json:"logins"`
+	}
+	// el archivo puede ser grande: 2000 logins de un export real no llegan a 2 MB
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<20)).Decode(&in); err != nil {
+		escribirError(w, http.StatusBadRequest, "cuerpo invalido")
+		return
+	}
+	if len(in.Logins) == 0 {
+		escribirError(w, http.StatusBadRequest, "el archivo no trae ningún acceso")
+		return
+	}
+
+	existentes, err := c.Repo.Listar(r.Context(), c.dueno())
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude leer la bóveda: "+err.Error())
+		return
+	}
+	yaEstan := map[string]bool{}
+	for _, e := range existentes {
+		if e.Tipo == "login" {
+			yaEstan[claveDeImportacion(e.Origen, e.Usuario)] = true
+		}
+	}
+
+	importados, repetidos, saltados, llaves := 0, 0, 0, 0
+	for _, l := range in.Logins {
+		origen := normalizarOrigen(l.Origin)
+		usuario := strings.TrimSpace(l.Username)
+		etiqueta := strings.TrimSpace(l.Label)
+		if origen == "" || l.Password == "" {
+			saltados++
+			continue
+		}
+		if etiqueta == "" {
+			etiqueta = origen
+		}
+		clave := claveDeImportacion(origen, usuario)
+		if yaEstan[clave] {
+			repetidos++
+			continue
+		}
+		e := repositorios.EntradaBoveda{
+			OwnerID:  c.dueno(),
+			Tipo:     "login",
+			Etiqueta: recortar(etiqueta, 120),
+			Origen:   origen,
+			Usuario:  usuario,
+		}
+		if cifrado, err := c.sellar(l.Password); err == nil {
+			e.Secreto = cifrado
+		} else {
+			escribirError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		if l.AuthenticatorKey != "" {
+			if cifrado, err := c.sellar(l.AuthenticatorKey); err == nil {
+				e.TOTP = cifrado
+				e.TieneTOTP = true
+			}
+		}
+		if _, err := c.Repo.Crear(r.Context(), e); err != nil {
+			saltados++
+			continue
+		}
+		yaEstan[clave] = true
+		importados++
+		if e.TieneTOTP {
+			llaves++
+		}
+	}
+
+	if importados > 0 {
+		_ = c.Repo.Anotar(r.Context(), repositorios.ActividadBoveda{
+			OwnerID:     c.dueno(),
+			Accion:      "permission",
+			TipoEntrada: "login",
+			Tarea:       pluralDeImportacion(importados),
+			Motivo:      "owner",
+		})
+	}
+	escribirJSON(w, http.StatusOK, map[string]any{
+		"imported":          importados,
+		"existing":          repetidos,
+		"skipped":           saltados,
+		"authenticatorKeys": llaves,
+	})
+}
+
+// claveDeImportacion unifica "ya está" por origen y usuario: dos logins del
+// mismo sitio con usuarios distintos son dos accesos legítimos.
+func claveDeImportacion(origen, usuario string) string {
+	return origen + "\x00" + strings.ToLower(strings.TrimSpace(usuario))
+}
+
+func pluralDeImportacion(n int) string {
+	if n == 1 {
+		return "El dueño importó 1 acceso"
+	}
+	return "El dueño importó " + strconv.Itoa(n) + " accesos"
+}
+
+// recortar deja los nombres en un tamaño que la lista pueda pintar.
+func recortar(texto string, maximo int) string {
+	if utf8.RuneCountInString(texto) <= maximo {
+		return texto
+	}
+	runas := []rune(texto)
+	return string(runas[:maximo])
 }
 
 func (c *ControladorBoveda) Detalles(w http.ResponseWriter, r *http.Request) {

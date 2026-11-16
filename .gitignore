@@ -20,3 +20,4 @@ CLAVES*.txt
 # sistema
 .DS_Store
 *.log
+.vercel
