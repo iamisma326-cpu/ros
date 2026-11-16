@@ -19,12 +19,6 @@ interface SkillDetail {
   markdown: string;
 }
 
-// las categorías salen del propio nombre del SKILL.md. se muestran con el
-// nombre tal cual pero sin guiones, que en una lista se leen mal
-function categoriaLegible(categoria: string) {
-  return categoria.replaceAll('-', ' ');
-}
-
 export function Skills() {
   const lista = usePageData<SkillSummary[]>('/api/skills');
   const [consulta, setConsulta] = useState('');
@@ -41,17 +35,6 @@ export function Skills() {
         (h.category ?? '').toLowerCase().includes(q),
     );
   }, [habilidades, consulta]);
-
-  const grupos = useMemo(() => {
-    const mapa = new Map<string, SkillSummary[]>();
-    for (const h of filtradas) {
-      const clave = h.category || 'general';
-      const actual = mapa.get(clave) ?? [];
-      actual.push(h);
-      mapa.set(clave, actual);
-    }
-    return [...mapa.entries()].sort(([a], [b]) => a.localeCompare(b, 'es'));
-  }, [filtradas]);
 
   return (
     <section className="content-page secondary-page skills-page">
@@ -81,43 +64,36 @@ export function Skills() {
       ) : !filtradas.length ? (
         <Notice>Ninguna habilidad coincide con «{consulta}».</Notice>
       ) : (
-        <div className="skills-groups">
-          {grupos.map(([categoria, items]) => (
-            <section key={categoria} className="skills-group">
-              <h2 className="skills-group-title">{categoriaLegible(categoria)}</h2>
-              <ul className="skills-list">
-                {items.map((h) => {
-                  const abierto = abierta === h.name;
-                  return (
-                    <li key={h.name} className={abierto ? 'skill open' : 'skill'}>
-                      <button
-                        type="button"
-                        className="skill-row"
-                        aria-expanded={abierto}
-                        onClick={() => setAbierta(abierto ? null : h.name)}
-                      >
-                        <span className="skill-mark" aria-hidden="true">
-                          <Sparkles size={15} />
-                        </span>
-                        <span className="skill-texts">
-                          <strong>{h.name.replaceAll('-', ' ')}</strong>
-                          <span className="skill-description">{h.description}</span>
-                        </span>
-                        <span className="skill-meta">{Math.round(h.chars / 100) / 10} k</span>
-                        <ChevronDown
-                          size={16}
-                          aria-hidden="true"
-                          className={abierto ? 'skill-chevron open' : 'skill-chevron'}
-                        />
-                      </button>
-                      {abierto && <SkillBody nombre={h.name} />}
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
-        </div>
+        <ul className="skills-list">
+          {filtradas.map((h) => {
+            const abierto = abierta === h.name;
+            return (
+              <li key={h.name} className={abierto ? 'skill open' : 'skill'}>
+                <button
+                  type="button"
+                  className="skill-row"
+                  aria-expanded={abierto}
+                  onClick={() => setAbierta(abierto ? null : h.name)}
+                >
+                  <span className="skill-mark" aria-hidden="true">
+                    <Sparkles size={15} />
+                  </span>
+                  <span className="skill-texts">
+                    <strong>{h.name.replaceAll('-', ' ')}</strong>
+                    <span className="skill-description">{h.description}</span>
+                  </span>
+                  <span className="skill-meta">{Math.round(h.chars / 100) / 10} k</span>
+                  <ChevronDown
+                    size={16}
+                    aria-hidden="true"
+                    className={abierto ? 'skill-chevron open' : 'skill-chevron'}
+                  />
+                </button>
+                {abierto && <SkillBody nombre={h.name} />}
+              </li>
+            );
+          })}
+        </ul>
       )}
     </section>
   );
