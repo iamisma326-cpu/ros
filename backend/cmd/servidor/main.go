@@ -250,6 +250,7 @@ func main() {
 			LLMListo:  servTurnos != nil,
 			Prefs:     repositorios.NuevoRepoPreferencias(pool),
 			Adjuntos:  repositorios.NuevoRepoAdjuntos(pool),
+			Confianza: repositorios.NuevoRepoConfianza(pool),
 			ModoDev:   os.Getenv("ROS_MODO_DEV") == "true",
 		},
 		Voz: &controladores.ControladorVoz{

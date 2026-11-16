@@ -42,6 +42,8 @@ type ControladorInterfaz struct {
 	Prefs *repositorios.RepoPreferencias
 	// Adjuntos resuelve los archivos que el dueno sube al chat
 	Adjuntos *repositorios.RepoAdjuntos
+	// Confianza lee turnos y eventos para la pantalla de uso
+	Confianza *repositorios.RepoConfianza
 	// ModoDev habilita POST /api/dev/entrar, que reparte el token en una
 	// cookie. nunca debe estar encendido en produccion
 	ModoDev bool
@@ -61,7 +63,10 @@ func (c *ControladorInterfaz) Rutas(r chi.Router) {
 	r.Post("/api/thread/stop", c.Detener)
 	// el chat pinta el aviso de tope de gasto con esto; sin la ruta el panel
 	// se queda sin datos y el aviso no aparece nunca
-	r.Get("/api/trust", c.Trust)
+	r.Get("/api/trust", c.Registro)
+	r.Get("/api/trust/entries", c.Entradas)
+	r.Get("/api/trust/entries/{id}/steps", c.Pasos)
+	r.Get("/api/trust/commands/{id}", c.Comando)
 	// la bienvenida se pide sola cuando el hilo esta vacio. si falta, la
 	// interfaz pinta un error encima del chat vacio
 	r.Post("/api/account/welcome", c.Bienvenida)
@@ -672,26 +677,6 @@ var _ = errors.New
 // Trust sirve /api/trust. ros ya guarda el gasto por turno, pero el contrato
 // completo de la pagina de confianza todavia no; se devuelve la forma que el
 // chat necesita para el aviso de tope, con ceros, en vez de un 404.
-func (c *ControladorInterfaz) Trust(w http.ResponseWriter, r *http.Request) {
-	ahora := time.Now().UTC()
-	inicioMes := time.Date(ahora.Year(), ahora.Month(), 1, 0, 0, 0, 0, time.UTC)
-	escribirJSON(w, http.StatusOK, map[string]any{
-		"entries": []any{},
-		"next":    nil,
-		"week": map[string]any{
-			"things": 0, "actions": 0, "spentUsd": 0, "planUsd": 0,
-		},
-		"month": map[string]any{
-			"start": inicioMes.Format(time.RFC3339), "days": 30,
-			"elapsedDays": ahora.Day(), "spentUsd": 0, "forecastUsd": 0,
-			"planUsd": 0, "daily": []any{}, "unpriced": false,
-			"planUsage": false, "backgroundUsd": 0, "outside": []any{},
-		},
-		"limit":   nil,
-		"taskUsd": nil,
-	})
-}
-
 // Bienvenida se pide al abrir un hilo vacio. no hay mensaje que crear: se
 // responde ok para que la interfaz no pinte un error.
 func (c *ControladorInterfaz) Bienvenida(w http.ResponseWriter, _ *http.Request) {
