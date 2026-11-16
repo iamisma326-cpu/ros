@@ -37,6 +37,22 @@ jobs:
         working-directory: backend
         run: go vet ./...
 
+      # las migraciones se aplican al arrancar el servidor, asi que se arranca
+      # un segundo y se corta: deja el esquema listo para los tests
+      - name: Migrar
+        working-directory: backend
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/ros_test?sslmode=disable
+        run: |
+          go run ./cmd/servidor &
+          servidor=$!
+          for i in $(seq 1 30); do
+            if psql "$DATABASE_URL" -c 'SELECT 1 FROM hilos' >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          kill $servidor 2>/dev/null || true
+          psql "$DATABASE_URL" -c '\dt' | head -5
+
       - name: Tests
         working-directory: backend
         env:
