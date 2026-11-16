@@ -395,6 +395,8 @@ type MensajeDeHilo struct {
 	Texto   string
 	TurnoID *string
 	Creado  time.Time
+	// Reaccion es la que puso el dueno desde la interfaz. nil = ninguna
+	Reaccion *string
 }
 
 // AgregarMensajeAlHilo guarda un mensaje en el hilo y devuelve la fila creada.
@@ -422,7 +424,7 @@ func (r *RepoAgente) AgregarMensajeAlHilo(ctx context.Context, hiloID int64, pap
 // mas nuevo (la interfaz los pinta en ese orden).
 func (r *RepoAgente) MensajesDelHilo(ctx context.Context, hiloID int64, limite int) ([]MensajeDeHilo, error) {
 	filas, err := r.pool.Query(ctx, `
-		select id, papel, texto, turno_id, creado
+		select id, papel, texto, turno_id, creado, reaccion
 		from mensajes_hilo
 		where hilo_id = $1
 		order by creado desc, id desc
@@ -436,7 +438,7 @@ func (r *RepoAgente) MensajesDelHilo(ctx context.Context, hiloID int64, limite i
 	for filas.Next() {
 		var m MensajeDeHilo
 		var turno *int64
-		if err := filas.Scan(&m.ID, &m.Papel, &m.Texto, &turno, &m.Creado); err != nil {
+		if err := filas.Scan(&m.ID, &m.Papel, &m.Texto, &turno, &m.Creado, &m.Reaccion); err != nil {
 			return nil, err
 		}
 		if turno != nil {
@@ -524,7 +526,7 @@ type ResultadoBusqueda struct {
 	// interfaz lo pinta debajo del remitente; vacio significa que el match
 	// fue por ilike y el texto entero sirve igual
 	Snippet   string `json:"snippet,omitempty"`
-	HiloCanal string   `json:"-"`
+	HiloCanal string `json:"-"`
 }
 
 // BuscarMensajes busca en toda la conversacion del dueno: el hilo de la web y
@@ -576,6 +578,103 @@ func (r *RepoAgente) BuscarMensajes(ctx context.Context, ownerID, consulta strin
 			res.TurnoID = &s
 		}
 		salida = append(salida, res)
+	}
+	return salida, filas.Err()
+}
+
+// ReaccionarAMensaje pone o quita la reaccion del dueno a un mensaje del hilo.
+// reaccion vacia la quita. devuelve false si el mensaje no existe o es de otro
+// dueno: el controlador responde 404 sin distinguir los dos casos.
+func (r *RepoAgente) ReaccionarAMensaje(ctx context.Context, ownerID, mensajeID, reaccion string) (bool, error) {
+	if ownerID == "" {
+		ownerID = "dueno"
+	}
+	var marcador int
+	err := r.pool.QueryRow(ctx, `
+		update mensajes_hilo m
+		set reaccion = nullif($3, '')
+		from hilos h
+		where m.id = $1
+		  and h.id = m.hilo_id
+		  and h.owner_id = $2
+		returning 1`, mensajeID, ownerID, reaccion).Scan(&marcador)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// ReiniciarConversacion archiva el hilo web actual y devuelve uno nuevo.
+//
+// no borra: cambia el chat_jid del hilo viejo para que deje de ser "el chat
+// web" y crea otro. asi lo conversado sigue existiendo (history_search lo
+// encuentra) pero la interfaz empieza en blanco, que es lo que pide el boton.
+func (r *RepoAgente) ReiniciarConversacion(ctx context.Context, ownerID string) (modelos.Hilo, error) {
+	if ownerID == "" {
+		ownerID = "dueno"
+	}
+	chat := ChatWeb(ownerID)
+
+	// el sufijo lleva la hora: dos reinicios seguidos no chocan
+	marca := fmt.Sprintf("%s#%d", chat, time.Now().UnixNano())
+	if _, err := r.pool.Exec(ctx, `
+		update hilos set chat_jid = $2
+		where owner_id = $1 and chat_jid = $3`, ownerID, marca, chat); err != nil {
+		return modelos.Hilo{}, err
+	}
+	return r.HiloDeChat(ctx, ownerID, chat)
+}
+
+// MensajesAlrededor devuelve los mensajes cercanos a uno dado, del mas viejo al
+// mas nuevo. Es lo que usa la interfaz al saltar a un resultado de busqueda:
+// sin contexto alrededor, el mensaje aparece solo y no se entiende.
+func (r *RepoAgente) MensajesAlrededor(ctx context.Context, ownerID, mensajeID string, cuantos int) ([]MensajeDeHilo, error) {
+	var id int64
+	if _, err := fmt.Sscan(mensajeID, &id); err != nil {
+		return []MensajeDeHilo{}, nil
+	}
+	if cuantos <= 0 || cuantos > 100 {
+		cuantos = 20
+	}
+	// hay que acotar por el hilo del mensaje, no por el chat web: el salto
+	// puede caer en una conversacion vieja ya reiniciada
+	var hiloID int64
+	err := r.pool.QueryRow(ctx, `
+		select h.id from hilos h join mensajes_hilo m on m.hilo_id = h.id
+		where m.id = $1 and h.owner_id = $2`, id, ownerID).Scan(&hiloID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return []MensajeDeHilo{}, nil
+		}
+		return nil, err
+	}
+
+	filas, err := r.pool.Query(ctx, `
+		select id, papel, texto, turno_id, creado, reaccion
+		from mensajes_hilo
+		where hilo_id = $1
+		  and id between $2 - $3 and $2 + $3
+		order by creado, id`, hiloID, id, cuantos/2)
+	if err != nil {
+		return nil, err
+	}
+	defer filas.Close()
+
+	salida := []MensajeDeHilo{}
+	for filas.Next() {
+		var m MensajeDeHilo
+		var turno *int64
+		if err := filas.Scan(&m.ID, &m.Papel, &m.Texto, &turno, &m.Creado, &m.Reaccion); err != nil {
+			return nil, err
+		}
+		if turno != nil {
+			s := fmt.Sprintf("%d", *turno)
+			m.TurnoID = &s
+		}
+		salida = append(salida, m)
 	}
 	return salida, filas.Err()
 }

@@ -50,6 +50,9 @@ func (c *ControladorInterfaz) Rutas(r chi.Router) {
 	r.Get("/api/state", c.Estado)
 	r.Get("/api/messages", c.Mensajes)
 	r.Get("/api/messages/search", c.BuscarMensajes)
+	r.Get("/api/messages/around/{id}", c.Alrededor)
+	r.Post("/api/messages/{id}/reaction", c.Reaccionar)
+	r.Post("/api/conversation/reset", c.Reiniciar)
 	r.Post("/api/messages", c.Enviar)
 	r.Post("/api/thread/stop", c.Detener)
 	// el chat pinta el aviso de tope de gasto con esto; sin la ruta el panel
@@ -111,6 +114,8 @@ type mensajeUI struct {
 	// interfaz solo pinta la tarjeta si esto es true: sin el campo, las
 	// opciones llegan y no se ven
 	AnswerChoicesPending bool `json:"answerChoicesPending,omitempty"`
+	// Reaction es la reaccion del dueno al mensaje; null es "ninguna"
+	Reaction *string `json:"reaction,omitempty"`
 }
 
 // answerChoicesUI es el bloque de opciones que espera `AnswerChoices` del
@@ -180,6 +185,7 @@ func (c *ControladorInterfaz) conversacion(ctx context.Context) (modelos.Hilo, [
 			TurnID:      m.TurnoID,
 			CreatedAt:   m.Creado.UTC().Format(time.RFC3339Nano),
 			Attachments: []any{},
+			Reaction:    m.Reaccion,
 		})
 	}
 
@@ -739,4 +745,78 @@ func (c *ControladorInterfaz) BuscarMensajes(w http.ResponseWriter, r *http.Requ
 		salida = append(salida, fila)
 	}
 	escribirJSON(w, http.StatusOK, salida)
+}
+
+// Reaccionar sirve POST /api/messages/{id}/reaction: el dueno pone o quita un
+// emoji a un mensaje del agente.
+func (c *ControladorInterfaz) Reaccionar(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var in struct {
+		Reaction string `json:"reaction"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		escribirError(w, http.StatusBadRequest, "cuerpo invalido")
+		return
+	}
+	// solo los emojis de la interfaz: aceptar texto libre abre la puerta a
+	// guardar cualquier cosa y a que la columna crezca sin control
+	if in.Reaction != "" && !reaccionPermitida(in.Reaction) {
+		escribirError(w, http.StatusBadRequest, "esa reaccion no esta permitida")
+		return
+	}
+	ok, err := c.Repo.ReaccionarAMensaje(r.Context(), c.dueno(), id, in.Reaction)
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude guardar la reaccion: "+err.Error())
+		return
+	}
+	if !ok {
+		escribirError(w, http.StatusNotFound, "ese mensaje no existe")
+		return
+	}
+	escribirJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+// reaccionPermitida es la lista de la interfaz (lib/reactions.ts). el emoji
+// "❤️" lleva dos code points, por eso no basta comparar runas sueltas.
+func reaccionPermitida(valor string) bool {
+	switch valor {
+	case "👍", "👎", "❤️", "😂", "🎉", "😮", "🙏":
+		return true
+	}
+	return false
+}
+
+// Reiniciar sirve POST /api/conversation/reset: empieza una conversacion nueva
+// sin borrar la anterior (queda archivada y buscable).
+func (c *ControladorInterfaz) Reiniciar(w http.ResponseWriter, r *http.Request) {
+	hilo, err := c.Repo.ReiniciarConversacion(r.Context(), c.dueno())
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude reiniciar: "+err.Error())
+		return
+	}
+	escribirJSON(w, http.StatusOK, map[string]any{"ok": true, "threadId": hilo.UUID})
+}
+
+// Alrededor sirve GET /api/messages/around/{id}: el contexto de un mensaje,
+// para cuando la interfaz salta a un resultado de busqueda.
+func (c *ControladorInterfaz) Alrededor(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	lista, err := c.Repo.MensajesAlrededor(r.Context(), c.dueno(), id, 20)
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude leer los mensajes: "+err.Error())
+		return
+	}
+	mensajes := make([]mensajeUI, 0, len(lista))
+	for _, m := range lista {
+		mensajes = append(mensajes, mensajeUI{
+			ID:          fmt.Sprintf("%d", m.ID),
+			Role:        m.Papel,
+			Text:        m.Texto,
+			TurnID:      m.TurnoID,
+			CreatedAt:   m.Creado.UTC().Format(time.RFC3339Nano),
+			Attachments: []any{},
+			Reaction:    m.Reaccion,
+		})
+	}
+	escribirJSON(w, http.StatusOK, mensajes)
 }
