@@ -3,6 +3,7 @@ package repositorios
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -30,14 +31,21 @@ func (r *RepoPreferencias) Obtener(ctx context.Context) (map[string]any, error) 
 // Actualizar mezcla el cambio sobre lo guardado. asi un patch de solo la zona
 // horaria no borra las reglas. devuelve el resultado completo.
 func (r *RepoPreferencias) Actualizar(ctx context.Context, cambio map[string]any) (map[string]any, error) {
+	// pgx no sabe codificar un map a jsonb por su cuenta ("cannot find encode
+	// plan"): se manda el json ya serializado y se castea con ::jsonb
+	bruto, err := json.Marshal(cambio)
+	if err != nil {
+		return nil, err
+	}
+
 	var datos map[string]any
-	err := r.pool.QueryRow(ctx, `
+	err = r.pool.QueryRow(ctx, `
 		insert into preferencias (id, datos, actualizado)
 		values (1, $1::jsonb, now())
 		on conflict (id) do update set
 			datos = preferencias.datos || excluded.datos,
 			actualizado = now()
-		returning datos`, cambio).Scan(&datos)
+		returning datos`, string(bruto)).Scan(&datos)
 	if err != nil {
 		return nil, err
 	}
