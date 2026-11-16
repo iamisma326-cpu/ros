@@ -1,6 +1,6 @@
-// La marca de Ros: una cabeza de gato trazada con lineas, sin relleno, para
-// que funcione igual a 16 px en una pestana que a 72 px en la pantalla de
-// acceso. El rosa de la marca queda en la nariz y en el punto que respira.
+// La marca de Ros: una cabeza de gato trazada con una sola silueta, para que
+// se lea igual a 16 px en una pestana que a 72 px en la pantalla de acceso.
+// El rosa de la marca vive en el interior de las orejas y en la nariz.
 export function CatMark({
   className,
   strokeWidth = 2.1,
@@ -17,42 +17,30 @@ export function CatMark({
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {/* orejas */}
+      {/* cara con orejas: una sola silueta, sin lineas que se crucen */}
       <path
-        d="M7.7 12.7 6 5.4c-.16-.75.62-1.3 1.28-.94l5.85 3.17"
+        d="M16 7.2c-2.1 0-4 .55-5.6 1.45L6.9 5.9c-.7-.5-1.6.1-1.4 1l1.1 6.2c-.6 1.4-.9 2.8-.9 4.2 0 5.1 4.6 9.2 10.3 9.2s10.3-4.1 10.3-9.2c0-1.4-.3-2.8-.9-4.2l1.1-6.2c.2-.9-.7-1.5-1.4-1l-3.5 2.75C20 7.75 18.1 7.2 16 7.2Z"
         stroke="currentColor"
         strokeWidth={strokeWidth}
       />
-      <path
-        d="M24.3 12.7 26 5.4c.16-.75-.62-1.3-1.28-.94l-5.85 3.17"
-        stroke="currentColor"
-        strokeWidth={strokeWidth}
-      />
-      {/* interior de las orejas: el rosa de la marca, sin el punto que antes
-          parecia una notificacion sobre la oreja */}
-      <path d="M8.26 10.85 7.32 6.83 11.18 8.15Z" fill="var(--brand-pink)" opacity="0.9" />
-      <path d="M23.74 10.85 24.68 6.83 20.82 8.15Z" fill="var(--brand-pink)" opacity="0.9" />
-      {/* cara */}
-      <path
-        d="M16 8.05c4.75 0 8.2 3.02 8.2 7.75 0 5-3.45 9.4-8.2 9.4s-8.2-4.4-8.2-9.4c0-4.73 3.45-7.75 8.2-7.75Z"
-        stroke="currentColor"
-        strokeWidth={strokeWidth}
-      />
+      {/* interior de las orejas */}
+      <path d="M7.3 11.6 6.45 7.7l4 2.5-.9 2Z" fill="var(--brand-pink)" />
+      <path d="M24.7 11.6 25.55 7.7l-4 2.5.9 2Z" fill="var(--brand-pink)" />
       {/* ojos */}
-      <circle cx="12.8" cy="16" r="1.25" fill="currentColor" />
-      <circle cx="19.2" cy="16" r="1.25" fill="currentColor" />
+      <circle cx="12.7" cy="16.3" r="1.3" fill="currentColor" />
+      <circle cx="19.3" cy="16.3" r="1.3" fill="currentColor" />
       {/* nariz */}
-      <path d="M16 18.25l1.55 1.15h-3.1L16 18.25Z" fill="var(--brand-pink)" />
+      <path d="M16 18.55l1.55 1.15h-3.1L16 18.55Z" fill="var(--brand-pink)" />
       {/* boca */}
       <path
-        d="M13.1 22.15c.9.62 1.83.93 2.9.93s2-.31 2.9-.93"
+        d="M13.1 22.35c.9.62 1.83.93 2.9.93s2-.31 2.9-.93"
         stroke="currentColor"
         strokeWidth={1.5}
         opacity="0.75"
       />
       {/* bigotes */}
       <path
-        d="M8.6 19.5l-3.05.6M9 21.75l-2.85 1.2M23.4 19.5l3.05.6M23 21.75l2.85 1.2"
+        d="M8.4 19.7l-3.05.6M8.8 21.95l-2.85 1.2M23.6 19.7l3.05.6M23.2 21.95l2.85 1.2"
         stroke="currentColor"
         strokeWidth={1.3}
         opacity="0.45"
