@@ -193,6 +193,11 @@ func (c *ControladorCanales) Reconectar(w http.ResponseWriter, r *http.Request) 
 		escribirError(w, http.StatusInternalServerError, "no pude leer el canal: "+err.Error())
 		return
 	}
+	// reconectar es empezar de cero: sin soltar la vinculacion anterior el
+	// boton no hacia nada (el bucle ya estaba vivo) y el dialogo abria con un
+	// codigo caducado
+	c.detenerVinculacion()
+	c.Buffer.Limpiar()
 	c.pedirQR(r, true)
 	escribirJSON(w, http.StatusOK, map[string]any{"channel": c.resumen(cfg)})
 }
