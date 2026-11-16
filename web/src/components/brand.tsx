@@ -24,8 +24,8 @@ export function CatMark({
         strokeWidth={strokeWidth}
       />
       {/* interior de las orejas */}
-      <path d="M7.3 11.6 6.45 7.7l4 2.5-.9 2Z" fill="var(--brand-pink)" />
-      <path d="M24.7 11.6 25.55 7.7l-4 2.5.9 2Z" fill="var(--brand-pink)" />
+      <path d="M7.9 12.1 6.2 7.0 12.2 10.4Z" fill="var(--brand-pink)" />
+      <path d="M24.1 12.1 25.8 7.0 19.8 10.4Z" fill="var(--brand-pink)" />
       {/* ojos */}
       <circle cx="12.7" cy="16.3" r="1.3" fill="currentColor" />
       <circle cx="19.3" cy="16.3" r="1.3" fill="currentColor" />
