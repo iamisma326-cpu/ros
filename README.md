@@ -66,17 +66,34 @@ pnpm dev                       # escucha en :4310
 ```
 
 La interfaz espera el backend en `/api`. En desarrollo Vite lo redirige; en
-produccion `VITE_API_URL` apunta al backend desplegado.
+produccion `web/vercel.json` lo reenvia al backend de Railway (misma origen,
+así la cookie de acceso viaja sin CORS).
 
 ### Variables de entorno
 
 | Variable | Para que |
 |---|---|
-| `DATABASE_URL` | Postgres. Sin esto no arranca |
+| `DATABASE_URL` | Postgres (Neon). Sin esto no arranca |
+| `TOKEN_CRM` | el token de acceso. La pantalla "Connect to Ros" lo pide y deja la cookie |
 | `BOVEDA_CLAVE` | 32 bytes en base64. Cifra los tokens de las apps conectadas |
 | `TRANSPORTE_WA` | `whatsmeow` (por defecto, QR) o `meta` (API oficial) |
-| `PROVEEDOR_LLM` | `openai`, `anthropic`, `gemini` u `ollama` |
-| `TAVILY_API_KEY` | busqueda web |
+| `AGENTE_ACTIVO` | `true` enciende el agente; sin esto solo hay bandeja |
+| `OPENROUTER_API_KEY` | clave del modelo (o `LLM_API_KEY` / `NVIDIA_API_KEY`) |
+| `LLM_MODELO` | por defecto `openai/gpt-4o-mini` con OpenRouter |
+| `ORIGENES_PERMITIDOS` | dominios del frontend separados por coma, para CORS directo |
+
+## Despliegue
+
+| Pieza | Donde | Como |
+|---|---|---|
+| Interfaz | Vercel | proyecto `ros`, root directory `web`, conectado a `main` |
+| Backend | Railway | servicio desde `backend/Dockerfile`, healthcheck `/api/salud` |
+| Base | Neon | proyecto `ros`; las migraciones se aplican al arrancar |
+
+Cada push a `main` reconstruye la interfaz en Vercel y el backend en Railway.
+La primera visita pide el token (`/api/access`) y a partir de ahi la cookie
+`ros_token` mantiene la sesion.
+
 
 ## Tests
 
