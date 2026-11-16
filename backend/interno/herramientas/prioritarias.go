@@ -17,6 +17,7 @@ import (
 
 	"ros/backend/interno/canal"
 	"ros/backend/interno/modelos"
+	"ros/backend/interno/repositorios"
 	"ros/backend/interno/servicios"
 )
 
@@ -105,7 +106,15 @@ func herramientaEnviar(ctx *Contexto) Herramienta {
 			// que solo pasa si el turno viene de ese canal
 			*ctx.Respuesta = in.Texto
 
-			if ctx.WA == nil || ctx.Canal == modelos.CanalWeb {
+			// un turno encolado antes de que existiera el campo llega con
+			// canal vacio: se deduce del chat (los jid de whatsapp llevan @).
+			// sin esto el agente intentaba enviar por un whatsapp desconectado
+			// y la respuesta no le llegaba a nadie
+			canalTurno := ctx.Canal
+			if canalTurno == "" {
+				canalTurno = repositorios.CanalDeJID(ctx.ChatJID)
+			}
+			if ctx.WA == nil || canalTurno == modelos.CanalWeb {
 				return "entregado (chat web)", nil
 			}
 

@@ -81,6 +81,57 @@ func TestEnviarMandaYDejaLaRespuesta(t *testing.T) {
 	}
 }
 
+// el bug de produccion: el turno del chat web llegaba con canal vacio y
+// send_message intentaba entregar por whatsapp, que estaba desconectado. la
+// respuesta se guardaba pero el dueno veia un error en el evento.
+func TestEnviarConCanalVacioEnChatWebNoUsaWhatsApp(t *testing.T) {
+	wa := &envios{}
+	resp, estado := "", ""
+	ctx := &Contexto{
+		ChatJID:   "web:dueno", // chat de la interfaz: sin @
+		MsgID:     "m1",
+		WA:        wa,
+		Respuesta: &resp,
+		Estado:    &estado,
+	}
+	r := NuevoRegistro()
+	RegistrarPrioritarias(r, ctx)
+
+	salida, err := r.Ejecutar(context.Background(), "send_message",
+		json.RawMessage(`{"texto":"hola"}`))
+	if err != nil {
+		t.Fatalf("no debia fallar: %v", err)
+	}
+	if len(wa.textos) != 0 {
+		t.Errorf("no debia enviar por whatsapp: %v", wa.textos)
+	}
+	if resp != "hola" {
+		t.Errorf("la respuesta no se guardo: %q", resp)
+	}
+	if !strings.Contains(salida, "web") {
+		t.Errorf("salida=%q", salida)
+	}
+}
+
+// un jid de whatsapp con canal vacio si debe entregar por el transporte
+func TestEnviarConCanalVacioEnChatWhatsAppUsaTransporte(t *testing.T) {
+	wa := &envios{}
+	ctx, resp, _ := nuevoCtx(wa) // ChatJID termina en @s.whatsapp.net
+	r := NuevoRegistro()
+	RegistrarPrioritarias(r, ctx)
+
+	if _, err := r.Ejecutar(context.Background(), "send_message",
+		json.RawMessage(`{"texto":"hola"}`)); err != nil {
+		t.Fatalf("fallo: %v", err)
+	}
+	if len(wa.textos) != 1 {
+		t.Errorf("debia enviar por whatsapp: %v", wa.textos)
+	}
+	if *resp != "hola" {
+		t.Errorf("respuesta: %q", *resp)
+	}
+}
+
 func TestEnviarRechazaVacio(t *testing.T) {
 	ctx, _, _ := nuevoCtx(&envios{})
 	r := NuevoRegistro()

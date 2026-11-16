@@ -97,11 +97,20 @@ func (s *ServicioTurnos) EncolarMensaje(ctx context.Context, chatJID, msgID, tex
 		}
 	}
 
+	canal := hilo.Canal
+	if canal == "" {
+		canal = repositorios.CanalDeJID(chatJID)
+	}
+
 	_, nuevo, err := s.Repo.Encolar(ctx, modelos.Turno{
 		HiloID:      hilo.ID,
 		Origen:      "mensaje",
 		SourceID:    msgID,
 		Instruccion: texto,
+		// sin esto el turno llegaba con canal vacio y send_message creia
+		// que debia entregar por whatsapp: en la web fallaba con "whatsapp
+		// no esta conectado" y el dueno no veia la respuesta
+		Canal: canal,
 	})
 	return nuevo, err
 }
@@ -299,13 +308,19 @@ func (s *ServicioTurnos) ejecutar(ctx context.Context, t modelos.Turno) {
 		return
 	}
 
+	canalTurno := t.Canal
+	if canalTurno == "" {
+		// turnos viejos sin canal: se deduce del chat, como en send_message
+		canalTurno = repositorios.CanalDeJID(chatJID)
+	}
+
 	res, err := agente.Ejecutar(ctx, EntradaAgente{
 		TurnoID:     t.ID,
 		ChatJID:     chatJID,
 		Instruccion: t.Instruccion,
 		OwnerID:     s.OwnerID,
 		HiloID:      t.HiloID,
-		Canal:       t.Canal,
+		Canal:       canalTurno,
 	}, s.WA)
 
 	t.Respuesta = res.Respuesta
