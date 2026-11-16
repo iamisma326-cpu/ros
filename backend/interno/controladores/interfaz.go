@@ -8,6 +8,7 @@ package controladores
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -30,8 +31,7 @@ type ControladorInterfaz struct {
 	Difusor *servicios.Difusor
 	// OwnerID es de quien es el hilo web
 	OwnerID string
-	// Token es el mismo que protege la api; se usa solo para la cookie de
-	// desarrollo
+	// Token es el mismo que protege la api; se usa para la cookie de acceso
 	Token string
 	// Proveedor y Modelo son los que la interfaz muestra en el aviso de
 	// modelo. LLMListo decide si el chat deja escribir.
@@ -55,9 +55,14 @@ func (c *ControladorInterfaz) Rutas(r chi.Router) {
 
 // RutasPublicas monta lo que va fuera del candado del token.
 //
-// solo la entrada de desarrollo: si estuviera protegida, no serviria para
-// nada, porque su proposito es justamente entregar el token.
+// /api/access es la puerta de produccion: recibe el token en el cuerpo y, si
+// coincide, deja la cookie. no es una puerta abierta, porque sin el token
+// correcto solo devuelve 401.
+//
+// /api/dev/entrar queda solo con ROS_MODO_DEV=true: reparte el token sin
+// pedirlo y en produccion seria un acceso sin credencial.
 func (c *ControladorInterfaz) RutasPublicas(r chi.Router) {
+	r.Post("/api/access", c.Acceso)
 	if !c.ModoDev {
 		return
 	}
@@ -264,25 +269,59 @@ func (c *ControladorInterfaz) dueno() string {
 // para pasar un bearer. solo se monta con ROS_MODO_DEV=true, para que en
 // produccion no haya una puerta abierta que reparte el token.
 func (c *ControladorInterfaz) Entrar(w http.ResponseWriter, r *http.Request) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     "ros_token",
-		Value:    c.Token,
-		Path:     "/",
-		HttpOnly: true,
-		// no es una cookie de sesion: sobrevive al reinicio del navegador
-		// porque en desarrollo no queremos volver a entrar cada vez
-		MaxAge: 30 * 24 * 60 * 60,
-		// el navegador no la manda entre sitios distintos, pero sin secure
-		// en http://localhost no la guardaria
-		Secure:   r.TLS != nil,
-		SameSite: http.SameSiteLaxMode,
-	})
+	c.ponerCookie(w, r)
 	// si es una visita del navegador, de vuelta a la interfaz
 	if r.Method == http.MethodGet {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
 	escribirJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+// Acceso valida el token que manda la pantalla "Connect to Ros" y deja la
+// cookie que el react de nod espera.
+//
+// la interfaz ya tiene esa pantalla y llama a POST /api/access con {key}.
+// sin esto, en produccion la sesion responde 401 para siempre y no hay forma
+// de entrar: /api/dev/entrar esta apagado a proposito.
+func (c *ControladorInterfaz) Acceso(w http.ResponseWriter, r *http.Request) {
+	var cuerpo struct {
+		Key string `json:"key"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&cuerpo); err != nil {
+		escribirError(w, http.StatusBadRequest, "cuerpo invalido")
+		return
+	}
+
+	esperado := []byte(c.Token)
+	presentado := []byte(strings.TrimSpace(cuerpo.Key))
+	// comparacion en tiempo constante, igual que el middleware: con == el
+	// tiempo del fallo filtra cuantos caracteres se acertaron
+	if len(esperado) == 0 || subtle.ConstantTimeCompare(esperado, presentado) != 1 {
+		escribirError(w, http.StatusUnauthorized, "token invalido")
+		return
+	}
+
+	c.ponerCookie(w, r)
+	escribirJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+// ponerCookie deja el token en una cookie HttpOnly. asi el react, que no
+// sabe de bearer, manda la sesion sin tocarlo.
+func (c *ControladorInterfaz) ponerCookie(w http.ResponseWriter, r *http.Request) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     "ros_token",
+		Value:    c.Token,
+		Path:     "/",
+		HttpOnly: true,
+		// no es una cookie de sesion: sobrevive al reinicio del navegador,
+		// porque volver a entrar cada vez no aporta seguridad
+		MaxAge: 30 * 24 * 60 * 60,
+		// detras de vercel el backend no ve tls: el proxy lo anuncia con
+		// x-forwarded-proto. sin esto la cookie no lleva secure en https
+		Secure:   r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https"),
+		SameSite: http.SameSiteLaxMode,
+	})
 }
 
 // configuracionUI dice si el modelo esta listo.

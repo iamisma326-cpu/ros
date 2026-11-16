@@ -68,3 +68,26 @@ func Aplicar(ctx context.Context, pool *pgxpool.Pool) error {
 
 	return nil
 }
+
+// AsegurarIndicesWhatsmeow crea los indices que la migracion 0002 no pudo
+// crear si la base estaba vacia.
+//
+// el orden real es: migraciones (antes de que existan las tablas de
+// whatsmeow) y despues sqlstore.Upgrade (que las crea). por eso se repite
+// aqui, despues de arrancar el transporte. es idempotente.
+func AsegurarIndicesWhatsmeow(ctx context.Context, pool *pgxpool.Pool) error {
+	if _, err := pool.Exec(ctx, `
+		do $$
+		begin
+		  if to_regclass('whatsmeow_device') is not null then
+		    create index if not exists whatsmeow_device_jid on whatsmeow_device (jid);
+		  end if;
+		  if to_regclass('whatsmeow_lid_map') is not null then
+		    create index if not exists whatsmeow_lid_map_lid on whatsmeow_lid_map (lid);
+		  end if;
+		end
+		$$;`); err != nil {
+		return fmt.Errorf("indices de whatsmeow: %w", err)
+	}
+	return nil
+}

@@ -79,6 +79,11 @@ func main() {
 			slog.Error("whatsapp no arranco", "error", err)
 			os.Exit(1)
 		}
+		// sqlstore acaba de crear las tablas whatsmeow_*: recien ahora se
+		// pueden crear sus indices (la migracion 0002 corre antes)
+		if err := repositorios.AsegurarIndicesWhatsmeow(ctx, pool); err != nil {
+			slog.Warn("no pude crear los indices de whatsmeow", "error", err)
+		}
 		defer meow.Detener(context.Background())
 
 		wa = meow
