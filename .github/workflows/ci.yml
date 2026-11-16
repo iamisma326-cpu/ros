@@ -43,6 +43,7 @@ jobs:
         working-directory: backend
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/ros_test?sslmode=disable
+          TOKEN_CRM: token-de-prueba
         run: |
           go run ./cmd/servidor &
           servidor=$!
