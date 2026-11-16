@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -24,8 +25,8 @@ import (
 
 // ControladorInterfaz sirve el chat web tal como lo espera la interfaz.
 type ControladorInterfaz struct {
-	Repo   *repositorios.RepoAgente
-	Turnos *servicios.ServicioTurnos
+	Repo    *repositorios.RepoAgente
+	Turnos  *servicios.ServicioTurnos
 	Difusor *servicios.Difusor
 	// OwnerID es de quien es el hilo web
 	OwnerID string
@@ -73,12 +74,34 @@ func (c *ControladorInterfaz) RutasStream(r chi.Router) {
 
 // mensajeUI es un mensaje como lo pinta la interfaz.
 type mensajeUI struct {
-	ID          string        `json:"id"`
-	Role        string        `json:"role"`
-	Text        string        `json:"text"`
-	TurnID      *string       `json:"turnId"`
-	CreatedAt   string        `json:"createdAt"`
-	Attachments []any         `json:"attachments"`
+	ID          string  `json:"id"`
+	Role        string  `json:"role"`
+	Text        string  `json:"text"`
+	TurnID      *string `json:"turnId"`
+	CreatedAt   string  `json:"createdAt"`
+	Attachments []any   `json:"attachments"`
+	// AnswerChoices son las opciones de una pregunta de ask_user que sigue
+	// sin respuesta. nil si este mensaje no pregunto nada
+	AnswerChoices *answerChoicesUI `json:"answerChoices,omitempty"`
+	// AnswerChoicesPending dice si la pregunta admite respuesta ahora. la
+	// interfaz solo pinta la tarjeta si esto es true: sin el campo, las
+	// opciones llegan y no se ven
+	AnswerChoicesPending bool `json:"answerChoicesPending,omitempty"`
+}
+
+// answerChoicesUI es el bloque de opciones que espera `AnswerChoices` del
+// contrato de la interfaz.
+type answerChoicesUI struct {
+	Options []answerChoiceUI `json:"options"`
+	// Multiple se deja en false: ask_user pide una sola opcion. el campo se
+	// manda igual porque el esquema de la interfaz lo exige
+	Multiple bool `json:"multiple"`
+}
+
+type answerChoiceUI struct {
+	ID          string `json:"id"`
+	Label       string `json:"label"`
+	Description string `json:"description,omitempty"`
 }
 
 // turnoUI es un turno como lo espera la interfaz.
@@ -89,16 +112,26 @@ type turnoUI struct {
 	CreatedAt  string  `json:"createdAt"`
 	FinishedAt *string `json:"finishedAt"`
 	Error      *string `json:"error"`
+	// Question es la que hizo ask_user y el turno esta esperando. va en el
+	// turno ademas de en el mensaje porque el estado `waiting` por si solo
+	// no dice que hay que contestar
+	Question *preguntaUI `json:"question,omitempty"`
+}
+
+// preguntaUI es la pregunta de ask_user como la pinta la interfaz.
+type preguntaUI struct {
+	Text    string   `json:"text"`
+	Options []string `json:"options,omitempty"`
 }
 
 // estadoUI es /api/state: la foto completa de la conversacion.
 type estadoUI struct {
-	ThreadID   string                 `json:"threadId"`
-	Messages   []mensajeUI            `json:"messages"`
-	Turns      []turnoUI              `json:"turns"`
-	Tasks      []any                  `json:"tasks"`
-	Activity   []any                  `json:"activity"`
-	Configuration map[string]any      `json:"configuration"`
+	ThreadID      string         `json:"threadId"`
+	Messages      []mensajeUI    `json:"messages"`
+	Turns         []turnoUI      `json:"turns"`
+	Tasks         []any          `json:"tasks"`
+	Activity      []any          `json:"activity"`
+	Configuration map[string]any `json:"configuration"`
 }
 
 // conversacion carga el hilo web del dueno y sus mensajes.
@@ -133,15 +166,88 @@ func (c *ControladorInterfaz) conversacion(ctx context.Context) (modelos.Hilo, [
 	lista := make([]turnoUI, 0, len(turnos))
 	for _, t := range turnos {
 		lista = append(lista, turnoUI{
-			ID:        fmt.Sprintf("%d", t.ID),
-			Status:    estadoUIdeTurno(t.Estado),
-			Source:    fuenteUIdeTurno(t.Origen),
-			CreatedAt: t.Creado.UTC().Format(time.RFC3339Nano),
+			ID:         fmt.Sprintf("%d", t.ID),
+			Status:     estadoUIdeTurno(t.Estado),
+			Source:     fuenteUIdeTurno(t.Origen),
+			CreatedAt:  t.Creado.UTC().Format(time.RFC3339Nano),
 			FinishedAt: fechaUI(t.Terminado),
-			Error:     textoOPC(t.Error),
+			Error:      textoOPC(t.Error),
+			Question:   preguntaUITurno(t.Pregunta),
 		})
 	}
+	// el bloque de opciones se cuelga del mensaje del asistente que hizo la
+	// pregunta, no de un mensaje aparte: la interfaz pinta la tarjeta dentro
+	// de esa burbuja y espera la respuesta atada a su id
+	esperando := map[string]*turnoUI{}
+	for _, t := range lista {
+		if t.Status == "waiting" {
+			esperando[t.ID] = &t
+		}
+	}
+	for i := range mensajes {
+		m := &mensajes[i]
+		if m.Role != "assistant" || m.TurnID == nil {
+			continue
+		}
+		t, ok := esperando[*m.TurnID]
+		if !ok || t.Question == nil {
+			continue
+		}
+		m.AnswerChoices = opcionesUI(*m.TurnID, t.Question.Options)
+		m.AnswerChoicesPending = m.AnswerChoices != nil
+	}
+
 	return hilo, mensajes, lista, nil
+}
+
+// textoDeOpciones traduce los ids de opcion que manda la interfaz al texto de
+// la opcion de la pregunta viva del hilo.
+//
+// devuelve "" si no hay pregunta viva o si ninguno de los ids corresponde a
+// sus opciones: en ese caso el controlador usa el texto que mando el cliente,
+// en vez de inventar una respuesta.
+func (c *ControladorInterfaz) textoDeOpciones(ctx context.Context, hiloID int64, ids []string) string {
+	esperando, ok, err := c.Repo.PreguntaViva(ctx, hiloID)
+	if err != nil || !ok || esperando.Pregunta == nil {
+		return ""
+	}
+
+	// los ids son "<turnoID>-<indice>" (ver opcionesUI)
+	turnoID := fmt.Sprintf("%d", esperando.ID)
+	elegidas := make([]string, 0, len(ids))
+	for _, id := range ids {
+		resto, cortado := strings.CutPrefix(id, turnoID+"-")
+		if !cortado {
+			continue
+		}
+		indice, err := strconv.Atoi(resto)
+		if err != nil || indice < 0 || indice >= len(esperando.Pregunta.Opciones) {
+			continue
+		}
+		elegidas = append(elegidas, esperando.Pregunta.Opciones[indice])
+	}
+	return strings.Join(elegidas, ", ")
+}
+
+// opcionesUI convierte la lista de opciones de ask_user al contrato de la
+// interfaz: cada opcion necesita un id estable para que al pulsarla viaje el
+// id y no el texto.
+//
+// el id se deriva del turno y la posicion en vez de ser aleatorio, para que
+// dos cargas de /api/state den el mismo id y la burbuja no cambie de clave en
+// cada refresco.
+func opcionesUI(turnoID string, opciones []string) *answerChoicesUI {
+	if len(opciones) == 0 {
+		return nil
+	}
+	salida := &answerChoicesUI{Options: make([]answerChoiceUI, 0, len(opciones))}
+	for i, texto := range opciones {
+		salida.Options = append(salida.Options, answerChoiceUI{
+			ID:    fmt.Sprintf("%s-%d", turnoID, i),
+			Label: texto,
+		})
+	}
+	return salida
 }
 
 func (c *ControladorInterfaz) dueno() string {
@@ -259,22 +365,39 @@ func (c *ControladorInterfaz) Enviar(w http.ResponseWriter, r *http.Request) {
 		ThreadID        string `json:"threadId"`
 		ClientMessageID string `json:"clientMessageId"`
 		Text            string `json:"text"`
+		// QuestionAnswer llega cuando el dueno pulsa una opcion de una
+		// pregunta de ask_user. trae los ids de las opciones, no el texto:
+		// el texto lo pone el servidor a partir de la pregunta guardada
+		QuestionAnswer *struct {
+			ChoiceIDs []string `json:"choiceIds"`
+			Custom    bool     `json:"custom"`
+		} `json:"questionAnswer"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 		escribirError(w, http.StatusBadRequest, "cuerpo invalido")
 		return
 	}
 	texto := strings.TrimSpace(in.Text)
-	if texto == "" {
-		escribirError(w, http.StatusBadRequest, "el mensaje esta vacio")
-		return
-	}
 
 	ctx := r.Context()
 	owner := c.dueno()
 	hilo, err := c.Repo.HiloDeChat(ctx, owner, repositorios.ChatWeb(owner))
 	if err != nil {
 		escribirError(w, http.StatusInternalServerError, "no pude abrir el hilo: "+err.Error())
+		return
+	}
+
+	// si pulso una opcion, lo que se guarda es el texto de esa opcion y no su
+	// id: el historial tiene que poder leerse y el turno reanudado recibir algo
+	// con sentido. si el id ya no corresponde a la pregunta viva (cambio o
+	// caduco) se queda el texto que mando el cliente
+	if in.QuestionAnswer != nil && !in.QuestionAnswer.Custom && len(in.QuestionAnswer.ChoiceIDs) > 0 {
+		if elegido := c.textoDeOpciones(ctx, hilo.ID, in.QuestionAnswer.ChoiceIDs); elegido != "" {
+			texto = elegido
+		}
+	}
+	if texto == "" {
+		escribirError(w, http.StatusBadRequest, "el mensaje esta vacio")
 		return
 	}
 
@@ -431,6 +554,17 @@ func textoOPC(s string) *string {
 		return nil
 	}
 	return &s
+}
+
+// preguntaUITurno traduce la pregunta guardada a la forma que ve la interfaz.
+//
+// si el texto esta vacio no hay pregunta real: un turno `esperando` sin texto
+// dejaria una burbuja sin decir nada, peor que no pintarla.
+func preguntaUITurno(p *modelos.Pregunta) *preguntaUI {
+	if p == nil || strings.TrimSpace(p.Texto) == "" {
+		return nil
+	}
+	return &preguntaUI{Text: p.Texto, Options: p.Opciones}
 }
 
 // silenciar el import si algun dia sobra

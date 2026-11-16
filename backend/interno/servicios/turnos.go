@@ -225,6 +225,19 @@ func (s *ServicioTurnos) avisarTurnoProgramadoFallido(ctx context.Context, chatG
 	}
 }
 
+// textoPregunta arma el mensaje con el que se ve una pregunta de ask_user.
+//
+// solo lleva la pregunta: las opciones no se escriben aqui porque la interfaz
+// ya las pinta como botones dentro de la tarjeta, y repetirlas las mostraria
+// dos veces (una como texto y otra como opciones).
+//
+// el texto tiene que ser un unico bloque y terminar en '?' para que
+// `splitQuestion` lo reconozca como titulo de la tarjeta; si no, el titulo
+// acaba siendo el mensaje entero con formato de lista
+func textoPregunta(p modelos.Pregunta) string {
+	return strings.TrimSpace(p.Texto)
+}
+
 // recortar deja un texto a lo sumo en n caracteres, por runas.
 func recortar(s string, n int) string {
 	r := []rune(s)
@@ -304,6 +317,18 @@ func (s *ServicioTurnos) ejecutar(ctx context.Context, t modelos.Turno) {
 	// cliente lo reanuda con la pregunta en contexto
 	if res.Pregunta != nil && err == nil {
 		ctxCierre := context.WithoutCancel(ctx)
+
+		// la pregunta se guarda como mensaje del asistente: es lo que el dueno
+		// ve y donde la interfaz cuelga la tarjeta de opciones. sin esto el
+		// turno queda "waiting" y la conversacion no muestra que se pregunto
+		// (en un canal el rastro lo deja el propio envio de whatsapp; en web no
+		// hay envio, asi que sin escribir aqui la pregunta se pierde)
+		if texto := textoPregunta(*res.Pregunta); texto != "" {
+			if _, errMsg := s.Repo.AgregarMensajeAlHilo(ctxCierre, t.HiloID, "assistant", texto, &t.ID); errMsg != nil {
+				slog.Error("no pude guardar la pregunta como mensaje", "turno", t.ID, "error", errMsg)
+			}
+		}
+
 		if errEsp := s.Repo.DejarEsperando(ctxCierre, t.ID, *res.Pregunta); errEsp != nil {
 			slog.Error("no pude dejar el turno esperando", "turno", t.ID, "error", errEsp)
 			t.Estado = modelos.TurnoFallido
@@ -311,6 +336,25 @@ func (s *ServicioTurnos) ejecutar(ctx context.Context, t modelos.Turno) {
 		} else {
 			slog.Info("turno esperando respuesta", "turno", t.ID,
 				"pregunta", res.Pregunta.Texto)
+
+			// avisar a la interfaz para que la burbuja con las opciones aparezca
+			// sin recargar; se reusa el mismo aviso que usa una respuesta normal
+			if s.Difusor != nil {
+				var uuid string
+				if h, errHilo := s.Repo.HiloPorID(ctxCierre, t.HiloID); errHilo == nil {
+					uuid = h.UUID.String()
+				}
+				s.Difusor.Publicar(Difusion{
+					Tipo: "refresh",
+					Dato: map[string]any{
+						"type":     "delta",
+						"threadId": uuid,
+						"turnId":   fmt.Sprintf("%d", t.ID),
+						"text":     textoPregunta(*res.Pregunta),
+						"done":     true,
+					},
+				})
+			}
 			return
 		}
 	}
@@ -370,13 +414,42 @@ func (s *ServicioTurnos) ejecutar(ctx context.Context, t modelos.Turno) {
 
 // EncolarWeb apunta un turno que viene del chat de la interfaz.
 //
-// se diferencia de EncolarMensaje en que no hay que buscar la pregunta viva
-// ni comprobar pautas de canal: el dueno escribe en su propio hilo y siempre
-// quiere una respuesta. el canal va como web para que la salida no dependa de
-// tener whatsapp vinculado.
+// a diferencia de EncolarMensaje no comprueba pautas de canal: el dueno escribe
+// en su propio hilo y siempre quiere una respuesta. pero SI mira la pregunta
+// viva: si el agente pregunto con ask_user y el dueno contesta, ese mensaje es
+// la respuesta y el turno se reanuda con ella. sin esto la respuesta entraba
+// como turno nuevo y el modelo recibia un "Correo" suelto, sin saber a que le
+// estaban contestando (y el turno original se quedaba esperando para siempre).
+//
+// el canal va como web para que la salida no dependa de tener whatsapp.
 func (s *ServicioTurnos) EncolarWeb(ctx context.Context, hilo modelos.Hilo, instruccion string, mensajeID int64) (int64, bool, error) {
 	if s == nil || s.Repo == nil {
 		return 0, false, errors.New("el servicio de turnos no esta disponible")
+	}
+
+	// si hay una pregunta esperando, este mensaje la contesta
+	if esperando, ok, errEsp := s.Repo.PreguntaViva(ctx, hilo.ID); errEsp != nil {
+		slog.Error("no pude mirar si el hilo esperaba respuesta", "error", errEsp)
+	} else if ok && !s.caducada(esperando) {
+		if err := s.Repo.Reanudar(ctx, esperando.ID, instruccion); err != nil {
+			slog.Error("no pude reanudar el turno que esperaba", "error", err)
+		} else {
+			// el mensaje del dueno es la respuesta: se liga al turno reanudado
+			// para que el globo sepa que ya tiene respuesta en camino
+			if mensajeID > 0 {
+				if err := s.Repo.LigarMensajeATurno(ctx, mensajeID, esperando.ID); err != nil {
+					slog.Error("no pude ligar la respuesta al turno", "mensaje", mensajeID,
+						"turno", esperando.ID, "error", err)
+				}
+			}
+			slog.Info("turno reanudado con la respuesta del dueno en web", "turno", esperando.ID)
+			return esperando.ID, false, nil
+		}
+	} else if ok {
+		// caduco: se abandona, para que un "ok" de hace dos dias no reanude
+		// un turno que ya no tiene sentido
+		_ = s.Repo.CancelarEspera(ctx, esperando.ID, "la pregunta caduco sin respuesta")
+		slog.Info("pregunta caducada, se encola un turno nuevo", "turno", esperando.ID)
 	}
 
 	id, nuevo, err := s.Repo.Encolar(ctx, modelos.Turno{

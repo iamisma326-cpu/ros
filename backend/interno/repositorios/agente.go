@@ -459,8 +459,11 @@ func (r *RepoAgente) MensajesDelHilo(ctx context.Context, hiloID int64, limite i
 
 // TurnosDelHilo devuelve los ultimos turnos, del mas nuevo al mas viejo.
 func (r *RepoAgente) TurnosDelHilo(ctx context.Context, hiloID int64, limite int) ([]modelos.Turno, error) {
+	// la pregunta va aqui y no en una consulta aparte: la interfaz necesita
+	// verla en la misma foto que el turno, o el turno sale "esperando" sin
+	// decir de que
 	filas, err := r.pool.Query(ctx, `
-		select id, estado, origen, error, creado, terminado
+		select id, estado, origen, error, creado, terminado, pregunta
 		from turnos
 		where hilo_id = $1
 		order by creado desc, id desc
@@ -473,10 +476,17 @@ func (r *RepoAgente) TurnosDelHilo(ctx context.Context, hiloID int64, limite int
 	var lista []modelos.Turno
 	for filas.Next() {
 		var t modelos.Turno
-		if err := filas.Scan(&t.ID, &t.Estado, &t.Origen, &t.Error, &t.Creado, &t.Terminado); err != nil {
+		var pregunta []byte
+		if err := filas.Scan(&t.ID, &t.Estado, &t.Origen, &t.Error, &t.Creado, &t.Terminado, &pregunta); err != nil {
 			return nil, err
 		}
 		t.HiloID = hiloID
+		if len(pregunta) > 0 {
+			var p modelos.Pregunta
+			if err := json.Unmarshal(pregunta, &p); err == nil {
+				t.Pregunta = &p
+			}
+		}
 		lista = append(lista, t)
 	}
 	return lista, filas.Err()

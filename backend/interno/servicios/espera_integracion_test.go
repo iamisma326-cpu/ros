@@ -262,3 +262,82 @@ func contains(s, sub string) bool {
 		return false
 	})()
 }
+
+// TestEncolarWebReanudaLaPregunta: la respuesta del dueno en el chat web tiene
+// que reanudar el turno que pregunto, no abrir uno nuevo.
+//
+// el bug que esto arregla: EncolarWeb no miraba la pregunta viva, asi que
+// pulsar una opcion creaba un turno nuevo con la palabra suelta ("Correo") y
+// el turno original se quedaba esperando para siempre.
+func TestEncolarWebReanudaLaPregunta(t *testing.T) {
+	ctx := context.Background()
+	repo, hiloID := prepararHilo(t, "web:reanudar@test")
+
+	st := &servicios.ServicioTurnos{Repo: repo, OwnerID: duenoDePrueba, EsperaMaxima: time.Hour}
+
+	// el turno que pregunta
+	idPregunta, _, err := repo.Encolar(ctx, modelos.Turno{
+		HiloID:      hiloID,
+		Origen:      "mensaje",
+		Instruccion: "organiza la agenda",
+		Canal:       modelos.CanalWeb,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// el turno tiene que estar corriendo para poder quedar esperando
+	if _, err := repo.Reclamar(ctx, hiloID); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.DejarEsperando(ctx, idPregunta, modelos.Pregunta{
+		Texto:    "¿Prefieres que llame o que escriba un correo?",
+		Opciones: []string{"Llamar", "Correo"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	hilo, err := repo.HiloPorID(ctx, hiloID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// el dueno responde en la web
+	id, nuevo, err := st.EncolarWeb(ctx, hilo, "Correo", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if nuevo {
+		t.Error("la respuesta creo un turno nuevo en vez de reanudar el que pregunto")
+	}
+	if id != idPregunta {
+		t.Errorf("se reanudo el turno %d, esperaba el %d", id, idPregunta)
+	}
+
+	// el turno tiene que estar corriendo otra vez, con la respuesta añadida,
+	// y no quedar ninguno esperando
+	var estado, instruccion string
+	if err := repoQueryRow(t, ctx, repo,
+		`select estado, instruccion from turnos where id = $1`,
+		[]any{idPregunta}, &estado, &instruccion); err != nil {
+		t.Fatal(err)
+	}
+	if estado != modelos.TurnoCorriendo {
+		t.Errorf("el turno quedo en %q, esperaba %q", estado, modelos.TurnoCorriendo)
+	}
+	if !contains(instruccion, "organiza la agenda") {
+		t.Errorf("la instruccion original se perdio: %q", instruccion)
+	}
+	if !contains(instruccion, "Correo") {
+		t.Errorf("la respuesta del dueno no llego al turno: %q", instruccion)
+	}
+
+	var vivas int
+	if err := repoQueryRow(t, ctx, repo,
+		`select count(*) from turnos where hilo_id = $1 and estado = 'esperando'`,
+		[]any{hiloID}, &vivas); err != nil {
+		t.Fatal(err)
+	}
+	if vivas != 0 {
+		t.Errorf("quedaron %d preguntas esperando despues de responder", vivas)
+	}
+}
