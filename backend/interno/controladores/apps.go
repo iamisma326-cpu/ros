@@ -30,6 +30,23 @@ func (c *ControladorApps) Rutas(r chi.Router) {
 	r.Get("/api/apps", c.Listar)
 	r.Get("/api/apps/{slug}/conectar", c.Conectar)
 	r.Post("/api/apps/{slug}/revocar", c.Revocar)
+
+	// --- rutas que la pantalla de apps pide al conectar ---
+	//
+	// nod conecta apps abriendo un navegador propio y leyendo el enlace de
+	// emparejamiento; ros no tiene navegador (se descartó por RAM, §1.4 del
+	// plan). las respuestas dicen eso con la forma correcta, para que la
+	// pantalla no se quede esperando para siempre.
+	r.Get("/api/apps/catalog", CatalogoVacio)
+	r.Post("/api/apps/mcp", SinNavegador)
+	r.Post("/api/apps/setup-status", c.EstadoDeEmparejamiento)
+	r.Post("/api/apps/setup-cancel", c.CancelarEmparejamiento)
+	r.Post("/api/apps/setup-return", c.CancelarEmparejamiento)
+	r.Get("/api/apps/{slug}/icon", SinIcono)
+	r.Get("/api/apps/discovery/{id}", SinNavegador)
+	r.Post("/api/apps/discovery/{id}/authorize", SinNavegador)
+	r.Post("/api/apps/discovery/{id}/complete", SinNavegador)
+	r.Post("/api/apps/discovery/{id}/instance", SinNavegador)
 }
 
 // RutasPublicas va fuera del candado: el proveedor vuelve aqui y no manda
@@ -50,6 +67,22 @@ func RutasApagadas(r chi.Router) {
 	r.Get("/api/apps", apagado)
 	r.Get("/api/apps/{slug}/conectar", apagado)
 	r.Post("/api/apps/{slug}/revocar", apagado)
+	r.Get("/api/apps/catalog", func(w http.ResponseWriter, _ *http.Request) {
+		escribirJSON(w, http.StatusOK, []any{})
+	})
+	r.Post("/api/apps/mcp", apagado)
+	r.Post("/api/apps/setup-status", func(w http.ResponseWriter, _ *http.Request) {
+		escribirJSON(w, http.StatusOK, map[string]any{"completed": []any{}, "apps": []any{}})
+	})
+	r.Post("/api/apps/setup-cancel", func(w http.ResponseWriter, _ *http.Request) {
+		escribirJSON(w, http.StatusOK, map[string]any{"ok": true})
+	})
+	r.Post("/api/apps/setup-return", func(w http.ResponseWriter, _ *http.Request) {
+		escribirJSON(w, http.StatusOK, map[string]any{"ok": true})
+	})
+	r.Get("/api/apps/{slug}/icon", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
 }
 
 // RutasApagadasPublicas es el callback cuando falta BOVEDA_CLAVE.
@@ -169,4 +202,37 @@ func (c *ControladorApps) Revocar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	escribirJSON(w, http.StatusOK, map[string]any{"revocada": true, "slug": slug})
+}
+
+// SinNavegador es la respuesta de todo lo que necesita abrir un navegador para
+// emparejar una app. no se inventa un estado: se dice que no se puede y por qué.
+func SinNavegador(w http.ResponseWriter, _ *http.Request) {
+	escribirError(w, http.StatusNotImplemented,
+		"conectar apps automáticamente necesita un navegador, y ros no lo incluye: "+
+			"conectá la app con su token desde el panel del proveedor")
+}
+
+// CatalogoVacio: ros no tiene catálogo propio de apps.
+func CatalogoVacio(w http.ResponseWriter, _ *http.Request) {
+	escribirJSON(w, http.StatusOK, []any{})
+}
+
+// SinIcono: no se guardan logotipos; 204 para que la pantalla pinte la inicial.
+func SinIcono(w http.ResponseWriter, _ *http.Request) {
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// EstadoDeEmparejamiento dice que ningún enlace está completado. la pantalla
+// lo consulta en bucle; devolver la forma correcta la deja reintentar sin
+// romperse en vez de quedarse en "esperando".
+func (c *ControladorApps) EstadoDeEmparejamiento(w http.ResponseWriter, _ *http.Request) {
+	escribirJSON(w, http.StatusOK, map[string]any{
+		"completed": []any{},
+		"apps":      []any{},
+	})
+}
+
+// CancelarEmparejamiento acepta el aviso y no hace nada: no hay nada abierto.
+func (c *ControladorApps) CancelarEmparejamiento(w http.ResponseWriter, _ *http.Request) {
+	escribirJSON(w, http.StatusOK, map[string]any{"ok": true})
 }

@@ -71,9 +71,6 @@ func (c *ControladorInterfaz) Rutas(r chi.Router) {
 	// interfaz pinta un error encima del chat vacio
 	r.Post("/api/account/welcome", c.Bienvenida)
 	r.Get("/api/onboarding/introduction", c.Introduccion)
-	// el catalogo todavia no existe en ros; devolver la lista vacia deja la
-	// pantalla de apps usable (solo las conectadas) en vez de un error
-	r.Get("/api/apps/catalog", c.CatalogoApps)
 	// uso y boveda: formas vacias pero validas para que las pantallas no
 	// pinten errores mientras hay bóveda completa
 	r.Get("/api/models", c.Modelos)
@@ -688,12 +685,6 @@ func (c *ControladorInterfaz) Bienvenida(w http.ResponseWriter, _ *http.Request)
 // onboarding escriba uno.
 func (c *ControladorInterfaz) Introduccion(w http.ResponseWriter, _ *http.Request) {
 	escribirJSON(w, http.StatusOK, map[string]any{"messageId": nil})
-}
-
-// CatalogoApps devuelve la lista vacia mientras ros no tenga catalogo propio.
-// la interfaz espera un array de AppCatalogEntry.
-func (c *ControladorInterfaz) CatalogoApps(w http.ResponseWriter, _ *http.Request) {
-	escribirJSON(w, http.StatusOK, []any{})
 }
 
 // TrustLimit acepta el tope mensual que la pagina de uso guarda. se tiene en

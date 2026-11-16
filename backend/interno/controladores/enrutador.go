@@ -37,6 +37,10 @@ type Dependencias struct {
 	Voz *ControladorVoz
 	// Adjuntos guarda y sirve los archivos que el dueno sube al chat
 	Adjuntos *ControladorAdjuntos
+	// Menores son las rutas sueltas que ninguna pantalla propia cubre
+	Menores *ControladorMenores
+	// Comentarios guarda el feedback en la instalacion del dueno
+	Comentarios *ControladorComentarios
 	// WebhookMeta solo se monta con TRANSPORTE_WA=meta. va fuera del candado
 	// del token porque quien llama es meta, que no lo tiene
 	WebhookMeta *ControladorWebhookMeta
@@ -120,6 +124,12 @@ func NuevoEnrutador(d Dependencias, origenes []string) chi.Router {
 		}
 		if d.Adjuntos != nil {
 			d.Adjuntos.Rutas(corta)
+		}
+		if d.Menores != nil {
+			d.Menores.Rutas(corta)
+		}
+		if d.Comentarios != nil {
+			d.Comentarios.Rutas(corta)
 		}
 		if d.Lateral != nil {
 			d.Lateral.Rutas(corta)

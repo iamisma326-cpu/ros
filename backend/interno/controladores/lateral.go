@@ -20,6 +20,7 @@ import (
 
 	"ros/backend/interno/modelos"
 	"ros/backend/interno/repositorios"
+	"ros/backend/interno/servicios"
 )
 
 type ControladorLateral struct {
@@ -35,6 +36,7 @@ func (c *ControladorLateral) Rutas(r chi.Router) {
 	r.Post("/api/tasks/{id}/stop", c.DetenerTarea)
 
 	r.Get("/api/schedules", c.Programaciones)
+	r.Post("/api/schedules/{id}/preview", c.VistaPreviaProgramacion)
 	r.Get("/api/schedule-runs", c.Ejecuciones)
 
 	r.Get("/api/memory", c.Memoria)
@@ -640,3 +642,60 @@ func idDeTexto(s string) (int64, error) {
 
 // silenciar context si algun dia sobra
 var _ = context.Background
+
+// VistaPreviaProgramacion sirve POST /api/schedules/{id}/preview.
+//
+// la pantalla de programaciones pregunta, antes de guardar, cuándo tocaría la
+// próxima vez. el cálculo es el mismo que usa el planificador (ProximaToca), así
+// que la vista previa no puede contradecir lo que va a pasar de verdad.
+func (c *ControladorLateral) VistaPreviaProgramacion(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Cron     string `json:"cron"`
+		RunAt    string `json:"runAt"`
+		TimeZone string `json:"timeZone"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10)).Decode(&in); err != nil {
+		escribirError(w, http.StatusBadRequest, "cuerpo invalido")
+		return
+	}
+	zona := strings.TrimSpace(in.TimeZone)
+	if zona == "" {
+		zona = "UTC"
+	}
+	if err := servicios.ValidarZona(zona); err != nil {
+		escribirError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	ahora := time.Now().UTC()
+
+	// de una sola vez: la fecha que mandó la pantalla, si todavía no pasó
+	if strings.TrimSpace(in.RunAt) != "" {
+		momento, err := time.Parse(time.RFC3339, in.RunAt)
+		if err != nil {
+			escribirError(w, http.StatusBadRequest, "la fecha no es válida")
+			return
+		}
+		if !momento.After(ahora) {
+			escribirJSON(w, http.StatusOK, map[string]any{"nextRun": nil})
+			return
+		}
+		escribirJSON(w, http.StatusOK, map[string]any{"nextRun": momento.UTC().Format(time.RFC3339)})
+		return
+	}
+
+	expresion := strings.TrimSpace(in.Cron)
+	if expresion == "" {
+		escribirJSON(w, http.StatusOK, map[string]any{"nextRun": nil})
+		return
+	}
+	if err := servicios.ValidarCron(expresion); err != nil {
+		escribirError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	proxima, err := servicios.ProximaToca(expresion, zona, ahora)
+	if err != nil {
+		escribirError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	escribirJSON(w, http.StatusOK, map[string]any{"nextRun": proxima.UTC().Format(time.RFC3339)})
+}

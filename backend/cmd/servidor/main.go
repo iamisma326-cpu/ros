@@ -274,6 +274,17 @@ func main() {
 		Voz: &controladores.ControladorVoz{
 			Prefs: repositorios.NuevoRepoPreferencias(pool),
 		},
+		Menores: &controladores.ControladorMenores{
+			Prefs:     repositorios.NuevoRepoPreferencias(pool),
+			Boveda:    repositorios.NuevoRepoBoveda(pool),
+			OwnerID:   conf.AgenteDueno,
+			LLMListo:  servTurnos != nil,
+			Proveedor: proveedorVisible(conf.LLMBaseURL),
+			Modelo:    conf.LLMModelo,
+		},
+		Comentarios: &controladores.ControladorComentarios{
+			Prefs: repositorios.NuevoRepoPreferencias(pool),
+		},
 		Adjuntos: &controladores.ControladorAdjuntos{
 			Repo:    repositorios.NuevoRepoAdjuntos(pool),
 			OwnerID: conf.AgenteDueno,
