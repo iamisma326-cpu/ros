@@ -80,7 +80,7 @@ export function VaultImportDialog({
   return (
     <Dialog open={open} onOpenChange={close}>
       <DialogContent className="vault-dialog">
-        <DialogTitle>Import passwords</DialogTitle>
+        <DialogTitle>Importar contraseñas</DialogTitle>
         {result ? (
           <>
             <DialogDescription>
@@ -122,7 +122,7 @@ export function VaultImportDialog({
             >
               <Button asChild variant="outline">
                 <label className="vault-import-file">
-                  {file ? file.name : 'Choose file'}
+                  {file ? file.name : 'Elegir archivo'}
                   <input
                     type="file"
                     accept=".csv,text/csv"
@@ -133,7 +133,7 @@ export function VaultImportDialog({
               {file && (
                 <p>
                   {[
-                    file.logins.length ? logins(file.logins.length) : 'No logins in this file',
+                    file.logins.length ? logins(file.logins.length) : 'Este archivo no trae accesos',
                     file.unreadable ? `${formatNumber(file.unreadable)} can’t be read` : '',
                     file.unusableKeys
                       ? `${formatNumber(file.unusableKeys)} authenticator ${file.unusableKeys === 1 ? 'key' : 'keys'} Ros can’t use`

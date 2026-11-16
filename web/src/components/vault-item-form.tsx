@@ -47,7 +47,7 @@ function VaultSecretField({
       <Input
         name={name}
         type="password"
-        placeholder={editing ? (saved ? 'Leave blank to keep current' : 'Not saved') : undefined}
+        placeholder={editing ? (saved ? 'Déjalo vacío para no cambiarlo' : 'Sin guardar') : undefined}
         inputMode={name === 'password' ? undefined : 'numeric'}
         autoComplete={name === 'cardNumber' ? 'cc-number' : 'new-password'}
         maxLength={name === 'cardNumber' ? 32 : 8192}
@@ -62,16 +62,16 @@ function AuthenticatorKeyField({ saved, disabled }: { saved: boolean; disabled: 
   const [removing, setRemoving] = useState(false);
   return (
     <>
-      <Field label="Authenticator key (optional)">
+      <Field label="Clave del autenticador (opcional)">
         <Input
           name="authenticatorKey"
           type="password"
           placeholder={
             removing
-              ? 'Will be removed'
+              ? 'Se va a quitar'
               : saved
-                ? 'Leave blank to keep current'
-                : 'Setup key or otpauth:// link'
+                ? 'Déjalo vacío para no cambiarlo'
+                : 'Clave de configuración o enlace otpauth://'
           }
           autoComplete="off"
           autoCapitalize="none"
@@ -88,7 +88,7 @@ function AuthenticatorKeyField({ saved, disabled }: { saved: boolean; disabled: 
             disabled={disabled}
             onChange={(event) => setRemoving(event.target.checked)}
           />
-          <span>Remove saved key</span>
+          <span>Quitar la clave guardada</span>
         </label>
       )}
     </>
@@ -106,24 +106,24 @@ export function VaultFields({
 }) {
   const identityLabel =
     details?.kind === 'login'
-      ? (details.identifierLabel ?? 'Username or email')
+      ? (details.identifierLabel ?? 'Usuario o correo')
       : kind === 'card'
-        ? 'Cardholder name'
-        : 'Username or email';
+        ? 'Titular de la tarjeta'
+        : 'Usuario o correo';
   return (
     <>
-      <Field label="Name">
+      <Field label="Nombre">
         <Input
           name="label"
           defaultValue={details?.label}
-          placeholder={kind === 'card' ? 'For example, everyday card' : 'For example, work account'}
+          placeholder={kind === 'card' ? 'Por ejemplo, tarjeta del día a día' : 'Por ejemplo, cuenta del trabajo'}
           required={kind === 'card'}
           maxLength={100}
           disabled={disabled}
         />
       </Field>
       {kind === 'login' && (
-        <Field label="Website domain">
+        <Field label="Dominio del sitio">
           <Input
             name="origin"
             defaultValue={details?.kind === 'login' ? details.origin : undefined}
@@ -151,7 +151,7 @@ export function VaultFields({
       </Field>
       <VaultSecretField
         name={kind === 'card' ? 'cardNumber' : 'password'}
-        label={kind === 'card' ? 'Card number' : 'Password'}
+        label={kind === 'card' ? 'Número de tarjeta' : 'Contraseña'}
         editing={Boolean(details)}
         saved={details?.kind !== 'login' || details.hasPassword !== false}
         disabled={disabled}
@@ -163,7 +163,7 @@ export function VaultFields({
         />
       )}
       {kind === 'card' && (
-        <Field label="Expiry date">
+        <Field label="Vencimiento">
           <Input
             name="expiry"
             defaultValue={
@@ -171,7 +171,7 @@ export function VaultFields({
                 ? formatCardExpiry(details.expiryMonth, details.expiryYear)
                 : ''
             }
-            placeholder="MM / YYYY"
+            placeholder="MM / AAAA"
             inputMode="numeric"
             autoComplete="cc-exp"
             maxLength={9}
@@ -224,7 +224,7 @@ export function VaultItemForm({
     const values = new FormData(event.currentTarget);
     const expiry = kind === 'card' ? parseCardExpiry(values.get('expiry')) : null;
     if (kind === 'card' && !expiry) {
-      setError('Enter an expiry date as MM / YYYY.');
+      setError('Escribe el vencimiento como MM / AAAA.');
       form.current?.querySelector<HTMLInputElement>('input[name="expiry"]')?.focus();
       return;
     }
@@ -236,7 +236,7 @@ export function VaultItemForm({
         : '');
     const username = String(values.get('username') ?? '').trim();
     if (kind === 'login' && !username && !values.get('password')) {
-      setError('Add a username, email or password for this login.');
+      setError('Agrega un usuario, correo o contraseña para este acceso.');
       form.current?.querySelector<HTMLInputElement>('input[name="username"]')?.focus();
       return;
     }
@@ -279,7 +279,7 @@ export function VaultItemForm({
       body = '';
       const entry = await pending;
       if (!current()) return;
-      if (entry.kind !== kind) throw new Error('Unexpected item');
+      if (entry.kind !== kind) throw new Error('El elemento no coincide');
       form.current?.reset();
       onSaved(entry.kind === 'login' ? { ...entry, username } : entry);
     } catch (error) {
@@ -288,8 +288,8 @@ export function VaultItemForm({
           error instanceof ApiError && error.status === 400
             ? error.message
             : kind === 'card'
-              ? 'This card could not be saved. Try again.'
-              : 'This login could not be saved. Try again.',
+              ? 'No pude guardar la tarjeta. Inténtalo otra vez.'
+              : 'No pude guardar el acceso. Inténtalo otra vez.',
         );
     } finally {
       body = '';

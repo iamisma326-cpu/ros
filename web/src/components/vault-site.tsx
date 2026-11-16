@@ -8,10 +8,10 @@ import { VaultBackButton, VaultSurface, VaultTitle } from './vault-surface';
 import { Button, Notice } from './ui';
 
 const sessionStates: Record<VaultSession['state'], string> = {
-  saved: 'Signed in',
-  needs_sign_in: 'Sign-in needed',
-  pending: 'Sign-in not finished',
-  disconnecting: 'Signing out…',
+  saved: 'Sesión abierta',
+  needs_sign_in: 'Falta iniciar sesión',
+  pending: 'Inicio de sesión sin terminar',
+  disconnecting: 'Cerrando sesión…',
 };
 
 export function VaultSiteAccess({
@@ -99,13 +99,13 @@ export function VaultSiteAccess({
         </div>
       )}
       {error && <Notice>{error}</Notice>}
-      <section className="vault-site-activity" aria-label="Activity">
+      <section className="vault-site-activity" aria-label="Actividad">
         {!activity ? null : activity.entries.length ? (
           <div className="statement">
             <VaultActivityPages activity={activity} origin={origin} />
           </div>
         ) : (
-          <p className="statement-empty">Ros hasn’t used this yet.</p>
+          <p className="statement-empty">Ros todavía no usó esto.</p>
         )}
       </section>
     </>

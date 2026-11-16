@@ -21,7 +21,7 @@ const icons = {
 };
 
 function pill(entry: VaultActivityEntry): [string, string] {
-  if (entry.action === 'asked') return ['Not used', 'is-held'];
+  if (entry.action === 'asked') return ['Sin usar', 'is-held'];
   if (entry.action === 'held') return [`Held: ${reasons[entry.reason].toLowerCase()}`, 'is-held'];
   if (['always', 'allowed', 'code_typed', 'said_yes'].includes(entry.reason))
     return [reasons[entry.reason], 'is-approved'];

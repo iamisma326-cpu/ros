@@ -96,10 +96,10 @@ export function VaultDetails({
   const item = isCard ? 'card' : 'login';
   const identityName =
     details?.kind === 'login'
-      ? (details.identifierLabel ?? 'Username or email')
+      ? (details.identifierLabel ?? 'Usuario o correo')
       : isCard
-        ? 'Cardholder name'
-        : 'Username or email';
+        ? 'Titular de la tarjeta'
+        : 'Usuario o correo';
 
   function cancelAction() {
     actionGeneration.current += 1;
@@ -143,7 +143,7 @@ export function VaultDetails({
         { method: 'POST', body: '{}', cache: 'no-store', signal: request.signal },
       );
       if (!active.current || request.signal.aborted || detailsRequest.current !== request) return;
-      if (value.id !== entry.id || value.kind !== entry.kind) throw new Error('Unexpected item');
+      if (value.id !== entry.id || value.kind !== entry.kind) throw new Error('El elemento no coincide');
       setDetails(value);
     } catch {
       if (active.current && !request.signal.aborted && detailsRequest.current === request)
@@ -211,7 +211,7 @@ export function VaultDetails({
     const data = new FormData(event.currentTarget);
     const expiry = isCard ? parseCardExpiry(data.get('expiry')) : null;
     if (isCard && !expiry) {
-      setError('Enter an expiry date as MM / YYYY.');
+      setError('Escribe el vencimiento como MM / AAAA.');
       editForm.current?.querySelector<HTMLInputElement>('input[name="expiry"]')?.focus();
       return;
     }
@@ -271,7 +271,7 @@ export function VaultDetails({
         updated.kind !== details.kind ||
         (updated.kind === 'login' && details.kind === 'login' && updated.origin !== details.origin)
       )
-        throw new Error('Unexpected item');
+        throw new Error('El elemento no coincide');
       setDetails(
         updated.kind === 'card'
           ? { ...updated, cardholder }
@@ -280,7 +280,7 @@ export function VaultDetails({
       setFormRevision((value) => value + 1);
       setDirty(false);
       setEditing(false);
-      setNotice(isCard ? 'Card updated.' : 'Login updated.');
+      setNotice(isCard ? 'Tarjeta actualizada.' : 'Acceso actualizado.');
       onSaved(updated.kind === 'card' ? updated : { ...updated, username });
     } catch (error) {
       if (current())
@@ -288,8 +288,8 @@ export function VaultDetails({
           error instanceof ApiError && error.status === 400
             ? error.message
             : isCard
-              ? 'This card could not be updated. Try again.'
-              : 'This login could not be updated. Try again.',
+              ? 'No pude actualizar la tarjeta. Inténtalo otra vez.'
+              : 'No pude actualizar el acceso. Inténtalo otra vez.',
         );
     } finally {
       body = '';
@@ -379,7 +379,7 @@ export function VaultDetails({
         setError(
           action === 'show'
             ? `The ${secretLabel} could not be shown. Try again.`
-            : 'Could not copy to the clipboard. Try again.',
+            : 'No pude copiar. Inténtalo otra vez.',
         );
       }
     } finally {
@@ -410,7 +410,7 @@ export function VaultDetails({
             type="button"
             variant="ghost"
             size="icon"
-            aria-label={`${value === undefined ? 'Show' : 'Hide'} ${label.toLowerCase()}`}
+            aria-label={`${value === undefined ? 'Mostrar' : 'Ocultar'} ${label.toLowerCase()}`}
             aria-pressed={value !== undefined}
             disabled={saving || (value === undefined && busy !== null)}
             onClick={() =>
@@ -508,7 +508,7 @@ export function VaultDetails({
                 Cancel
               </Button>
               <Button type="submit" size="sm" form={formId} disabled={saving || !dirty}>
-                {saving ? 'Saving…' : 'Save'}
+                {saving ? 'Guardando…' : 'Save'}
               </Button>
             </>
           ) : (
@@ -545,7 +545,7 @@ export function VaultDetails({
           <div className="vault-inset-note">
             <Notice>
               {unreadable
-                ? 'The current Vault key can’t open this login. Restore the key or delete it.'
+                ? 'La clave actual de la bóveda no puede abrir este acceso. Restaura la clave o bórralo.'
                 : `This ${item} could not be opened. Try again.`}
             </Notice>
             {!unreadable && (
@@ -582,30 +582,30 @@ export function VaultDetails({
           {details.kind === 'card' ? (
             <>
               {field(
-                'Card number',
-                secretControls('cardNumber', 'Card number', `•••• ${details.last4}`),
+                'Número de tarjeta',
+                secretControls('cardNumber', 'Número de tarjeta', `•••• ${details.last4}`),
               )}
               {field(
-                'Expiry date',
+                'Vencimiento',
                 editableValue('expiry', formatCardExpiry(details.expiryMonth, details.expiryYear)),
               )}
             </>
           ) : (
             <>
               {field(
-                'Password',
+                'Contraseña',
                 details.hasPassword === false
-                  ? editableValue('password', <span className="vault-secret-empty">Not saved</span>)
-                  : secretControls('password', 'Password', '••••••••'),
+                  ? editableValue('password', <span className="vault-secret-empty">Sin guardar</span>)
+                  : secretControls('password', 'Contraseña', '••••••••'),
               )}
               {field(
-                'Authenticator',
+                'Autenticador',
                 editableValue(
                   'authenticatorKey',
                   details.hasAuthenticator ? (
                     'Saved'
                   ) : (
-                    <span className="vault-secret-empty">Not saved</span>
+                    <span className="vault-secret-empty">Sin guardar</span>
                   ),
                 ),
               )}
@@ -664,7 +664,7 @@ export function VaultDetails({
               Cancel
             </Button>
             <Button variant="destructive" disabled={saving} onClick={() => void remove()}>
-              {saving ? 'Deleting…' : `Delete ${item}`}
+              {saving ? 'Borrando…' : `Delete ${item}`}
             </Button>
           </div>
         </DialogContent>
