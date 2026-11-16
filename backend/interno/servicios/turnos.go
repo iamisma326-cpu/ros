@@ -236,6 +236,32 @@ func (s *ServicioTurnos) avisarTope(ctx context.Context, gastado float64) {
 		"tope", s.GastoMaximoDiarioUSD)
 }
 
+// avisarHiloNuevo hace que la interfaz vuelva a leer el hilo.
+//
+// va como `refresh` y no como `delta`: el cliente solo pinta el texto que lee
+// de /api/state. un delta con done:true cierra un flujo que nunca se abrio, y
+// la respuesta se quedaba invisible hasta recargar la pagina.
+func (s *ServicioTurnos) avisarHiloNuevo(ctx context.Context, hiloID, turnoID int64) {
+	if s.Difusor == nil {
+		return
+	}
+	var uuid string
+	if h, errHilo := s.Repo.HiloPorID(ctx, hiloID); errHilo == nil {
+		uuid = h.UUID.String()
+	}
+	s.Difusor.Publicar(EventoDeHiloNuevo(uuid, turnoID))
+}
+
+// EventoDeHiloNuevo es el aviso al chat. se exporta para poder fijar el
+// contrato en un test sin base.
+func EventoDeHiloNuevo(threadUUID string, turnoID int64) Difusion {
+	return Difusion{Tipo: "refresh", Dato: map[string]any{
+		"type":     "refresh",
+		"threadId": threadUUID,
+		"turnId":   fmt.Sprintf("%d", turnoID),
+	}}
+}
+
 // avisarTurnoProgramadoFallido cuenta en el chat de aviso que una
 // programacion no pudo hacer su trabajo.
 //
@@ -375,23 +401,9 @@ func (s *ServicioTurnos) ejecutar(ctx context.Context, t modelos.Turno) {
 				"pregunta", res.Pregunta.Texto)
 
 			// avisar a la interfaz para que la burbuja con las opciones aparezca
-			// sin recargar; se reusa el mismo aviso que usa una respuesta normal
-			if s.Difusor != nil {
-				var uuid string
-				if h, errHilo := s.Repo.HiloPorID(ctxCierre, t.HiloID); errHilo == nil {
-					uuid = h.UUID.String()
-				}
-				s.Difusor.Publicar(Difusion{
-					Tipo: "refresh",
-					Dato: map[string]any{
-						"type":     "delta",
-						"threadId": uuid,
-						"turnId":   fmt.Sprintf("%d", t.ID),
-						"text":     textoPregunta(*res.Pregunta),
-						"done":     true,
-					},
-				})
-			}
+			// sin recargar. tiene que ser un `refresh`: el delta solo cierra un
+			// flujo en curso y no pinta nada, asi que la pregunta no aparecia
+			s.avisarHiloNuevo(ctxCierre, t.HiloID, t.ID)
 			return
 		}
 	}
@@ -428,23 +440,13 @@ func (s *ServicioTurnos) ejecutar(ctx context.Context, t modelos.Turno) {
 		if _, errMsg := s.Repo.AgregarMensajeAlHilo(ctxCierre, t.HiloID, "assistant", t.Respuesta, &t.ID); errMsg != nil {
 			slog.Error("no pude guardar la respuesta en el hilo", "turno", t.ID, "error", errMsg)
 		} else {
-			// avisar a la interfaz de que hay algo nuevo que leer
-			if s.Difusor != nil {
-				var uuid string
-				if h, errHilo := s.Repo.HiloPorID(ctxCierre, t.HiloID); errHilo == nil {
-					uuid = h.UUID.String()
-				}
-				s.Difusor.Publicar(Difusion{
-					Tipo: "refresh",
-					Dato: map[string]any{
-						"type":     "delta",
-						"threadId": uuid,
-						"turnId":   fmt.Sprintf("%d", t.ID),
-						"text":     t.Respuesta,
-						"done":     true,
-					},
-				})
-			}
+			// avisar a la interfaz de que hay algo nuevo que leer.
+			//
+			// va como `refresh` y no como `delta`: el cliente solo pinta el
+			// texto cuando lo lee de /api/state. un delta con done:true cierra
+			// un flujo que nunca se abrio, y la respuesta se quedaba sin
+			// aparecer hasta recargar la pagina.
+			s.avisarHiloNuevo(ctxCierre, t.HiloID, t.ID)
 		}
 	}
 }

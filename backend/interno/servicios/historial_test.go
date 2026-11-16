@@ -65,3 +65,23 @@ func TestHistorialVacioNoRompe(t *testing.T) {
 		t.Fatalf("mensajes %d, queria 0", len(msgs))
 	}
 }
+
+// la respuesta del agente solo aparece si la interfaz relee el hilo: el aviso
+// tiene que ser `refresh`. como `delta` con done:true no pintaba nada, la
+// respuesta se quedaba invisible hasta recargar.
+func TestElAvisoDeRespuestaEsUnRefresh(t *testing.T) {
+	evento := EventoDeHiloNuevo("hilo-1", 30)
+	if evento.Tipo != "refresh" {
+		t.Fatalf("tipo %q, queria refresh", evento.Tipo)
+	}
+	dato, ok := evento.Dato.(map[string]any)
+	if !ok {
+		t.Fatalf("dato %T", evento.Dato)
+	}
+	if dato["type"] != "refresh" {
+		t.Fatalf("type %v, queria refresh", dato["type"])
+	}
+	if dato["threadId"] != "hilo-1" || dato["turnId"] != "30" {
+		t.Fatalf("aviso incompleto: %v", dato)
+	}
+}
