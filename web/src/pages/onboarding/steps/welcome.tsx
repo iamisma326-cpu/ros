@@ -12,7 +12,7 @@ function differentiators(local: boolean) {
     {
       icon: MousePointerClick,
       title: 'Hace el trabajo',
-      text: 'Ros usa tus apps y su propio navegador para completar tareas.',
+      text: 'Rous ✨ usa tus apps y su propio navegador para completar tareas.',
     },
     {
       icon: Sparkles,
@@ -22,12 +22,12 @@ function differentiators(local: boolean) {
     {
       icon: LockKeyhole,
       title: local ? 'Funciona en tu ordenador' : 'Funciona en privado',
-      text: 'Ros trabaja en un espacio privado. Inicia sesión con tu proveedor de IA o usa tu propia clave.',
+      text: 'Rous ✨ trabaja en un espacio privado. Inicia sesión con tu proveedor de IA o usa tu propia clave.',
     },
     {
       icon: ShieldCheck,
       title: 'Tú tienes el control',
-      text: 'Ros te pregunta antes de hacer algo potencialmente peligroso.',
+      text: 'Rous ✨ te pregunta antes de hacer algo potencialmente peligroso.',
     },
   ];
 }
@@ -55,9 +55,9 @@ export function Welcome({
   return (
     <section className="ob-step ob-welcome">
       <div className="ob-welcome-content">
-        <h1 className="ob-welcome-wordmark" aria-label="Ros">
+        <h1 className="ob-welcome-wordmark" aria-label="Rous ✨">
           <NodGlyph size={48} mode="bounce" className="ob-welcome-mark" />
-          <span aria-hidden="true">Ros</span>
+          <span aria-hidden="true">Rous ✨</span>
         </h1>
         <p className="ob-welcome-copy">Un asistente que te quita trabajo de encima.</p>
         <ul className="ob-welcome-points">
@@ -79,7 +79,7 @@ export function Welcome({
         </ul>
         {usageShared && (
           <p className="ob-welcome-usage">
-            Deja los datos de uso activados para que el equipo de Ros vea dónde me atasco.
+            Deja los datos de uso activados para que el equipo de Rous ✨ vea dónde me atasco.
             <br />
             <DataSharing className="ob-link" usage traces={traces?.enabled} />
           </p>
@@ -94,7 +94,7 @@ export function Welcome({
 export function WelcomeNote() {
   return (
     <p className="ob-welcome-note">
-      Esta es una versión de vista previa de Ros, creada por n8n
+      Esta es una versión de vista previa de Rous ✨, creada por n8n
       <br />
       <a className="ob-link" href={legalLinks.terms} target="_blank" rel="noreferrer">
         Términos de uso

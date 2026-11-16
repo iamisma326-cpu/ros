@@ -149,7 +149,7 @@ function UncertainNote({ app }: { app: string }) {
         Puede que se haya ejecutado
       </p>
       <p>
-        {app || 'La app'} no lo confirmó y Ros no lo reintentará. Comprueba {app || 'la app'}{' '}
+        {app || 'La app'} no lo confirmó y Rous ✨ no lo reintentará. Comprueba {app || 'la app'}{' '}
         antes de intentarlo otra vez.
       </p>
     </div>
@@ -288,7 +288,7 @@ export function CodeRequestCard({ kind }: { kind: 'otp' | 'payment' }) {
       <p className="code-card-hint">
         <ArrowDown size={16} aria-hidden="true" />
         {otp
-          ? 'Manda el código solo en el cuadro de mensaje. Ros lo introduce en privado y lo oculta en este chat.'
+          ? 'Manda el código solo en el cuadro de mensaje. Rous ✨ lo introduce en privado y lo oculta en este chat.'
           : 'Manda el código de 3 o 4 dígitos de tu tarjeta solo, en el cuadro de mensaje.'}
       </p>
     </ActionCard>

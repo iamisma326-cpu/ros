@@ -355,7 +355,7 @@ export function Apps({
     try {
       if (popup) {
         popup.opener = null;
-        popup.document.title = 'Conectar con Ros';
+        popup.document.title = 'Conectar con Rous ✨';
         popup.document.body.textContent = 'Preparando el inicio de sesión seguro…';
       }
     } catch {}
@@ -765,7 +765,7 @@ export function Apps({
                   {hasFilters
                     ? 'Prueba otra búsqueda o quita tus filtros.'
                     : view === 'connected'
-                      ? 'Conecta tu primera app para usarla con Ros.'
+                      ? 'Conecta tu primera app para usarla con Rous ✨.'
                       : 'Recarga el catálogo para ver las apps disponibles.'}
                 </p>
                 <Button
@@ -804,7 +804,7 @@ export function Apps({
                 className="app-connection-help"
                 name="Conectar otra herramienta"
                 logo={<MessageCircle aria-hidden="true" />}
-                description="Dile a Ros qué usas y te ayuda a conectarte."
+                description="Dile a Rous ✨ qué usas y te ayuda a conectarte."
                 actions={
                   <Button
                     variant="outline"
@@ -817,7 +817,7 @@ export function Apps({
                       )
                     }
                   >
-                    Pregúntale a Ros
+                    Pregúntale a Rous ✨
                   </Button>
                 }
               />

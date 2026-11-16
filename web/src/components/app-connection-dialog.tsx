@@ -57,20 +57,20 @@ export function AppConnectionDialog({
     (outcome === 'unavailable'
       ? onRetry
         ? 'Este inicio de sesión ya no está activo. Inténtalo otra vez para abrir una ventana nueva.'
-        : 'Este enlace ya no está disponible. Pídele a Ros un enlace nuevo.'
+        : 'Este enlace ya no está disponible. Pídele a Rous ✨ un enlace nuevo.'
       : outcome === 'cancelled'
         ? 'Puedes intentarlo otra vez cuando quieras conectar esta cuenta.'
         : outcome === 'failed'
           ? onRetry
             ? 'No se pudo confirmar el inicio de sesión. Inténtalo otra vez con una ventana nueva.'
-            : 'Pídele a Ros un enlace nuevo para volver a intentarlo.'
+            : 'Pídele a Rous ✨ un enlace nuevo para volver a intentarlo.'
           : signIn?.reopened && !onRetry
-            ? 'El inicio de sesión ya está abierto en tu navegador. Si lo cerraste, pídele a Ros un enlace nuevo.'
+            ? 'El inicio de sesión ya está abierto en tu navegador. Si lo cerraste, pídele a Rous ✨ un enlace nuevo.'
             : signIn?.broker
-              ? `${signIn.name} te pedirá permitir Composio, el servicio que Ros usa para conectar apps. Revisa a qué puede acceder y permítelo.`
+              ? `${signIn.name} te pedirá permitir Composio, el servicio que Rous ✨ usa para conectar apps. Revisa a qué puede acceder y permítelo.`
               : opening || !signIn?.url
                 ? 'Tu navegador se abrirá cuando el inicio de sesión esté listo.'
-                : 'Revisa en tu navegador a qué puede acceder Ros.');
+                : 'Revisa en tu navegador a qué puede acceder Rous ✨.');
   return (
     <Dialog
       open={Boolean(

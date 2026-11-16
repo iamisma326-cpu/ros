@@ -30,7 +30,7 @@ func TestBloquesDelPromptExisten(t *testing.T) {
 func TestPromptJuntaLosBloques(t *testing.T) {
 	p := ArmarSystemPrompt(ContextoPrompt{})
 
-	for _, esperado := range []string{"Ros", "Honestidad", "Memoria", "Herramientas"} {
+	for _, esperado := range []string{"Rous ✨", "Honestidad", "Memoria", "Herramientas"} {
 		if !strings.Contains(p, esperado) {
 			t.Errorf("el prompt no tiene %q", esperado)
 		}
@@ -40,10 +40,10 @@ func TestPromptJuntaLosBloques(t *testing.T) {
 // el nombre del agente es parte del producto: si el bloque de identidad vuelve
 // a decir "Sonda" (el nombre viejo del proyecto del que viene ros), el dueño lo
 // nota antes que este test y el agente contesta que se llama otra cosa.
-func TestPromptSeLlamaRos(t *testing.T) {
+func TestPromptSeLlamaRous(t *testing.T) {
 	p := ArmarSystemPrompt(ContextoPrompt{})
 
-	if !strings.Contains(p, "Te llamas Ros") {
+	if !strings.Contains(p, "Te llamas Rous ✨") {
 		t.Error("el prompt no dice como se llama el agente")
 	}
 	if strings.Contains(p, "Sonda") {
@@ -51,10 +51,29 @@ func TestPromptSeLlamaRos(t *testing.T) {
 	}
 }
 
+// la marca es "Rous ✨" con el emoji pegado: si alguien edita el prompt y deja
+// un "Rous" pelado, el agente empezaria a contestar su nombre sin el ✨.
+func TestElNombreLlevaSiempreElEmoji(t *testing.T) {
+	p := ArmarSystemPrompt(ContextoPrompt{})
+
+	for i, trozo := range strings.Split(p, "Rous")[1:] {
+		if !strings.HasPrefix(trozo, " ✨") {
+			t.Errorf("el Rous numero %d va sin el emoji, detras viene %q", i+1, recortar(trozo))
+		}
+	}
+}
+
+func recortar(s string) string {
+	if len(s) > 24 {
+		return s[:24] + "…"
+	}
+	return s
+}
+
 // el orden importa: la identidad va primero.
 func TestPromptEmpiezaPorLaIdentidad(t *testing.T) {
 	p := ArmarSystemPrompt(ContextoPrompt{})
-	identidad := strings.Index(p, "Eres Ros")
+	identidad := strings.Index(p, "Eres Rous ✨")
 	herramientas := strings.Index(p, "## Herramientas")
 
 	if identidad < 0 || herramientas < 0 {

@@ -263,7 +263,7 @@ export function CloudKeyFields({
     return showWorkspace || workspaceFallback || workspaces.length > 0 ? (
       <>
         {workspaces.length > 0 && (
-          <Field label="Espacio de trabajo" hint="Elige el espacio de trabajo que debe usar Ros.">
+          <Field label="Espacio de trabajo" hint="Elige el espacio de trabajo que debe usar Rous ✨.">
             <select
               className="input"
               value={
@@ -918,7 +918,7 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
                   {panel.provider !== 'compatible' && <ModelKeyHelp provider={panel.provider} />}
                   {panel.provider === 'compatible' && (
                     <p className="model-key-note">
-                      Ros también usa este modelo para revisar acciones. Los modelos más pequeños
+                      Rous ✨ también usa este modelo para revisar acciones. Los modelos más pequeños
                       deciden con menos fiabilidad.
                     </p>
                   )}
@@ -961,7 +961,7 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
                 </Button>
               </div>
               <details className="model-details">
-                <summary>¿El navegador no volvió a Ros?</summary>
+                <summary>¿El navegador no volvió a Rous ✨?</summary>
                 <form
                   onSubmit={(event) => {
                     event.preventDefault();

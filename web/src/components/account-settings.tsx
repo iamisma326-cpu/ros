@@ -497,7 +497,7 @@ export function AccountSettings({
                         />
                       </div>
                       <p className="field-hint">
-                        Comparte cómo usas Ros, incluidas tus respuestas de la introducción y tu correo
+                        Comparte cómo usas Rous ✨, incluidas tus respuestas de la introducción y tu correo
                         si lo diste, sin tus mensajes ni tus grabaciones de pantalla.
                       </p>
                     </section>

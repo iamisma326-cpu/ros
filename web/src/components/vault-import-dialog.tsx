@@ -136,7 +136,7 @@ export function VaultImportDialog({
                     file.logins.length ? logins(file.logins.length) : 'Este archivo no trae accesos',
                     file.unreadable ? `${formatNumber(file.unreadable)} can’t be read` : '',
                     file.unusableKeys
-                      ? `${formatNumber(file.unusableKeys)} authenticator ${file.unusableKeys === 1 ? 'key' : 'keys'} Ros can’t use`
+                      ? `${formatNumber(file.unusableKeys)} authenticator ${file.unusableKeys === 1 ? 'key' : 'keys'} Rous ✨ can’t use`
                       : '',
                   ]
                     .filter(Boolean)

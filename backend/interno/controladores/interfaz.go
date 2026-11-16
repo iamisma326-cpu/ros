@@ -310,7 +310,7 @@ func (c *ControladorInterfaz) Entrar(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
-// Acceso valida el token que manda la pantalla "Connect to Ros" y deja la
+// Acceso valida el token que manda la pantalla "Connect to Rous ✨" y deja la
 // cookie que el react de nod espera.
 //
 // la interfaz ya tiene esa pantalla y llama a POST /api/access con {key}.
@@ -397,7 +397,7 @@ func (c *ControladorInterfaz) Sesion(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, map[string]any{
 		"user": map[string]any{
 			"id":        c.dueno(),
-			"name":      "Ros",
+			"name":      "Rous ✨",
 			"email":     nil,
 			"avatarUrl": nil,
 		},
@@ -745,7 +745,7 @@ func (c *ControladorInterfaz) TrustLimit(w http.ResponseWriter, _ *http.Request)
 // TrustExport exporta en texto plano hasta que haya un formato propio.
 func (c *ControladorInterfaz) TrustExport(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	_, _ = w.Write([]byte("Ros✨ — registro de confianza (vacío)\n"))
+	_, _ = w.Write([]byte("Rous ✨ — registro de confianza (vacío)\n"))
 }
 
 // BovedaLista sirve /api/vault. la bóveda existe en el backend, pero la

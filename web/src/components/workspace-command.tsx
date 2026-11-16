@@ -84,7 +84,7 @@ export function WorkspaceCommandDialog({ id, onClose }: { id: string; onClose():
         }}
       >
         <DialogTitle>Comando del espacio de trabajo</DialogTitle>
-        <DialogDescription>Los comandos se ejecutan en el espacio de trabajo aislado de Ros.</DialogDescription>
+        <DialogDescription>Los comandos se ejecutan en el espacio de trabajo aislado de Rous ✨.</DialogDescription>
         <CommandOutput id={id} />
       </DialogContent>
     </Dialog>

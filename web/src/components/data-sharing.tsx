@@ -58,13 +58,13 @@ export function DataSharing({
     <Dialog>
       <DialogTrigger asChild>
         <button type="button" className={className}>
-          Cómo usa Ros tus datos
+          Cómo usa Rous ✨ tus datos
         </button>
       </DialogTrigger>
       <DialogContent className="data-sharing">
-        <DialogTitle>Cómo usa Ros tus datos</DialogTitle>
+        <DialogTitle>Cómo usa Rous ✨ tus datos</DialogTitle>
         <DialogDescription>
-          Un poco de datos le muestra al equipo de Ros en n8n dónde se atasca Ros para poder mejorarlo.
+          Un poco de datos le muestra al equipo de Rous ✨ en n8n dónde se atasca Rous ✨ para poder mejorarlo.
         </DialogDescription>
         <ul>
           {usage !== undefined && (
@@ -75,7 +75,7 @@ export function DataSharing({
           )}
           {traces !== undefined && (
             <Item icon={MessageSquareText} title="Trazas de conversación" state={state(traces)}>
-              Tus chats con Ros, después de quitar los datos personales que reconoce. Puede que se
+              Tus chats con Rous ✨, después de quitar los datos personales que reconoce. Puede que se
               le escape alguno. Se borran a los 14 días y nunca se usan para entrenar IA.
             </Item>
           )}

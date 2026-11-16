@@ -11,17 +11,17 @@ const statuses: Array<{ status: MemoryStatus; label: string; meaning: string }> 
   {
     status: 'stated',
     label: 'Confirmado',
-    meaning: 'Lo dijiste, lo escribiste o lo confirmaste. Ros lo usa.',
+    meaning: 'Lo dijiste, lo escribiste o lo confirmaste. Rous ✨ lo usa.',
   },
   {
     status: 'observed',
     label: 'Aprendido',
-    meaning: 'Ros lo oyó en dos o más mensajes tuyos. Ros lo usa.',
+    meaning: 'Rous ✨ lo oyó en dos o más mensajes tuyos. Rous ✨ lo usa.',
   },
   {
     status: 'tentative',
     label: 'Lo mencionaste una vez',
-    meaning: 'Ros lo oyó una vez. Es una suposición hasta que lo confirmes o lo vuelvas a decir.',
+    meaning: 'Rous ✨ lo oyó una vez. Es una suposición hasta que lo confirmes o lo vuelvas a decir.',
   },
 ];
 const reasons: Record<MemoryArchived['reason'], string> = {
@@ -35,7 +35,7 @@ const reasons: Record<MemoryArchived['reason'], string> = {
   manual: 'Archivado por ti',
 };
 const channels: Record<string, string> = {
-  web: 'Ros web',
+  web: 'Rous ✨ web',
   telegram: 'Telegram',
   whatsapp: 'WhatsApp',
 };
@@ -78,9 +78,9 @@ export function memoryMarkdown(view: MemoryView, exported: Date) {
     return [`## ${label}\n\n${groups.join('\n\n')}`];
   });
   return `${[
-    '# What Ros remembers about you',
+    '# What Rous ✨ remembers about you',
     `Exported on ${day(exported.toISOString())}.`,
-    'Ros keeps short notes about you so it does not have to ask twice. Each note has a status:',
+    'Rous ✨ keeps short notes about you so it does not have to ask twice. Each note has a status:',
     [
       ...statuses.map(({ label, meaning }) => `- **${label}**: ${meaning}`),
       '- **Let go**: Archived by you, replaced or expired. Automatically learned plans and older guesses without fact details also move here after 60 days without repetition when they have fewer than two sources. You can bring them back while they remain in the archive.',
@@ -99,7 +99,7 @@ export function memoryMarkdown(view: MemoryView, exported: Date) {
       : []),
     ...(view.skills.length
       ? [
-          `## Skills Ros learned\n\nHow Ros did a task, written by Ros so it can follow the same steps next time.\n\n${view.skills
+          `## Skills Rous ✨ learned\n\nHow Rous ✨ did a task, written by Rous ✨ so it can follow the same steps next time.\n\n${view.skills
             .map(
               (skill) =>
                 `### ${text(skill.name)}\n\n${text(skill.description)} Updated on ${day(skill.updated)}.\n\n${skill.body

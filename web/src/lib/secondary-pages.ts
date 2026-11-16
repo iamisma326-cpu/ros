@@ -123,8 +123,8 @@ export function channelLabel(setup: ChannelSetupSummary | undefined, configured:
       awaiting_scan: 'Escanea el código QR para terminar',
       connected:
         setup.linkMode === 'self-chat'
-          ? 'Habla con Ros en «Mensaje a ti mismo»'
-          : 'Solo tu número elegido puede escribirle a Ros',
+          ? 'Habla con Rous ✨ en «Mensaje a ti mismo»'
+          : 'Solo tu número elegido puede escribirle a Rous ✨',
       disconnected: 'Reconectando con WhatsApp',
       logged_out: 'Vuelve a vincular la cuenta de WhatsApp',
       expired: 'El código QR caducó',
@@ -140,7 +140,7 @@ export function channelLabel(setup: ChannelSetupSummary | undefined, configured:
       : 'Esperando a que pulses Start en Telegram';
   }
   if (setup.allowedUserId)
-    return `Solo ${telegramIdentity(setup.allowedUserId, setup.pairedUser, setup.pairedUsername)} puede escribirle a Ros`;
+    return `Solo ${telegramIdentity(setup.allowedUserId, setup.pairedUser, setup.pairedUsername)} puede escribirle a Rous ✨`;
   if (setup.mode === 'polling') return null;
   return setup.webhookStatus === 'registered' ? 'Webhook registrado' : 'Termina de configurar la entrega';
 }

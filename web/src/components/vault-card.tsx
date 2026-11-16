@@ -28,7 +28,7 @@ export function VaultCardPayments({ cardId }: { cardId: string }) {
             <VaultActivityPages activity={activity} item={cardId} />
           </div>
         ) : (
-          <p className="statement-empty">Ros todavía no usó esta tarjeta.</p>
+          <p className="statement-empty">Rous ✨ todavía no usó esta tarjeta.</p>
         )}
       </section>
     </>

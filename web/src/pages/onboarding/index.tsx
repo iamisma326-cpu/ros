@@ -349,7 +349,7 @@ export function Onboarding({
     (waitingForServices || preparation !== 'ready' || completionFailed || runtimeError)
   ) {
     const failure =
-      runtimeError || error || (preparation === 'failed' ? 'Ros no pudo terminar la configuración.' : '');
+      runtimeError || error || (preparation === 'failed' ? 'Rous ✨ no pudo terminar la configuración.' : '');
     const runtime = runtimeStatus?.runtime;
     const activeRuntime = runtime && runtime.phase !== 'ready' ? runtime : runtimeStatus;
     const title =

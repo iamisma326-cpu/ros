@@ -165,7 +165,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     submit: () => {},
     upload: (_files: File[], _method: 'paste') => {},
   });
-  const placeholder = busy ? 'Envía otro mensaje a Ros…' : 'Escríbele a Ros…';
+  const placeholder = busy ? 'Envía otro mensaje a Rous ✨…' : 'Escríbele a Rous ✨…';
   const currentPlaceholder = useRef(placeholder);
   currentPlaceholder.current = placeholder;
   const extensions = useMemo(
@@ -184,7 +184,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     editorProps: {
       attributes: {
         role: 'textbox',
-        'aria-label': 'Mensaje para Ros',
+        'aria-label': 'Mensaje para Rous ✨',
         'aria-multiline': 'true',
         'aria-describedby': 'composer-keyboard-hint',
         class: 'composer-editor message-text',

@@ -336,7 +336,7 @@ export function FeedbackDiagnostics({
                       >
                         <strong>
                           {message.role === 'assistant'
-                            ? 'Ros'
+                            ? 'Rous ✨'
                             : message.role === 'user'
                               ? 'You'
                               : label(message.role, 'Mensaje')}

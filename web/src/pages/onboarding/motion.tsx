@@ -76,7 +76,7 @@ function Typing({ on = true }: { on?: boolean }) {
       className="ob-bubble ob-typing"
       data-on={on}
       role={on ? 'status' : undefined}
-      aria-label={on ? 'Ros is typing' : undefined}
+      aria-label={on ? 'Rous ✨ is typing' : undefined}
       aria-hidden={!on}
     >
       <span />

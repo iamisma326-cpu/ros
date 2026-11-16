@@ -341,7 +341,7 @@ export function Vault({ hidden = false, onAsk }: { hidden?: boolean; onAsk?(text
         {!pageMode && empty && (
           <div className="statement vault-start">
             <p className="statement-summary">
-              Ros todavía no tiene <b>accesos</b> ni <b>tarjetas</b>.
+              Rous ✨ todavía no tiene <b>accesos</b> ni <b>tarjetas</b>.
             </p>
             <div className="vault-doors">
               {[
@@ -354,7 +354,7 @@ export function Vault({ hidden = false, onAsk }: { hidden?: boolean; onAsk?(text
                 {
                   icon: KeyRound,
                   label: 'Añadir un acceso',
-                  detail: 'Ros inicia sesión cuando una tarea lo necesita',
+                  detail: 'Rous ✨ inicia sesión cuando una tarea lo necesita',
                   run: () => start('login'),
                 },
                 {

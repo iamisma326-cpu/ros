@@ -94,7 +94,7 @@ func (c *ControladorMenores) PrepararCuenta(w http.ResponseWriter, r *http.Reque
 func (c *ControladorMenores) ModeloYaConfigurado(w http.ResponseWriter, _ *http.Request) {
 	if !c.LLMListo {
 		escribirError(w, http.StatusServiceUnavailable,
-			"el modelo se configura en Ros: faltan LLM_MODELO o la clave del proveedor")
+			"el modelo se configura en Rous ✨: faltan LLM_MODELO o la clave del proveedor")
 		return
 	}
 	escribirJSON(w, http.StatusOK, map[string]any{
@@ -108,7 +108,7 @@ func (c *ControladorMenores) ModeloYaConfigurado(w http.ResponseWriter, _ *http.
 // que parecería un error de la interfaz.
 func (c *ControladorMenores) SinTelegram(w http.ResponseWriter, _ *http.Request) {
 	escribirError(w, http.StatusConflict,
-		"ros no tiene canal de telegram: los canales son whatsapp y la web")
+		"Rous ✨ no tiene canal de telegram: los canales son whatsapp y la web")
 }
 
 // PreparadoNoExiste: los avisos proactivos no se preparan por adelantado en
@@ -166,7 +166,7 @@ func (c *ControladorComentarios) Informe(w http.ResponseWriter, r *http.Request)
 	_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10)).Decode(&in)
 	escribirJSON(w, http.StatusOK, map[string]any{
 		"id":        "local",
-		"content":   "Ros✨ no envía informes a ningún servidor. Lo que escribas se guarda aquí.",
+		"content":   "Rous ✨ no envía informes a ningún servidor. Lo que escribas se guarda aquí.",
 		"expiresAt": "",
 	})
 }

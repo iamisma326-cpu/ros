@@ -88,7 +88,7 @@ func bloqueVariables(ctx ContextoPrompt) string {
 	// mensaje, whatsapp no esta conectado" aunque el dueno este escribiendo
 	// en el chat web, donde send_message siempre funciona
 	if ctx.Canal == modelos.CanalWeb {
-		b.WriteString("El dueño te está leyendo en el chat web de Ros. send_message entrega el mensaje en ese mismo chat: no hace falta WhatsApp y no debes pedirlo.\n")
+		b.WriteString("El dueño te está leyendo en el chat web de Rous ✨. send_message entrega el mensaje en ese mismo chat: no hace falta WhatsApp y no debes pedirlo.\n")
 	}
 
 	if ctx.NombreDueno != "" {

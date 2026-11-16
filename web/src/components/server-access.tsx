@@ -43,7 +43,7 @@ export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> 
       >
         <header className="server-access-header">
           <NodGlyph size={72} mode="still" />
-          <h1 id="server-access-title">Conecta con Ros</h1>
+          <h1 id="server-access-title">Conecta con Rous ✨</h1>
           <p>Escribe tu token de acceso para abrir tu asistente.</p>
         </header>
         <Field label="Token de acceso">

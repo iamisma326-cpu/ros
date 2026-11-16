@@ -44,7 +44,7 @@ export function Sidebar({
   const chatLabel = [
     'Chat',
     unreadCount || unreadPending ? unreadLabel : null,
-    presence === 'waiting' ? 'esperando por ti' : presence === 'working' ? 'Ros está trabajando' : null,
+    presence === 'waiting' ? 'esperando por ti' : presence === 'working' ? 'Rous ✨ está trabajando' : null,
   ]
     .filter(Boolean)
     .join(', ');
@@ -204,7 +204,7 @@ export function Sidebar({
         <a
           href="/"
           className="brand"
-          aria-label="Ros"
+          aria-label="Rous ✨"
           onClick={(event) => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
@@ -212,7 +212,7 @@ export function Sidebar({
           }}
         >
           <BrandMark />
-          <span>Ros</span>
+          <span>Rous ✨</span>
         </a>
       </div>
       <nav className="main-nav" aria-label="Navegación principal" id="sidebar-navigation">

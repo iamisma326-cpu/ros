@@ -555,8 +555,8 @@ export function VoiceSettings({ onBusyChange }: { onBusyChange(busy: boolean): v
           <p id={`${id}-permission-help`} className="field-hint">
             {desktopSettingsAvailable()
               ? /Mac/.test(navigator.platform)
-                ? 'Permite Ros en Ajustes del Sistema → Privacidad y seguridad → Micrófono.'
-                : 'Permite el acceso al micrófono para Ros en los ajustes de privacidad de tu dispositivo.'
+                ? 'Permite Rous ✨ en Ajustes del Sistema → Privacidad y seguridad → Micrófono.'
+                : 'Permite el acceso al micrófono para Rous ✨ en los ajustes de privacidad de tu dispositivo.'
               : 'Permite el micrófono en los permisos del navegador para este sitio y vuelve aquí.'}
           </p>
           <div className="dialog-actions">

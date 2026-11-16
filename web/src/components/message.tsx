@@ -126,7 +126,7 @@ export function MessageQuote({
       >
         <strong>
           {composing ? 'Respondiendo a ' : ''}
-          {message.role === 'assistant' ? 'Ros' : composing ? 'yourself' : 'Tú'}
+          {message.role === 'assistant' ? 'Rous ✨' : composing ? 'yourself' : 'Tú'}
         </strong>
         <span
           className="message-excerpt"
@@ -682,7 +682,7 @@ export function MessageBubble({
     <article
       ref={articleElement}
       className={`message message-${message.role}${grouped ? ' message-grouped' : ''}${arriving ? ' message-arriving' : ''}${panel ? ' message-panel-open' : ''}`}
-      aria-label={streaming ? 'Ros está respondiendo' : message.role === 'user' ? 'Tú' : 'Ros'}
+      aria-label={streaming ? 'Rous ✨ está respondiendo' : message.role === 'user' ? 'Tú' : 'Rous ✨'}
       data-message-id={streaming ? undefined : message.id}
       onMouseUp={selectQuote}
       onKeyUp={selectQuote}
@@ -914,13 +914,13 @@ export function MessageBubble({
                 ) : (
                   agentReaction && (
                     <Tooltip
-                      content={`Ros reacted: ${reactionName(agentReaction)}`}
+                      content={`Rous ✨ reacted: ${reactionName(agentReaction)}`}
                       key={agentReaction}
                     >
                       <span
                         className={reactionClass}
                         role="img"
-                        aria-label={`Ros reacted: ${reactionName(agentReaction)}`}
+                        aria-label={`Rous ✨ reacted: ${reactionName(agentReaction)}`}
                       >
                         {agentReaction}
                       </span>

@@ -105,7 +105,7 @@ export function FeedbackLauncher({
           >
             <div className="feedback-discovery-heading">
               <BrandMark small />
-              <h2 id={title}>Ayuda a mejorar Ros</h2>
+              <h2 id={title}>Ayuda a mejorar Rous ✨</h2>
             </div>
             <p id={description}>
               Cuéntanos qué funciona, qué falló o qué te gustaría ver. Leemos todos los

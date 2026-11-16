@@ -74,7 +74,7 @@ export function ManualMcpDialog({
           </span>
           <div>
             <DialogTitle>Conectar un servidor MCP</DialogTitle>
-            <DialogDescription>Añade un servidor para usar sus herramientas en Ros.</DialogDescription>
+            <DialogDescription>Añade un servidor para usar sus herramientas en Rous ✨.</DialogDescription>
           </div>
         </div>
         <form onSubmit={(event) => void submit(event)} autoComplete="off">

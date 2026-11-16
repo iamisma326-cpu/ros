@@ -317,7 +317,7 @@ export function SetupActions({
     try {
       if (popup) {
         popup.opener = null;
-        popup.document.title = 'Conectar con Ros';
+        popup.document.title = 'Conectar con Rous ✨';
         popup.document.body.textContent = 'Preparando el acceso seguro…';
       }
     } catch {}
@@ -352,7 +352,7 @@ export function SetupActions({
         }
         const app = result.apps.get(href);
         if (!app || app.available === false) {
-          fail('Este enlace de inicio de sesión ya no está disponible. Pídele a Ros que conecte otra vez.');
+          fail('Este enlace de inicio de sesión ya no está disponible. Pídele a Rous ✨ que conecte otra vez.');
           return;
         }
         if (app.pairingConfirmed === true) {
@@ -366,7 +366,7 @@ export function SetupActions({
         if (!current()) return;
       }
       if (Date.now() >= deadline) {
-        fail('El enlace de inicio de sesión caducó. Pídele a Ros que conecte otra vez.');
+        fail('El enlace de inicio de sesión caducó. Pídele a Rous ✨ que conecte otra vez.');
         return;
       }
       timer.current = window.setTimeout(() => void check(), 5000);
@@ -442,7 +442,7 @@ export function SetupActions({
     } catch {
       popup?.close();
       if (!current()) return;
-      fail('No se pudo abrir este enlace de inicio de sesión. Pídele a Ros que conecte otra vez.');
+      fail('No se pudo abrir este enlace de inicio de sesión. Pídele a Rous ✨ que conecte otra vez.');
     }
   }
   const pending = actions.filter(

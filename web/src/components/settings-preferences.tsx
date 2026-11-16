@@ -385,7 +385,7 @@ export function GeneralPreferences({
       <section className="account-region account-links" aria-labelledby={`${id}-community`}>
         <h3 id={`${id}-community`}>Comunidad</h3>
         <p className="field-hint">
-          Habla con otras personas que usan Ros en{' '}
+          Habla con otras personas que usan Rous ✨ en{' '}
           <a href={communityLinks.discord} target="_blank" rel="noreferrer">
             Discord
           </a>{' '}

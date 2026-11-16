@@ -77,7 +77,7 @@ const stages: Array<{ id: Stage; label: string; hint: string }> = [
     label: 'Lo mencionaste una vez',
     hint: 'Lo oí una vez. Es una suposición hasta que lo confirmes o lo vuelvas a decir.',
   },
-  { id: 'observed', label: 'Aprendido', hint: 'Lo oí en dos o más mensajes. Ros lo usa.' },
+  { id: 'observed', label: 'Aprendido', hint: 'Lo oí en dos o más mensajes. Rous ✨ lo usa.' },
   { id: 'stated', label: 'Confirmado', hint: 'Lo dijiste, lo escribiste o lo confirmaste.' },
   {
     id: 'archive',
@@ -87,7 +87,7 @@ const stages: Array<{ id: Stage; label: string; hint: string }> = [
   {
     id: 'skills',
     label: 'Habilidades',
-    hint: 'Cómo hizo Ros una tarea, escrito por Ros a partir de lo que hizo y leyó. La próxima vez lo sigue.',
+    hint: 'Cómo hizo Rous ✨ una tarea, escrito por Rous ✨ a partir de lo que hizo y leyó. La próxima vez lo sigue.',
   },
 ];
 const stageLabel = Object.fromEntries(stages.map((stage) => [stage.id, stage.label])) as Record<
@@ -105,7 +105,7 @@ const reasons: Record<MemoryArchived['reason'], string> = {
   manual: 'Archivado por ti',
 };
 const channels: Record<string, string> = {
-  web: 'Ros web',
+  web: 'Rous ✨ web',
   telegram: 'Telegram',
   whatsapp: 'WhatsApp',
 };
@@ -1069,25 +1069,25 @@ function ImportNotes({
           {result
             ? [
                 result.added
-                  ? `Ahora Ros sabe ${formatNumber(result.added)} ${result.added === 1 ? 'cosa más' : 'cosas más'} sobre ti.`
+                  ? `Ahora Rous ✨ sabe ${formatNumber(result.added)} ${result.added === 1 ? 'cosa más' : 'cosas más'} sobre ti.`
                   : '',
                 result.existing
                   ? `${formatNumber(result.existing)} ${result.existing === 1 ? 'ya estaba guardado' : 'ya estaban guardados'}.`
                   : '',
                 result.skipped
-                  ? `${formatNumber(result.skipped)} ${result.skipped === 1 ? 'parecía una contraseña o un número de tarjeta' : 'parecían contraseñas o números de tarjeta'}, así que Ros ${result.skipped === 1 ? 'lo dejó fuera' : 'los dejó fuera'}.`
+                  ? `${formatNumber(result.skipped)} ${result.skipped === 1 ? 'parecía una contraseña o un número de tarjeta' : 'parecían contraseñas o números de tarjeta'}, así que Rous ✨ ${result.skipped === 1 ? 'lo dejó fuera' : 'los dejó fuera'}.`
                   : '',
               ]
                 .filter(Boolean)
                 .join(' ')
             : reviewing
-              ? 'Quita lo que no quieras que Ros guarde.'
+              ? 'Quita lo que no quieras que Rous ✨ guarde.'
               : 'Copia este texto en ChatGPT, Claude o Gemini y pega su respuesta abajo.'}
         </DialogDescription>
         {result ? (
           <div className="memory-form">
             <Button autoFocus onClick={onFinish}>
-              Seguir usando Ros
+              Seguir usando Rous ✨
             </Button>
           </div>
         ) : (
@@ -1465,7 +1465,7 @@ export function Memory({
         ))
       ) : (
         <p className="memory-empty">
-          {search ? 'Aquí no hay nada.' : 'Nothing yet. Ros writes one after a task worth repeating.'}
+          {search ? 'Aquí no hay nada.' : 'Nothing yet. Rous ✨ writes one after a task worth repeating.'}
         </p>
       )
     ) : stage === 'archive' ? (
@@ -1503,7 +1503,7 @@ export function Memory({
           'Aquí no hay nada.'
         ) : (
           <>
-            Nada todavía. Cuéntale algo a Ros para que lo recuerde, añade una nota o{' '}
+            Nada todavía. Cuéntale algo a Rous ✨ para que lo recuerde, añade una nota o{' '}
             <button type="button" onClick={() => setImporting(true)}>
               importa desde otro asistente
             </button>
@@ -1655,7 +1655,7 @@ export function Memory({
               onClick={() => {
                 setExporting(true);
                 setSettingError('');
-                downloadExport('/api/memory/export', 'memoria-ros.md', 'Tu memoria')
+                downloadExport('/api/memory/export', 'memoria-rous.md', 'Tu memoria')
                   .catch((cause) => setSettingError(errorMessage(cause)))
                   .finally(() => setExporting(false));
               }}

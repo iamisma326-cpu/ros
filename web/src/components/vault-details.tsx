@@ -468,7 +468,7 @@ export function VaultDetails({
 
   const host = entry.kind === 'login' ? originLabel(entry.origin) : '';
   const name = details?.label ?? entry.label;
-  const removal = `Ros va a quitar “${name}”${host ? ` de ${host}` : ''} de tu bóveda. No se puede deshacer.`;
+  const removal = `Rous ✨ va a quitar “${name}”${host ? ` de ${host}` : ''} de tu bóveda. No se puede deshacer.`;
   const copyButton = (label: string, onClick: () => void) => (
     <Button
       type="button"

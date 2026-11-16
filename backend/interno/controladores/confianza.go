@@ -249,5 +249,5 @@ func (c *ControladorInterfaz) Pasos(w http.ResponseWriter, r *http.Request) {
 // nada.
 func (c *ControladorInterfaz) Comando(w http.ResponseWriter, r *http.Request) {
 	escribirError(w, http.StatusNotFound,
-		"ros no ejecuta comandos de terminal: este paso no existe")
+		"Rous ✨ no ejecuta comandos de terminal: este paso no existe")
 }

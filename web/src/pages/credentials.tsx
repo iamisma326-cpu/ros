@@ -42,9 +42,9 @@ function PrivateFormFrame({
   return (
     <Element className={embedded ? 'credential-embedded' : 'credential-page'}>
       {!embedded && (
-        <a href="/" onClick={returnToChat} className="credential-brand" aria-label="Inicio de Ros">
+        <a href="/" onClick={returnToChat} className="credential-brand" aria-label="Inicio de Rous ✨">
           <BrandMark />
-          <span>Ros</span>
+          <span>Rous ✨</span>
         </a>
       )}
       {children}
@@ -126,7 +126,7 @@ function PaymentForm({ id, embedded, onClose }: PrivateFormProps) {
         }
       } catch {
         if (!controller.signal.aborted && version === updates.current)
-          setError('Esta solicitud de pago no está disponible. Pídele a Ros que revise el pago.');
+          setError('Esta solicitud de pago no está disponible. Pídele a Rous ✨ que revise el pago.');
       }
     };
     void refresh();
@@ -170,7 +170,7 @@ function PaymentForm({ id, embedded, onClose }: PrivateFormProps) {
     } catch {
       if (!controller.signal.aborted) {
         setStatus('uncertain');
-        setError('El resultado no está confirmado. Pídele a Ros que revise el pedido antes de reintentarlo.');
+        setError('El resultado no está confirmado. Pídele a Rous ✨ que revise el pedido antes de reintentarlo.');
         try {
           const result = await api<{ status: PaymentStatus }>(`${path}/status`, {
             signal: controller.signal,
@@ -208,10 +208,10 @@ function PaymentForm({ id, embedded, onClose }: PrivateFormProps) {
         {saving || status === 'entering' ? (
           <Loading label="Enviando tu tarjeta…" />
         ) : status === 'submitted' ? (
-          <p>Ros revisará el resultado y seguirá con tu tarea en la misma conversación.</p>
+          <p>Rous ✨ revisará el resultado y seguirá con tu tarea en la misma conversación.</p>
         ) : status === 'uncertain' ? (
           <p>
-            Puede que la tarjeta haya llegado al sitio. Pídele a Ros que revise el pedido antes de
+            Puede que la tarjeta haya llegado al sitio. Pídele a Rous ✨ que revise el pedido antes de
             reintentarlo.
           </p>
         ) : status === 'expired' ? (
@@ -399,7 +399,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
       {},
       () => setRetried(true),
       uncertain
-        ? 'Ros no pudo comprobar este paso del inicio de sesión. Vuelve al chat y pídele que revise la página.'
+        ? 'Rous ✨ no pudo comprobar este paso del inicio de sesión. Vuelve al chat y pídele que revise la página.'
         : 'No se pudo pedir un paso nuevo del inicio de sesión. Vuelve al chat para revisar esta tarea.',
     );
   }
@@ -436,7 +436,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
       '/method',
       { methodId },
       submitted,
-      'Este método no pudo continuar. Pídele a Ros que revise la página de inicio de sesión.',
+      'Este método no pudo continuar. Pídele a Rous ✨ que revise la página de inicio de sesión.',
     );
   }
   function useSaved(entryId: string) {
@@ -457,7 +457,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
         listed = true;
         setManager({ stage: 'list', account, logins: result.logins });
       },
-      `Ros couldn’t open ${managerName}. Try again.`,
+      `Rous ✨ couldn’t open ${managerName}. Try again.`,
       true,
     );
     if (!listed)
@@ -491,7 +491,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
       '',
       input,
       submitted,
-      'No se pudo confirmar la respuesta del inicio de sesión. Pídele a Ros que revise el sitio antes de reintentarlo.',
+      'No se pudo confirmar la respuesta del inicio de sesión. Pídele a Rous ✨ que revise el sitio antes de reintentarlo.',
       true,
     );
   }
@@ -507,7 +507,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
         {saving && manager?.stage === 'waiting' ? (
           <div className="credential-complete" role="status" aria-live="polite">
             <h1>Aprueba en {managerName}</h1>
-            <p>{managerName} pregunta antes de que Ros pueda leer tus accesos.</p>
+            <p>{managerName} pregunta antes de que Rous ✨ pueda leer tus accesos.</p>
             <Loading label={`Esperando a ${managerName}…`} />
           </div>
         ) : saving ? (
@@ -540,7 +540,7 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
             <LockKeyhole size={32} />
             <h1>
               {retried
-                ? 'Ros está continuando el inicio de sesión.'
+                ? 'Rous ✨ está continuando el inicio de sesión.'
                 : uncertain
                   ? 'El resultado es desconocido.'
                   : 'Este enlace ha caducado.'}
@@ -549,8 +549,8 @@ function CredentialForm({ id, embedded, onClose, onRequestChange }: PrivateFormP
               {retried
                 ? 'Vuelve al chat para seguir esta tarea.'
                 : uncertain
-                  ? 'Puede que el inicio de sesión haya llegado al sitio. Pídele a Ros que revise el resultado antes de reintentarlo.'
-                  : 'Pídele a Ros que revise otra vez la página de inicio de sesión.'}
+                  ? 'Puede que el inicio de sesión haya llegado al sitio. Pídele a Rous ✨ que revise el resultado antes de reintentarlo.'
+                  : 'Pídele a Rous ✨ que revise otra vez la página de inicio de sesión.'}
             </p>
             {!retried && (
               <Button disabled={saving} onClick={() => void retry()}>

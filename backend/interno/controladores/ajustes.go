@@ -18,14 +18,14 @@ import (
 
 // avisoPrivacidad es el texto real de lo que ros guarda. se sirve en markdown
 // porque la pantalla lo pinta tal cual.
-const avisoPrivacidad = `Ros es un asistente personal de un solo dueño. No hay registro, no hay
+const avisoPrivacidad = `Rous ✨ es un asistente personal de un solo dueño. No hay registro, no hay
 terceros y no hay publicidad.
 
 ## Qué se guarda
 
 - **Conversaciones.** Cada mensaje que escribes, y cada respuesta, en la base de datos de tu
-  proyecto (Postgres en Neon). Se guardan también las herramientas que Ros usó y su resultado.
-- **Memoria.** Las notas que Ros decide recordar y las que tú le pidas que olvide.
+  proyecto (Postgres en Neon). Se guardan también las herramientas que Rous ✨ usó y su resultado.
+- **Memoria.** Las notas que Rous ✨ decide recordar y las que tú le pidas que olvide.
 - **Bóveda.** Accesos y tarjetas que tú agregues. Las contraseñas se guardan cifradas con
   AES-256-GCM y solo se descifran cuando pides verlas; ese momento queda en la actividad.
 - **Preferencias.** Zona horaria, idioma y horario de silencio.

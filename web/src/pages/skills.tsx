@@ -40,7 +40,7 @@ export function Skills() {
     <section className="content-page secondary-page skills-page">
       <PageTitle path="/skills" />
       <p className="skills-intro">
-        Lo que Ros sabe hacer. Cada guía se carga en la conversación cuando hace falta, así que
+        Lo que Rous ✨ sabe hacer. Cada guía se carga en la conversación cuando hace falta, así que
         puede explicarte cómo trabaja sin gastar contexto en todo a la vez.
       </p>
 
@@ -60,7 +60,7 @@ export function Skills() {
       ) : !lista.data ? (
         <Loading label="Cargando habilidades…" />
       ) : !habilidades.length ? (
-        <Notice>Ros todavía no tiene guías instaladas.</Notice>
+        <Notice>Rous ✨ todavía no tiene guías instaladas.</Notice>
       ) : !filtradas.length ? (
         <Notice>Ninguna habilidad coincide con «{consulta}».</Notice>
       ) : (

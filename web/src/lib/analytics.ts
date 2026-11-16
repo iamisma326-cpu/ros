@@ -1,4 +1,4 @@
-// Ros no envia telemetria. Este archivo conserva las firmas de la interfaz
+// Rous ✨ no envia telemetria. Este archivo conserva las firmas de la interfaz
 // portada de nod para no tocar sus ~28 puntos de llamada, pero no hace nada.
 //
 // Si algun dia se quiere telemetria propia, se implementa aqui.

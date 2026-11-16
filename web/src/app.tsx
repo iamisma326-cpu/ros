@@ -702,14 +702,14 @@ function AccountApp({
     else
       return (
         <main className="empty-state">
-          <p>Abrir Ros en la app de escritorio.</p>
+          <p>Abrir Rous ✨ en la app de escritorio.</p>
         </main>
       );
-  if (sessionState.loading) return <SetupProgress title="Abriendo Ros…" />;
+  if (sessionState.loading) return <SetupProgress title="Abriendo Rous ✨…" />;
   if (!session?.user || !session.settings)
     return (
       <main className="initial-loading">
-        <Notice>{sessionState.error || 'No se pudo abrir Ros.'}</Notice>
+        <Notice>{sessionState.error || 'No se pudo abrir Rous ✨.'}</Notice>
         <Button variant="outline" onClick={() => void sessionState.refresh()}>
           Reintentar
         </Button>
@@ -761,7 +761,7 @@ export function App({ sessionState }: { sessionState: ReturnType<typeof useSessi
     <>
       {desktopSettingsAvailable() && <div className="desktop-titlebar" aria-hidden="true" />}
       {updating ? (
-        <SetupProgress title="Actualizando Ros…" description="Ros se abre de nuevo cuando termina." />
+        <SetupProgress title="Actualizando Rous ✨…" description="Rous ✨ se abre de nuevo cuando termina." />
       ) : /^\/privacy\/?$/.test(path) ? (
         <Privacy />
       ) : (

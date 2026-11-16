@@ -234,7 +234,7 @@ export function AppAccountManager({
           <DialogTitle>Desconectar de {selected?.name.replace(/\s+MCP$/i, '')}?</DialogTitle>
           <DialogDescription data-analytics-private>
             {selected && accountLabel(selected)}
-            <span>Ros perderá el acceso a esta cuenta. Puedes volver a conectarla más adelante.</span>
+            <span>Rous ✨ perderá el acceso a esta cuenta. Puedes volver a conectarla más adelante.</span>
           </DialogDescription>
           {disconnectError && (
             <div data-analytics-private>

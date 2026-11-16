@@ -80,11 +80,11 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
           <Bubble>
             {canSubscribe ? (
               <>
-                <strong>Mantente al día.</strong> Déjanos tu correo para recibir novedades sobre Ros
+                <strong>Mantente al día.</strong> Déjanos tu correo para recibir novedades sobre Rous ✨
                 y otros productos de n8n.
               </>
             ) : (
-              <>Únete a la comunidad de Ros en Discord o en el foro.</>
+              <>Únete a la comunidad de Rous ✨ en Discord o en el foro.</>
             )}
           </Bubble>,
         ]}
@@ -172,7 +172,7 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
             onClick={() => captureAnalytics('onboarding_community_opened', { channel: 'discord' })}
           >
             <ServiceLogo slug="discord" logoUrl="/logos/discord.svg" size={18} />
-            <span>Habla con el equipo de Ros y la comunidad en Discord</span>
+            <span>Habla con el equipo de Rous ✨ y la comunidad en Discord</span>
             <ArrowUpRight size={16} aria-hidden="true" />
           </a>
           <a
@@ -182,7 +182,7 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
             onClick={() => captureAnalytics('onboarding_community_opened', { channel: 'forum' })}
           >
             <ServiceLogo slug="n8n" logoUrl="/logos/n8n.svg" size={18} />
-            <span>Comparte ideas y ayuda a mejorar Ros en el foro</span>
+            <span>Comparte ideas y ayuda a mejorar Rous ✨ en el foro</span>
             <ArrowUpRight size={16} aria-hidden="true" />
           </a>
         </div>

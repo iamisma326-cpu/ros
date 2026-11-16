@@ -26,8 +26,8 @@ function DesktopNotificationPrompt({ ownerId, messageId }: { ownerId: string; me
   return (
     <aside className="notification-choice" aria-label="Notificaciones">
       <div className="notification-choice-copy">
-        <strong>Recibe avisos de Ros</strong>
-        <p>Deja que Ros te avise cuando la respuesta esté lista aunque no estés.</p>
+        <strong>Recibe avisos de Rous ✨</strong>
+        <p>Deja que Rous ✨ te avise cuando la respuesta esté lista aunque no estés.</p>
       </div>
       <div className="notification-choice-actions">
         <Button

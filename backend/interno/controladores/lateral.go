@@ -510,7 +510,7 @@ func (c *ControladorLateral) OlvidarNota(w http.ResponseWriter, r *http.Request)
 func (c *ControladorLateral) ExportarMemoria(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	var b strings.Builder
-	b.WriteString("# Memoria de Ros\n")
+	b.WriteString("# Memoria de Rous ✨\n")
 
 	for _, area := range modelos.AreasMemoria {
 		filas, err := c.Repo.MemoriaDeArea(ctx, c.dueno(), area)
@@ -528,7 +528,7 @@ func (c *ControladorLateral) ExportarMemoria(w http.ResponseWriter, r *http.Requ
 	}
 
 	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
-	w.Header().Set("Content-Disposition", `attachment; filename="ros-memory.md"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="rous-memory.md"`)
 	_, _ = w.Write([]byte(b.String()))
 }
 

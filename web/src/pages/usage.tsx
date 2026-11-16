@@ -50,7 +50,7 @@ const day = 86_400_000;
 const sources: Record<TrustSource, { icon: typeof Zap; label: string }> = {
   chat: { icon: MessageCircle, label: '' },
   task: { icon: MessageCircle, label: 'Tarea' },
-  started: { icon: ScanSearch, label: 'Tarea iniciada por Ros' },
+  started: { icon: ScanSearch, label: 'Tarea iniciada por Rous ✨' },
   schedule: { icon: CalendarClock, label: 'Programación' },
   event: { icon: Zap, label: '' },
   check: { icon: ScanSearch, label: 'Comprobación de actividad' },
@@ -198,9 +198,9 @@ function Month({ view }: { view: TrustView }) {
   const notes = [
     month.planUsd > 0 &&
       `Tu plan de ChatGPT cubrió unos ${money(month.planUsd)}${month.spentUsd > 0 ? ' más' : ''} a precios de API.`,
-    month.unpriced && 'Parte del uso no tiene precio en Ros, como un modelo local o gratuito.',
+    month.unpriced && 'Parte del uso no tiene precio en Rous ✨, como un modelo local o gratuito.',
     month.backgroundUsd > 0 &&
-      `${money(month.backgroundUsd)} fue trabajo en segundo plano: revisiones de fuentes, programaciones y tareas que inició Ros.`,
+      `${money(month.backgroundUsd)} fue trabajo en segundo plano: revisiones de fuentes, programaciones y tareas que inició Rous ✨.`,
     month.outside.length > 0 &&
       `De eso, ${month.outside.map((item) => `${outsideNames[item.kind]} ${money(item.costUsd)}`).join(', ')} corrió fuera de una revisión o tarea.`,
   ].filter((note): note is string => Boolean(note));

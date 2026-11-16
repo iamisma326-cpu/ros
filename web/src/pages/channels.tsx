@@ -35,12 +35,12 @@ const providers = [
   {
     id: 'telegram' as const,
     name: 'Telegram',
-    description: 'Habla con Ros en Telegram.',
+    description: 'Habla con Rous ✨ en Telegram.',
   },
   {
     id: 'whatsapp' as const,
     name: 'WhatsApp',
-    description: 'Habla con Ros en WhatsApp.',
+    description: 'Habla con Rous ✨ en WhatsApp.',
   },
 ];
 const channelStatus = {
@@ -198,7 +198,7 @@ function ChannelSetupStep({
     <>
       <p>
         Usa esta misma configuración de callback en Meta y suscribe la app a los mensajes. Expón
-        solo esta ruta; deja el resto de Ros privado.
+        solo esta ruta; deja el resto de Rous ✨ privado.
       </p>
       <Field
         label="Callback HTTPS pública"
@@ -300,9 +300,9 @@ function ChannelCard({
       description={provider.description}
       detail={
         error
-          ? `${setup?.managed ? 'Gestionado por Ros. ' : ''}${error}`
+          ? `${setup?.managed ? 'Gestionado por Rous ✨. ' : ''}${error}`
           : setup?.managed
-            ? 'Gestionado por Ros'
+            ? 'Gestionado por Rous ✨'
             : undefined
       }
       badge={
@@ -335,7 +335,7 @@ function ChannelCard({
                   <DialogTitle>Finish {provider.name} setup</DialogTitle>
                   <DialogDescription>
                     {setup?.webhookStatus === 'registration_pending'
-                      ? 'Reinicia Ros para reintentar la configuración guardada.'
+                      ? 'Reinicia Rous ✨ para reintentar la configuración guardada.'
                       : 'Termina el callback en Meta y suscribe los mensajes.'}
                   </DialogDescription>
                   {setup?.webhookUrl && (
@@ -567,7 +567,7 @@ export function Channels() {
       <header className="page-heading secondary-heading">
         <PageTitle path="/channels" />
         <p className="channel-runtime-note">
-          Ros debe estar en marcha para recibir mensajes. Si Ros corre en esta computadora,
+          Rous ✨ debe estar en marcha para recibir mensajes. Si Rous ✨ corre en esta computadora,
           mantenla despierta.
         </p>
       </header>
@@ -636,7 +636,7 @@ export function Channels() {
             ¿Desconectar {removing === 'whatsapp' ? 'WhatsApp' : 'Telegram'}?
           </DialogTitle>
           <DialogDescription>
-            Ros dejará de recibir mensajes aquí. Puedes volver a conectarlo cuando quieras.
+            Rous ✨ dejará de recibir mensajes aquí. Puedes volver a conectarlo cuando quieras.
           </DialogDescription>
           {removeError && <Notice>{removeError}</Notice>}
           <div className="channel-remove-actions">
@@ -819,7 +819,7 @@ export function Channels() {
               </DialogTitle>
               <DialogDescription>
                 {selected?.setup?.connectionState === 'connected'
-                  ? 'Mantén Ros en marcha para recibir mensajes.'
+                  ? 'Mantén Rous ✨ en marcha para recibir mensajes.'
                   : 'Vincula una cuenta con un código QR.'}
               </DialogDescription>
               <WhatsAppSetup
@@ -852,7 +852,7 @@ export function Channels() {
               <DialogTitle>{whatsappSteps[step]}</DialogTitle>
               <DialogDescription>
                 {step === 0
-                  ? 'Conéctalo en unos pocos pasos. Ros comprueba tus credenciales antes de guardarlas.'
+                  ? 'Conéctalo en unos pocos pasos. Rous ✨ comprueba tus credenciales antes de guardarlas.'
                   : 'Las credenciales se quedan en este formulario seguro, fuera de la conversación.'}
               </DialogDescription>
               {error && <Notice>{error}</Notice>}

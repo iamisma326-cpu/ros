@@ -254,7 +254,7 @@ export function restartDesktopUpdate() {
 
 export async function retryDesktopRuntime() {
   const bridge = (window as DesktopWindow).nodDesktop;
-  if (!bridge?.prepare) throw new Error('Reinicia Ros para volver a intentar preparar tu espacio de trabajo.');
+  if (!bridge?.prepare) throw new Error('Reinicia Rous ✨ para volver a intentar preparar tu espacio de trabajo.');
   const status = await bridge.prepare({ retry: true });
   const failure =
     status.error ||

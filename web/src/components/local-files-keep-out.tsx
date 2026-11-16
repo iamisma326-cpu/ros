@@ -35,7 +35,7 @@ export function LocalFilesKeepOut() {
         <span>Fuera de tus archivos locales</span>
       </div>
       <p className="field-hint">
-        Ros nunca abre ni cambia nada en estas carpetas. Pídele a Ros que añada una; aquí solo
+        Rous ✨ nunca abre ni cambia nada en estas carpetas. Pídele a Rous ✨ que añada una; aquí solo
         puedes quitarlas tú.
       </p>
       {data.paths.map((folder) => (
@@ -44,7 +44,7 @@ export function LocalFilesKeepOut() {
           <Button
             variant="ghost"
             size="sm"
-            aria-label={`Let Ros into ${folder} again`}
+            aria-label={`Let Rous ✨ into ${folder} again`}
             disabled={busy}
             onClick={() => void letIn(folder)}
           >

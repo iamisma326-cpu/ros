@@ -134,7 +134,7 @@ export async function setBrowserNotifications(
   window.localStorage.setItem(key, 'enabled');
   let notification;
   try {
-    notification = new window.Notification('Ros', {
+    notification = new window.Notification('Rous ✨', {
       body: 'Las notificaciones están activadas.',
       icon: new URL('/nod-logo.png', window.location.origin).href,
       tag: key,
@@ -143,7 +143,7 @@ export async function setBrowserNotifications(
     if (previous === null) window.localStorage.removeItem(key);
     else window.localStorage.setItem(key, previous === 'enabled' ? 'disabled' : previous);
     window.dispatchEvent(new Event(changed));
-    throw new Error('Este navegador no puede mostrar notificaciones aquí. Usa la app de escritorio de Ros.');
+    throw new Error('Este navegador no puede mostrar notificaciones aquí. Usa la app de escritorio de Rous ✨.');
   }
   notification.onshow = () => {
     if (!isCurrent() || !browserNotificationStatus(ownerId).enabled) notification.close();
@@ -201,8 +201,8 @@ export async function deliverBrowserNotification(
       key,
       JSON.stringify({ createdAt: message.createdAt, ids: [...ids, message.id] }),
     );
-    const notification = new window.Notification('Ros', {
-      body: 'Ros tiene una respuesta nueva para ti.',
+    const notification = new window.Notification('Rous ✨', {
+      body: 'Rous ✨ tiene una respuesta nueva para ti.',
       icon: new URL('/nod-logo.png', window.location.origin).href,
       tag: key,
     });

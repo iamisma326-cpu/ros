@@ -1,4 +1,4 @@
-// La marca de Ros: la gatita clásica de ASCII
+// La marca de Rous ✨: la gatita clásica de ASCII
 //
 //   /\_/\
 //  ( o.o )

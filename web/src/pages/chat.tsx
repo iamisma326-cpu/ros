@@ -265,7 +265,7 @@ function TaskCards({
   return (
     <article
       className={`message message-assistant${grouped ? ' message-grouped' : ''}`}
-      aria-label="Ros"
+      aria-label="Rous ✨"
       data-message-id={id}
       tabIndex={-1}
     >
@@ -2439,7 +2439,7 @@ export function Chat({
           {spendingPaused && trust?.limit && (
             <Notice kind="info">
               Has llegado a tu límite mensual de gasto de {money(trust.limit.monthlyUsd)}. Súbelo o
-              quítalo en <a href="/usage">Uso</a>, o pídeselo a Ros aquí.
+              quítalo en <a href="/usage">Uso</a>, o pídeselo a Rous ✨ aquí.
             </Notice>
           )}
           <div

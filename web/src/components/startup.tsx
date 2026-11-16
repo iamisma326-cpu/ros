@@ -78,11 +78,11 @@ export function ChatSkeleton({
           ) : slow ? (
             <span key="slow">Preparando las cosas…</span>
           ) : (
-            <span className="sr-only">Abriendo Ros…</span>
+            <span className="sr-only">Abriendo Rous ✨…</span>
           )}
         </p>
         <div className="composer ghost-composer" aria-hidden="true">
-          <p>Escríbele a Ros…</p>
+          <p>Escríbele a Rous ✨…</p>
           <div className="composer-tools">
             <div className="composer-left" />
             <div className="composer-right">

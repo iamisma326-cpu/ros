@@ -468,7 +468,7 @@ export function AppDiscoveryDialog({
                 ? 'Inicia sesión para conectar tu cuenta.'
                 : paths.some((path) => path.kind === 'cli')
                   ? 'Guarda las credenciales. El comando no se comprueba durante la configuración.'
-                  : 'Ros comprobará el acceso antes de conectar.'}
+                  : 'Rous ✨ comprobará el acceso antes de conectar.'}
             </DialogDescription>
           </div>
         </div>

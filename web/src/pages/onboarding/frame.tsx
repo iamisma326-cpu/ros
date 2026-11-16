@@ -5,11 +5,11 @@ import { NodGlyph } from '../../components/motion';
 import { Button } from '../../components/ui';
 
 const stepNames: Record<OnboardingStep, string> = {
-  welcome: 'Bienvenido a Ros',
+  welcome: 'Bienvenido a Rous ✨',
   about: 'Sobre ti',
   email: 'Conecta tu correo',
   brain: 'Conecta un proveedor de IA',
-  privacy: 'Ayuda a mejorar Ros',
+  privacy: 'Ayuda a mejorar Rous ✨',
   join: 'Mantente al día',
 };
 
@@ -37,7 +37,7 @@ export function OnboardingFrame({
         <header className="ob-header">
           <div className="ob-brand">
             <NodGlyph mode="still" />
-            <span>Ros</span>
+            <span>Rous ✨</span>
           </div>
           <div
             className="ob-dots"

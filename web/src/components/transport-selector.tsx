@@ -5,7 +5,7 @@ import { Notice } from './ui';
 /**
  * Selector de transporte de WhatsApp (R3.1).
  *
- * Ros puede hablar con WhatsApp de dos maneras: con un teléfono vinculado por
+ * Rous ✨ puede hablar con WhatsApp de dos maneras: con un teléfono vinculado por
  * QR (whatsmeow) o con la Cloud API de Meta. El servidor decide cuál está
  * arrancado; aquí solo se elige cuál se usa y se dice claramente por qué el
  * otro no se puede usar todavía.
@@ -83,7 +83,7 @@ export function TransportSelector({ disabled = false }: { disabled?: boolean }) 
       {error && <Notice>{error}</Notice>}
       {activo ? (
         <p className="hint">
-          Ahora mismo Ros usa <strong>{activo.label}</strong>. El cambio se aplica al instante y se
+          Ahora mismo Rous ✨ usa <strong>{activo.label}</strong>. El cambio se aplica al instante y se
           recuerda al reiniciar.
         </p>
       ) : null}

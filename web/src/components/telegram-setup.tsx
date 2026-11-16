@@ -91,7 +91,7 @@ export function TelegramSetup({
   const setupError =
     error ||
     (unavailable && !state.paired && !setup?.managed
-      ? 'Configura la bóveda segura de Ros para conectar Telegram.'
+      ? 'Configura la bóveda segura de Rous ✨ para conectar Telegram.'
       : '');
 
   function verify(event: React.FormEvent) {
@@ -110,7 +110,7 @@ export function TelegramSetup({
       {setupError && <Notice>{setupError}</Notice>}
       {setup?.managed && (
         <p>
-          Telegram ya está configurado en Ros. Cambia su configuración ahí y reinicia Ros.
+          Telegram ya está configurado en Rous ✨. Cambia su configuración ahí y reinicia Rous ✨.
         </p>
       )}
       {state.paired || setup?.managed ? null : (
@@ -212,7 +212,7 @@ export function TelegramSetup({
                     <div className="telegram-setup-content">
                       {state.needsDelivery ? (
                         <>
-                          <p>Tu bot está guardado, pero Ros no pudo empezar a recibir mensajes.</p>
+                          <p>Tu bot está guardado, pero Rous ✨ no pudo empezar a recibir mensajes.</p>
                           <Button
                             size="sm"
                             data-telegram-primary
@@ -243,7 +243,7 @@ export function TelegramSetup({
                           </p>
                           <Field
                             label="Tu ID de usuario de Telegram"
-                            hint="Solo este ID podrá escribirle a Ros."
+                            hint="Solo este ID podrá escribirle a Rous ✨."
                           >
                             <Input
                               inputMode="numeric"
@@ -353,7 +353,7 @@ export function TelegramSetup({
                         <strong>{candidate.name || 'Tu cuenta de Telegram'}</strong>
                         {candidate.username && <span>@{candidate.username.replace(/^@/, '')}</span>}
                       </div>
-                      <p>Solo esta cuenta podrá escribirle a Ros.</p>
+                      <p>Solo esta cuenta podrá escribirle a Rous ✨.</p>
                       <div className="telegram-setup-actions">
                         <Button
                           size="sm"

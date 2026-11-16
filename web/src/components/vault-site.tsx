@@ -105,7 +105,7 @@ export function VaultSiteAccess({
             <VaultActivityPages activity={activity} origin={origin} />
           </div>
         ) : (
-          <p className="statement-empty">Ros todavía no usó esto.</p>
+          <p className="statement-empty">Rous ✨ todavía no usó esto.</p>
         )}
       </section>
     </>

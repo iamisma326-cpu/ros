@@ -23,7 +23,7 @@ type ControladorVoz struct {
 	Prefs *repositorios.RepoPreferencias
 }
 
-const sinProveedor = "ros todavía no tiene voz: falta un proveedor de transcripción " +
+const sinProveedor = "Rous ✨ todavía no tiene voz: falta un proveedor de transcripción " +
 	"(dictar) y uno de síntesis (contestar hablando). no es un fallo de la interfaz"
 
 // Rutas registra los endpoints de voz.

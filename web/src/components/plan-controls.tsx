@@ -227,7 +227,7 @@ type ScheduleChange = ReturnType<typeof useDirectChange>;
 
 function pauseNote(pausing: boolean, title: string) {
   return pausing
-    ? `${title} en pausa. Ros no lo ejecutará hasta que lo reanudes.`
+    ? `${title} en pausa. Rous ✨ no lo ejecutará hasta que lo reanudes.`
     : `Resumed ${title}.`;
 }
 
@@ -494,7 +494,7 @@ function ScheduleEditorForm({
             onChange={(event) => update({ title: event.target.value })}
           />
         </Field>
-        <Field label="Qué debe hacer Ros">
+        <Field label="Qué debe hacer Rous ✨">
           <textarea
             className="input"
             rows={4}
@@ -595,7 +595,7 @@ function ScheduleEditorForm({
           {schedule.kind === 'recurring' && draft.frequency === 'custom' && (
             <p className="field-hint">
               La frecuencia personalizada se queda como está. Elige una opción de repetición para
-              reemplazarla o pídele a Ros que la ajuste.
+              reemplazarla o pídele a Rous ✨ que la ajuste.
             </p>
           )}
           {schedule.kind === 'recurring' &&

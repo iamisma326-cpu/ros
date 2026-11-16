@@ -478,7 +478,7 @@ export function About({ arrived, quiet, onNext, onBack, usageShared }: StepProps
                 <Bubble>
                   <strong>Cuéntame un poco sobre ti para poder ayudar desde el primer día.</strong>
                   {usageShared &&
-                    ' También comparto tus respuestas con el equipo de Ros para mejorar Ros. Puedes desactivarlo en Ajustes.'}
+                    ' También comparto tus respuestas con el equipo de Rous ✨ para mejorar Rous ✨. Puedes desactivarlo en Ajustes.'}
                 </Bubble>,
               ]
             : []),

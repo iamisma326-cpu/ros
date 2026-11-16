@@ -160,7 +160,7 @@ export function ScheduleRow({
             <Button
               variant="ghost"
               size="sm"
-              aria-label={`Ask Ros about ${schedule.title}`}
+              aria-label={`Ask Rous ✨ about ${schedule.title}`}
               onClick={() =>
                 onAsk(
                   `Ayúdame a ajustar la programación ${JSON.stringify(schedule.title)}, ${schedule.kind === 'once' && schedule.runAt ? date(schedule.runAt) : scheduleLabel(schedule.cron ?? '', dateFormat)} (${schedule.timeZone}). Pregúntame qué quiero cambiar.`,
@@ -168,7 +168,7 @@ export function ScheduleRow({
               }
             >
               <Sparkles size={16} aria-hidden="true" />
-              Pregúntale a Ros
+              Pregúntale a Rous ✨
             </Button>
             <DeletePlan id={schedule.id} title={schedule.title} />
           </>

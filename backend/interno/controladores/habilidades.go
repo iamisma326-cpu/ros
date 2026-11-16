@@ -1,7 +1,7 @@
 // las habilidades (skills) vistas desde la interfaz.
 //
 // el agente ya las lleva en el prompt (RFC: catalogo de SKILL.md), pero el
-// dueno no tenia donde ver que sabe hacer Ros ni que dice cada guia. estas dos
+// dueno no tenia donde ver que sabe hacer Rous ✨ ni que dice cada guia. estas dos
 // rutas son de solo lectura: no editan ni activan nada, para que mirar no
 // pueda romper el turno siguiente.
 package controladores

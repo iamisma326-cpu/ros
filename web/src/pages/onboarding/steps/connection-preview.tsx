@@ -6,7 +6,7 @@ export const emailCopy = {
   introduction:
     'Estoy aquí para quitarte trabajo de encima. Conecta tu correo y miraré tus mensajes recientes para proponerte unas cuantas tareas que puedo hacer por ti.',
   action: 'Conectar con Composio',
-  note: 'Google o Microsoft te pedirán permitir Composio, el servicio que Ros usa para conectar tus apps.',
+  note: 'Google o Microsoft te pedirán permitir Composio, el servicio que Rous ✨ usa para conectar tus apps.',
 };
 
 export function ComposioMark({ src = '/logos/composio.svg' }: { src?: string }) {

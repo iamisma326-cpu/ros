@@ -107,7 +107,7 @@ function TaskCommands({ id }: { id: string }) {
     <section className="task-commands" aria-label="Comandos del espacio de trabajo">
       <p className="task-commands-where">
         <LockKeyhole size={14} aria-hidden="true" />
-        Ros los ejecuta en su espacio de trabajo aislado. Puedes verlos aquí.
+        Rous ✨ los ejecuta en su espacio de trabajo aislado. Puedes verlos aquí.
       </p>
       {data.error ? (
         <Notice>{data.error}</Notice>
@@ -519,7 +519,7 @@ export function Scheduled({
               </span>
               <h2 id="schedule-empty-title">Tu primera programación</h2>
               <p>
-                Configura un recordatorio, un resumen periódico o un punto de control. Ros te ayuda a
+                Configura un recordatorio, un resumen periódico o un punto de control. Rous ✨ te ayuda a
                 decidir qué hacer y cuándo.
               </p>
               <NewPlan onAsk={onAsk} />

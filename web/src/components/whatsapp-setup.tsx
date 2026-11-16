@@ -159,7 +159,7 @@ export function WhatsAppSetup({
         >
           {!selfChatOnly && (
             <fieldset disabled={busy} className="channel-modes">
-              <legend>Elige cómo hablarás con Ros</legend>
+              <legend>Elige cómo hablarás con Rous ✨</legend>
               <label>
                 <input
                   type="radio"
@@ -184,7 +184,7 @@ export function WhatsAppSetup({
             <>
               <p>
                 Registra un segundo número en WhatsApp o en WhatsApp Business. Ese número
-                será el que vincules a Ros.
+                será el que vincules a Rous ✨.
               </p>
               <Field
                 label="Tu número personal de WhatsApp"
@@ -205,12 +205,12 @@ export function WhatsAppSetup({
             </>
           ) : (
             <p>
-              Usa <strong>Mensaje a ti mismo</strong> para hablar con Ros. Los demás chats quedan fuera de Ros.
+              Usa <strong>Mensaje a ti mismo</strong> para hablar con Rous ✨. Los demás chats quedan fuera de Rous ✨.
             </p>
           )}
           <p>
             WhatsApp no admite oficialmente esta conexión, así que hay un pequeño riesgo de
-            restricciones en la cuenta. Ros solo te escribe a ti.
+            restricciones en la cuenta. Rous ✨ solo te escribe a ti.
             {!selfChatOnly && ' Un número de bot aparte mantiene tus chats personales a salvo.'}
           </p>
           <label className="channel-policy">
@@ -270,7 +270,7 @@ export function WhatsAppSetup({
                     'Abrir WhatsApp'
                   )}
                   {setup?.linkMode === 'self-chat'
-                    ? ', elige Mensaje a ti mismo y envíale un mensaje a Ros.'
+                    ? ', elige Mensaje a ti mismo y envíale un mensaje a Rous ✨.'
                     : ' en tu teléfono y envíale un mensaje al número vinculado.'}
                 </p>
               </>
@@ -287,7 +287,7 @@ export function WhatsAppSetup({
                       size={196}
                       marginSize={4}
                       level="M"
-                      title="Vincular WhatsApp a Ros"
+                      title="Vincular WhatsApp a Rous ✨"
                     />
                   </div>
                 ) : (
@@ -298,7 +298,7 @@ export function WhatsAppSetup({
               <p>
                 {state === 'connecting'
                   ? 'Conectando con WhatsApp…'
-                  : (link?.error ?? 'WhatsApp está desconectado. Ros intenta reconectar.')}
+                  : (link?.error ?? 'WhatsApp está desconectado. Rous ✨ intenta reconectar.')}
               </p>
             ) : (
               <Notice>
