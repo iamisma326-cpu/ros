@@ -248,6 +248,7 @@ func main() {
 			Proveedor: proveedorVisible(conf.LLMBaseURL),
 			Modelo:    conf.LLMModelo,
 			LLMListo:  servTurnos != nil,
+			Prefs:     repositorios.NuevoRepoPreferencias(pool),
 			ModoDev:   os.Getenv("ROS_MODO_DEV") == "true",
 		},
 		WebhookMeta: alcanceMeta,

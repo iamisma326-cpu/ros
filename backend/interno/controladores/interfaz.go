@@ -38,6 +38,8 @@ type ControladorInterfaz struct {
 	Proveedor string
 	Modelo    string
 	LLMListo  bool
+	// Prefs guarda los ajustes de la cuenta (tema, uso, perfil de primera vez)
+	Prefs *repositorios.RepoPreferencias
 	// ModoDev habilita POST /api/dev/entrar, que reparte el token en una
 	// cookie. nunca debe estar encendido en produccion
 	ModoDev bool

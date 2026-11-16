@@ -64,6 +64,8 @@ func NuevoEnrutador(d Dependencias, origenes []string) chi.Router {
 	// 15 minutos), no el token
 	if d.Interfaz != nil {
 		d.Interfaz.RutasPublicas(r)
+		// el aviso de privacidad se lee antes de entrar, igual que /api/access
+		r.Get("/api/privacy", d.Interfaz.Privacidad)
 	}
 
 	if d.Apps != nil {
@@ -107,6 +109,7 @@ func NuevoEnrutador(d Dependencias, origenes []string) chi.Router {
 		}
 		if d.Interfaz != nil {
 			d.Interfaz.Rutas(corta)
+			d.Interfaz.RegistrarAjustes(corta)
 		}
 		if d.Lateral != nil {
 			d.Lateral.Rutas(corta)
