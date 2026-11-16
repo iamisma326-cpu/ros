@@ -247,7 +247,11 @@ func main() {
 		},
 		WebhookMeta: alcanceMeta,
 		Historial:   historialCtl,
-		Token:       conf.TokenCRM,
+		Lateral: &controladores.ControladorLateral{
+			Repo:    repositorios.NuevoRepoAgente(pool),
+			OwnerID: conf.AgenteDueno,
+		},
+		Token: conf.TokenCRM,
 	}, strings.Split(conf.OrigenesPermitidos, ","))
 
 	srv := &http.Server{

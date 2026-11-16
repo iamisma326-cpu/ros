@@ -21,7 +21,10 @@ type Dependencias struct {
 	Agente      *ControladorAgente
 	Apps        *ControladorApps
 	// Interfaz sirve el chat web que habla el react portado de nod
-	Interfaz    *ControladorInterfaz
+	Interfaz *ControladorInterfaz
+	// Lateral sirve las pantallas de la barra lateral: memoria, tareas y
+	// programaciones
+	Lateral *ControladorLateral
 	// WebhookMeta solo se monta con TRANSPORTE_WA=meta. va fuera del candado
 	// del token porque quien llama es meta, que no lo tiene
 	WebhookMeta *ControladorWebhookMeta
@@ -96,6 +99,9 @@ func NuevoEnrutador(d Dependencias, origenes []string) chi.Router {
 		}
 		if d.Interfaz != nil {
 			d.Interfaz.Rutas(corta)
+		}
+		if d.Lateral != nil {
+			d.Lateral.Rutas(corta)
 		}
 	})
 

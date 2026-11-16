@@ -161,3 +161,47 @@ func (r *RepoAgente) MemoriaNota(ctx context.Context, ownerID, area, slug string
 	}
 	return m, err
 }
+
+// RestaurarMemoria devuelve una nota archivada a la memoria viva.
+//
+// desarchivar y no insertar: el texto sigue en la fila y volver a escribirlo
+// perderia la fecha original, que es lo que dice cuanto hace que se sabe.
+func (r *RepoAgente) RestaurarMemoria(ctx context.Context, ownerID, area, slug string) error {
+	if ownerID == "" {
+		ownerID = "dueno"
+	}
+
+	tag, err := r.pool.Exec(ctx, `
+		update memoria
+		set archivada_en = null, archivada_por = null, motivo_archivo = null
+		where owner_id = $1 and area = $2 and slug = $3`,
+		ownerID, area, slug)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrMemoriaNoExiste
+	}
+	return nil
+}
+
+// OlvidarMemoria borra la fila. Solo tiene sentido sobre una nota ya
+// archivada: olvidar algo vivo seria un borrado sin vuelta atras disfrazado de
+// limpieza.
+func (r *RepoAgente) OlvidarMemoria(ctx context.Context, ownerID, area, slug string) error {
+	if ownerID == "" {
+		ownerID = "dueno"
+	}
+
+	tag, err := r.pool.Exec(ctx, `
+		delete from memoria
+		where owner_id = $1 and area = $2 and slug = $3 and archivada_en is not null`,
+		ownerID, area, slug)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrMemoriaNoExiste
+	}
+	return nil
+}
