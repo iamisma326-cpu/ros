@@ -166,6 +166,9 @@ async function requireOk(response: Response, signal?: AbortSignal) {
 export function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   return request(path, options, async (response, signal) => {
     await requireOk(response, signal);
+    // un 204 no trae cuerpo: pedirle json lanzaba "Unexpected end of JSON
+    // input" y un borrado que si habia funcionado se veia como un fallo
+    if (response.status === 204) return undefined as T;
     return response.json() as Promise<T>;
   });
 }
