@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"crm-wa/backend/interno/canal"
-	"crm-wa/backend/interno/modelos"
+	"ros/backend/interno/canal"
+	"ros/backend/interno/modelos"
 )
 
 // --- dobles de prueba ---

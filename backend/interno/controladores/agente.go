@@ -10,8 +10,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"crm-wa/backend/interno/modelos"
-	"crm-wa/backend/interno/repositorios"
+	"ros/backend/interno/modelos"
+	"ros/backend/interno/repositorios"
 )
 
 type ControladorAgente struct {

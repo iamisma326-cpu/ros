@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"crm-wa/backend/interno/modelos"
+	"ros/backend/interno/modelos"
 )
 
 // ErrMemoriaNoExiste la devuelve Archivar cuando no habia nada que archivar.

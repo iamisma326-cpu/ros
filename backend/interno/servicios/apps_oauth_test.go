@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"crm-wa/backend/interno/servicios"
+	"ros/backend/interno/servicios"
 )
 
 // TestLasIPsInternasNoSonPublicas cubre el riesgo de ssrf del §16.4.

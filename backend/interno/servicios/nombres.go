@@ -14,8 +14,8 @@ import (
 	"strings"
 	"sync"
 
-	"crm-wa/backend/interno/canal"
-	"crm-wa/backend/interno/repositorios"
+	"ros/backend/interno/canal"
+	"ros/backend/interno/repositorios"
 )
 
 type ServicioNombres struct {

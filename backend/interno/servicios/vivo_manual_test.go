@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"crm-wa/backend/interno/modelos"
-	"crm-wa/backend/interno/repositorios"
-	"crm-wa/backend/interno/servicios"
+	"ros/backend/interno/modelos"
+	"ros/backend/interno/repositorios"
+	"ros/backend/interno/servicios"
 )
 
 // duenoDePrueba vive en e2e_integracion_test.go (mismo paquete).

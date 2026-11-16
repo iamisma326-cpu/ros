@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"crm-wa/backend/interno/modelos"
-	"crm-wa/backend/interno/repositorios"
+	"ros/backend/interno/modelos"
+	"ros/backend/interno/repositorios"
 )
 
 // almacenFalso imita al repositorio sin base.

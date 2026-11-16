@@ -11,7 +11,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"crm-wa/backend/interno/servicios"
+	"ros/backend/interno/servicios"
 )
 
 type PedirHistorial func(chatJID, msgID string, desdeMi bool, momento time.Time, cuantos int) error

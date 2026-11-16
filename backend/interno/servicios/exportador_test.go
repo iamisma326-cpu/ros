@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"crm-wa/backend/interno/repositorios"
+	"ros/backend/interno/repositorios"
 )
 
 // sin repositorio no se puede saber que chats hay: debe fallar claro.

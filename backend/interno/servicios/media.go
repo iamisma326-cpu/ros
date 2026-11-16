@@ -13,9 +13,9 @@ import (
 	"log/slog"
 	"sync"
 
-	"crm-wa/backend/interno/canal"
-	"crm-wa/backend/interno/modelos"
-	"crm-wa/backend/interno/repositorios"
+	"ros/backend/interno/canal"
+	"ros/backend/interno/modelos"
+	"ros/backend/interno/repositorios"
 )
 
 // tamanoMaximoPorDefecto es el limite para bajar solo. por encima, se pide

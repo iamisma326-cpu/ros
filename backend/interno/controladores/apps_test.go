@@ -11,8 +11,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"crm-wa/backend/interno/modelos"
-	"crm-wa/backend/interno/servicios"
+	"ros/backend/interno/modelos"
+	"ros/backend/interno/servicios"
 )
 
 // appsDePrueba arma el controlador con boveda y un almacen minimo.

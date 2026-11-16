@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"crm-wa/backend/interno/servicios"
+	"ros/backend/interno/servicios"
 )
 
 // servidorMCP simula un servidor mcp remoto.

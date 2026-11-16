@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"crm-wa/backend/interno/servicios"
+	"ros/backend/interno/servicios"
 )
 
 func TestValidarCronBuenos(t *testing.T) {

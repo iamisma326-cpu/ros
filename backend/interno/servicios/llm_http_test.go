@@ -6,7 +6,7 @@ package servicios
 
 import (
 	"context"
-	"crm-wa/backend/interno/modelos"
+	"ros/backend/interno/modelos"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"

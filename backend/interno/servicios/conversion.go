@@ -5,8 +5,8 @@ package servicios
 import (
 	"time"
 
-	"crm-wa/backend/interno/canal"
-	"crm-wa/backend/interno/modelos"
+	"ros/backend/interno/canal"
+	"ros/backend/interno/modelos"
 )
 
 // AEntrada devuelve el mensaje listo para guardar y si merece guardarse.

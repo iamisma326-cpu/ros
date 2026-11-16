@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"crm-wa/backend/interno/modelos"
+	"ros/backend/interno/modelos"
 )
 
 // ErrSinPregunta se devuelve cuando el hilo no tiene ninguna pregunta viva.

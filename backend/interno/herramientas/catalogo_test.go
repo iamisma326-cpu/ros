@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"crm-wa/backend/interno/herramientas"
+	"ros/backend/interno/herramientas"
 )
 
 // las que ya estan traducidas. crece con cada una.

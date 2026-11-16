@@ -18,7 +18,7 @@ import (
 	"sort"
 	"strings"
 
-	"crm-wa/backend/interno/modelos"
+	"ros/backend/interno/modelos"
 )
 
 // Tareas es el almacen de trabajo pendiente.

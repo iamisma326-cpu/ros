@@ -1,4 +1,4 @@
-module crm-wa/backend
+module ros/backend
 
 go 1.26.0
 

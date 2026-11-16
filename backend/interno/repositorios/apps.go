@@ -14,7 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"crm-wa/backend/interno/modelos"
+	"ros/backend/interno/modelos"
 )
 
 // ErrSinConexion se devuelve cuando no hay cuenta viva para una app.

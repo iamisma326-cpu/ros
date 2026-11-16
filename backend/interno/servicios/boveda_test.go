@@ -6,7 +6,7 @@ import (
 	"encoding/base64"
 	"testing"
 
-	"crm-wa/backend/interno/servicios"
+	"ros/backend/interno/servicios"
 )
 
 func claveDePrueba(t *testing.T) string {

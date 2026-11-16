@@ -9,10 +9,10 @@ import (
 	"os"
 	"testing"
 
-	"crm-wa/backend/interno/canal"
-	"crm-wa/backend/interno/herramientas"
-	"crm-wa/backend/interno/modelos"
-	"crm-wa/backend/interno/servicios"
+	"ros/backend/interno/canal"
+	"ros/backend/interno/herramientas"
+	"ros/backend/interno/modelos"
+	"ros/backend/interno/servicios"
 )
 
 // TestElAgentePreguntaConOpciones comprueba que un turno real puede dejar el

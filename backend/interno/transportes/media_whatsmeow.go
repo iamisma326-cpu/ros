@@ -11,7 +11,7 @@ import (
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 
-	"crm-wa/backend/interno/canal"
+	"ros/backend/interno/canal"
 )
 
 // limiteProtos es cuantos mensajes con media se recuerdan a la vez. 500 cubre

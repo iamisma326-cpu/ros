@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"crm-wa/backend/interno/modelos"
-	"crm-wa/backend/interno/repositorios"
+	"ros/backend/interno/modelos"
+	"ros/backend/interno/repositorios"
 )
 
 func TestLaConexionSeGuardaYSeRevoca(t *testing.T) {

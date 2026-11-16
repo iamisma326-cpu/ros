@@ -15,7 +15,7 @@ import (
 	"fmt"
 	"strings"
 
-	"crm-wa/backend/interno/modelos"
+	"ros/backend/interno/modelos"
 )
 
 // Apps es lo que el agente necesita saber de las integraciones.

@@ -17,8 +17,8 @@ import (
 	"strings"
 	"time"
 
-	"crm-wa/backend/interno/canal"
-	"crm-wa/backend/interno/modelos"
+	"ros/backend/interno/canal"
+	"ros/backend/interno/modelos"
 )
 
 // ContextoHerramientas es lo que una herramienta necesita saber del turno.

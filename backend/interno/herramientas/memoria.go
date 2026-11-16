@@ -20,8 +20,8 @@ import (
 	"regexp"
 	"strings"
 
-	"crm-wa/backend/interno/modelos"
-	"crm-wa/backend/interno/repositorios"
+	"ros/backend/interno/modelos"
+	"ros/backend/interno/repositorios"
 )
 
 // slugValido es la misma regla que el check de la tabla. validar aqui da un

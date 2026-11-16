@@ -24,7 +24,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"crm-wa/backend/interno/modelos"
+	"ros/backend/interno/modelos"
 )
 
 // VersionMCP es la version del protocolo que se pide en `initialize`.
@@ -153,7 +153,7 @@ func (c *ClienteMCP) Iniciar(ctx context.Context, endpoint, token string) ([]str
 		"protocolVersion": VersionMCP,
 		"capabilities":    map[string]any{},
 		"clientInfo": map[string]any{
-			"name":    "crm-wa",
+			"name":    "ros",
 			"version": "1.0.0",
 		},
 	})

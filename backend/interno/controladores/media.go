@@ -14,8 +14,8 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
-	"crm-wa/backend/interno/repositorios"
-	"crm-wa/backend/interno/servicios"
+	"ros/backend/interno/repositorios"
+	"ros/backend/interno/servicios"
 )
 
 type ControladorMedia struct {

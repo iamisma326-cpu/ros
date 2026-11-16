@@ -13,8 +13,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"crm-wa/backend/interno/modelos"
-	"crm-wa/backend/interno/repositorios"
+	"ros/backend/interno/modelos"
+	"ros/backend/interno/repositorios"
 )
 
 // duenoDePrueba es el dueño de los hilos que crea este archivo.

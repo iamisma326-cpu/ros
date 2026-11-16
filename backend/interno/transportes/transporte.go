@@ -5,7 +5,7 @@
 // solo se reexportan para no obligar a cambiar todos los usos de golpe.
 package transportes
 
-import "crm-wa/backend/interno/canal"
+import "ros/backend/interno/canal"
 
 type (
 	Evento                = canal.Evento

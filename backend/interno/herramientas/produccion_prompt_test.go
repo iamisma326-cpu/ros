@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"crm-wa/backend/interno/herramientas"
-	"crm-wa/backend/interno/servicios"
+	"ros/backend/interno/herramientas"
+	"ros/backend/interno/servicios"
 )
 
 // TestElPromptDeProduccionTraeLasTreintaSkills y las 20 herramientas.

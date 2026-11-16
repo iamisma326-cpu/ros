@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"crm-wa/backend/interno/canal"
+	"ros/backend/interno/canal"
 )
 
 func TestEsGrupal(t *testing.T) {

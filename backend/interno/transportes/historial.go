@@ -12,7 +12,7 @@ import (
 	"go.mau.fi/whatsmeow/proto/waHistorySync"
 	"go.mau.fi/whatsmeow/types/events"
 
-	"crm-wa/backend/interno/canal"
+	"ros/backend/interno/canal"
 )
 
 // ATrozos convierte el evento de whatsmeow en structs planos.

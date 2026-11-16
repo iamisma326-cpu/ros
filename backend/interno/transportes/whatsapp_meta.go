@@ -25,7 +25,7 @@ import (
 	"sync"
 	"time"
 
-	"crm-wa/backend/interno/canal"
+	"ros/backend/interno/canal"
 )
 
 // ConfigMeta es lo que necesita el transporte para funcionar.

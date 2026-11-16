@@ -11,7 +11,7 @@ import (
 	"sort"
 	"sync"
 
-	"crm-wa/backend/interno/servicios"
+	"ros/backend/interno/servicios"
 )
 
 // Herramienta es una capacidad del agente.

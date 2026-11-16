@@ -74,7 +74,7 @@ func Cargar() (*Configuracion, error) {
 		NivelLog:           valorDefecto("NIVEL_LOG", "info"),
 		TransporteWA:       valorDefecto("TRANSPORTE_WA", "whatsmeow"),
 		NombreSesionWA:     valorDefecto("SESION_WA_NOMBRE", "whatsmeow"),
-		NombreDispositivo:  valorDefecto("NOMBRE_DISPOSITIVO", "crm-wa"),
+		NombreDispositivo:  valorDefecto("NOMBRE_DISPOSITIVO", "ros"),
 		Puerto:             valorDefecto("PORT", "8080"),
 
 		MetaTokenAcceso:  os.Getenv("WHATSAPP_ACCESS_TOKEN"),

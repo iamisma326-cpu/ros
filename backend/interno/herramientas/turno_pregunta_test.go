@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"crm-wa/backend/interno/modelos"
-	"crm-wa/backend/interno/servicios"
+	"ros/backend/interno/modelos"
+	"ros/backend/interno/servicios"
 )
 
 // TestElTurnoRealLlevaLaPregunta es el hermano de

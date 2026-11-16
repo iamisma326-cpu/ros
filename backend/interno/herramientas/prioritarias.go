@@ -15,9 +15,9 @@ import (
 	"strings"
 	"time"
 
-	"crm-wa/backend/interno/canal"
-	"crm-wa/backend/interno/modelos"
-	"crm-wa/backend/interno/servicios"
+	"ros/backend/interno/canal"
+	"ros/backend/interno/modelos"
+	"ros/backend/interno/servicios"
 )
 
 // Contexto es lo que las herramientas necesitan del mundo.

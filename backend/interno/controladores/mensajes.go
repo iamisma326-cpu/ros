@@ -9,10 +9,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"crm-wa/backend/interno/canal"
-	"crm-wa/backend/interno/modelos"
-	"crm-wa/backend/interno/repositorios"
-	"crm-wa/backend/interno/servicios"
+	"ros/backend/interno/canal"
+	"ros/backend/interno/modelos"
+	"ros/backend/interno/repositorios"
+	"ros/backend/interno/servicios"
 )
 
 type ControladorMensajes struct {

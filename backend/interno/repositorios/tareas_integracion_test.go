@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"crm-wa/backend/interno/modelos"
-	"crm-wa/backend/interno/repositorios"
+	"ros/backend/interno/modelos"
+	"ros/backend/interno/repositorios"
 )
 
 // TestLaTareaSeCreaYSeCierra comprueba el ciclo entero de una tarea.

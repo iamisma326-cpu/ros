@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"crm-wa/backend/interno/modelos"
+	"ros/backend/interno/modelos"
 )
 
 // appsFalsas es un doble de la interfaz Apps.

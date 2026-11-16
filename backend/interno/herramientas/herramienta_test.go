@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"crm-wa/backend/interno/canal"
+	"ros/backend/interno/canal"
 )
 
 // envios registra lo que se mando por whatsapp.

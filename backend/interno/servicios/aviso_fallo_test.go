@@ -7,8 +7,8 @@ import (
 	"sync"
 	"testing"
 
-	"crm-wa/backend/interno/canal"
-	"crm-wa/backend/interno/modelos"
+	"ros/backend/interno/canal"
+	"ros/backend/interno/modelos"
 )
 
 // transporteQueApistaAvisos guarda lo enviado al chat de aviso.

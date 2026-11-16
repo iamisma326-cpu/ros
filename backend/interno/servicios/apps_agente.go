@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"strings"
 
-	"crm-wa/backend/interno/modelos"
+	"ros/backend/interno/modelos"
 )
 
 // AdaptadorApps deja usar ServicioApps desde un turno.

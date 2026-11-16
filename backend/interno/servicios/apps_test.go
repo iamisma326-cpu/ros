@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"crm-wa/backend/interno/modelos"
-	"crm-wa/backend/interno/servicios"
+	"ros/backend/interno/modelos"
+	"ros/backend/interno/servicios"
 )
 
 // errNoEncontrado es el error del almacen falso.

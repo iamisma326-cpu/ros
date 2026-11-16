@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"crm-wa/backend/interno/modelos"
-	"crm-wa/backend/interno/repositorios"
-	"crm-wa/backend/interno/servicios"
+	"ros/backend/interno/modelos"
+	"ros/backend/interno/repositorios"
+	"ros/backend/interno/servicios"
 )
 
 // Programaciones es lo que las herramientas necesitan del almacen.

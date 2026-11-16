@@ -7,8 +7,8 @@ import (
 	"errors"
 	"testing"
 
-	"crm-wa/backend/interno/canal"
-	"crm-wa/backend/interno/modelos"
+	"ros/backend/interno/canal"
+	"ros/backend/interno/modelos"
 )
 
 // una foto sin pie antes se perdia. ahora tiene que guardarse.

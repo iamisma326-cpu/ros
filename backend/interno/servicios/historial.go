@@ -14,9 +14,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"crm-wa/backend/interno/canal"
-	"crm-wa/backend/interno/modelos"
-	"crm-wa/backend/interno/repositorios"
+	"ros/backend/interno/canal"
+	"ros/backend/interno/modelos"
+	"ros/backend/interno/repositorios"
 )
 
 // GuardaHistorial consume un bloque de historial y lo vuelca en la base.

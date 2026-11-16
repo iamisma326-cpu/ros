@@ -8,8 +8,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"crm-wa/backend/interno/repositorios"
-	"crm-wa/backend/interno/servicios"
+	"ros/backend/interno/repositorios"
+	"ros/backend/interno/servicios"
 )
 
 type ControladorBandeja struct {

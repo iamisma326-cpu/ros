@@ -6,8 +6,8 @@ import (
 	"context"
 	"log/slog"
 
-	"crm-wa/backend/interno/canal"
-	"crm-wa/backend/interno/repositorios"
+	"ros/backend/interno/canal"
+	"ros/backend/interno/repositorios"
 )
 
 type Ingesta struct {

@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"crm-wa/backend/interno/canal"
-	"crm-wa/backend/interno/modelos"
-	"crm-wa/backend/interno/repositorios"
+	"ros/backend/interno/canal"
+	"ros/backend/interno/modelos"
+	"ros/backend/interno/repositorios"
 )
 
 // AvisosTope recuerda si ya se aviso hoy del tope de gasto.

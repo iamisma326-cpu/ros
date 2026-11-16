@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"crm-wa/backend/interno/repositorios"
+	"ros/backend/interno/repositorios"
 )
 
 // PedirViejos es la firma del transporte para pedir un bloque anterior.

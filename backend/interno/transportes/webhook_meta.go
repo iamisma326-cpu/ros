@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"crm-wa/backend/interno/canal"
+	"ros/backend/interno/canal"
 )
 
 // envoltorioWebhook es el sobre. se declara con las claves reales de meta.

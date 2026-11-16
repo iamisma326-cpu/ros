@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"crm-wa/backend/interno/canal"
+	"ros/backend/interno/canal"
 )
 
 // graphFalso imita POST /{version}/{id}/messages y devuelve un wamid.

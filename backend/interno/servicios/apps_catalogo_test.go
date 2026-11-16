@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"crm-wa/backend/interno/servicios"
+	"ros/backend/interno/servicios"
 )
 
 // TestElCatalogoEsValido: una entrada rota se ve aqui, no al pulsar conectar.

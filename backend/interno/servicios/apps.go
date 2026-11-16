@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	"crm-wa/backend/interno/modelos"
+	"ros/backend/interno/modelos"
 )
 
 // ErrAppSinConfigurar se devuelve cuando falta el client id/secret de una app.

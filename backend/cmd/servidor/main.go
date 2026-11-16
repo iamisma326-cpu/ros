@@ -16,13 +16,13 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"crm-wa/backend/interno/canal"
-	"crm-wa/backend/interno/configuracion"
-	"crm-wa/backend/interno/controladores"
-	"crm-wa/backend/interno/herramientas"
-	"crm-wa/backend/interno/repositorios"
-	"crm-wa/backend/interno/servicios"
-	"crm-wa/backend/interno/transportes"
+	"ros/backend/interno/canal"
+	"ros/backend/interno/configuracion"
+	"ros/backend/interno/controladores"
+	"ros/backend/interno/herramientas"
+	"ros/backend/interno/repositorios"
+	"ros/backend/interno/servicios"
+	"ros/backend/interno/transportes"
 
 	"go.mau.fi/whatsmeow/types/events"
 )
