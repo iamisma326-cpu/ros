@@ -386,11 +386,11 @@ function UsageSummary({
             <StatementValue text={money(limit.monthlyUsd)} label="Límite mensual">
               {limitForm}
             </StatementValue>
-            {planNote} in {name}
+            {planNote} en {name}
           </>
         ) : (
           <>
-            {planNote} en {name}, con{' '}
+            {planNote} en {name},{' '}
             <StatementValue text="sin límite mensual" label="Límite mensual">
               {limitForm}
             </StatementValue>

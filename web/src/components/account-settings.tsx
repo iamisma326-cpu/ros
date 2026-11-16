@@ -387,11 +387,11 @@ export function AccountSettings({
                 className="settings-back"
                 variant="ghost"
                 onClick={() => requestExit(() => onOpenChange(false))}
-                title="Back"
+                title="Volver"
                 shortcut="Esc"
               >
                 <ArrowLeft size={18} aria-hidden="true" />
-                Back
+                Volver
               </Button>
             </aside>
             <div className="settings-main">

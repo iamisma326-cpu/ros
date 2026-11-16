@@ -289,7 +289,7 @@ function Workspace({
               )}
             {state && (error || !connected) && (
               <div className="connection-notice">
-                <Notice kind={error ? 'error' : 'info'}>{error || 'Reconnecting…'}</Notice>
+                <Notice kind={error ? 'error' : 'info'}>{error || 'Reconectando…'}</Notice>
               </div>
             )}
           </main>

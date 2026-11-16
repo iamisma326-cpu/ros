@@ -157,7 +157,7 @@ function Stages({
         aria-pressed={!selected}
         onClick={() => onSelect(null)}
       >
-        All
+        Todas
         <span className="memory-stage-count">
           {counts.tentative + counts.observed + counts.stated}
         </span>
@@ -244,25 +244,25 @@ function MemoryDetails({
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary>
-        Details
+        Detalles
         <ChevronDown size={14} aria-hidden="true" />
       </summary>
       <dl>
         <div>
-          <dt>Updated</dt>
+          <dt>Actualizada</dt>
           <dd>
             <time dateTime={updated}>{formatDayLabel(updated, format)}</time>
           </dd>
         </div>
         <div>
-          <dt>{task !== undefined ? 'Original task' : 'Source'}</dt>
+          <dt>{task !== undefined ? 'Tarea original' : 'Origen'}</dt>
           <dd>
             {task !== undefined ? (
-              task || 'Source unavailable.'
+              task || 'Origen no disponible.'
             ) : sources.length ? (
               <Sources sources={sources} onOpenSource={onOpenSource} />
             ) : (
-              origin || 'Source unavailable.'
+              origin || 'Origen no disponible.'
             )}
           </dd>
         </div>
@@ -575,7 +575,7 @@ function NoteDetail({
           <div className="memory-actions">
             <Button variant="outline" size="sm" disabled={busy} onClick={() => edit()}>
               <PenLine size={15} aria-hidden="true" />
-              Edit
+              Editar
             </Button>
           </div>
         )
@@ -1197,6 +1197,59 @@ function ImportNotes({
   );
 }
 
+// el backend de go guarda la memoria como notas planas por area: no hay
+// archivo, estados ni fuentes. se traduce lo que llega para que la pantalla
+// agrupe y pinte igual sin romperse
+const areaDelServidor: Record<MemoryArea, string> = {
+  about: 'sobre-mi',
+  preferences: 'preferencias',
+  people: 'personas',
+  routines: 'rutinas',
+  lessons: 'lecciones',
+};
+
+const areaDeLaInterfaz = Object.fromEntries(
+  Object.entries(areaDelServidor).map(([interfaz, servidor]) => [servidor, interfaz]),
+) as Record<string, MemoryArea>;
+
+interface NotaDelServidor {
+  path?: string;
+  area?: string;
+  text?: string;
+  content?: string;
+  status?: string;
+  updated?: string;
+  updatedAt?: string;
+  edited?: string | null;
+  expires?: string | null;
+  learnedFrom?: 'email' | null;
+  sources?: MemorySource[];
+  fact?: MemoryNote['fact'];
+}
+
+function normalizarVista(crudo: MemoryView | null | undefined): MemoryView | undefined {
+  if (!crudo) return undefined;
+  const notas = (crudo.notes ?? []) as unknown as NotaDelServidor[];
+  return {
+    saving: crudo.saving ?? true,
+    sensitive: crudo.sensitive ?? false,
+    notes: notas.map((nota) => ({
+      path: nota.path ?? '',
+      area: nota.area ? (areaDeLaInterfaz[nota.area] ?? (nota.area as MemoryArea)) : 'about',
+      text: nota.text ?? nota.content ?? '',
+      status: (nota.status as MemoryStatus) ?? 'stated',
+      updated: nota.updated ?? nota.updatedAt ?? '',
+      edited: nota.edited ?? null,
+      expires: nota.expires ?? null,
+      learnedFrom: nota.learnedFrom ?? null,
+      sources: nota.sources ?? [],
+      ...(nota.fact ? { fact: nota.fact } : {}),
+    })),
+    archive: (crudo.archive ?? []).filter(Boolean),
+    skills: (crudo.skills ?? []).filter(Boolean),
+  };
+}
+
 export function Memory({
   onDone,
   onDirtyChange,
@@ -1208,7 +1261,8 @@ export function Memory({
   onOpenSource?(messageId: string, view: MemoryNavigationState): void;
   initialView?: MemoryNavigationState;
 }) {
-  const { data: view, error: loadError, loading, update } = usePageData<MemoryView>('/api/memory');
+  const { data: crudo, error: loadError, loading, update } = usePageData<MemoryView>('/api/memory');
+  const view = normalizarVista(crudo);
   const format = useDateFormat();
   const [compact, panelRef, panel] = useCompact();
   const [restoredView] = useState(initialView);
@@ -1259,15 +1313,31 @@ export function Memory({
     requests.current.add(request);
     setSaving((count) => count + 1);
     try {
-      const next = await api<MemoryUpdate>(path, {
+      const respuesta = await api<MemoryUpdate>(path, {
         method,
         signal: request.signal,
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
+      // el backend responde con la nota tocada, no con la memoria entera: se
+      // vuelve a leer para no dejar la lista a medias
+      const siguiente = await api<MemoryView>('/api/memory', { signal: request.signal });
       if (!mounted.current || request.signal.aborted)
         throw new DOMException('Request cancelled.', 'AbortError');
-      update(() => next);
-      return next;
+      const importado = respuesta?.imported;
+      const resultado: MemoryUpdate = {
+        ...(normalizarVista(siguiente) ?? { saving: true, sensitive: false, notes: [], archive: [], skills: [] }),
+        ...(respuesta?.path ? { path: respuesta.path } : {}),
+        ...(importado === undefined
+          ? {}
+          : {
+              imported:
+                typeof importado === 'number'
+                  ? { added: importado, existing: 0, skipped: 0 }
+                  : importado,
+            }),
+      };
+      update(() => resultado);
+      return resultado;
     } finally {
       requests.current.delete(request);
       if (mounted.current) setSaving((count) => count - 1);
@@ -1574,7 +1644,7 @@ export function Memory({
               onClick={() => setImporting(true)}
             >
               <Import size={16} aria-hidden="true" />
-              <span className="memory-bar-label">Import</span>
+              <span className="memory-bar-label">Importar</span>
             </Button>
             <Button
               variant="ghost"
@@ -1591,7 +1661,7 @@ export function Memory({
               }}
             >
               <Download size={16} aria-hidden="true" />
-              <span className="memory-bar-label">Export</span>
+              <span className="memory-bar-label">Exportar</span>
             </Button>
             <Button size="sm" disabled={locked} onClick={() => setAdding(true)}>
               <Plus size={16} aria-hidden="true" />
@@ -1610,7 +1680,10 @@ export function Memory({
         <AddNote
           onClose={() => setAdding(false)}
           onAdd={async (body) => {
-            const next = await send('/api/memory/notes', 'POST', body);
+            const next = await send('/api/memory/notes', 'POST', {
+              ...body,
+              area: areaDelServidor[body.area],
+            });
             setStage(null);
             setQuery('');
             setChosen(next.path ? { note: next.path } : undefined);
@@ -1628,7 +1701,13 @@ export function Memory({
             onDone();
           }}
           onImport={async (notes) => {
-            const next = await send('/api/memory/import', 'POST', { notes });
+            const next = await send('/api/memory/import', 'POST', {
+              notes: notes.map((nota) => ({
+                area: areaDelServidor[nota.area],
+                title: nota.text.slice(0, 60),
+                content: nota.text,
+              })),
+            });
             setStage(null);
             setQuery('');
             setChosen(undefined);

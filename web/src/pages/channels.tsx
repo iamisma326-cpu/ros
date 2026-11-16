@@ -877,13 +877,13 @@ export function Channels() {
                     onClick={() => (step ? setStep((value) => value - 1) : close())}
                   >
                     {step ? <ArrowLeft size={16} /> : null}
-                    {step ? 'Back' : 'Cancel'}
+                    {step ? 'Atrás' : 'Cancelar'}
                   </Button>
                   <Button type="submit" disabled={busy}>
                     {busy
-                      ? 'Verifying…'
+                      ? 'Comprobando…'
                       : step === whatsappSteps.length - 1
-                        ? 'Verify and save'
+                        ? 'Comprobar y guardar'
                         : 'Continue'}
                     {!busy && step < whatsappSteps.length - 1 && <ArrowRight size={16} />}
                   </Button>
