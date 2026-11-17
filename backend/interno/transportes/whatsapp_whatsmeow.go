@@ -29,6 +29,11 @@ import (
 // registrar el driver pgx como "pgx" para database/sql
 var _ = stdlib.GetDefaultDriver
 
+// margenDeCierreSesion es lo que se espera a que whatsapp confirme el cierre de
+// sesion. ocho segundos caben de sobra en el tiempo que aguanta el navegador
+// (15s) y dejan margen para el borrado local y el rearme del cliente.
+const margenDeCierreSesion = 8 * time.Second
+
 type WhatsAppWhatsmeow struct {
 	urlBaseDatos string
 	nombreSesion string
@@ -418,6 +423,19 @@ func (w *WhatsAppWhatsmeow) Estado() Estado {
 //   - el bucle del QR se quedaba vivo y el socket conectado sin sesion, con
 //     lo que el intento siguiente fallaba con "already connected"
 func (w *WhatsAppWhatsmeow) Desvincular(ctx context.Context) error {
+	// cerrar sesion es hablar con whatsapp: si el servidor no contesta (o el
+	// socket esta medio muerto) `Logout` se queda esperando y la peticion
+	// entera se va detras. el navegador corta a los 15s y el dueno ve
+	// "signal timed out", que no dice nada.
+	//
+	// se le da un margen propio y se suelta la cancelacion de la peticion: la
+	// desconexion es una orden, no una consulta. si el dueno cierra la pestaña
+	// o recarga, la orden se termina igual, y el borrado local de la sesion
+	// (que tambien usa este contexto) no se queda a medias por un contexto
+	// cancelado.
+	ctx, cancelar := context.WithTimeout(context.WithoutCancel(ctx), margenDeCierreSesion)
+	defer cancelar()
+
 	w.DetenerVinculacion()
 
 	w.mu.RLock()
@@ -431,7 +449,12 @@ func (w *WhatsAppWhatsmeow) Desvincular(ctx context.Context) error {
 		if err := cliente.Logout(ctx); err != nil && !errors.Is(err, whatsmeow.ErrNotLoggedIn) {
 			// whatsapp no confirmo: se borra la sesion local igual, que es lo
 			// que pidio el dueno, y se deja constancia en el log
-			slog.Warn("whatsapp no confirmo el cierre de sesion", "error", err)
+			if errors.Is(err, context.DeadlineExceeded) {
+				slog.Warn("whatsapp no confirmo el cierre de sesion a tiempo",
+					"margen", margenDeCierreSesion)
+			} else {
+				slog.Warn("whatsapp no confirmo el cierre de sesion", "error", err)
+			}
 			if borrado := cliente.Store.Delete(ctx); borrado != nil {
 				slog.Warn("no pude borrar la sesion local", "error", borrado)
 			}

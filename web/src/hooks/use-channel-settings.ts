@@ -183,7 +183,10 @@ export function useChannelSettings({
     let failure = '';
     const result = await perform(
       `/api/channel-settings/${provider}`,
-      { method: 'DELETE', signal: AbortSignal.timeout(15000) },
+      // desconectar whatsapp espera a que el servidor cierre la sesion (hasta
+      // 8s) y despues borra la fila: 15s dejaba el margen justo y el dueno
+      // veia un corte que no era un fallo del canal
+      { method: 'DELETE', signal: AbortSignal.timeout(25_000) },
       (message) => {
         failure = message;
       },

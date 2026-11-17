@@ -231,5 +231,15 @@ export function post<T>(path: string, body: unknown = {}) {
 }
 
 export function errorMessage(error: unknown) {
+  // un `AbortSignal.timeout` que se cumple no es un mensaje: es un
+  // `DOMException` con texto en inglés ("signal timed out"), y llega a la
+  // pantalla tal cual. se traduce aquí para que ninguna acción corta muestre
+  // jerga del navegador.
+  if (error instanceof DOMException && error.name === 'TimeoutError') {
+    return 'Rous ✨ tardó demasiado en responder. Vuelve a intentarlo.';
+  }
+  if (error instanceof DOMException && error.name === 'AbortError') {
+    return 'La operación se canceló antes de terminar.';
+  }
   return error instanceof Error ? error.message : 'Algo salió mal. Inténtalo otra vez.';
 }
