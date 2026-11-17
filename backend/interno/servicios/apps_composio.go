@@ -54,7 +54,22 @@ var ErrComposioClave = fmt.Errorf("%w: revisa la clave", ErrComposio)
 
 // SlugComposio es el slug de la app de un toolkit.
 func SlugComposio(toolkit string) string {
-	return "composio-" + strings.ToLower(strings.TrimSpace(toolkit))
+	// los guiones bajos del toolkit se vuelven guiones: los nombres de
+	// herramienta que ve el modelo son `<slug>_<accion>` y con
+	// `composio-composio_search_web` el prefijo se come el nombre
+	limpio := strings.ReplaceAll(strings.ToLower(strings.TrimSpace(toolkit)), "_", "-")
+	// `composio_search` ya trae el prefijo: sin quitarlo la herramienta se
+	// llamaria `composio-composio-search_web` y el nombre no se lee
+	limpio = strings.TrimPrefix(limpio, "composio-")
+	return "composio-" + limpio
+}
+
+// aliasDeToolkit rearma el slug real de un toolkit cuando el visible lo pierde.
+//
+// el nombre que ve el modelo se acorta, pero ejecutar necesita el slug exacto
+// de composio (`COMPOSIO_SEARCH_WEB`), y de ahi sale el prefijo.
+var aliasDeToolkit = map[string]string{
+	"search": "composio_search",
 }
 
 // ToolkitDeSlug saca el toolkit de un slug nuestro. "" si no es de composio.
@@ -62,7 +77,12 @@ func ToolkitDeSlug(slug string) string {
 	if !strings.HasPrefix(slug, "composio-") {
 		return ""
 	}
-	return strings.TrimPrefix(slug, "composio-")
+	// el camino de vuelta: es lo que encuentra las herramientas guardadas
+	base := strings.ReplaceAll(strings.TrimPrefix(slug, "composio-"), "-", "_")
+	if real, hay := aliasDeToolkit[base]; hay {
+		return real
+	}
+	return base
 }
 
 // ClaveDeToolkit es donde se guardan las herramientas de un toolkit.
@@ -142,6 +162,79 @@ func (s *ServicioApps) ConectarComposio(ctx context.Context, ownerID, apiKey str
 		out = append(out, conexion)
 	}
 	return out, nil
+}
+
+// ConectarComposioSinAuth registra un toolkit que no pide autorizacion.
+//
+// `composio_search` es el caso que importa: 21 acciones de busqueda (web,
+// noticias, finanzas, scholar, imagenes, lector de paginas) sin cuenta, sin
+// clave aparte y sin que el dueno autorice nada. es la forma de que el agente
+// busque en internet hoy mismo.
+//
+// se comprueba contra la api que de verdad no pide auth: si el toolkit
+// necesitara una cuenta, registrarlo daria un boton que revienta al pulsarlo.
+func (s *ServicioApps) ConectarComposioSinAuth(ctx context.Context, ownerID, apiKey,
+	toolkit string) (modelos.Conexion, error) {
+
+	if !s.Boveda.Configurada() {
+		return modelos.Conexion{}, ErrBovedaSinClave
+	}
+	clave, err := claveDeComposio(apiKey)
+	if err != nil {
+		return modelos.Conexion{}, err
+	}
+	toolkit = strings.ToLower(strings.TrimSpace(toolkit))
+	if toolkit == "" || len(toolkit) > 60 {
+		return modelos.Conexion{}, fmt.Errorf("%w: dime qué app quieres conectar", ErrComposio)
+	}
+
+	libre, err := s.toolkitSinAuth(ctx, clave, toolkit)
+	if err != nil {
+		return modelos.Conexion{}, err
+	}
+	if !libre {
+		return modelos.Conexion{}, fmt.Errorf(
+			"%w: %s pide que el dueño autorice una cuenta; usa el enlace", ErrComposio, toolkit)
+	}
+
+	// no hay cuenta de composio que guardar: la fila se ata al toolkit. el
+	// prefijo evita que dos toolkits sin auth se pisen (la llave es
+	// owner+provider+account_id)
+	return s.guardarToolkitComposio(ctx, ownerID, clave, toolkit, cuentaComposio{
+		ID: "sin-autorizacion:" + toolkit,
+	})
+}
+
+// toolkitSinAuth dice si un toolkit funciona sin que nadie autorice nada.
+func (s *ServicioApps) toolkitSinAuth(ctx context.Context, clave, toolkit string) (bool, error) {
+	crudo, err := s.composioPedir(ctx, clave, http.MethodGet,
+		fmt.Sprintf("/toolkits?slug=%s&limit=20", toolkit), nil)
+	if err != nil {
+		return false, err
+	}
+	var lista struct {
+		Items []struct {
+			Slug       string   `json:"slug"`
+			AuthModos  []string `json:"auth_schemes"`
+			SinAuthPor string   `json:"no_auth"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(crudo, &lista); err != nil {
+		return false, fmt.Errorf("%w: no entiendo la lista de toolkits", ErrComposio)
+	}
+	for _, t := range lista.Items {
+		// el filtro de la api no siempre filtra: se comprueba aqui
+		if !strings.EqualFold(t.Slug, toolkit) {
+			continue
+		}
+		for _, modo := range t.AuthModos {
+			if strings.EqualFold(modo, "NO_AUTH") {
+				return true, nil
+			}
+		}
+		return false, nil
+	}
+	return false, fmt.Errorf("%w: composio no conoce la app %q", ErrComposio, toolkit)
 }
 
 // EnlazarComposio devuelve la url para autorizar un toolkit.
@@ -483,7 +576,11 @@ func nombreDeToolkit(toolkit string) string {
 	if toolkit == "" {
 		return "composio"
 	}
-	return strings.ToUpper(toolkit[:1]) + toolkit[1:]
+	palabras := strings.FieldsFunc(toolkit, func(r rune) bool { return r == '_' || r == '-' })
+	for i, p := range palabras {
+		palabras[i] = strings.ToUpper(p[:1]) + p[1:]
+	}
+	return strings.Join(palabras, " ")
 }
 
 // cuentaComposio es una cuenta autorizada tal como la devuelve la api.

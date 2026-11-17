@@ -281,6 +281,10 @@ func (c *ControladorApps) ConectarComposio(w http.ResponseWriter, r *http.Reques
 
 	var entrada struct {
 		APIKey string `json:"api_key"`
+		// Toolkit es opcional: sirve para los toolkits que no piden
+		// autorizacion (composio_search). con el se conecta esa app sola y no
+		// hace falta pasar por el enlace.
+		Toolkit string `json:"toolkit"`
 	}
 	cuerpo, err := io.ReadAll(io.LimitReader(r.Body, 16*1024))
 	if err != nil {
@@ -289,6 +293,19 @@ func (c *ControladorApps) ConectarComposio(w http.ResponseWriter, r *http.Reques
 	}
 	if err := json.Unmarshal(cuerpo, &entrada); err != nil {
 		escribirError(w, http.StatusBadRequest, "la petición no es json válido")
+		return
+	}
+
+	if strings.TrimSpace(entrada.Toolkit) != "" {
+		conexion, err := c.Apps.ConectarComposioSinAuth(r.Context(), c.dueno(), entrada.APIKey, entrada.Toolkit)
+		if err != nil {
+			escribirError(w, estadoDeComposio(err), err.Error())
+			return
+		}
+		escribirJSON(w, http.StatusCreated, map[string]any{
+			"apps":  []any{conexion},
+			"total": 1,
+		})
 		return
 	}
 

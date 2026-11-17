@@ -42,7 +42,12 @@ func (c *composioFalso) servidor(t *testing.T) *httptest.Server {
 			_, _ = w.Write([]byte(`{"error":{"message":"Invalid API key"}}`))
 			return
 		}
-		_, _ = w.Write([]byte(`{"items":[{"slug":"gmail","name":"Gmail"}]}`))
+		// la api filtra poco: devuelve todos y el cliente comprueba el slug
+		_, _ = w.Write([]byte(`{"items":[
+			{"slug":"gmail","name":"Gmail","auth_schemes":["OAUTH2"]},
+			{"slug":"slack","name":"Slack","auth_schemes":["OAUTH2"]},
+			{"slug":"composio_search","name":"Composio Search","auth_schemes":["NO_AUTH"]}
+		]}`))
 	})
 
 	mux.HandleFunc("/api/v3.1/connected_accounts", func(w http.ResponseWriter, r *http.Request) {
@@ -445,5 +450,80 @@ func TestConectarComposioSinNadaAutorizadoNoEsUnFallo(t *testing.T) {
 	}
 	if len(conexiones) != 0 {
 		t.Fatalf("guardé %d apps sin nada autorizado", len(conexiones))
+	}
+}
+
+// TestUnToolkitSinAuthSeConectaSinAutorizarNada.
+//
+// `composio_search` (21 acciones de búsqueda) no pide cuenta ni clave aparte:
+// es la forma de que el agente busque en internet sin registrar nada. el flujo
+// de autorizar no sirve aquí porque no hay nada que autorizar.
+func TestUnToolkitSinAuthSeConectaSinAutorizarNada(t *testing.T) {
+	almacen := nuevoAlmacen()
+	s := servicioConComposio(t, almacen, &composioFalso{})
+
+	conexion, err := s.ConectarComposioSinAuth(context.Background(), "dueno", "ak_buena", "composio_search")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if conexion.Slug != "composio-search" {
+		t.Errorf("el slug es %q: con el guion bajo se lee composio-composio_search_web", conexion.Slug)
+	}
+	if conexion.Nombre != "Composio Search" {
+		t.Errorf("el nombre es %q", conexion.Nombre)
+	}
+	if conexion.Proveedor != modelos.ConexionComposio {
+		t.Errorf("el proveedor es %q", conexion.Proveedor)
+	}
+
+	// las herramientas tienen que quedar guardadas bajo la clave del toolkit
+	guardadas, err := almacen.HerramientasDe(context.Background(), servicios.ClaveDeToolkit("composio_search"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(guardadas) != 2 {
+		t.Fatalf("guardé %d herramientas", len(guardadas))
+	}
+	if guardadas[0].Nombre != "enviar_mensaje" || guardadas[1].Nombre != "listar" {
+		t.Errorf("los nombres son %q y %q", guardadas[0].Nombre, guardadas[1].Nombre)
+	}
+
+	// y el turno la ve con su nombre bonito
+	adaptador := &servicios.AdaptadorApps{Servicio: s, Almacen: almacen}
+	apps, err := adaptador.ListarApps(context.Background(), "dueno")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(apps) != 1 || apps[0].Nombre != "Composio Search" || len(apps[0].Herramientas) != 2 {
+		t.Errorf("el turno ve %+v", apps)
+	}
+}
+
+// TestUnToolkitConAuthNoSeConectaSinAutorizar: registrarlo daría un botón que
+// revienta al pulsarlo.
+func TestUnToolkitConAuthNoSeConectaSinAutorizar(t *testing.T) {
+	almacen := nuevoAlmacen()
+	s := servicioConComposio(t, almacen, &composioFalso{})
+
+	_, err := s.ConectarComposioSinAuth(context.Background(), "dueno", "ak_buena", "slack")
+	if err == nil {
+		t.Fatal("conectó slack sin autorizar")
+	}
+	if !strings.Contains(err.Error(), "autorice") {
+		t.Errorf("el error es %q", err)
+	}
+	conexiones, _ := almacen.ConexionesDe(context.Background(), "dueno", "")
+	if len(conexiones) != 0 {
+		t.Errorf("guardó %d conexiones", len(conexiones))
+	}
+}
+
+// TestUnToolkitQueComposioNoConoceLoDice.
+func TestUnToolkitQueComposioNoConoceLoDice(t *testing.T) {
+	s := servicioConComposio(t, nuevoAlmacen(), &composioFalso{})
+
+	_, err := s.ConectarComposioSinAuth(context.Background(), "dueno", "ak_buena", "inventado")
+	if err == nil || !strings.Contains(err.Error(), "no conoce la app") {
+		t.Fatalf("el error es %v", err)
 	}
 }
