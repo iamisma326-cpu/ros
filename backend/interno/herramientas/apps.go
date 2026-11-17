@@ -63,7 +63,8 @@ const maximoAccionesEnElTurno = 48
 func registrarAccionesSueltas(r *Registro, ctx *Contexto) {
 	total := 0
 	for _, app := range ctx.AppsConectadas {
-		if len(app.Herramientas) == 0 || len(app.Herramientas) > maximoAccionesSueltas {
+		// la decision la toma servicios: el prompt tiene que decir lo mismo
+		if !servicios.CabenSueltas(app.Herramientas) {
 			continue
 		}
 		for _, h := range app.Herramientas {

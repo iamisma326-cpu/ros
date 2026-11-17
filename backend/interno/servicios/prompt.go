@@ -64,6 +64,30 @@ type AppDelPrompt struct {
 // se quedo detras de `app_tool`.
 const MaximoAccionesSueltas = 24
 
+// CabenSueltas dice si las acciones de una app se exponen una por una.
+//
+// dos topes, y el segundo importa mas de lo que parece: el buscador de composio
+// tiene 22 acciones pero sus esquemas suman 42.000 caracteres, once mil tokens
+// en CADA turno, el doble de lo que ya viaja. por debajo del tope de caracteres
+// se van detras de `app_tool` y se llega a ellas con `buscar_herramientas`.
+//
+// vive en servicios porque el prompt y el registro tienen que contestar lo
+// mismo: si el prompt las anuncia como herramientas y el registro no las crea,
+// el modelo llama a algo que no existe.
+func CabenSueltas(hs []modelos.HerramientaDescubierta) bool {
+	if len(hs) == 0 || len(hs) > MaximoAccionesSueltas {
+		return false
+	}
+	total := 0
+	for _, h := range hs {
+		total += len(h.Esquema) + len(h.Descripcion)
+	}
+	return total <= maximoCaracteresSueltos
+}
+
+// maximoCaracteresSueltos es el gasto del turno en definiciones de acciones.
+const maximoCaracteresSueltos = 12000
+
 // maximoAccionesEnElPrompt acota la lista que se le mete al prompt.
 const maximoAccionesEnElPrompt = 24
 

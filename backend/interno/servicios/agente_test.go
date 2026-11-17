@@ -510,3 +510,49 @@ func (appsEnormes) ListarApps(context.Context, string) ([]modelos.AppDelTurno, e
 func (appsEnormes) LlamarApp(context.Context, string, string, string, map[string]any) (string, error) {
 	return "ok", nil
 }
+
+// TestUnBuscadorGrandeSeQuedaDetrasDeAppTool.
+//
+// el buscador de composio son 22 acciones (caben por número) pero sus esquemas
+// suman 42.000 caracteres: once mil tokens en cada turno. se quedan detrás de
+// `app_tool` por tamaño, y el prompt tiene que decirlo igual que el registro.
+func TestUnBuscadorGrandeSeQuedaDetrasDeAppTool(t *testing.T) {
+	llm := &llmFalso{respuestas: []RespuestaLLM{{Texto: "listo"}}}
+	a := &Agente{
+		LLM:          llm,
+		Repo:         &repoFalso{},
+		Apps:         &appsGrandesPorTamano{},
+		Herramientas: &ejecutorFalso{defs: []DefinicionHerramienta{{Nombre: "skills"}}},
+	}
+
+	if _, err := a.Ejecutar(context.Background(), EntradaAgente{ChatJID: "j", Instruccion: "x"}, transporteNulo{}); err != nil {
+		t.Fatal(err)
+	}
+
+	sistema := llm.mensajes[0][0].Contenido
+	if strings.Contains(sistema, "composio-search_web") {
+		t.Error("anuncia como herramienta una acción que no cabe")
+	}
+	if !strings.Contains(sistema, "demasiadas para tenerlas una por una") {
+		t.Errorf("no avisa:\n%s", sistema)
+	}
+}
+
+// appsGrandesPorTamano: pocas acciones, esquemas enormes.
+type appsGrandesPorTamano struct{}
+
+func (appsGrandesPorTamano) ListarApps(context.Context, string) ([]modelos.AppDelTurno, error) {
+	hs := make([]modelos.HerramientaDescubierta, 0, 22)
+	for i := 0; i < 22; i++ {
+		hs = append(hs, modelos.HerramientaDescubierta{
+			Nombre:      "web",
+			Esquema:     []byte(`{"type":"object","properties":{"query":{"type":"string"},"otro":{"type":"string"}}}`),
+			Descripcion: strings.Repeat("x", 2000),
+		})
+	}
+	return []modelos.AppDelTurno{{Slug: "composio-search", Nombre: "Composio Search", Herramientas: hs}}, nil
+}
+
+func (appsGrandesPorTamano) LlamarApp(context.Context, string, string, string, map[string]any) (string, error) {
+	return "ok", nil
+}

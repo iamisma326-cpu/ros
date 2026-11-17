@@ -455,7 +455,7 @@ func (a *Agente) appsDelTurno(ctx context.Context, ownerID string) []modelos.App
 func appsParaElPrompt(apps []modelos.AppDelTurno) []AppDelPrompt {
 	salida := make([]AppDelPrompt, 0, len(apps))
 	for _, a := range apps {
-		suelta := len(a.Herramientas) <= MaximoAccionesSueltas
+		suelta := CabenSueltas(a.Herramientas)
 		acciones := make([]string, 0, len(a.Herramientas))
 		for i, h := range a.Herramientas {
 			if !suelta {
