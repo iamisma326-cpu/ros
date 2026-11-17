@@ -446,9 +446,28 @@ func (credencialesDelEntorno) CredencialesDe(slug string) (servicios.Credenciale
 	id := os.Getenv(prefijo + "_CLIENT_ID")
 	secreto := os.Getenv(prefijo + "_CLIENT_SECRET")
 	if id == "" {
+		// las apps de google comparten un solo cliente oauth: sheets, docs y
+		// tasks solo se diferencian en el scope. pedir tres pares de
+		// credenciales es pedir que alguien pegue el secreto tres veces y se
+		// equivoque en una
+		if esAppDeGoogle(slug) {
+			id = os.Getenv("GOOGLE_CLIENT_ID")
+			secreto = os.Getenv("GOOGLE_CLIENT_SECRET")
+		}
+	}
+	if id == "" {
 		return servicios.Credenciales{}, false
 	}
 	return servicios.Credenciales{ClienteID: id, ClienteSecreto: secreto}, true
+}
+
+// esAppDeGoogle dice si la app usa el cliente oauth de google.
+func esAppDeGoogle(slug string) bool {
+	switch slug {
+	case "googlesheets", "googledocs", "googletasks":
+		return true
+	}
+	return false
 }
 
 // nuevoControladorApps arma el controlador de apps, o nil si falta la clave.

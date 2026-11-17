@@ -59,11 +59,11 @@ func TestN8nYOutlookQuedanFuera(t *testing.T) {
 	}
 }
 
-// TestLasOchoDeNodEstan: seis mcp + dos directas.
-func TestLasOchoDeNodEstan(t *testing.T) {
+// TestLasNueveDeNodEstan: seis mcp + tres directas.
+func TestLasNueveDeNodEstan(t *testing.T) {
 	esperadas := []string{
 		"gmail", "googlecalendar", "googledrive", "notion",
-		"linear", "slack", "googlesheets", "googledocs",
+		"linear", "slack", "googlesheets", "googledocs", "googletasks",
 	}
 	for _, s := range esperadas {
 		if _, ok := servicios.AppPorSlug(s); !ok {

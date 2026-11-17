@@ -37,9 +37,14 @@ func (a *AdaptadorApps) ListarApps(ctx context.Context, ownerID string) ([]model
 			// una app que salio del catalogo no se ofrece: no hay endpoint
 			continue
 		}
-		hs, err := a.Almacen.HerramientasDe(ctx, endpoint)
-		if err != nil {
-			hs = nil
+		// una app directa no tiene `tools/list` que descubrir: sus acciones
+		// vienen del codigo, o el agente veria la app conectada y sin nada
+		// que hacer con ella
+		hs := []modelos.HerramientaDescubierta(nil)
+		if app, delCatalogo := AppPorSlug(c.Slug); delCatalogo && app.Transporte == TransporteDirecto && c.Endpoint == "" {
+			hs = DescubiertasDe(app)
+		} else if descubiertas, err := a.Almacen.HerramientasDe(ctx, endpoint); err == nil {
+			hs = descubiertas
 		}
 		out = append(out, modelos.AppDelTurno{
 			Slug:         c.Slug,
@@ -97,6 +102,30 @@ func (a *AdaptadorApps) LlamarApp(ctx context.Context, ownerID, slug, herramient
 			return "", fmt.Errorf("la conexión con %s caducó y no pude renovarla; hay que reconectar", app.Nombre)
 		}
 		tokens = renovados
+	}
+
+	// una app directa no habla mcp: su accion se traduce a una peticion rest
+	// contra su api. va antes del descubrimiento porque aqui no hay nada que
+	// descubrir: las acciones las pone el catalogo.
+	if delCatalogo && app.Transporte == TransporteDirecto && conexion.Endpoint == "" {
+		if !TieneDirecta(app, herramienta) {
+			return "", fmt.Errorf("la aplicación %s no tiene la acción %q", app.Nombre, herramienta)
+		}
+		salida, err := a.Servicio.EjecutarDirecta(ctx, app, tokens.AccessToken, herramienta, argumentos)
+		if err == nil {
+			return salida, nil
+		}
+		if esfalloDeToken(err) {
+			// el proveedor dice 401 aunque el reloj dijera que valia: se
+			// renueva y se reintenta una vez, no en bucle
+			if renovados, errRenovar := a.Servicio.renovar(ctx, app, conexion, tokens); errRenovar == nil {
+				if otra, errOtra := a.Servicio.EjecutarDirecta(ctx, app, renovados.AccessToken, herramienta, argumentos); errOtra == nil {
+					return otra, nil
+				}
+			}
+		}
+		_ = a.Almacen.MarcarError(ctx, conexion.ID, err.Error())
+		return "", fmt.Errorf("%s no pudo hacer %q: %s", app.Nombre, herramienta, recortar(err.Error(), 200))
 	}
 
 	// solo se llama lo que el servidor expuso: llamar a ciegas un nombre

@@ -23,6 +23,7 @@ export const integrationServices: Record<
   },
   googlesheets: { name: 'Google Sheets', description: 'Lee y actualiza tus hojas de cálculo.' },
   googledocs: { name: 'Google Docs', description: 'Trabaja con tus notas y documentos.' },
+  googletasks: { name: 'Google Tasks', description: 'Consulta y añade tus tareas del día a día.' },
   slack: { name: 'Slack', description: 'Encuentra conversaciones y sigue a tu equipo.' },
   notion: { name: 'Notion', description: 'Encuentra y trabaja con tus páginas y bases de datos.' },
   linear: { name: 'Linear', description: 'Encuentra y trabaja con tus proyectos e incidencias.' },

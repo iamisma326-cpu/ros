@@ -64,8 +64,22 @@ func TestListarAppsDelTurnoTraeLoConectado(t *testing.T) {
 	if l[0].Cuenta != "yo@ejemplo.com" {
 		t.Errorf("la cuenta es %q", l[0].Cuenta)
 	}
-	if len(l[0].Herramientas) != 1 || l[0].Herramientas[0].Nombre != "leer" {
-		t.Errorf("las acciones son %v", l[0].Herramientas)
+	// una app directa no publica `tools/list`: sus acciones vienen del codigo,
+	// y tienen que llegar al agente igual que las de un mcp
+	if len(l[0].Herramientas) != 5 {
+		t.Fatalf("esperaba 5 acciones de sheets, hay %d", len(l[0].Herramientas))
+	}
+	nombres := map[string]bool{}
+	for _, h := range l[0].Herramientas {
+		nombres[h.Nombre] = true
+		if len(h.Esquema) == 0 {
+			t.Errorf("la accion %q no tiene esquema", h.Nombre)
+		}
+	}
+	for _, esperada := range []string{"leer_rango", "escribir_rango", "anadir_filas", "listar_hojas", "crear_hoja"} {
+		if !nombres[esperada] {
+			t.Errorf("falta la accion %q", esperada)
+		}
 	}
 }
 
@@ -83,10 +97,12 @@ func TestLlamarAppUsaElTokenDescifrado(t *testing.T) {
 	a.MCP = mcp
 	// se redirige la app ANTES de conectarla: conectarDeja guarda sus
 	// herramientas bajo el endpoint que la app tenga en ese momento
-	sustituirEndpoint(t, "googlesheets", endpoint)
-	conectarDeja(t, almacen, s, "googlesheets", servicios.Tokens{AccessToken: "tk-bueno"})
+	// una app mcp: las directas de google no pasan por el cliente mcp, tienen
+	// sus acciones en el catalogo
+	sustituirEndpoint(t, "notion", endpoint)
+	conectarDeja(t, almacen, s, "notion", servicios.Tokens{AccessToken: "tk-bueno"})
 
-	if _, err := a.LlamarApp(context.Background(), "dueno", "googlesheets", "leer", nil); err != nil {
+	if _, err := a.LlamarApp(context.Background(), "dueno", "notion", "leer", nil); err != nil {
 		t.Fatalf("no pude llamar: %v", err)
 	}
 	if visto != "tk-bueno" {
@@ -178,7 +194,7 @@ func TestRenovarElTokenVencidoAntesDeLlamar(t *testing.T) {
 
 	original := servicios.Catalogo
 	servicios.Catalogo = append([]servicios.App{{
-		Slug: "prueba", Nombre: "Prueba", Transporte: servicios.TransporteDirecto,
+		Slug: "prueba", Nombre: "Prueba", Transporte: servicios.TransporteMCP,
 		Endpoint: srv.URL, Autorizar: srv.URL + "/auth", Token: srv.URL + "/token",
 	}}, servicios.Catalogo...)
 	t.Cleanup(func() { servicios.Catalogo = original })

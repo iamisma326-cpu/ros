@@ -100,6 +100,12 @@ var Catalogo = []App{
 		Token:     "https://oauth2.googleapis.com/token",
 		Revocar:   "https://oauth2.googleapis.com/revoke",
 		Scopes:    []string{"https://www.googleapis.com/auth/documents"}},
+	{Slug: "googletasks", Nombre: "Google Tasks", Transporte: TransporteDirecto,
+		Endpoint:  "https://tasks.googleapis.com/tasks/v1",
+		Autorizar: "https://accounts.google.com/o/oauth2/v2/auth",
+		Token:     "https://oauth2.googleapis.com/token",
+		Revocar:   "https://oauth2.googleapis.com/revoke",
+		Scopes:    []string{"https://www.googleapis.com/auth/tasks"}},
 }
 
 // AppPorSlug busca una app del catalogo.
