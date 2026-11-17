@@ -106,6 +106,8 @@ type ServicioApps struct {
 	// produccion un catalogo manipulado apuntando a 127.0.0.1 es exactamente
 	// lo que §16.4 prohibe, asi que esto va apagado y no se lee del entorno
 	PermitirEndpointPrivado bool
+	// ComposioBase permite apuntar a un servidor de prueba. vacio = ComposioAPI
+	ComposioBase string
 }
 
 func (s *ServicioApps) ahora() time.Time {
@@ -161,6 +163,26 @@ func (s *ServicioApps) Listar(ctx context.Context, ownerID string) ([]EstadoDeAp
 				Nombre:     primerNombre(c.Nombre, c.Slug),
 				Transporte: TransporteMCP,
 				Endpoint:   c.Endpoint,
+			},
+			Conectada:   true,
+			Configurada: true,
+			Cuenta:      c.CuentaMail,
+			UltimoError: c.UltimoErr,
+			ConexionID:  c.ID,
+		})
+	}
+
+	// las apps de composio llegan ya autorizadas desde su panel, sin endpoint
+	// que enseñar: si no se añaden aqui no hay forma de verlas ni de apagarlas
+	for _, c := range conexiones {
+		if vistos[c.Slug] || !EsComposio(c) {
+			continue
+		}
+		out = append(out, EstadoDeApp{
+			App: App{
+				Slug:       c.Slug,
+				Nombre:     primerNombre(c.Nombre, nombreDeToolkit(ToolkitDeSlug(c.Slug))),
+				Transporte: TransporteMCP,
 			},
 			Conectada:   true,
 			Configurada: true,

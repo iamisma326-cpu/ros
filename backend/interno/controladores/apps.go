@@ -46,6 +46,10 @@ func (c *ControladorApps) Rutas(r chi.Router) {
 	// oauth en cada proveedor
 	r.Post("/api/apps/mcp", c.ConectarMCP)
 
+	// composio: un catalogo remoto (1500 apps) detras de una sola clave
+	r.Post("/api/apps/composio", c.ConectarComposio)
+	r.Post("/api/apps/composio/enlazar", c.EnlazarComposio)
+
 	// el catalogo con el mismo contrato que la lista: la pantalla lo pide
 	// aparte y con `[]` se quedaba sin nada que pintar
 	r.Get("/api/apps/catalog", c.Listar)
@@ -83,6 +87,8 @@ func RutasApagadas(r chi.Router) {
 		escribirJSON(w, http.StatusOK, []any{})
 	})
 	r.Post("/api/apps/mcp", apagado)
+	r.Post("/api/apps/composio", apagado)
+	r.Post("/api/apps/composio/enlazar", apagado)
 	r.Post("/api/apps/setup-status", func(w http.ResponseWriter, _ *http.Request) {
 		escribirJSON(w, http.StatusOK, map[string]any{"completed": []any{}, "apps": []any{}})
 	})
@@ -257,6 +263,94 @@ func (c *ControladorApps) ConectarMCP(w http.ResponseWriter, r *http.Request) {
 		"name":     conexion.Nombre,
 		"endpoint": conexion.Endpoint,
 	})
+}
+
+// ConectarComposio guarda la clave del catalogo remoto y da de alta lo que ya
+// este autorizado alli.
+//
+// se puede llamar otra vez despues de autorizar una app nueva en composio: no
+// duplica nada y añade solo lo que falte.
+func (c *ControladorApps) ConectarComposio(w http.ResponseWriter, r *http.Request) {
+	if c.Apps == nil {
+		escribirError(w, http.StatusServiceUnavailable, "las apps no estan configuradas")
+		return
+	}
+
+	var entrada struct {
+		APIKey string `json:"api_key"`
+	}
+	cuerpo, err := io.ReadAll(io.LimitReader(r.Body, 16*1024))
+	if err != nil {
+		escribirError(w, http.StatusBadRequest, "no pude leer la petición")
+		return
+	}
+	if err := json.Unmarshal(cuerpo, &entrada); err != nil {
+		escribirError(w, http.StatusBadRequest, "la petición no es json válido")
+		return
+	}
+
+	conexiones, err := c.Apps.ConectarComposio(r.Context(), c.dueno(), entrada.APIKey, c.volverA())
+	if err != nil {
+		estado := estadoDeComposio(err)
+		escribirError(w, estado, err.Error())
+		return
+	}
+
+	escribirJSON(w, http.StatusCreated, map[string]any{
+		"apps":   conexiones,
+		"total":  len(conexiones),
+		"enlace": "POST /api/apps/composio/enlazar con {\"api_key\":\"…\",\"toolkit\":\"slack\"}",
+	})
+}
+
+// EnlazarComposio devuelve el enlace para autorizar una app en composio.
+func (c *ControladorApps) EnlazarComposio(w http.ResponseWriter, r *http.Request) {
+	if c.Apps == nil {
+		escribirError(w, http.StatusServiceUnavailable, "las apps no estan configuradas")
+		return
+	}
+
+	var entrada struct {
+		APIKey string `json:"api_key"`
+		App    string `json:"toolkit"`
+	}
+	cuerpo, err := io.ReadAll(io.LimitReader(r.Body, 16*1024))
+	if err != nil {
+		escribirError(w, http.StatusBadRequest, "no pude leer la petición")
+		return
+	}
+	if err := json.Unmarshal(cuerpo, &entrada); err != nil {
+		escribirError(w, http.StatusBadRequest, "la petición no es json válido")
+		return
+	}
+
+	destino, err := c.Apps.EnlazarComposio(r.Context(), c.dueno(), entrada.APIKey,
+		entrada.App, c.volverA())
+	if err != nil {
+		escribirError(w, estadoDeComposio(err), err.Error())
+		return
+	}
+	escribirJSON(w, http.StatusOK, map[string]any{"url": destino})
+}
+
+// estadoDeComposio separa un fallo del formulario (400) de uno de composio
+// (502): son dos sitios distintos donde mirar.
+func estadoDeComposio(err error) int {
+	if errors.Is(err, servicios.ErrComposioClave) {
+		return http.StatusBadRequest
+	}
+	if errors.Is(err, servicios.ErrComposio) {
+		return http.StatusBadGateway
+	}
+	return http.StatusBadRequest
+}
+
+// volverA es a donde vuelve el dueno despues de autorizar.
+func (c *ControladorApps) volverA() string {
+	if c.WebURL == "" {
+		return ""
+	}
+	return strings.TrimRight(c.WebURL, "/") + "/apps"
 }
 
 // DesconectarCuenta revoca una cuenta concreta.

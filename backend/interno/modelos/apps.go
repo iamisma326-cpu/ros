@@ -11,6 +11,10 @@ import "time"
 const (
 	ConexionMCP     = "mcp"
 	ConexionDirecto = "directo"
+	// ConexionComposio es un catalogo remoto: no es ni un servidor mcp ni una
+	// api con oauth propio, sino un proveedor que ya sabe de 1500 apps y pone
+	// el token y el esquema de cada herramienta por su api rest.
+	ConexionComposio = "composio"
 )
 
 // Conexion es una cuenta de una app conectada.

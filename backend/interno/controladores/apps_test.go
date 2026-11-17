@@ -214,6 +214,8 @@ func TestLasRutasDeAppsExisten(t *testing.T) {
 		{http.MethodGet, "/api/apps", ""},
 		{http.MethodGet, "/api/apps/catalog", ""},
 		{http.MethodPost, "/api/apps/mcp", `{"name":"x","endpoint":"https://127.0.0.1/mcp","auth":"bearer","token":"t"}`},
+		{http.MethodPost, "/api/apps/composio", `{}`},
+		{http.MethodPost, "/api/apps/composio/enlazar", `{}`},
 		{http.MethodPost, "/api/apps/noexiste/connect", "{}"},
 		{http.MethodPost, "/api/apps/gmail/accounts/00000000-0000-0000-0000-000000000000/disconnect", "{}"},
 		{http.MethodPost, "/api/apps/gmail/revocar", "{}"},
@@ -250,6 +252,26 @@ func TestElMcpPropioYaNoDiceQueHaceFaltaUnNavegador(t *testing.T) {
 	}
 	if grabador.Code != http.StatusBadRequest {
 		t.Fatalf("dio %d: %s", grabador.Code, grabador.Body.String())
+	}
+}
+
+// TestConectarComposioSinClaveLoDiceAntesDeSalirALaRed: el formulario vacio no
+// puede acabar en un timeout de 20 s.
+func TestConectarComposioSinClaveLoDiceAntesDeSalirALaRed(t *testing.T) {
+	h := enrutadorConApps(t)
+
+	peticion := httptest.NewRequest(http.MethodPost, "/api/apps/composio",
+		strings.NewReader(`{"api_key":""}`))
+	peticion.Header.Set("Authorization", "Bearer "+tokenDePrueba)
+	peticion.Header.Set("Content-Type", "application/json")
+	grabador := httptest.NewRecorder()
+	h.ServeHTTP(grabador, peticion)
+
+	if grabador.Code != http.StatusBadRequest {
+		t.Fatalf("dio %d: %s", grabador.Code, grabador.Body.String())
+	}
+	if !strings.Contains(grabador.Body.String(), "clave") {
+		t.Errorf("no dice qué falta: %s", grabador.Body.String())
 	}
 }
 

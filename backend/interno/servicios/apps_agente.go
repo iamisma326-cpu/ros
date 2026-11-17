@@ -32,6 +32,18 @@ func (a *AdaptadorApps) ListarApps(ctx context.Context, ownerID string) ([]model
 
 	var out []modelos.AppDelTurno
 	for _, c := range conexiones {
+		// composio no tiene endpoint: su app se arma con el toolkit del slug y
+		// sus herramientas viven bajo una clave aparte
+		if EsComposio(c) {
+			hs, _ := a.Almacen.HerramientasDe(ctx, ClaveDeToolkit(ToolkitDeSlug(c.Slug)))
+			out = append(out, modelos.AppDelTurno{
+				Slug:         c.Slug,
+				Nombre:       primerNombre(c.Nombre, nombreDeToolkit(ToolkitDeSlug(c.Slug))),
+				Cuenta:       c.CuentaMail,
+				Herramientas: hs,
+			})
+			continue
+		}
 		endpoint, nombre, ok := endpointDeConexion(c)
 		if !ok {
 			// una app que salio del catalogo no se ofrece: no hay endpoint
@@ -65,6 +77,12 @@ func (a *AdaptadorApps) LlamarApp(ctx context.Context, ownerID, slug, herramient
 			return "", fmt.Errorf("no existe la aplicación %q", slug)
 		}
 		return "", fmt.Errorf("la aplicación %s no está conectada", app.Nombre)
+	}
+
+	// composio no tiene endpoint y no esta en el catalogo: se resuelve antes de
+	// pedir un endpoint, o la conexion se descartaria por no tener uno
+	if EsComposio(conexion) {
+		return a.ejecutarComposio(ctx, conexion, herramienta, argumentos)
 	}
 
 	// el endpoint sale de la conexion cuando es un servidor propio; si no, del
@@ -174,6 +192,50 @@ func endpointDeConexion(c modelos.Conexion) (string, string, bool) {
 // expuesta dice si el servidor anuncio esa herramienta.
 func (a *AdaptadorApps) expuesta(ctx context.Context, app App, herramienta string) bool {
 	hs, err := a.Almacen.HerramientasDe(ctx, app.Endpoint)
+	if err != nil {
+		return false
+	}
+	for _, h := range hs {
+		if h.Nombre == herramienta {
+			return true
+		}
+	}
+	return false
+}
+
+// ejecutarComposio corre una accion del catalogo remoto.
+//
+// composio no habla mcp: la herramienta se rearma con el slug completo del
+// toolkit (`enviar_mensaje` -> `SLACK_ENVIAR_MENSAJE`) y la cuenta autorizada.
+func (a *AdaptadorApps) ejecutarComposio(ctx context.Context, conexion modelos.Conexion,
+	herramienta string, argumentos map[string]any) (string, error) {
+
+	toolkit := ToolkitDeSlug(conexion.Slug)
+	if toolkit == "" {
+		return "", fmt.Errorf("la aplicación %q no está bien conectada", conexion.Slug)
+	}
+	nombre := primerNombre(conexion.Nombre, nombreDeToolkit(toolkit))
+
+	tokens, err := a.Servicio.TokensDe(ctx, conexion)
+	if err != nil {
+		return "", fmt.Errorf("no pude leer el acceso de %s; vuelve a conectar composio", nombre)
+	}
+	if !a.expuestaClave(ctx, ClaveDeToolkit(toolkit), herramienta) {
+		return "", fmt.Errorf("la aplicación %s no tiene la acción %q", nombre, herramienta)
+	}
+
+	salida, err := a.Servicio.EjecutarComposio(ctx, tokens.AccessToken, toolkit,
+		conexion.CuentaID, herramienta, argumentos)
+	if err != nil {
+		_ = a.Almacen.MarcarError(ctx, conexion.ID, err.Error())
+		return "", fmt.Errorf("%s no pudo hacer %q: %s", nombre, herramienta, recortar(err.Error(), 200))
+	}
+	return salida, nil
+}
+
+// expuestaClave dice si esa clave de herramientas anuncia la accion.
+func (a *AdaptadorApps) expuestaClave(ctx context.Context, clave, herramienta string) bool {
+	hs, err := a.Almacen.HerramientasDe(ctx, clave)
 	if err != nil {
 		return false
 	}
