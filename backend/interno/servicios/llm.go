@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 
 	openai "github.com/sashabaranov/go-openai"
@@ -118,6 +119,43 @@ func NuevoClienteLLM(cfg ConfigLLM) (*ClienteOpenAICompatible, error) {
 	}, nil
 }
 
+// traducirErrorDelProveedor convierte el status del proveedor en algo que se
+// pueda leer y accionar.
+//
+// el error crudo llega en ingles y con jerga ("error, status code: 402,
+// status: 402 Payment Required, message: This request would exceed your
+// available credits"). el dueno no tiene por que saber que 402 es saldo: se le
+// dice lo que puede hacer.
+func traducirErrorDelProveedor(err error) error {
+	codigo, mensaje := 0, err.Error()
+	var apiErr *openai.APIError
+	if errors.As(err, &apiErr) {
+		codigo = apiErr.HTTPStatusCode
+		mensaje = apiErr.Message
+	} else {
+		var reqErr *openai.RequestError
+		if errors.As(err, &reqErr) {
+			codigo = reqErr.HTTPStatusCode
+			mensaje = reqErr.Error()
+		}
+	}
+
+	switch codigo {
+	case http.StatusPaymentRequired:
+		return fmt.Errorf("el proveedor no tiene saldo para esta llamada: añade crédito "+
+			"o elige un modelo más barato (%s)", mensaje)
+	case http.StatusUnauthorized:
+		return fmt.Errorf("el proveedor rechazó la clave: vuelve a conectarlo en "+
+			"Ajustes → Módulos (%s)", mensaje)
+	case http.StatusTooManyRequests:
+		return fmt.Errorf("el proveedor está limitando las peticiones: espera un momento "+
+			"o prueba otro modelo (%s)", mensaje)
+	case http.StatusNotFound:
+		return fmt.Errorf("ese modelo ya no existe en el proveedor: elige otro (%s)", mensaje)
+	}
+	return fmt.Errorf("el modelo no contestó: %w", err)
+}
+
 // Completar hace una llamada al modelo y traduce la respuesta.
 func (c *ClienteOpenAICompatible) Completar(ctx context.Context, mensajes []MensajeLLM, herramientas []DefinicionHerramienta) (RespuestaLLM, error) {
 	peticion := openai.ChatCompletionRequest{
@@ -131,7 +169,7 @@ func (c *ClienteOpenAICompatible) Completar(ctx context.Context, mensajes []Mens
 
 	resp, err := c.c.CreateChatCompletion(ctx, peticion)
 	if err != nil {
-		return RespuestaLLM{}, fmt.Errorf("el modelo no contesto: %w", err)
+		return RespuestaLLM{}, traducirErrorDelProveedor(err)
 	}
 	if len(resp.Choices) == 0 {
 		return RespuestaLLM{}, errors.New("el modelo devolvio una respuesta vacia")
