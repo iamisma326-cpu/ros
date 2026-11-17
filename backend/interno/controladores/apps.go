@@ -151,6 +151,9 @@ func filaDeApp(e servicios.EstadoDeApp) map[string]any {
 		"triggersEnabled": false,
 		"canReconnect":    e.App.Transporte == servicios.TransporteMCP && e.Configurada,
 	}
+	if e.App.Motivo != "" {
+		fila["reason"] = e.App.Motivo
+	}
 	if e.Cuenta != "" {
 		fila["accountName"] = e.Cuenta
 	}

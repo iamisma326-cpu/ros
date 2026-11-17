@@ -487,7 +487,7 @@ func (credencialesDelEntorno) CredencialesDe(slug string) (servicios.Credenciale
 // esAppDeGoogle dice si la app usa el cliente oauth de google.
 func esAppDeGoogle(slug string) bool {
 	switch slug {
-	case "googlesheets", "googledocs", "googletasks":
+	case "googlesheets", "googledocs", "googletasks", "googlecalendar", "googledrive":
 		return true
 	}
 	return false

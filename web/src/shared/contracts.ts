@@ -232,6 +232,8 @@ export interface Connection {
   triggerStatus?: 'active' | 'pending' | 'unavailable' | 'disabled';
   triggersEnabled: boolean;
   description?: string;
+  /** por que una app apagada esta apagada; lo manda el catalogo */
+  reason?: string;
   supportsTriggers?: boolean;
   accessPaths?: Array<{ id: string; kind: 'http' | 'mcp' | 'browser' | 'cli'; endpoint: string }>;
   browserState?: 'pending' | 'saved' | 'needs_sign_in' | 'disconnecting';

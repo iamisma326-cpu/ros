@@ -30,6 +30,10 @@ type App struct {
 	// Scopes que se piden. en mcp los decide el descubrimiento, aqui sirven
 	// de pista y para el registro dinamico
 	Scopes []string
+	// Motivo explica, cuando la app esta apagada, que falta. vacio = se puede
+	// conectar ya. se pinta en la interfaz: un boton gris sin explicacion es
+	// indistinguible de un bug
+	Motivo string
 	// Autorizar, Token y Revocar son los endpoints de oauth directo
 	Autorizar string
 	Token     string
@@ -72,17 +76,18 @@ func (a App) Valido() error {
 var Catalogo = []App{
 	// con servidor mcp oficial: descubrimiento oauth + registro dinamico
 	{Slug: "gmail", Nombre: "Gmail", Transporte: TransporteMCP,
-		Endpoint: "https://gmailmcp.googleapis.com/mcp/v1"},
-	{Slug: "googlecalendar", Nombre: "Google Calendar", Transporte: TransporteMCP,
-		Endpoint: "https://calendarmcp.googleapis.com/mcp/v1"},
-	{Slug: "googledrive", Nombre: "Google Drive", Transporte: TransporteMCP,
-		Endpoint: "https://drivemcp.googleapis.com/mcp/v1"},
+		Endpoint: "https://gmailmcp.googleapis.com/mcp/v1",
+		Motivo: "Google todavía no abre su servidor MCP al público: pide Workspace de pago " +
+			"y apuntarse a la vista previa"},
 	{Slug: "notion", Nombre: "Notion", Transporte: TransporteMCP,
-		Endpoint: "https://mcp.notion.com/mcp"},
+		Endpoint: "https://mcp.notion.com/mcp",
+		Motivo:   "Notion no da credenciales sin registrar la app: falta activarlo en Rous ✨"},
 	{Slug: "linear", Nombre: "Linear", Transporte: TransporteMCP,
-		Endpoint: "https://mcp.linear.app/mcp"},
+		Endpoint: "https://mcp.linear.app/mcp",
+		Motivo:   "Linear no da credenciales sin registrar la app: falta activarlo en Rous ✨"},
 	{Slug: "slack", Nombre: "Slack", Transporte: TransporteMCP,
-		Endpoint: "https://mcp.slack.com/mcp"},
+		Endpoint: "https://mcp.slack.com/mcp",
+		Motivo:   "hace falta crear la app de Slack y pegar sus credenciales en el servidor"},
 
 	// sin mcp oficial: oauth directo contra su api.
 	// access_type=offline + prompt=consent son obligatorios en google: sin
@@ -106,6 +111,28 @@ var Catalogo = []App{
 		Token:     "https://oauth2.googleapis.com/token",
 		Revocar:   "https://oauth2.googleapis.com/revoke",
 		Scopes:    []string{"https://www.googleapis.com/auth/tasks"}},
+	// calendar y drive si tienen servidor mcp, pero es de vista previa: exige
+	// workspace de pago, inscripcion en el programa y no publica metadatos de
+	// descubrimiento (medido: 404). con la api rest funcionan hoy y con el
+	// mismo cliente oauth que sheets y docs, asi que van por la via directa.
+	//
+	// calendar es scope sensible y drive.file tambien: entra en la pantalla de
+	// consentimiento sin auditoria. (gmail no: sus scopes son restringidos y
+	// piden auditoria casa, por eso gmail sigue siendo mcp y sigue apagado.)
+	{Slug: "googlecalendar", Nombre: "Google Calendar", Transporte: TransporteDirecto,
+		Endpoint:  "https://www.googleapis.com/calendar/v3",
+		Autorizar: "https://accounts.google.com/o/oauth2/v2/auth",
+		Token:     "https://oauth2.googleapis.com/token",
+		Revocar:   "https://oauth2.googleapis.com/revoke",
+		Scopes:    []string{"https://www.googleapis.com/auth/calendar"}},
+	{Slug: "googledrive", Nombre: "Google Drive", Transporte: TransporteDirecto,
+		Endpoint:  "https://www.googleapis.com/drive/v3",
+		Autorizar: "https://accounts.google.com/o/oauth2/v2/auth",
+		Token:     "https://oauth2.googleapis.com/token",
+		Revocar:   "https://oauth2.googleapis.com/revoke",
+		// drive.file solo da acceso a lo que rous crea o a lo que el dueno le
+		// abre: el drive entero pide un scope restringido y auditoria
+		Scopes: []string{"https://www.googleapis.com/auth/drive.file"}},
 }
 
 // AppPorSlug busca una app del catalogo.

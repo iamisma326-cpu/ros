@@ -609,7 +609,11 @@ export function Apps({
               description={service.description}
               badge={
                 service.status === "not_configured" && (
-                  <Tooltip content="Inicio de sesión no disponible">
+                  <Tooltip
+                    content={
+                      service.reason ?? "Inicio de sesión no disponible"
+                    }
+                  >
                     <span className="app-card-attention">
                       <AlertCircle
                         size={14}

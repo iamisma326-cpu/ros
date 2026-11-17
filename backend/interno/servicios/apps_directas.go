@@ -1,6 +1,6 @@
 // acciones integradas para las apps que no tienen servidor mcp.
 //
-// sheets, docs y tasks solo publican una api rest: no hay `tools/list` del que
+// sheets, docs, tasks, calendar y drive solo publican una api rest: no hay `tools/list` del que
 // descubrir nada. sus acciones se declaran aqui, en codigo, y viajan al agente
 // por el mismo camino que las de un mcp (`apps` las lista, `app_tool` las
 // ejecuta): asi el modelo no aprende una segunda forma de llamar a las cosas.
@@ -17,7 +17,9 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
+	"time"
 
 	"ros/backend/interno/modelos"
 )
@@ -57,6 +59,10 @@ func herramientasDe(app App) []HerramientaDirecta {
 		return herramientasDeDocs()
 	case "googletasks":
 		return herramientasDeTasks()
+	case "googlecalendar":
+		return herramientasDeCalendar()
+	case "googledrive":
+		return herramientasDeDrive()
 	}
 	return nil
 }
@@ -612,4 +618,400 @@ func herramientasDeTasks() []HerramientaDirecta {
 			},
 		},
 	}
+}
+
+// herramientasDeCalendar trabaja sobre el calendario principal.
+//
+// no hay seleccion de calendario: el dueno tiene uno, y elegir entre quince
+// calendarios es una pregunta que el modelo no sabe contestar. `listar_calendarios`
+// esta para que pueda verlos si algun dia hace falta.
+func herramientasDeCalendar() []HerramientaDirecta {
+	return []HerramientaDirecta{
+		{
+			Nombre:      "listar_eventos",
+			Descripcion: "Lista los próximos eventos del calendario principal.",
+			Esquema: esquemaDe(map[string]any{
+				"desde":   campo("fecha y hora de inicio en formato RFC3339, opcional: por defecto ahora"),
+				"hasta":   campo("fecha y hora de fin en formato RFC3339, opcional"),
+				"cuantos": campo("cuántos eventos como máximo, por defecto 25"),
+			}),
+			Armar: func(args map[string]any) (peticionDirecta, error) {
+				consulta := url.Values{}
+				consulta.Set("singleEvents", "true")
+				consulta.Set("orderBy", "startTime")
+				desde := textoDe(args, "desde")
+				if desde == "" {
+					desde = ahoraRFC3339()
+				}
+				consulta.Set("timeMin", desde)
+				if hasta := textoDe(args, "hasta"); hasta != "" {
+					consulta.Set("timeMax", hasta)
+				}
+				consulta.Set("maxResults", cuantosDe(args, 25))
+				return peticionDirecta{
+					Metodo: http.MethodGet,
+					Ruta:   "/calendars/primary/events?" + consulta.Encode(),
+					Resumen: func(datos []byte) string {
+						var salida struct {
+							Items []struct {
+								Id      string `json:"id"`
+								Summary string `json:"summary"`
+								Start   struct {
+									DateTime string `json:"dateTime"`
+									Date     string `json:"date"`
+								} `json:"start"`
+								Location string `json:"location"`
+							} `json:"items"`
+						}
+						if json.Unmarshal(datos, &salida) != nil || len(salida.Items) == 0 {
+							return "no hay eventos en ese rango"
+						}
+						lineas := make([]string, 0, len(salida.Items))
+						for _, e := range salida.Items {
+							cuando := e.Start.DateTime
+							if cuando == "" {
+								cuando = e.Start.Date + " (todo el día)"
+							}
+							linea := "- " + cuando + " · " + e.Summary
+							if e.Location != "" {
+								linea += " (" + e.Location + ")"
+							}
+							// el id va al final porque borrar_evento lo necesita
+							if e.Id != "" {
+								linea += " [id: " + e.Id + "]"
+							}
+							lineas = append(lineas, linea)
+						}
+						return strings.Join(lineas, "\n")
+					},
+				}, nil
+			},
+		},
+		{
+			Nombre:      "crear_evento",
+			Descripcion: "Crea un evento en el calendario principal. Si solo se da la fecha, dura todo el día.",
+			Esquema: esquemaDe(map[string]any{
+				"titulo":      campo("título del evento"),
+				"inicio":      campo("inicio: RFC3339 (2026-03-04T15:00:00-05:00) o fecha AAAA-MM-DD"),
+				"fin":         campo("fin, mismo formato que inicio; opcional"),
+				"descripcion": campo("detalle opcional"),
+				"lugar":       campo("lugar opcional"),
+			}, "titulo", "inicio"),
+			Armar: func(args map[string]any) (peticionDirecta, error) {
+				titulo := textoDe(args, "titulo")
+				inicio := textoDe(args, "inicio")
+				if titulo == "" || inicio == "" {
+					return peticionDirecta{}, fmt.Errorf("hacen falta `titulo` e `inicio`")
+				}
+				fin := textoDe(args, "fin")
+				cuerpo := map[string]any{"summary": titulo}
+				if todoElDia(inicio) {
+					if fin == "" || !todoElDia(fin) {
+						fin = diaSiguiente(inicio)
+					}
+					cuerpo["start"] = map[string]any{"date": inicio}
+					cuerpo["end"] = map[string]any{"date": fin}
+				} else {
+					if fin == "" {
+						fin = unaHoraDespues(inicio)
+					}
+					cuerpo["start"] = map[string]any{"dateTime": inicio}
+					cuerpo["end"] = map[string]any{"dateTime": fin}
+				}
+				if descripcion := textoDe(args, "descripcion"); descripcion != "" {
+					cuerpo["description"] = descripcion
+				}
+				if lugar := textoDe(args, "lugar"); lugar != "" {
+					cuerpo["location"] = lugar
+				}
+				return peticionDirecta{
+					Metodo: http.MethodPost,
+					Ruta:   "/calendars/primary/events",
+					Cuerpo: cuerpo,
+					Resumen: func(datos []byte) string {
+						var salida struct {
+							Summary string `json:"summary"`
+							Start   struct {
+								DateTime string `json:"dateTime"`
+								Date     string `json:"date"`
+							} `json:"start"`
+							HTMLLink string `json:"htmlLink"`
+						}
+						if json.Unmarshal(datos, &salida) != nil || salida.Summary == "" {
+							return "evento creado"
+						}
+						cuando := salida.Start.DateTime
+						if cuando == "" {
+							cuando = salida.Start.Date
+						}
+						return fmt.Sprintf("evento creado: %s el %s", salida.Summary, cuando)
+					},
+				}, nil
+			},
+		},
+		{
+			Nombre:      "borrar_evento",
+			Descripcion: "Borra un evento. Necesita su id, que sale de listar_eventos.",
+			Esquema: esquemaDe(map[string]any{
+				"id": campo("id del evento"),
+			}, "id"),
+			Armar: func(args map[string]any) (peticionDirecta, error) {
+				id := textoDe(args, "id")
+				if id == "" {
+					return peticionDirecta{}, fmt.Errorf("hace falta `id`")
+				}
+				return peticionDirecta{
+					Metodo: http.MethodDelete,
+					Ruta:   "/calendars/primary/events/" + url.PathEscape(id),
+					Resumen: func([]byte) string {
+						return "evento borrado"
+					},
+				}, nil
+			},
+		},
+		{
+			Nombre:      "listar_calendarios",
+			Descripcion: "Lista los calendarios de la cuenta con su id.",
+			Esquema:     esquemaDe(map[string]any{}),
+			Armar: func(map[string]any) (peticionDirecta, error) {
+				return peticionDirecta{
+					Metodo: http.MethodGet,
+					Ruta:   "/users/me/calendarList?maxResults=50",
+					Resumen: func(datos []byte) string {
+						var salida struct {
+							Items []struct {
+								Summary string `json:"summary"`
+								Primary bool   `json:"primary"`
+							} `json:"items"`
+						}
+						if json.Unmarshal(datos, &salida) != nil || len(salida.Items) == 0 {
+							return "no hay calendarios"
+						}
+						lineas := make([]string, 0, len(salida.Items))
+						for _, c := range salida.Items {
+							linea := "- " + c.Summary
+							if c.Primary {
+								linea += " (principal)"
+							}
+							lineas = append(lineas, linea)
+						}
+						return strings.Join(lineas, "\n")
+					},
+				}, nil
+			},
+		},
+	}
+}
+
+// herramientasDeDrive usa el scope drive.file: solo ve lo que rous crea o lo
+// que el dueno le abre. no es una limitacion del codigo, es lo que se puede
+// pedir sin auditoria de google.
+func herramientasDeDrive() []HerramientaDirecta {
+	const campos = "fields=files(id,name,mimeType,modifiedTime,webViewLink)"
+	return []HerramientaDirecta{
+		{
+			Nombre:      "listar_archivos",
+			Descripcion: "Lista los archivos más recientes que Rous puede ver.",
+			Esquema: esquemaDe(map[string]any{
+				"cuantos": campo("cuántos archivos como máximo, por defecto 25"),
+			}),
+			Armar: func(args map[string]any) (peticionDirecta, error) {
+				consulta := url.Values{}
+				consulta.Set("pageSize", cuantosDe(args, 25))
+				consulta.Set("orderBy", "modifiedTime desc")
+				consulta.Set("fields", "files(id,name,mimeType,modifiedTime,webViewLink)")
+				return peticionDirecta{
+					Metodo:  http.MethodGet,
+					Ruta:    "/files?" + consulta.Encode(),
+					Resumen: resumenDeArchivos,
+				}, nil
+			},
+		},
+		{
+			Nombre:      "buscar_archivos",
+			Descripcion: "Busca archivos por nombre.",
+			Esquema: esquemaDe(map[string]any{
+				"nombre": campo("parte del nombre a buscar"),
+			}, "nombre"),
+			Armar: func(args map[string]any) (peticionDirecta, error) {
+				nombre := textoDe(args, "nombre")
+				if nombre == "" {
+					return peticionDirecta{}, fmt.Errorf("hace falta `nombre`")
+				}
+				consulta := url.Values{}
+				consulta.Set("q", "name contains '"+escaparDeDrive(nombre)+"' and trashed=false")
+				consulta.Set("pageSize", "25")
+				consulta.Set("fields", "files(id,name,mimeType,modifiedTime,webViewLink)")
+				return peticionDirecta{
+					Metodo:  http.MethodGet,
+					Ruta:    "/files?" + consulta.Encode(),
+					Resumen: resumenDeArchivos,
+				}, nil
+			},
+		},
+		{
+			Nombre:      "crear_carpeta",
+			Descripcion: "Crea una carpeta en el Drive.",
+			Esquema: esquemaDe(map[string]any{
+				"nombre": campo("nombre de la carpeta"),
+				"dentro": campo("id de la carpeta madre, opcional"),
+			}, "nombre"),
+			Armar: func(args map[string]any) (peticionDirecta, error) {
+				nombre := textoDe(args, "nombre")
+				if nombre == "" {
+					return peticionDirecta{}, fmt.Errorf("hace falta `nombre`")
+				}
+				cuerpo := map[string]any{
+					"name":     nombre,
+					"mimeType": "application/vnd.google-apps.folder",
+				}
+				if dentro := textoDe(args, "dentro"); dentro != "" {
+					cuerpo["parents"] = []string{dentro}
+				}
+				return peticionDirecta{
+					Metodo: http.MethodPost,
+					Ruta:   "/files?fields=id,name,webViewLink",
+					Cuerpo: cuerpo,
+					Resumen: func(datos []byte) string {
+						var salida struct {
+							Name string `json:"name"`
+						}
+						if json.Unmarshal(datos, &salida) != nil || salida.Name == "" {
+							return "carpeta creada"
+						}
+						return "carpeta creada: " + salida.Name
+					},
+				}, nil
+			},
+		},
+		{
+			Nombre:      "renombrar_archivo",
+			Descripcion: "Cambia el nombre de un archivo o carpeta. Necesita su id, que sale de listar_archivos.",
+			Esquema: esquemaDe(map[string]any{
+				"id":     campo("id del archivo"),
+				"nombre": campo("nombre nuevo"),
+			}, "id", "nombre"),
+			Armar: func(args map[string]any) (peticionDirecta, error) {
+				id, nombre := textoDe(args, "id"), textoDe(args, "nombre")
+				if id == "" || nombre == "" {
+					return peticionDirecta{}, fmt.Errorf("hacen falta `id` y `nombre`")
+				}
+				return peticionDirecta{
+					Metodo: http.MethodPatch,
+					Ruta:   "/files/" + url.PathEscape(id) + "?fields=id,name",
+					Cuerpo: map[string]any{"name": nombre},
+					Resumen: func(datos []byte) string {
+						var salida struct {
+							Name string `json:"name"`
+						}
+						if json.Unmarshal(datos, &salida) != nil || salida.Name == "" {
+							return "archivo renombrado"
+						}
+						return "archivo renombrado: " + salida.Name
+					},
+				}, nil
+			},
+		},
+	}
+}
+
+// resumenDeArchivos comparte el formato de listar y buscar.
+func resumenDeArchivos(datos []byte) string {
+	var salida struct {
+		Files []struct {
+			Name     string `json:"name"`
+			MimeType string `json:"mimeType"`
+			Modified string `json:"modifiedTime"`
+		} `json:"files"`
+	}
+	if json.Unmarshal(datos, &salida) != nil || len(salida.Files) == 0 {
+		return "no hay archivos a la vista (Drive solo muestra lo que Rous creó o lo que se le abrió)"
+	}
+	lineas := make([]string, 0, len(salida.Files))
+	for _, f := range salida.Files {
+		linea := "- " + f.Name
+		if f.MimeType != "" {
+			linea += " (" + tipoLegible(f.MimeType) + ")"
+		}
+		if len(f.Modified) >= 10 {
+			linea += " · " + f.Modified[:10]
+		}
+		lineas = append(lineas, linea)
+	}
+	return strings.Join(lineas, "\n")
+}
+
+// tipoLegible traduce los mime de google a algo que se lea.
+func tipoLegible(mime string) string {
+	switch {
+	case strings.Contains(mime, "folder"):
+		return "carpeta"
+	case strings.Contains(mime, "spreadsheet"):
+		return "hoja"
+	case strings.Contains(mime, "document"):
+		return "documento"
+	case strings.Contains(mime, "presentation"):
+		return "presentación"
+	case strings.Contains(mime, "pdf"):
+		return "pdf"
+	case strings.HasPrefix(mime, "image/"):
+		return "imagen"
+	}
+	return mime
+}
+
+// escaparDeDrive escapa una comilla simple para la sintaxis `q` de drive.
+func escaparDeDrive(s string) string {
+	return strings.ReplaceAll(strings.ReplaceAll(s, `\`, `\\`), `'`, `\'`)
+}
+
+// todoElDia dice si el valor es una fecha sin hora.
+func todoElDia(valor string) bool {
+	return len(valor) == 10
+}
+
+// diaSiguiente suma un día a una fecha AAAA-MM-DD.
+func diaSiguiente(fecha string) string {
+	d, err := time.Parse("2006-01-02", fecha)
+	if err != nil {
+		return fecha
+	}
+	return d.AddDate(0, 0, 1).Format("2006-01-02")
+}
+
+// unaHoraDespues suma una hora a un RFC3339, conservando la zona.
+func unaHoraDespues(valor string) string {
+	t, err := time.Parse(time.RFC3339, valor)
+	if err != nil {
+		return valor
+	}
+	return t.Add(time.Hour).Format(time.RFC3339)
+}
+
+// ahoraRFC3339 es el "desde" por defecto de listar_eventos.
+func ahoraRFC3339() string {
+	return time.Now().UTC().Format(time.RFC3339)
+}
+
+// cuantosDe lee el tamaño de página que pidió el modelo, con tope.
+func cuantosDe(args map[string]any, porDefecto int) string {
+	cuantos := porDefecto
+	switch v := args["cuantos"].(type) {
+	case float64:
+		if int(v) > 0 {
+			cuantos = int(v)
+		}
+	case int:
+		if v > 0 {
+			cuantos = v
+		}
+	case string:
+		if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil && n > 0 {
+			cuantos = n
+		}
+	}
+	if cuantos > 100 {
+		cuantos = 100
+	}
+	return strconv.Itoa(cuantos)
 }

@@ -196,6 +196,99 @@ func TestTareasSeListanYSeCrean(t *testing.T) {
 	}
 }
 
+// TestElCalendarioListaYCreaEventos: listar pide el calendario principal y
+// crear manda inicio/fin como google los quiere (date para todo el dia,
+// dateTime para una hora concreta).
+func TestElCalendarioListaYCreaEventos(t *testing.T) {
+	api := nuevaAPI(t, `{"items":[{"id":"ev1","summary":"Dentista","start":{"dateTime":"2026-12-03T15:00:00-05:00"},"location":"Clínica"}]}`, 200)
+	s := servicioConAPI(t, api)
+	app := appDirecta("googlecalendar", api.servidor.URL+"/calendar/v3")
+
+	salida, err := s.EjecutarDirecta(context.Background(), app, "tk", "listar_eventos",
+		map[string]any{"desde": "2026-12-01T00:00:00Z", "cuantos": float64(5)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(salida, "Dentista") || !strings.Contains(salida, "Clínica") {
+		t.Errorf("la salida es %q", salida)
+	}
+	// el id viaja en el resumen: borrar_evento lo necesita y no hay otro sitio
+	if !strings.Contains(salida, "[id: ev1]") {
+		t.Errorf("la salida no trae el id: %q", salida)
+	}
+	if !strings.Contains(api.rutas[0], "timeMin=2026-12-01T00%3A00%3A00Z") {
+		t.Errorf("la ruta es %q", api.rutas[0])
+	}
+	if !strings.Contains(api.rutas[0], "maxResults=5") {
+		t.Errorf("no respeto el tope: %q", api.rutas[0])
+	}
+
+	_, err = s.EjecutarDirecta(context.Background(), app, "tk", "crear_evento",
+		map[string]any{"titulo": "Cena", "inicio": "2026-12-24T20:00:00-05:00"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	inicio := api.cuerpos[1]["start"].(map[string]any)
+	if inicio["dateTime"] != "2026-12-24T20:00:00-05:00" {
+		t.Errorf("el inicio es %v", inicio)
+	}
+	// sin fin, una hora despues: un evento de duracion cero no se ve en la agenda
+	fin := api.cuerpos[1]["end"].(map[string]any)
+	if fin["dateTime"] != "2026-12-24T21:00:00-05:00" {
+		t.Errorf("el fin por defecto es %v", fin)
+	}
+
+	// solo fecha -> todo el dia, y el fin es el dia siguiente (fin exclusivo)
+	_, err = s.EjecutarDirecta(context.Background(), app, "tk", "crear_evento",
+		map[string]any{"titulo": "Vacaciones", "inicio": "2026-12-31"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if api.cuerpos[2]["start"].(map[string]any)["date"] != "2026-12-31" {
+		t.Errorf("el dia es %v", api.cuerpos[2]["start"])
+	}
+	if api.cuerpos[2]["end"].(map[string]any)["date"] != "2027-01-01" {
+		t.Errorf("el fin de un dia entero es %v", api.cuerpos[2]["end"])
+	}
+}
+
+// TestDriveListaBuscaYCreaCarpetas: el scope es drive.file, asi que la busqueda
+// tiene que decir `trashed=false` y escapar la comilla del nombre.
+func TestDriveListaBuscaYCreaCarpetas(t *testing.T) {
+	api := nuevaAPI(t, `{"files":[{"id":"f1","name":"notas.md","mimeType":"text/markdown","modifiedTime":"2026-11-02T10:00:00Z"}]}`, 200)
+	s := servicioConAPI(t, api)
+	app := appDirecta("googledrive", api.servidor.URL+"/drive/v3")
+
+	salida, err := s.EjecutarDirecta(context.Background(), app, "tk", "listar_archivos", map[string]any{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(salida, "notas.md") || !strings.Contains(salida, "2026-11-02") {
+		t.Errorf("la salida es %q", salida)
+	}
+	if !strings.Contains(api.rutas[0], "orderBy=modifiedTime+desc") {
+		t.Errorf("la ruta es %q", api.rutas[0])
+	}
+
+	_, err = s.EjecutarDirecta(context.Background(), app, "tk", "buscar_archivos",
+		map[string]any{"nombre": "o'brien"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(api.rutas[1], "name+contains+%27o%5C%27brien%27") {
+		t.Errorf("no escapo la comilla: %q", api.rutas[1])
+	}
+
+	_, err = s.EjecutarDirecta(context.Background(), app, "tk", "crear_carpeta",
+		map[string]any{"nombre": "Facturas 2026"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if api.cuerpos[2]["mimeType"] != "application/vnd.google-apps.folder" {
+		t.Errorf("el cuerpo es %v", api.cuerpos[2])
+	}
+}
+
 // TestLaAccionInventadaSeRechaza.
 func TestLaAccionInventadaSeRechaza(t *testing.T) {
 	api := nuevaAPI(t, `{}`, 200)

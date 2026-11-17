@@ -59,7 +59,7 @@ func TestN8nYOutlookQuedanFuera(t *testing.T) {
 	}
 }
 
-// TestLasNueveDeNodEstan: seis mcp + tres directas.
+// TestLasNueveDeNodEstan: cuatro mcp + cinco directas.
 func TestLasNueveDeNodEstan(t *testing.T) {
 	esperadas := []string{
 		"gmail", "googlecalendar", "googledrive", "notion",
