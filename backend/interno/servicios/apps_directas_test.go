@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -375,5 +376,209 @@ func TestLaAccionDeUnaAppDirectaQueNoTocaEsaApp(t *testing.T) {
 	}
 	if len(api.metodos) != 0 {
 		t.Errorf("llamo a la api con una accion ajena: %v", api.metodos)
+	}
+}
+
+// apiQueCambia responde distinto segun el metodo y la ruta, y apunta lo que
+// llega. hace falta para las acciones de varios pasos: crear y luego escribir.
+type llamada struct {
+	metodo string
+	ruta   string
+	cuerpo map[string]any
+}
+
+type apiQueCambia struct {
+	servidor *httptest.Server
+	llamadas []llamada
+	// responder decide que contesta cada llamada; si devuelve codigo 0 se usa 200
+	responder func(l llamada, numero int) (int, string)
+}
+
+func nuevaAPIQueCambia(t *testing.T, responder func(l llamada, numero int) (int, string)) *apiQueCambia {
+	t.Helper()
+	api := &apiQueCambia{responder: responder}
+	api.servidor = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		cuerpo, _ := io.ReadAll(r.Body)
+		var decodificado map[string]any
+		_ = json.Unmarshal(cuerpo, &decodificado)
+		l := llamada{metodo: r.Method, ruta: r.URL.RequestURI(), cuerpo: decodificado}
+		api.llamadas = append(api.llamadas, l)
+		codigo, respuesta := api.responder(l, len(api.llamadas))
+		if codigo == 0 {
+			codigo = 200
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(codigo)
+		_, _ = w.Write([]byte(respuesta))
+	}))
+	t.Cleanup(api.servidor.Close)
+	return api
+}
+
+func servicioConAPIQueCambia(t *testing.T, api *apiQueCambia) *servicios.ServicioApps {
+	t.Helper()
+	s := servicioDePrueba(t, nuevoAlmacen())
+	s.HTTP = api.servidor.Client()
+	s.PermitirEndpointPrivado = true
+	return s
+}
+
+// TestCrearHojaLaLlenaEnLaMismaAccion es el fallo del turno 103: la hoja se
+// creaba, el modelo contestaba el enlace y los cinco pokemon no estaban. ahora
+// crear y escribir es una sola acción, así el turno no puede entregar un enlace
+// a una hoja vacía.
+func TestCrearHojaLaLlenaEnLaMismaAccion(t *testing.T) {
+	api := nuevaAPIQueCambia(t, func(l llamada, _ int) (int, string) {
+		if l.metodo == http.MethodPost {
+			return 200, `{"spreadsheetId":"hoja-1","spreadsheetUrl":"https://docs.google.com/spreadsheets/d/hoja-1/edit"}`
+		}
+		return 200, `{"updates":{"updatedRange":"Hoja 1!A1:B6","updatedCells":12}}`
+	})
+	s := servicioConAPIQueCambia(t, api)
+
+	salida, err := s.EjecutarDirecta(context.Background(),
+		appDirecta("googlesheets", api.servidor.URL+"/v4"), "tk", "crear_hoja",
+		map[string]any{"titulo": "Pokemon", "valores": []any{
+			[]any{"Nombre", "Tipo"},
+			[]any{"Pikachu", "Eléctrico"},
+		}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(api.llamadas) != 2 {
+		t.Fatalf("esperaba crear y escribir, hubo %d llamadas: %v", len(api.llamadas), api.llamadas)
+	}
+	if api.llamadas[0].metodo != http.MethodPost {
+		t.Errorf("el primer paso es %s", api.llamadas[0].metodo)
+	}
+	// la pestaña la pone la acción: así el nombre que se le cuenta al modelo es
+	// el de verdad y no puede fallar escribiendo en «Sheet1»
+	pestanas, _ := api.llamadas[0].cuerpo["sheets"].([]any)
+	if len(pestanas) != 1 {
+		t.Fatalf("el cuerpo no crea la pestaña: %v", api.llamadas[0].cuerpo)
+	}
+	nombre := pestanas[0].(map[string]any)["properties"].(map[string]any)["title"]
+	if nombre != "Hoja 1" {
+		t.Errorf("la pestaña es %v", nombre)
+	}
+
+	if api.llamadas[1].metodo != http.MethodPut {
+		t.Errorf("el segundo paso es %s", api.llamadas[1].metodo)
+	}
+	if !strings.Contains(api.llamadas[1].ruta, "/spreadsheets/hoja-1/values/") {
+		t.Errorf("escribe en otra hoja? %s", api.llamadas[1].ruta)
+	}
+	if !strings.Contains(api.llamadas[1].ruta, "valueInputOption=USER_ENTERED") {
+		t.Errorf("la escritura no pide user_entered: %s", api.llamadas[1].ruta)
+	}
+	filas, _ := api.llamadas[1].cuerpo["values"].([]any)
+	if len(filas) != 2 {
+		t.Errorf("las filas escritas son %v", api.llamadas[1].cuerpo["values"])
+	}
+
+	if !strings.Contains(salida, "https://docs.google.com/spreadsheets/d/hoja-1/edit") {
+		t.Errorf("la salida no trae el enlace: %q", salida)
+	}
+	if !strings.Contains(salida, "12 celdas") {
+		t.Errorf("la salida no dice que se escribió: %q", salida)
+	}
+}
+
+// TestCrearHojaSinValoresNoEscribe: una hoja vacía solo se crea vacía cuando
+// no se pidieron datos.
+func TestCrearHojaSinValoresNoEscribe(t *testing.T) {
+	api := nuevaAPIQueCambia(t, func(llamada, int) (int, string) {
+		return 200, `{"spreadsheetId":"hoja-2","spreadsheetUrl":"https://docs.google.com/spreadsheets/d/hoja-2/edit"}`
+	})
+	s := servicioConAPIQueCambia(t, api)
+
+	_, err := s.EjecutarDirecta(context.Background(),
+		appDirecta("googlesheets", api.servidor.URL+"/v4"), "tk", "crear_hoja",
+		map[string]any{"titulo": "Notas"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(api.llamadas) != 1 {
+		t.Errorf("escribió sin datos: %v", api.llamadas)
+	}
+}
+
+// TestCrearHojaCuentaSiSeCreoPeroNoSePudoEscribir: perder el enlace de una hoja
+// que ya existe obliga al dueño a buscarla a mano.
+func TestCrearHojaCuentaSiSeCreoPeroNoSePudoEscribir(t *testing.T) {
+	api := nuevaAPIQueCambia(t, func(l llamada, _ int) (int, string) {
+		if l.metodo == http.MethodPost {
+			return 200, `{"spreadsheetId":"hoja-3","spreadsheetUrl":"https://docs.google.com/spreadsheets/d/hoja-3/edit"}`
+		}
+		return 500, `{"error":{"message":"backend error"}}`
+	})
+	s := servicioConAPIQueCambia(t, api)
+
+	salida, err := s.EjecutarDirecta(context.Background(),
+		appDirecta("googlesheets", api.servidor.URL+"/v4"), "tk", "crear_hoja",
+		map[string]any{"titulo": "Pokemon", "valores": []any{[]any{"Pikachu"}}})
+	if err != nil {
+		t.Fatalf("perdió la hoja que ya había creado: %v", err)
+	}
+	if !strings.Contains(salida, "hoja-3") {
+		t.Errorf("la salida no trae el enlace: %q", salida)
+	}
+	if !strings.Contains(salida, "no pude escribir los datos") {
+		t.Errorf("no dice que quedó vacía: %q", salida)
+	}
+}
+
+// TestEscribirRangoCorrigeLaPestanaInventada: el modelo pone «Sheet1» porque no
+// sabe el idioma de la cuenta, y google contesta «Unable to parse range». antes
+// eso costaba una vuelta entera del turno en listar_hojas.
+func TestEscribirRangoCorrigeLaPestanaInventada(t *testing.T) {
+	api := nuevaAPIQueCambia(t, func(l llamada, numero int) (int, string) {
+		if l.metodo == http.MethodGet {
+			return 200, `{"sheets":[{"properties":{"title":"Hoja 1"}}]}`
+		}
+		if numero == 1 {
+			return 400, `{"error":{"code":400,"message":"Unable to parse range: Sheet1!A1:E6"}}`
+		}
+		return 200, `{"updates":{"updatedRange":"Hoja 1!A1:E6","updatedCells":30}}`
+	})
+	s := servicioConAPIQueCambia(t, api)
+
+	salida, err := s.EjecutarDirecta(context.Background(),
+		appDirecta("googlesheets", api.servidor.URL+"/v4"), "tk", "escribir_rango",
+		map[string]any{"id": "abc", "rango": "Sheet1!A1", "valores": []any{[]any{"Pikachu"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(api.llamadas) != 3 {
+		t.Fatalf("esperaba fallo, consulta y reintento; hubo %v", api.llamadas)
+	}
+	// el reintento va a la pestaña de verdad (la ruta la escapa el cliente, así
+	// que se compara sobre la versión decodificada)
+	real, _ := url.PathUnescape(api.llamadas[2].ruta)
+	if !strings.Contains(real, "Hoja 1!A1") {
+		t.Errorf("el reintento no usa la pestaña real: %s", real)
+	}
+	if !strings.Contains(salida, "30 celdas") {
+		t.Errorf("la salida es %q", salida)
+	}
+}
+
+// TestEscribirRangoNoReintentaSiElRangoEstaBien: un 500 no es un nombre mal
+// puesto, y reintentarlo sería escribir dos veces.
+func TestEscribirRangoNoReintentaSiElRangoEstaBien(t *testing.T) {
+	api := nuevaAPIQueCambia(t, func(llamada, int) (int, string) {
+		return 500, `{"error":{"message":"backend error"}}`
+	})
+	s := servicioConAPIQueCambia(t, api)
+
+	_, err := s.EjecutarDirecta(context.Background(),
+		appDirecta("googlesheets", api.servidor.URL+"/v4"), "tk", "escribir_rango",
+		map[string]any{"id": "abc", "rango": "Hoja 1!A1", "valores": []any{[]any{"x"}}})
+	if err == nil {
+		t.Fatal("un 500 tiene que fallar")
+	}
+	if len(api.llamadas) != 1 {
+		t.Errorf("reintentó sin motivo: %v", api.llamadas)
 	}
 }

@@ -42,7 +42,18 @@ type peticionDirecta struct {
 	Ruta    string
 	Cuerpo  any
 	Resumen func(datos []byte) string
+	// Despues arma el paso siguiente con lo que devolvio el anterior.
+	//
+	// existe porque crear una hoja y escribirle los datos tiene que ser UNA
+	// accion. cuando eran dos, el modelo creaba la hoja, contestaba con el
+	// enlace y se quedaba vacia: el dueño veia una hoja en blanco y tenia que
+	// pedirlo otra vez (turno 103 en produccion).
+	Despues func(datos []byte) (*peticionDirecta, error)
 }
+
+// pasosMaximos acota una accion compuesta. una cadena larga es una accion mal
+// pensada, no algo que haya que dejar correr.
+const pasosMaximos = 3
 
 // herramientasDe devuelve las acciones integradas de una app del catalogo.
 //
@@ -97,6 +108,9 @@ func TieneDirecta(app App, herramienta string) bool {
 }
 
 // EjecutarDirecta corre una accion integrada contra la api de la app.
+//
+// una accion puede tener varios pasos (crear una hoja y llenarla), y el
+// resultado que lee el modelo los resume todos juntos.
 func (s *ServicioApps) EjecutarDirecta(ctx context.Context, app App, token, herramienta string, args map[string]any) (string, error) {
 	for _, h := range herramientasDe(app) {
 		if h.Nombre != herramienta {
@@ -106,16 +120,127 @@ func (s *ServicioApps) EjecutarDirecta(ctx context.Context, app App, token, herr
 		if err != nil {
 			return "", err
 		}
-		datos, err := s.pedir(ctx, peticion.Metodo, app.Endpoint+peticion.Ruta, token, peticion.Cuerpo)
-		if err != nil {
-			return "", err
+
+		partes := make([]string, 0, 2)
+		for paso := 0; paso < pasosMaximos; paso++ {
+			datos, err := s.pedir(ctx, peticion.Metodo, app.Endpoint+peticion.Ruta, token, peticion.Cuerpo)
+			if err != nil {
+				// el nombre de la pestaña lo adivina el modelo, y google contesta
+				// «Unable to parse range: Sheet1!A1». se corrige con la pestaña
+				// real en vez de gastar una vuelta del turno en averiguarlo
+				if otra, corregido := s.corregirPestana(ctx, app, token, &peticion, err); corregido {
+					peticion = *otra
+					datos, err = s.pedir(ctx, peticion.Metodo, app.Endpoint+peticion.Ruta, token, peticion.Cuerpo)
+				}
+				if err != nil {
+					// si ya se hizo algo, se cuenta: la hoja existe y el dueño
+					// necesita su enlace aunque el segundo paso falle
+					if len(partes) > 0 {
+						return strings.Join(partes, " — ") + "; no pude escribir los datos: " + err.Error(), nil
+					}
+					return "", err
+				}
+			}
+
+			if peticion.Resumen != nil {
+				partes = append(partes, peticion.Resumen(datos))
+			}
+			if peticion.Despues == nil {
+				break
+			}
+			siguiente, err := peticion.Despues(datos)
+			if err != nil {
+				if len(partes) > 0 {
+					return strings.Join(partes, " — ") + "; quedó a medias: " + err.Error(), nil
+				}
+				return "", err
+			}
+			if siguiente == nil {
+				break
+			}
+			peticion = *siguiente
 		}
-		if peticion.Resumen == nil {
+
+		if len(partes) == 0 {
 			return "hecho", nil
 		}
-		return peticion.Resumen(datos), nil
+		return strings.Join(partes, " — "), nil
 	}
 	return "", fmt.Errorf("la aplicación %s no tiene la acción %q", app.Nombre, herramienta)
+}
+
+// corregirPestana rehace una peticion de sheets con la pestaña que de verdad
+// tiene la hoja.
+//
+// el modelo no puede saber si la primera pestaña se llama «Hoja 1» o «Sheet1»
+// (depende del idioma de la cuenta), y cuando la pone mal google contesta 400
+// «Unable to parse range». en vez de gastar una vuelta en listar_hojas, se
+// pregunta a la api y se reintenta la misma escritura una sola vez.
+func (s *ServicioApps) corregirPestana(ctx context.Context, app App, token string, p *peticionDirecta, err error) (*peticionDirecta, bool) {
+	if err == nil || app.Slug != "googlesheets" {
+		return nil, false
+	}
+	if !strings.Contains(err.Error(), "Unable to parse range") {
+		return nil, false
+	}
+	id, rango, resto, ok := partesDelRango(p.Ruta)
+	if !ok {
+		return nil, false
+	}
+	real, errPestana := s.pestanaDe(ctx, app, token, id)
+	if errPestana != nil || real == "" {
+		return nil, false
+	}
+	copia := *p
+	copia.Ruta = "/spreadsheets/" + url.PathEscape(id) + "/values/" +
+		url.PathEscape(real+"!"+rango) + resto
+	return &copia, true
+}
+
+// partesDelRango separa id, rango y query de una ruta de values.
+//
+// devuelve ok solo si el rango trae pestaña delante («Hoja 1!A1»): sin
+// pestaña google ya usa la primera y no hay nada que corregir.
+func partesDelRango(ruta string) (id, rango, resto string, ok bool) {
+	despues, resto, _ := strings.Cut(ruta, "?")
+	if resto != "" {
+		resto = "?" + resto
+	}
+	i := strings.Index(despues, "/values/")
+	if i < 0 {
+		return "", "", "", false
+	}
+	nombre := despues[:i]
+	nombre = strings.TrimPrefix(nombre, "/spreadsheets/")
+	crudo, err := url.PathUnescape(despues[i+len("/values/"):])
+	if err != nil {
+		return "", "", "", false
+	}
+	j := strings.Index(crudo, "!")
+	if j < 0 || j == 0 {
+		return "", "", "", false
+	}
+	return nombre, crudo[j+1:], resto, true
+}
+
+// pestanaDe dice como se llama la primera pestaña de una hoja.
+func (s *ServicioApps) pestanaDe(ctx context.Context, app App, token, id string) (string, error) {
+	datos, err := s.pedir(ctx, http.MethodGet,
+		app.Endpoint+"/spreadsheets/"+url.PathEscape(id)+"?fields=sheets.properties.title", token, nil)
+	if err != nil {
+		return "", err
+	}
+	var salida struct {
+		Sheets []struct {
+			Properties struct {
+				Title string `json:"title"`
+			} `json:"properties"`
+		} `json:"sheets"`
+	}
+	if json.Unmarshal(datos, &salida) != nil || len(salida.Sheets) == 0 {
+		return "", fmt.Errorf("la hoja no dijo cómo se llama su primera pestaña")
+	}
+	return salida.Sheets[0].Properties.Title, nil
 }
 
 // --- cliente http ---
@@ -287,8 +412,9 @@ func herramientasDeSheets() []HerramientaDirecta {
 			},
 		},
 		{
-			Nombre:      "escribir_rango",
-			Descripcion: "Escribe valores en un rango, reemplazando lo que hubiera. Los valores pueden ser números o texto.",
+			Nombre: "escribir_rango",
+			Descripcion: "Escribe valores en un rango, reemplazando lo que hubiera. Los valores pueden ser números o texto. " +
+				"El rango lleva delante la pestaña, tal como la devolvió `crear_hoja`.",
 			Esquema: esquemaDe(map[string]any{
 				"id":      campo("id de la hoja de cálculo, o su url entera"),
 				"rango":   campo("rango A1 donde empieza, ej: Hoja 1!A1"),
@@ -310,8 +436,9 @@ func herramientasDeSheets() []HerramientaDirecta {
 			},
 		},
 		{
-			Nombre:      "anadir_filas",
-			Descripcion: "Añade filas al final de los datos de una hoja, sin pisar lo que ya hay.",
+			Nombre: "anadir_filas",
+			Descripcion: "Añade filas al final de los datos de una hoja, sin pisar lo que ya hay. " +
+				"El rango lleva delante la pestaña, tal como la devolvió `crear_hoja`.",
 			Esquema: esquemaDe(map[string]any{
 				"id":      campo("id de la hoja de cálculo, o su url entera"),
 				"rango":   campo("hoja y columna donde buscar el final, ej: Hoja 1!A1"),
@@ -371,20 +498,36 @@ func herramientasDeSheets() []HerramientaDirecta {
 			},
 		},
 		{
-			Nombre:      "crear_hoja",
-			Descripcion: "Crea una hoja de cálculo nueva y devuelve su enlace.",
+			Nombre: "crear_hoja",
+			Descripcion: "Crea una hoja de cálculo nueva. Si le pasas `valores`, la crea ya llena en la misma acción: " +
+				"es lo que hay que hacer cuando piden una hoja CON datos. Devuelve el enlace, el id y el nombre de la pestaña.",
 			Esquema: esquemaDe(map[string]any{
-				"titulo": campo("nombre de la hoja de cálculo"),
+				"titulo":  campo("nombre del archivo de la hoja de cálculo"),
+				"pestana": campo("nombre de la primera pestaña; por defecto «Hoja 1»"),
+				"valores": listaDeFilas("filas a escribir, con su cabecera si la lleva. cada fila es una lista de celdas"),
 			}, "titulo"),
 			Armar: func(args map[string]any) (peticionDirecta, error) {
 				titulo := textoDe(args, "titulo")
 				if titulo == "" {
 					return peticionDirecta{}, fmt.Errorf("hace falta `titulo`")
 				}
+				// la pestaña la elige la accion, no el modelo: así el nombre que
+				// se le devuelve es el de verdad y la escritura siguiente no
+				// puede fallar por adivinar «Sheet1» cuando la cuenta dice «Hoja 1»
+				pestana := textoDe(args, "pestana")
+				if pestana == "" {
+					pestana = "Hoja 1"
+				}
+				filas := valoresDe(args)
 				return peticionDirecta{
 					Metodo: http.MethodPost,
-					Ruta:   "/spreadsheets",
-					Cuerpo: map[string]any{"properties": map[string]any{"title": titulo}},
+					Ruta:   "/spreadsheets?fields=spreadsheetId,spreadsheetUrl,sheets.properties.title",
+					Cuerpo: map[string]any{
+						"properties": map[string]any{"title": titulo},
+						"sheets": []any{
+							map[string]any{"properties": map[string]any{"title": pestana}},
+						},
+					},
 					Resumen: func(datos []byte) string {
 						var salida struct {
 							SpreadsheetID  string `json:"spreadsheetId"`
@@ -393,7 +536,29 @@ func herramientasDeSheets() []HerramientaDirecta {
 						if json.Unmarshal(datos, &salida) != nil || salida.SpreadsheetID == "" {
 							return recortarTexto(string(datos), 500)
 						}
-						return fmt.Sprintf("creada: %s (id %s)", salida.SpreadsheetURL, salida.SpreadsheetID)
+						return fmt.Sprintf("creada: %s (id %s, pestaña «%s»)",
+							salida.SpreadsheetURL, salida.SpreadsheetID, pestana)
+					},
+					Despues: func(datos []byte) (*peticionDirecta, error) {
+						if len(filas) == 0 {
+							// sin datos no hay segundo paso a proposito: una hoja vacia
+							// solo se crea asi cuando el dueño la pidio vacia
+							return nil, nil
+						}
+						var salida struct {
+							SpreadsheetID string `json:"spreadsheetId"`
+						}
+						if json.Unmarshal(datos, &salida) != nil || salida.SpreadsheetID == "" {
+							return nil, fmt.Errorf("la hoja se creó pero no pude leer su id para escribirle los datos")
+						}
+						return &peticionDirecta{
+							Metodo: http.MethodPut,
+							Ruta: "/spreadsheets/" + url.PathEscape(salida.SpreadsheetID) +
+								"/values/" + url.PathEscape(pestana+"!A1") +
+								"?valueInputOption=USER_ENTERED",
+							Cuerpo:  map[string]any{"values": filas},
+							Resumen: resumenDeEscritura,
+						}, nil
 					},
 				}, nil
 			},

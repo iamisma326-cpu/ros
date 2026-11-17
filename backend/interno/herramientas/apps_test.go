@@ -202,3 +202,148 @@ func TestElListadoNoVuelcaCienAcciones(t *testing.T) {
 		t.Errorf("no avisa de que hay mas acciones:\n%s", texto)
 	}
 }
+
+// appConAcciones arma el doble con una app directa y su esquema real.
+func appConAcciones() []modelos.AppDelTurno {
+	esquema, _ := json.Marshal(map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"titulo":  map[string]any{"type": "string", "description": "nombre"},
+			"valores": map[string]any{"type": "array", "items": map[string]any{"type": "array"}},
+		},
+		"required": []string{"titulo"},
+	})
+	return []modelos.AppDelTurno{{
+		Slug:   "googlesheets",
+		Nombre: "Google Sheets",
+		Herramientas: []modelos.HerramientaDescubierta{{
+			Nombre:      "crear_hoja",
+			Descripcion: "Crea una hoja de cálculo nueva.",
+			Esquema:     esquema,
+		}},
+	}}
+}
+
+// TestCadaAccionDeUnaAppEsSuPropiaHerramienta es lo que faltaba respecto de
+// nod: con la acción escondida detrás de `app_tool`, el modelo no veía el
+// esquema, adivinaba los parámetros y cada error costaba una vuelta del turno.
+func TestCadaAccionDeUnaAppEsSuPropiaHerramienta(t *testing.T) {
+	falsas := &appsFalsas{lista: appConAcciones(), salida: "ok"}
+	r := NuevoRegistro()
+	RegistrarApps(r, &Contexto{OwnerID: "dueno", Apps: falsas, AppsConectadas: falsas.lista})
+
+	h, existe := r.Buscar("googlesheets_crear_hoja")
+	if !existe {
+		t.Fatalf("no se expuso la acción; hay %v", r.Nombres())
+	}
+	props, _ := h.Esquema["properties"].(map[string]any)
+	if _, hay := props["titulo"]; !hay {
+		t.Errorf("la herramienta no lleva el esquema real: %v", h.Esquema)
+	}
+	if !strings.Contains(h.Descripcion, "Google Sheets") {
+		t.Errorf("la descripción no dice de qué app es: %q", h.Descripcion)
+	}
+
+	salida, err := invocar(t, r, "googlesheets_crear_hoja",
+		map[string]any{"titulo": "Pokemon", "valores": []any{[]any{"Pikachu"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if salida != "ok" {
+		t.Errorf("la salida es %q", salida)
+	}
+	if len(falsas.llamadas) != 1 || falsas.llamadas[0] != "googlesheets/crear_hoja" {
+		t.Errorf("llamó a %v", falsas.llamadas)
+	}
+	// los argumentos llegan tal cual, sin pasar por el sobre `argumentos`
+	if falsas.argumentos[0]["titulo"] != "Pokemon" {
+		t.Errorf("los argumentos son %v", falsas.argumentos[0])
+	}
+}
+
+// TestUnaAppEnormeSeQuedaDetrasDeAppTool: slack expone más de cien acciones y
+// volcarlas al prompt de cada turno cuesta más de lo que ahorra.
+func TestUnaAppEnormeSeQuedaDetrasDeAppTool(t *testing.T) {
+	var muchas []modelos.HerramientaDescubierta
+	for i := 0; i < 120; i++ {
+		muchas = append(muchas, modelos.HerramientaDescubierta{Nombre: "accion_" + string(rune('a'+i%26))})
+	}
+	apps := []modelos.AppDelTurno{{Slug: "slack", Nombre: "Slack", Herramientas: muchas}}
+	r := NuevoRegistro()
+	RegistrarApps(r, &Contexto{OwnerID: "dueno", Apps: &appsFalsas{}, AppsConectadas: apps})
+
+	for _, nombre := range r.Nombres() {
+		if strings.HasPrefix(nombre, "slack_") {
+			t.Fatalf("volcó %d acciones de slack al turno", len(muchas))
+		}
+	}
+}
+
+// TestAppToolAceptaParametrosSueltos: los modelos ponen los parámetros al mismo
+// nivel que `slug` en vez de dentro de `argumentos`. rechazarlo es perder una
+// vuelta entera del turno por cada acción.
+func TestAppToolAceptaParametrosSueltos(t *testing.T) {
+	falsas := &appsFalsas{}
+	r := NuevoRegistro()
+	RegistrarApps(r, &Contexto{OwnerID: "dueno", Apps: falsas})
+
+	_, err := invocar(t, r, "app_tool", map[string]any{
+		"slug":        "googlesheets",
+		"herramienta": "crear_hoja",
+		"titulo":      "Pokemon",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(falsas.argumentos) != 1 || falsas.argumentos[0]["titulo"] != "Pokemon" {
+		t.Errorf("los argumentos son %v", falsas.argumentos)
+	}
+}
+
+// TestAppToolSigueAceptandoElSobre: la forma documentada no se rompe.
+func TestAppToolSigueAceptandoElSobre(t *testing.T) {
+	falsas := &appsFalsas{}
+	r := NuevoRegistro()
+	RegistrarApps(r, &Contexto{OwnerID: "dueno", Apps: falsas})
+
+	_, err := invocar(t, r, "app_tool", map[string]any{
+		"slug":        "googlesheets",
+		"herramienta": "crear_hoja",
+		"argumentos":  map[string]any{"titulo": "Pokemon"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(falsas.argumentos) != 1 || falsas.argumentos[0]["titulo"] != "Pokemon" {
+		t.Errorf("los argumentos son %v", falsas.argumentos)
+	}
+}
+
+// TestElEsquemaDeLaAccionPierdeLoQueAlgunosProveedoresRechazan: un `pattern`
+// en el esquema hace que el proveedor conteste 400 y el turno no arranque.
+func TestElEsquemaDeLaAccionPierdeLoQueAlgunosProveedoresRechazan(t *testing.T) {
+	esquema, _ := json.Marshal(map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"id": map[string]any{"type": "string", "pattern": "^[a-z]+$"},
+		},
+	})
+	apps := []modelos.AppDelTurno{{
+		Slug:   "googlesheets",
+		Nombre: "Google Sheets",
+		Herramientas: []modelos.HerramientaDescubierta{{
+			Nombre: "leer_rango", Esquema: esquema,
+		}},
+	}}
+	r := NuevoRegistro()
+	RegistrarApps(r, &Contexto{OwnerID: "dueno", Apps: &appsFalsas{}, AppsConectadas: apps})
+
+	h, ok := r.Buscar("googlesheets_leer_rango")
+	if !ok {
+		t.Fatal("no se expuso la acción")
+	}
+	props := h.Esquema["properties"].(map[string]any)
+	if _, hay := props["id"].(map[string]any)["pattern"]; hay {
+		t.Error("el `pattern` sigue en el esquema")
+	}
+}

@@ -66,6 +66,12 @@ type Contexto struct {
 	DirectorioFuente string
 	// Apps son las integraciones conectadas (fase 7). nil = ninguna
 	Apps Apps
+	// AppsConectadas es lo que trajo ListarApps al empezar el turno.
+	//
+	// se pasa ya resuelto porque el registro de herramientas se arma de forma
+	// sincrona: sin esto no se puede exponer una herramienta por accion, que es
+	// lo que evita que el modelo adivine los parametros.
+	AppsConectadas []modelos.AppDelTurno
 	// Busqueda busca en la conversacion pasada. nil = sin historial buscable
 	Busqueda Buscador
 }
@@ -518,6 +524,7 @@ func RegistrarParaTurno(directorio string) func(servicios.ContextoHerramientas) 
 			Observaciones:    ch.Observaciones,
 			DirectorioFuente: ch.DirectorioFuente,
 			Apps:             ch.Apps,
+			AppsConectadas:   ch.AppsConectadas,
 			Busqueda:         ch.Busqueda,
 			// se olvido igual que las programaciones: sin esto ask_user
 			// manda la pregunta pero el turno NO queda esperando, asi que

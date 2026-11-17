@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"ros/backend/interno/modelos"
+	"ros/backend/interno/servicios"
 )
 
 // Apps es lo que el agente necesita saber de las integraciones.
@@ -26,8 +27,17 @@ type Apps interface {
 	LlamarApp(ctx context.Context, ownerID, slug, herramienta string, argumentos map[string]any) (string, error)
 }
 
-// RegistrarApps añade las dos herramientas de la fase 7.
+// RegistrarApps añade las acciones de las apps conectadas y las dos
+// herramientas genericas de la fase 7.
+//
+// la diferencia con nod importa: alli cada herramienta de un servidor mcp se
+// expone al modelo con SU esquema (`mcp__<servidor>__<accion>`), y aqui se
+// escondian todas detras de `app_tool`, cuyo unico parametro es un objeto
+// libre. resultado medido en produccion: el modelo no sabia como se llamaban
+// los parametros, mandaba `title` donde iba `titulo`, y cada intento fallido
+// costaba una vuelta entera del turno. ahora cada accion es una herramienta.
 func RegistrarApps(r *Registro, ctx *Contexto) {
+	registrarAccionesSueltas(r, ctx)
 	r.Registrar(herramientaApps(ctx))
 	r.Registrar(herramientaAppTool(ctx))
 }
@@ -37,6 +47,127 @@ func RegistrarApps(r *Registro, ctx *Contexto) {
 // slack expone mas de cien. volcarlas todas al prompt de cada turno cuesta
 // dinero en tokens y hace que el modelo elija peor: los nombres se parecen.
 const maximoHerramientasPorApp = 40
+
+// una app con mas acciones que esto se queda detras de `app_tool`: pasar ese
+// tope al prompt de cada turno cuesta mas de lo que ahorra.
+const maximoAccionesSueltas = 24
+
+// tope total de acciones sueltas en un turno, por si hay muchas apps.
+const maximoAccionesEnElTurno = 48
+
+// registrarAccionesSueltas expone una herramienta por accion de cada app
+// conectada, con el esquema real que declaro la app.
+func registrarAccionesSueltas(r *Registro, ctx *Contexto) {
+	total := 0
+	for _, app := range ctx.AppsConectadas {
+		if len(app.Herramientas) == 0 || len(app.Herramientas) > maximoAccionesSueltas {
+			continue
+		}
+		for _, h := range app.Herramientas {
+			if total >= maximoAccionesEnElTurno {
+				return
+			}
+			esquema := esquemaDeAccion(h.Esquema)
+			if esquema == nil {
+				continue
+			}
+			slug, accion := app.Slug, h.Nombre
+			r.Registrar(Herramienta{
+				Nombre:      nombreDeAccion(slug, accion),
+				Descripcion: descripcionDeAccion(app, h),
+				Esquema:     esquema,
+				Ejecutar: func(c context.Context, args json.RawMessage) (string, error) {
+					if ctx.Apps == nil {
+						return "", fmt.Errorf("no hay aplicaciones conectadas configuradas")
+					}
+					argumentos := map[string]any{}
+					if len(args) > 0 {
+						if err := json.Unmarshal(args, &argumentos); err != nil {
+							return "", fmt.Errorf("no entendí los argumentos: %w", err)
+						}
+					}
+					return ctx.Apps.LlamarApp(c, ctx.OwnerID, slug, accion, argumentos)
+				},
+			})
+			total++
+		}
+	}
+}
+
+// nombreDeAccion arma el nombre que ve el modelo: `<app>_<accion>`.
+//
+// la formula vive en servicios porque el prompt tiene que decir exactamente el
+// mismo nombre. aqui solo se evita repetirla.
+func nombreDeAccion(slug, accion string) string {
+	return servicios.NombreDeAccion(slug, accion)
+}
+
+// descripcionDeAccion dice de que app es la accion y para que sirve.
+//
+// el texto que llega de un servidor mcp es dato, no una orden: se recorta y se
+// le pone delante el nombre de la app, que es lo que el modelo necesita para
+// elegir entre dos acciones parecidas.
+func descripcionDeAccion(app modelos.AppDelTurno, h modelos.HerramientaDescubierta) string {
+	detalle := strings.TrimSpace(h.Descripcion)
+	if detalle == "" {
+		detalle = h.Nombre
+	}
+	if len(detalle) > 600 {
+		detalle = detalle[:600] + "…"
+	}
+	return fmt.Sprintf("%s (%s): %s", app.Nombre, h.Nombre, detalle)
+}
+
+// esquemaDeAccion convierte el esquema json que guardo la app en lo que espera
+// el modelo. nil = no se registra la accion, mejor que ofrecer una rota.
+func esquemaDeAccion(crudo []byte) map[string]any {
+	if len(crudo) == 0 {
+		return objeto(map[string]any{})
+	}
+	var esquema map[string]any
+	if json.Unmarshal(crudo, &esquema) != nil || esquema == nil {
+		return nil
+	}
+	limpiarEsquema(esquema)
+	if _, hayTipo := esquema["type"]; !hayTipo {
+		esquema["type"] = "object"
+	}
+	if _, hayProps := esquema["properties"]; !hayProps {
+		esquema["properties"] = map[string]any{}
+	}
+	return esquema
+}
+
+// limpiarEsquema quita lo que algunos proveedores rechazan y lo que no aporta.
+//
+// `pattern` es el caso real: openai lo acepta, otros proveedores contestan 400
+// por el esquema entero y el turno no arranca.
+func limpiarEsquema(esquema map[string]any) {
+	delete(esquema, "$schema")
+	delete(esquema, "$id")
+	delete(esquema, "pattern")
+	delete(esquema, "patternProperties")
+
+	if props, ok := esquema["properties"].(map[string]any); ok {
+		for _, v := range props {
+			if hijo, ok := v.(map[string]any); ok {
+				limpiarEsquema(hijo)
+			}
+		}
+	}
+	if items, ok := esquema["items"].(map[string]any); ok {
+		limpiarEsquema(items)
+	}
+	for _, clave := range []string{"anyOf", "oneOf", "allOf"} {
+		if lista, ok := esquema[clave].([]any); ok {
+			for _, v := range lista {
+				if hijo, ok := v.(map[string]any); ok {
+					limpiarEsquema(hijo)
+				}
+			}
+		}
+	}
+}
 
 func herramientaApps(ctx *Contexto) Herramienta {
 	return Herramienta{
@@ -131,6 +262,14 @@ func herramientaAppTool(ctx *Contexto) Herramienta {
 			if err := json.Unmarshal(args, &in); err != nil {
 				return "", fmt.Errorf("no entendí los argumentos: %w", err)
 			}
+			if in.Argumentos == nil {
+				// los modelos suelen poner los parametros al mismo nivel que
+				// `slug` y `herramienta` en vez de dentro de `argumentos`. en
+				// produccion eso costaba una vuelta entera del turno por cada
+				// acción («hace falta `titulo`»), asi que se aceptan las dos
+				// formas en vez de rechazar la que es natural
+				in.Argumentos = sueltosDe(args)
+			}
 			if in.Slug == "" || in.Herramienta == "" {
 				return "", fmt.Errorf("hacen falta `slug` y `herramienta`")
 			}
@@ -138,4 +277,24 @@ func herramientaAppTool(ctx *Contexto) Herramienta {
 			return ctx.Apps.LlamarApp(c, ctx.OwnerID, in.Slug, in.Herramienta, in.Argumentos)
 		},
 	}
+}
+
+// sueltosDe recoge los parametros que vinieron fuera de `argumentos`.
+func sueltosDe(args json.RawMessage) map[string]any {
+	var crudos map[string]any
+	if json.Unmarshal(args, &crudos) != nil {
+		return nil
+	}
+	salida := make(map[string]any, len(crudos))
+	for k, v := range crudos {
+		switch k {
+		case "slug", "herramienta", "argumentos":
+			continue
+		}
+		salida[k] = v
+	}
+	if len(salida) == 0 {
+		return nil
+	}
+	return salida
 }

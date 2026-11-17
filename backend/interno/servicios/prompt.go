@@ -39,6 +39,20 @@ type Habilidad struct {
 	Descripcion string
 }
 
+// AppDelPrompt es una app conectada, resumida para el prompt.
+//
+// existe para que el agente no tenga que gastar una vuelta del turno llamando
+// a `apps` antes de cada accion: los nombres ya estan aqui.
+type AppDelPrompt struct {
+	Slug     string
+	Nombre   string
+	Cuenta   string
+	Acciones []string
+}
+
+// maximoAccionesEnElPrompt acota la lista que se le mete al prompt.
+const maximoAccionesEnElPrompt = 24
+
 // ContextoPrompt es lo que cambia de un turno a otro.
 type ContextoPrompt struct {
 	// nombre con el que el dueño se refiere a si mismo, si se sabe
@@ -49,6 +63,8 @@ type ContextoPrompt struct {
 	Memoria []string
 	// habilidades disponibles, para que sepa que existen y cuando usarlas
 	Habilidades []Habilidad
+	// Apps son las integraciones conectadas con sus acciones
+	Apps []AppDelPrompt
 	// Canal es por donde el dueno esta leyendo: web o whatsapp.
 	Canal string
 }
@@ -131,6 +147,30 @@ func bloqueVariables(ctx ContextoPrompt) string {
 				continue
 			}
 			fmt.Fprintf(&b, "- **%s**: %s\n", h.Nombre, h.Descripcion)
+		}
+	}
+
+	if len(ctx.Apps) > 0 {
+		b.WriteString("\n### Aplicaciones conectadas\n\n")
+		b.WriteString("Cada acción de abajo ya es una herramienta propia con su nombre exacto: " +
+			"llámala directamente, sin pasar antes por `apps`. No hace falta pedir la lista " +
+			"ni probar nombres parecidos.\n\n")
+		apps := append([]AppDelPrompt(nil), ctx.Apps...)
+		sort.Slice(apps, func(i, j int) bool { return apps[i].Slug < apps[j].Slug })
+		for _, a := range apps {
+			nombre := a.Nombre
+			if nombre == "" {
+				nombre = a.Slug
+			}
+			fmt.Fprintf(&b, "- **%s** (`%s`)", nombre, a.Slug)
+			if a.Cuenta != "" {
+				fmt.Fprintf(&b, " — %s", a.Cuenta)
+			}
+			if len(a.Acciones) == 0 {
+				b.WriteString(" — sin acciones\n")
+				continue
+			}
+			fmt.Fprintf(&b, ": %s\n", strings.Join(a.Acciones, ", "))
 		}
 	}
 

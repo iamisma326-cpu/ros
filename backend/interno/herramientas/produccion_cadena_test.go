@@ -62,3 +62,54 @@ func TestCadenaDeProduccionSinHistorialNoExponeCodemode(t *testing.T) {
 		}
 	}
 }
+
+// TestLasAccionesDeLasAppsLleganAlTurnoDeProduccion: el registro se arma desde
+// ContextoHerramientas, así que si `AppsConectadas` no se copia ahí, las
+// acciones se quedan fuera del turno sin que nada falle. Es el mismo fallo que
+// ya pasó con las programaciones y con ask_user.
+func TestLasAccionesDeLasAppsLleganAlTurnoDeProduccion(t *testing.T) {
+	respuesta, estado := "", ""
+	var pregunta modelos.Pregunta
+
+	apps := []modelos.AppDelTurno{{
+		Slug:   "googlesheets",
+		Nombre: "Google Sheets",
+		Herramientas: []modelos.HerramientaDescubierta{{
+			Nombre:      "crear_hoja",
+			Descripcion: "Crea una hoja de cálculo y la llena.",
+			Esquema:     []byte(`{"type":"object","properties":{"titulo":{"type":"string"}}}`),
+		}},
+	}}
+
+	r := RegistrarParaTurno("")(servicios.ContextoHerramientas{
+		ChatJID:        "web:dueno",
+		OwnerID:        "dueno",
+		HiloID:         1,
+		Respuesta:      &respuesta,
+		Estado:         &estado,
+		Pregunta:       &pregunta,
+		AppsConectadas: apps,
+		Apps:           &appsDelTurnoDePrueba{},
+	})
+
+	hay := false
+	for _, d := range r.Definiciones() {
+		if d.Nombre == "googlesheets_crear_hoja" {
+			hay = true
+		}
+	}
+	if !hay {
+		t.Fatal("la accion no llego al turno")
+	}
+}
+
+// appsDelTurnoDePrueba cumple la interfaz Apps sin red.
+type appsDelTurnoDePrueba struct{}
+
+func (appsDelTurnoDePrueba) ListarApps(context.Context, string) ([]modelos.AppDelTurno, error) {
+	return nil, nil
+}
+
+func (appsDelTurnoDePrueba) LlamarApp(context.Context, string, string, string, map[string]any) (string, error) {
+	return "ok", nil
+}

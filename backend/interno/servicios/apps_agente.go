@@ -189,3 +189,29 @@ func (a *AdaptadorApps) expuesta(ctx context.Context, app App, herramienta strin
 func esfalloDeToken(err error) bool {
 	return err != nil && strings.Contains(err.Error(), "401")
 }
+
+// NombreDeAccion es el nombre con el que el modelo ve una accion de una app.
+//
+// vive aqui y no en herramientas porque el prompt tambien lo necesita: la
+// lista de apps del promt tiene que decir el nombre exacto de la herramienta,
+// no el nombre suelto de la accion. si cada lado armara el suyo, el modelo
+// veria «crear_hoja» en el prompt y tendria que adivinar el prefijo.
+func NombreDeAccion(slug, accion string) string {
+	limpio := func(v string) string {
+		var b strings.Builder
+		for _, c := range strings.ToLower(v) {
+			switch {
+			case c >= 'a' && c <= 'z', c >= '0' && c <= '9', c == '_', c == '-':
+				b.WriteRune(c)
+			default:
+				b.WriteRune('_')
+			}
+		}
+		return strings.Trim(b.String(), "_")
+	}
+	nombre := limpio(slug) + "_" + limpio(accion)
+	if len(nombre) > 60 {
+		nombre = nombre[:60]
+	}
+	return nombre
+}

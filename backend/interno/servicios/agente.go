@@ -82,6 +82,10 @@ type ContextoHerramientas struct {
 	DirectorioFuente string
 	// Apps son las integraciones conectadas (fase 7). nil = ninguna
 	Apps AlmacenAppsAgente
+	// AppsConectadas es lo que el agente ya pregunto al empezar el turno. va
+	// resuelto porque el registro de herramientas se arma sin contexto: es lo
+	// que permite exponer una herramienta por accion de cada app.
+	AppsConectadas []modelos.AppDelTurno
 	// Busqueda busca en la conversacion pasada. nil = sin historial
 	Busqueda AlmacenBusqueda
 	// HiloID es el hilo del turno
@@ -92,7 +96,7 @@ type ContextoHerramientas struct {
 }
 
 // ejecutorDeTurno arma las herramientas de este turno concreto.
-func (a *Agente) ejecutorDeTurno(wa canal.Transporte, in EntradaAgente, respuesta, estado *string, pregunta *modelos.Pregunta) (EjecutorHerramientas, error) {
+func (a *Agente) ejecutorDeTurno(wa canal.Transporte, in EntradaAgente, respuesta, estado *string, pregunta *modelos.Pregunta, apps []modelos.AppDelTurno) (EjecutorHerramientas, error) {
 	hctx := ContextoHerramientas{
 		ChatJID:          in.ChatJID,
 		MsgID:            in.MsgID,
@@ -107,6 +111,7 @@ func (a *Agente) ejecutorDeTurno(wa canal.Transporte, in EntradaAgente, respuest
 		Observaciones:    a.Observaciones,
 		DirectorioFuente: a.DirectorioFuente,
 		Apps:             a.Apps,
+		AppsConectadas:   apps,
 		Busqueda:         a.Busqueda,
 		HiloID:           in.HiloID,
 	}
@@ -224,7 +229,12 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 	var respuesta, estado string
 	// si el modelo pregunta, aqui queda la pregunta y el turno no cierra
 	var pregunta modelos.Pregunta
-	ejecutor, err := a.ejecutorDeTurno(wa, in, &respuesta, &estado, &pregunta)
+	// las apps conectadas se leen UNA vez, antes de armar las herramientas:
+	// el registro necesita sus acciones para exponer una herramienta por
+	// accion, y el prompt necesita los nombres para no gastar una vuelta
+	// preguntando que hay conectado
+	apps := a.appsDelTurno(ctx, in.OwnerID)
+	ejecutor, err := a.ejecutorDeTurno(wa, in, &respuesta, &estado, &pregunta, apps)
 	if err != nil {
 		return res, err
 	}
@@ -235,6 +245,7 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 		Ahora:       time.Now(),
 		Zona:        a.Zona,
 		Habilidades: a.catalogo(ejecutor),
+		Apps:        appsParaElPrompt(apps),
 		Canal:       in.Canal,
 	}
 	// la memoria entra en el prompt para que el agente no pregunte lo que ya
@@ -355,11 +366,98 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 	res.Estado = estado
 
 	// si el modelo pidio la ultima vuelta con una herramienta, el bucle acaba
-	// por limite, no por decision del modelo. se marca como fallo parcial
+	// por limite, no por decision del modelo.
+	//
+	// antes esto cerraba el turno en blanco: en produccion (turno 103) el
+	// agente creo la hoja, se equivoco de pestaña, la corrigio... y se quedo
+	// sin vueltas justo antes de entregar. el dueño no vio nada y el trabajo
+	// estaba hecho. ahora se le da una vuelta mas SIN herramientas: solo puede
+	// contestar, asi que el turno siempre termina en una respuesta.
+	if respuesta == "" {
+		if texto := a.contestarSinHerramientas(ctx, mensajes, in.TurnoID, &res); texto != "" {
+			respuesta = texto
+			res.Respuesta = texto
+		}
+	}
+
 	if res.Vueltas >= limite && respuesta == "" {
 		return res, fmt.Errorf("el agente no termino en %d vueltas", limite)
 	}
 	return res, nil
+}
+
+// contestarSinHerramientas pide el cierre del turno sin darle herramientas.
+//
+// devuelve vacio si tampoco asi contesta: es mejor un error que una respuesta
+// inventada.
+func (a *Agente) contestarSinHerramientas(ctx context.Context, mensajes []MensajeLLM, turnoID int64, res *ResultadoAgente) string {
+	cierre := append(append([]MensajeLLM(nil), mensajes...), MensajeLLM{
+		Rol: "user",
+		Contenido: "Se acabó el presupuesto de herramientas de este turno. Contesta ahora, en texto, " +
+			"con lo que ya hiciste y lo que quedó pendiente. No pidas nada más.",
+	})
+	resp, err := a.LLM.Completar(ctx, cierre, nil)
+	if err != nil {
+		a.anotar(ctx, turnoID, modelos.EventoTurno{
+			Tipo: modelos.EventoError, Contenido: "no pude cerrar el turno: " + err.Error(),
+		})
+		return ""
+	}
+	res.TokensEntrada += resp.TokensEntrada
+	res.TokensSalida += resp.TokensSalida
+	if co, ok := a.LLM.(Costeador); ok {
+		res.CosteUSD += co.Coste(resp)
+	}
+	texto := strings.TrimSpace(resp.Texto)
+	if texto == "" {
+		return ""
+	}
+	a.anotar(ctx, turnoID, modelos.EventoTurno{Tipo: modelos.EventoMensaje, Contenido: texto})
+	return texto
+}
+
+// appsDelTurno lee las apps conectadas una vez por turno.
+//
+// best-effort: si la consulta falla, el turno sigue sin apps en el prompt. un
+// turno sin integraciones es peor que uno sin esa lista, no peor que ninguno.
+func (a *Agente) appsDelTurno(ctx context.Context, ownerID string) []modelos.AppDelTurno {
+	if a.Apps == nil {
+		return nil
+	}
+	if ownerID == "" {
+		ownerID = "dueno"
+	}
+	apps, err := a.Apps.ListarApps(ctx, ownerID)
+	if err != nil {
+		slog.Warn("no pude leer las aplicaciones conectadas", "error", err)
+		return nil
+	}
+	return apps
+}
+
+// appsParaElPrompt resume las apps para el bloque de contexto.
+//
+// solo nombres de accion: el esquema completo ya viaja en la definicion de
+// cada herramienta, y repetirlo en el prompt cuesta tokens dos veces.
+func appsParaElPrompt(apps []modelos.AppDelTurno) []AppDelPrompt {
+	salida := make([]AppDelPrompt, 0, len(apps))
+	for _, a := range apps {
+		acciones := make([]string, 0, len(a.Herramientas))
+		for i, h := range a.Herramientas {
+			if i >= maximoAccionesEnElPrompt {
+				acciones = append(acciones, fmt.Sprintf("… y %d más", len(a.Herramientas)-maximoAccionesEnElPrompt))
+				break
+			}
+			acciones = append(acciones, NombreDeAccion(a.Slug, h.Nombre))
+		}
+		salida = append(salida, AppDelPrompt{
+			Slug:     a.Slug,
+			Nombre:   a.Nombre,
+			Cuenta:   a.Cuenta,
+			Acciones: acciones,
+		})
+	}
+	return salida
 }
 
 // ejecutarHerramienta llama al registro y anota el resultado.

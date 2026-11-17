@@ -383,3 +383,77 @@ func TestSinPreciosElTurnoSigue(t *testing.T) {
 		t.Errorf("respuesta=%q", res.Respuesta)
 	}
 }
+
+// TestAgenteCierraElTurnoCuandoSeAcabanLasVueltas: en produccion (turno 103) el
+// agente creo la hoja, corrigio la pestaña, la escribio... y se quedo sin
+// vueltas justo antes de entregar. el dueño no vio nada y el trabajo estaba
+// hecho. ahora el turno siempre termina con una respuesta.
+func TestAgenteCierraElTurnoCuandoSeAcabanLasVueltas(t *testing.T) {
+	llm := &llmFalso{respuestas: []RespuestaLLM{
+		{Llamadas: []LlamadaHerramienta{{ID: "c1", Nombre: "rota"}}},
+		{Llamadas: []LlamadaHerramienta{{ID: "c2", Nombre: "rota"}}},
+	}}
+	a := &Agente{
+		LLM:           llm,
+		Repo:          &repoFalso{},
+		Herramientas:  &ejecutorFalso{defs: []DefinicionHerramienta{{Nombre: "rota"}}},
+		LimiteVueltas: 2,
+	}
+
+	res, err := a.Ejecutar(context.Background(), EntradaAgente{ChatJID: "j", Instruccion: "x"}, transporteNulo{})
+	if err != nil {
+		t.Fatalf("el turno no puede cerrarse en blanco: %v", err)
+	}
+	if res.Respuesta == "" {
+		t.Error("el turno no dijo nada aunque habia trabajo hecho")
+	}
+	if res.Vueltas != 2 {
+		t.Errorf("vueltas=%d, queria 2", res.Vueltas)
+	}
+	// la ultima llamada va SIN herramientas: solo puede contestar
+	ultima := llm.mensajes[len(llm.mensajes)-1]
+	if !strings.Contains(ultima[len(ultima)-1].Contenido, "Se acabó el presupuesto") {
+		t.Errorf("la vuelta de cierre no pide la respuesta: %q", ultima[len(ultima)-1].Contenido)
+	}
+}
+
+// TestElPromptDiceQueAppsHayConectadas: sin esto el modelo gasta una vuelta
+// llamando a `apps` antes de cada accion, que es lo que hacia lento el turno.
+func TestElPromptDiceQueAppsHayConectadas(t *testing.T) {
+	llm := &llmFalso{respuestas: []RespuestaLLM{{Texto: "listo"}}}
+	a := &Agente{
+		LLM:          llm,
+		Repo:         &repoFalso{},
+		Apps:         &appsDelTurnoFalsas{},
+		Herramientas: &ejecutorFalso{defs: []DefinicionHerramienta{{Nombre: "skills"}}},
+	}
+
+	if _, err := a.Ejecutar(context.Background(), EntradaAgente{ChatJID: "j", Instruccion: "x"}, transporteNulo{}); err != nil {
+		t.Fatal(err)
+	}
+
+	sistema := llm.mensajes[0][0].Contenido
+	if !strings.Contains(sistema, "Aplicaciones conectadas") {
+		t.Error("el prompt no dice que apps hay conectadas")
+	}
+	if !strings.Contains(sistema, "googlesheets_crear_hoja") {
+		t.Errorf("el prompt no nombra las acciones ya expuestas como herramientas")
+	}
+}
+
+// appsDelTurnoFalsas es una app conectada con una accion.
+type appsDelTurnoFalsas struct{}
+
+func (appsDelTurnoFalsas) ListarApps(context.Context, string) ([]modelos.AppDelTurno, error) {
+	return []modelos.AppDelTurno{{
+		Slug:   "googlesheets",
+		Nombre: "Google Sheets",
+		Herramientas: []modelos.HerramientaDescubierta{{
+			Nombre: "crear_hoja", Descripcion: "crea y llena una hoja",
+		}},
+	}}, nil
+}
+
+func (appsDelTurnoFalsas) LlamarApp(context.Context, string, string, string, map[string]any) (string, error) {
+	return "ok", nil
+}
