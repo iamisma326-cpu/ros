@@ -106,7 +106,8 @@ func TestLeerRangoAceptaLaURLEntrada(t *testing.T) {
 // TestEscribirRangoMandaLasFilasAnidadas: el modelo manda una sola fila plana y
 // sheets espera una lista de filas.
 func TestEscribirRangoMandaLasFilasAnidadas(t *testing.T) {
-	api := nuevaAPI(t, `{"updates":{"updatedRange":"Hoja 1!A1:B1","updatedCells":2}}`, 200)
+	// values.update contesta plano: asi lo hace google de verdad
+	api := nuevaAPI(t, `{"spreadsheetId":"abc","updatedRange":"Hoja 1!A1:B1","updatedCells":2}`, 200)
 	s := servicioConAPI(t, api)
 
 	salida, err := s.EjecutarDirecta(context.Background(),
@@ -580,5 +581,29 @@ func TestEscribirRangoNoReintentaSiElRangoEstaBien(t *testing.T) {
 	}
 	if len(api.llamadas) != 1 {
 		t.Errorf("reintentó sin motivo: %v", api.llamadas)
+	}
+}
+
+// TestElResumenDeEscrituraEntiendeLasDosFormas: values.update contesta plano y
+// values.append lo anida en `updates`. leer solo una dejaba el resumen en
+// «escrito», sin confirmar que los datos llegaron.
+func TestElResumenDeEscrituraEntiendeLasDosFormas(t *testing.T) {
+	casos := map[string]string{
+		`{"updatedRange":"Hoja 1!A1:C6","updatedCells":18}`:            "escritas 18 celdas en Hoja 1!A1:C6",
+		`{"updates":{"updatedRange":"Hoja 1!A7:C7","updatedCells":3}}`: "escritas 3 celdas en Hoja 1!A7:C7",
+		`{"error":{"message":"algo"}}`:                                 "escrito",
+	}
+	for cuerpo, esperado := range casos {
+		api := nuevaAPI(t, cuerpo, 200)
+		s := servicioConAPI(t, api)
+		salida, err := s.EjecutarDirecta(context.Background(),
+			appDirecta("googlesheets", api.servidor.URL+"/v4"), "tk", "escribir_rango",
+			map[string]any{"id": "abc", "rango": "Hoja 1!A1", "valores": []any{[]any{"x"}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if salida != esperado {
+			t.Errorf("con %s la salida es %q, queria %q", cuerpo, salida, esperado)
+		}
 	}
 }

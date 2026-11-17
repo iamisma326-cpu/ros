@@ -567,16 +567,29 @@ func herramientasDeSheets() []HerramientaDirecta {
 }
 
 func resumenDeEscritura(datos []byte) string {
+	// `values.update` contesta plano (updatedRange arriba) y `values.append` lo
+	// mete dentro de `updates`. leer solo el anidado dejaba el resumen en
+	// «escrito», sin decir cuántas celdas: el modelo no podía comprobar nada y
+	// el dueño tampoco.
 	var salida struct {
-		Updates struct {
+		UpdatedRange string `json:"updatedRange"`
+		UpdatedCells int    `json:"updatedCells"`
+		Updates      struct {
 			UpdatedRange string `json:"updatedRange"`
 			UpdatedCells int    `json:"updatedCells"`
 		} `json:"updates"`
 	}
-	if json.Unmarshal(datos, &salida) != nil || salida.Updates.UpdatedRange == "" {
+	if json.Unmarshal(datos, &salida) != nil {
 		return "escrito"
 	}
-	return fmt.Sprintf("escritas %d celdas en %s", salida.Updates.UpdatedCells, salida.Updates.UpdatedRange)
+	rango, celdas := salida.UpdatedRange, salida.UpdatedCells
+	if rango == "" {
+		rango, celdas = salida.Updates.UpdatedRange, salida.Updates.UpdatedCells
+	}
+	if rango == "" {
+		return "escrito"
+	}
+	return fmt.Sprintf("escritas %d celdas en %s", celdas, rango)
 }
 
 // --- google docs ---
