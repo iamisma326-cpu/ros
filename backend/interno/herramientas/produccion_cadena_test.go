@@ -113,3 +113,30 @@ func (appsDelTurnoDePrueba) ListarApps(context.Context, string) ([]modelos.AppDe
 func (appsDelTurnoDePrueba) LlamarApp(context.Context, string, string, string, map[string]any) (string, error) {
 	return "ok", nil
 }
+
+// TestElTurnoDeProduccionPuedeRepartirEncargos: el subagente solo se registra si
+// el contexto trae el corredor. Es otra vez el fallo de cableado de siempre
+// (ask_user, programaciones), así que se comprueba sobre el registro real.
+func TestElTurnoDeProduccionPuedeRepartirEncargos(t *testing.T) {
+	respuesta, estado := "", ""
+	r := RegistrarParaTurno("")(servicios.ContextoHerramientas{
+		ChatJID:   "web:dueno",
+		OwnerID:   "dueno",
+		HiloID:    1,
+		Respuesta: &respuesta,
+		Estado:    &estado,
+		CorrerSubagente: func(context.Context, string) (string, error) {
+			return "hecho", nil
+		},
+	})
+
+	hay := false
+	for _, d := range r.Definiciones() {
+		if d.Nombre == "subagente" {
+			hay = true
+		}
+	}
+	if !hay {
+		t.Fatal("el turno de produccion no puede repartir encargos")
+	}
+}

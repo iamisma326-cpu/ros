@@ -74,12 +74,22 @@ type Contexto struct {
 	AppsConectadas []modelos.AppDelTurno
 	// Busqueda busca en la conversacion pasada. nil = sin historial buscable
 	Busqueda Buscador
+
+	// CorrerSubagente reparte un encargo. nil = el turno no puede repartir
+	CorrerSubagente CorredorSubagente
+	// EsSubagente marca el turno de un encargo: no entrega mensajes, no
+	// pregunta al dueño y no reparte más encargos. así no hay árbol sin fondo
+	EsSubagente bool
 }
 
 // RegistrarPrioritarias añade las cinco herramientas de la fase 6.3.
 func RegistrarPrioritarias(r *Registro, ctx *Contexto) {
-	r.Registrar(herramientaEnviar(ctx))
-	r.Registrar(herramientaPreguntar(ctx))
+	if !ctx.EsSubagente {
+		// un subagente no habla con el dueño ni le pregunta: su respuesta se
+		// la queda quien lo encargó
+		r.Registrar(herramientaEnviar(ctx))
+		r.Registrar(herramientaPreguntar(ctx))
+	}
 	r.Registrar(herramientaReaccionar(ctx))
 	r.Registrar(herramientaEstado(ctx))
 	r.Registrar(herramientaHabilidades(ctx))
@@ -525,6 +535,8 @@ func RegistrarParaTurno(directorio string) func(servicios.ContextoHerramientas) 
 			DirectorioFuente: ch.DirectorioFuente,
 			Apps:             ch.Apps,
 			AppsConectadas:   ch.AppsConectadas,
+			CorrerSubagente:  ch.CorrerSubagente,
+			EsSubagente:      ch.EsSubagente,
 			Busqueda:         ch.Busqueda,
 			// se olvido igual que las programaciones: sin esto ask_user
 			// manda la pregunta pero el turno NO queda esperando, asi que
@@ -541,6 +553,7 @@ func RegistrarParaTurno(directorio string) func(servicios.ContextoHerramientas) 
 		// va después de las apps: busca también las acciones que no caben en la
 		// lista del turno (slack, gmail), con su esquema real
 		RegistrarBuscarHerramientas(r, ctx)
+		RegistrarSubagente(r, ctx)
 		RegistrarBusqueda(r, ctx)
 		RegistrarCodemode(r, ctx)
 		RegistrarArchivos(r, ctx)

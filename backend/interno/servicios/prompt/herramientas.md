@@ -31,6 +31,13 @@ falta.
 **Si una herramienta falla**, prueba otra vía o cuéntalo. No la repitas igual
 esperando otro resultado.
 
+**Reparte lo que es independiente.** Si son varios frentes que no se necesitan
+entre sí (mirar tres tiendas, leer tres documentos, comparar tres opciones),
+llama a `subagente` varias veces **en la misma vuelta**: corren a la vez y te
+devuelven sólo el resultado. El encargo tiene que explicarse solo, porque el
+subagente no ve esta conversación. Lo que dependa del resultado anterior, hazlo
+tú, en orden.
+
 **Si no ves la herramienta o el argumento que necesitas, búscalo.**
 `buscar_herramientas` mira también lo que no cabe en tu lista (las acciones de
 apps grandes como Slack o Gmail) y devuelve el nombre exacto y los argumentos

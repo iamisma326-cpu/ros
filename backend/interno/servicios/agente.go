@@ -93,6 +93,12 @@ type ContextoHerramientas struct {
 	// Pregunta la rellena ask_user. si queda puesta, el bucle no cierra el
 	// turno: lo deja esperando la respuesta del cliente
 	Pregunta *modelos.Pregunta
+	// CorrerSubagente reparte un encargo independiente. lo pone el agente; nil
+	// = este turno no puede repartir trabajo
+	CorrerSubagente func(ctx context.Context, encargo string) (string, error)
+	// EsSubagente marca el turno de un encargo: no entrega mensajes al dueño,
+	// no le pregunta y no reparte más encargos
+	EsSubagente bool
 }
 
 // ejecutorDeTurno arma las herramientas de este turno concreto.
@@ -114,6 +120,12 @@ func (a *Agente) ejecutorDeTurno(wa canal.Transporte, in EntradaAgente, respuest
 		AppsConectadas:   apps,
 		Busqueda:         a.Busqueda,
 		HiloID:           in.HiloID,
+		EsSubagente:      in.EsSubagente,
+	}
+	// el subagente se engancha aquí y no en el constructor: necesita el
+	// registro de herramientas de ESTE turno, y ese se arma por turno
+	hctx.CorrerSubagente = func(c context.Context, encargo string) (string, error) {
+		return a.correrSubagente(c, wa, in, apps, encargo)
 	}
 	if a.Registrar != nil {
 		return a.Registrar(hctx), nil
@@ -193,6 +205,9 @@ type EntradaAgente struct {
 	HiloID int64
 	// Canal es por donde se entrega la respuesta: web o whatsapp
 	Canal string
+	// EsSubagente marca un encargo: su respuesta no se entrega al dueño, se
+	// la queda quien lo encargó, y no puede preguntar ni repartir más
+	EsSubagente bool
 }
 
 // ResultadoAgente es lo que salio del turno.
@@ -332,19 +347,17 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 			Llamadas:  resp.Llamadas,
 		})
 
-		for _, llamada := range resp.Llamadas {
-			resultado, errHer := a.ejecutarHerramienta(ctx, ejecutor, llamada, in.TurnoID)
-
+		salidas, errores := a.ejecutarLlamadas(ctx, ejecutor, resp.Llamadas, in.TurnoID)
+		for i, llamada := range resp.Llamadas {
 			mensajes = append(mensajes, MensajeLLM{
 				Rol:       "tool",
-				Contenido: resultado,
+				Contenido: salidas[i],
 				LlamadaID: llamada.ID,
 			})
-
-			if errHer != nil {
+			if errores[i] != nil {
 				// el error se le cuenta al modelo, no rompe el turno: puede
 				// intentar otra cosa
-				slog.Warn("una herramienta fallo", "herramienta", llamada.Nombre, "error", errHer)
+				slog.Warn("una herramienta fallo", "herramienta", llamada.Nombre, "error", errores[i])
 			}
 		}
 
