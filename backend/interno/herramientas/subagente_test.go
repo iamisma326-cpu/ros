@@ -3,10 +3,12 @@ package herramientas
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func registroConSubagente(correr CorredorSubagente) *Registro {
@@ -114,5 +116,77 @@ func TestSinCorredorNoHaySubagente(t *testing.T) {
 	RegistrarSubagente(r, &Contexto{OwnerID: "dueno"})
 	if _, esta := r.Buscar("subagente"); esta {
 		t.Error("se ofrece un subagente que no puede correr")
+	}
+}
+
+// la lista de encargos es la forma de repartir que funciona incluso con un
+// modelo que solo manda una llamada por vuelta: la paralelidad la pone la
+// herramienta, no el proveedor.
+func TestLaListaDeEncargosCorreEnParalelo(t *testing.T) {
+	var ahora, maximo int32
+	r := registroConSubagente(func(_ context.Context, encargo string) (string, error) {
+		n := atomic.AddInt32(&ahora, 1)
+		for {
+			m := atomic.LoadInt32(&maximo)
+			if n <= m || atomic.CompareAndSwapInt32(&maximo, m, n) {
+				break
+			}
+		}
+		time.Sleep(30 * time.Millisecond)
+		atomic.AddInt32(&ahora, -1)
+		return "resultado de " + encargo, nil
+	})
+
+	args, _ := json.Marshal(map[string]any{"encargos": []map[string]any{
+		{"nombre": "tienda A", "encargo": "mira los precios de la tienda A"},
+		{"nombre": "tienda B", "encargo": "mira los precios de la tienda B"},
+		{"nombre": "tienda C", "encargo": "mira los precios de la tienda C"},
+	}})
+	salida, err := r.Ejecutar(context.Background(), "subagente", args)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if maximo < 2 {
+		t.Errorf("se hicieron de uno en uno (maximo %d a la vez)", maximo)
+	}
+	for _, nombre := range []string{"tienda A", "tienda B", "tienda C"} {
+		if !strings.Contains(salida, nombre) {
+			t.Errorf("no aparece %s en la respuesta: %s", nombre, salida)
+		}
+	}
+}
+
+// si ninguno termina, se dice: una respuesta con tres huecos vacíos no es una
+// respuesta
+func TestLaListaSinNadaQueEntregarEsUnError(t *testing.T) {
+	r := registroConSubagente(func(context.Context, string) (string, error) {
+		return "", errors.New("sin red")
+	})
+	args, _ := json.Marshal(map[string]any{"encargos": []map[string]any{
+		{"encargo": "mira los precios de la tienda A"},
+		{"encargo": "mira los precios de la tienda B"},
+	}})
+	if _, err := r.Ejecutar(context.Background(), "subagente", args); err == nil {
+		t.Fatal("deberia fallar si no vuelve nada")
+	}
+}
+
+// el tope también cuenta los de la lista: cuatro encargos son cuatro turnos
+func TestLaListaRespetaElTope(t *testing.T) {
+	var corrieron int32
+	r := registroConSubagente(func(context.Context, string) (string, error) {
+		atomic.AddInt32(&corrieron, 1)
+		return "hecho", nil
+	})
+	lista := make([]map[string]any, 0, maximoSubagentes+2)
+	for i := 0; i < maximoSubagentes+2; i++ {
+		lista = append(lista, map[string]any{"encargo": fmt.Sprintf("mira la tienda numero %d", i)})
+	}
+	args, _ := json.Marshal(map[string]any{"encargos": lista})
+	if _, err := r.Ejecutar(context.Background(), "subagente", args); err != nil {
+		t.Fatalf("los que caben deberian correr: %v", err)
+	}
+	if corrieron != maximoSubagentes {
+		t.Errorf("corrieron %d encargos, el tope es %d", corrieron, maximoSubagentes)
 	}
 }
