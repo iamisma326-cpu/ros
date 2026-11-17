@@ -430,12 +430,12 @@ func TestLaComprobacionExtraVaAntesDeGuardar(t *testing.T) {
 	s := servicioDeModelos(t, almacen, servidor)
 
 	llamadas := 0
-	s.VerificarClave = func(_ context.Context, provider, _, _ string, _ []map[string]any) error {
+	s.VerificarClave = func(_ context.Context, provider, _, _ string, _ []map[string]any) (string, error) {
 		llamadas++
 		if provider != servicios.ProveedorCompatible {
 			t.Errorf("comprobo el proveedor %q", provider)
 		}
-		return errors.New("openrouter no reconoce esa clave (401)")
+		return "", errors.New("openrouter no reconoce esa clave (401)")
 	}
 
 	err := s.Conectar(context.Background(), servicios.PeticionDeClave{
@@ -658,5 +658,167 @@ func TestElCatalogoDeInceptionSeLeeConPrecioYContexto(t *testing.T) {
 	}
 	if catalogo[1].Pricing.Input != 0.02 {
 		t.Errorf("mercury-decide cobra %v por millon de entrada", catalogo[1].Pricing.Input)
+	}
+}
+
+// nvidiaConCatalogo permite elegir el catalogo: hace falta para probar que se
+// empieza por los modelos que suelen estar habilitados.
+func nvidiaConCatalogo(t *testing.T, catalogo string,
+	chat func(w http.ResponseWriter, modelo string)) *httptest.Server {
+	t.Helper()
+	servidor := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/models":
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(catalogo))
+		case "/chat/completions":
+			var peticion struct {
+				Model string `json:"model"`
+			}
+			_ = json.NewDecoder(r.Body).Decode(&peticion)
+			chat(w, peticion.Model)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(servidor.Close)
+	return servidor
+}
+
+// catalogoDeNvidia: los ids que de verdad devuelve nvidia, con los que suelen
+// estar habilitados al final a proposito, para ver si se busca bien.
+const catalogoDeNvidia = `{"data":[
+	{"id":"moonshotai/kimi-k2.6","name":"Kimi"},
+	{"id":"nvidia/nemotron-nano-3-30b","name":"Nemotron nano"},
+	{"id":"meta/llama-3.1-8b-instruct","name":"Llama 8b"},
+	{"id":"openai/gpt-oss-20b","name":"GPT OSS"}
+]}`
+
+// TestNvidiaNoCulpaALaClaveCuandoLaCuentaNoTieneModelos: el 404 «Not found for
+// account» de NVIDIA no dice nada de la clave —la peticion va autenticada y el
+// catalogo vino con ella—. Dice que la cuenta no tiene habilitado ese modelo.
+// Antes se leia como «no me dejó comprobar la clave» y el dueño se quedaba
+// mirando su clave, que estaba bien.
+func TestNvidiaNoCulpaALaClaveCuandoLaCuentaNoTieneModelos(t *testing.T) {
+	var probados []string
+	servidor := nvidiaConCatalogo(t, catalogoDeNvidia, func(w http.ResponseWriter, modelo string) {
+		probados = append(probados, modelo)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"status":404,"title":"Not Found","detail":` +
+			`"Function '23d4f03a-b8a6-4adb-a183-7daa083a09cc': Not found for account 'nlkI5DJUTRI'"}`))
+	})
+	conProveedorDeMentira(t, "nvidia", servidor.URL)
+	almacen := nuevoAlmacenDeModelos()
+	s := servicioDeModelos(t, almacen, servidor)
+
+	err := s.Conectar(context.Background(), servicios.PeticionDeClave{
+		Provider: "nvidia", Key: "nvapi-buena-sin-modelos",
+	})
+	if err == nil {
+		t.Fatal("acepto una clave con la que no se puede hablar")
+	}
+	if strings.Contains(err.Error(), "no reconoce esa clave") {
+		t.Errorf("culpa a la clave: %v", err)
+	}
+	if !strings.Contains(err.Error(), "Public API Endpoints") {
+		t.Errorf("no dice qué hay que pedir: %v", err)
+	}
+	if !strings.Contains(err.Error(), "acepta la clave") {
+		t.Errorf("no aclara que la clave sí vale: %v", err)
+	}
+	// se probaron los cuatro del catalogo, no tres
+	if len(probados) != 4 {
+		t.Errorf("probo %d modelos: %v", len(probados), probados)
+	}
+	if len(almacen.conexiones) != 0 {
+		t.Error("guardo una conexion con la que no se puede conversar")
+	}
+}
+
+// TestNvidiaAceptaSiAlgunModeloSirve: la cuenta tiene algunos habilitados y
+// otros no. Con tres intentos fijos se podía fallar por mala suerte del orden
+// del catalogo.
+func TestNvidiaAceptaSiAlgunModeloSirve(t *testing.T) {
+	var probados []string
+	servidor := nvidiaConCatalogo(t, catalogoDeNvidia, func(w http.ResponseWriter, modelo string) {
+		probados = append(probados, modelo)
+		if modelo == "openai/gpt-oss-20b" {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"pong"}}]}`))
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"status":404,"title":"Not Found","detail":"Function 'x': Not found for account 'y'"}`))
+	})
+	conProveedorDeMentira(t, "nvidia", servidor.URL)
+	almacen := nuevoAlmacenDeModelos()
+	s := servicioDeModelos(t, almacen, servidor)
+
+	if err := s.Conectar(context.Background(), servicios.PeticionDeClave{
+		Provider: "nvidia", Key: "nvapi-buena-a-medias",
+	}); err != nil {
+		t.Fatalf("no acepto una cuenta que si tiene un modelo: %v", err)
+	}
+	// el que sirve es el cuarto del catalogo: con tres intentos se fallaba por
+	// orden, aunque la cuenta y la clave estuvieran bien
+	if len(probados) != 4 || probados[3] != "openai/gpt-oss-20b" {
+		t.Errorf("no siguio probando hasta encontrar uno que sirve: %v", probados)
+	}
+	// y queda elegido ese, no el primero del catalogo (que devuelve 404)
+	if almacen.seleccion == nil || almacen.seleccion.ModeloID != "openai/gpt-oss-20b" {
+		t.Errorf("eligio %+v", almacen.seleccion)
+	}
+}
+
+// TestUnErrorRaroDelProveedorSigueDiciendoseTalCual: si el chat contesta 500, la
+// clave no se puede comprobar y se dice, en vez de inventar un motivo.
+func TestUnErrorRaroDelProveedorSigueDiciendoseTalCual(t *testing.T) {
+	servidor := nvidiaConCatalogo(t, catalogoDeNvidia, func(w http.ResponseWriter, _ string) {
+		w.WriteHeader(http.StatusInternalServerError)
+		_, _ = w.Write([]byte(`{"detail":"boom"}`))
+	})
+	conProveedorDeMentira(t, "nvidia", servidor.URL)
+	s := servicioDeModelos(t, nuevoAlmacenDeModelos(), servidor)
+
+	err := s.Conectar(context.Background(), servicios.PeticionDeClave{
+		Provider: "nvidia", Key: "nvapi-prueba-500",
+	})
+	if err == nil {
+		t.Fatal("acepto la clave con el proveedor roto")
+	}
+	if strings.Contains(err.Error(), "Public API Endpoints") {
+		t.Errorf("atribuye a la cuenta lo que es un 500: %v", err)
+	}
+	if !strings.Contains(err.Error(), "no me dejó comprobar") {
+		t.Errorf("mensaje: %v", err)
+	}
+}
+
+// TestUnModeloRetiradoNoCuentaComoClaveMala: NVIDIA retira modelos cada mes y
+// contesta 410 «end of life». Eso no dice nada de la clave, así que se sigue con
+// el siguiente del catálogo en vez de rendirse.
+func TestUnModeloRetiradoNoCuentaComoClaveMala(t *testing.T) {
+	servidor := nvidiaConCatalogo(t, catalogoDeNvidia, func(w http.ResponseWriter, modelo string) {
+		if modelo == "moonshotai/kimi-k2.6" {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusGone)
+			_, _ = w.Write([]byte(`{"status":410,"title":"Gone","detail":"The model has reached its end of life"}`))
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"pong"}}]}`))
+	})
+	conProveedorDeMentira(t, "nvidia", servidor.URL)
+	almacen := nuevoAlmacenDeModelos()
+	s := servicioDeModelos(t, almacen, servidor)
+
+	if err := s.Conectar(context.Background(), servicios.PeticionDeClave{
+		Provider: "nvidia", Key: "nvapi-buena-con-retirado",
+	}); err != nil {
+		t.Fatalf("se rindio con un modelo retirado: %v", err)
+	}
+	if almacen.seleccion == nil || almacen.seleccion.ModeloID != "nvidia/nemotron-nano-3-30b" {
+		t.Errorf("eligio %+v", almacen.seleccion)
 	}
 }

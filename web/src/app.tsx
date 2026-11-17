@@ -5,9 +5,7 @@ import { Usage } from './pages/usage';
 import { Skills } from './pages/skills';
 import { Apps } from './pages/apps';
 import { Channels } from './pages/channels';
-import { Credentials, Payment } from './pages/credentials';
 import { Scheduled } from './pages/tasks';
-import { PreparedWork } from './pages/prepared';
 import { useAppState } from './hooks/use-app-state';
 import { useChatUnread } from './hooks/use-chat-unread';
 import { useBrowserNotifications } from './hooks/use-browser-notifications';
@@ -23,7 +21,7 @@ import { SidebarToggle } from './components/sidebar-toggle';
 import { FeedbackDialog } from './components/feedback';
 import { createFeedbackCapture } from './lib/feedback-capture';
 import { navigate, replaceNavigation, sidebarItems, subscribeNavigation } from './lib/navigation';
-import { appPagePath, preparedWorkId } from './shared/app-links';
+import { appPagePath } from './shared/app-links';
 import { readUiPreference, writeUiPreference } from './lib/ui-preferences';
 import type { AccountPreferences, AccountUpdate, SessionResponse } from './shared/account';
 import type { useSession } from './hooks/use-session';
@@ -266,11 +264,8 @@ function Workspace({
             {path === '/tasks' && (
               <Scheduled onAsk={askInChat} activity={connected ? state?.activity : undefined} />
             )}
-            {preparedWorkId(path) && <PreparedWork key={path} id={preparedWorkId(path)!} />}
             {settings}
-            {!settingsPage(path) &&
-              !preparedWorkId(path) &&
-              !sidebarItems.some((item) => item.path === path) && (
+            {!settingsPage(path) && !sidebarItems.some((item) => item.path === path) && (
                 <div className="empty-state">
                   <h1>Esta página no existe.</h1>
                   <Button variant="outline" onClick={() => navigate('/')}>
@@ -394,7 +389,7 @@ function AuthenticatedApp({
     if (
       !onboarding ||
       path === '/browser' ||
-      /^\/(credentials|payments)\/[^/]+\/?$/.test(path)
+      path === '/browser'
     )
       desktopRendererReady();
   }, [onboarding, path]);
@@ -521,7 +516,6 @@ function AuthenticatedApp({
     onTraces: (traces) => onAccountUpdate({ traces }),
   };
   const allowed = path !== '/browser' || session.capabilities.developer;
-  const match = /^\/(credentials|payments)\/([^/]+)\/?$/.exec(path);
   return (
     <>
       {!allowed ? (
@@ -531,12 +525,6 @@ function AuthenticatedApp({
             Volver al chat
           </Button>
         </main>
-      ) : match ? (
-        match[1] === 'payments' ? (
-          <Payment key={match[2]} id={match[2]} />
-        ) : (
-          <Credentials key={match[2]} id={match[2]} />
-        )
       ) : onboarding ? (
         <Onboarding
           user={session.user!}
@@ -660,7 +648,7 @@ function AccountApp({
   }, [sessionState.loading, session?.user, session?.settings]);
   useLayoutEffect(() => {
     if (sessionState.loading || !session?.user) return;
-    const secure = /^\/(?:vault|credentials|payments)\/[^/]+\/?$/.test(path) || path === '/browser';
+    const secure = path === '/browser';
     if (path === '/memory' && session.settings?.onboardingCompleted) return;
     capturePageview(
       (!session.settings?.onboardingCompleted || replayingOnboarding(path)) && !secure
@@ -669,15 +657,14 @@ function AccountApp({
           ? '/'
           : (secure && (path !== '/browser' || session.capabilities.developer)) ||
               settingsPage(path) ||
-              sidebarItems.some((item) => item.path === path) ||
-              preparedWorkId(path)
+              sidebarItems.some((item) => item.path === path)
             ? path
             : '/not-found',
     );
   }, [path, sessionState.loading, session]);
   useEffect(() => {
     if (sessionState.loading || !session?.user || !session.settings) return;
-    const secure = /^\/(?:vault|credentials|payments)\/[^/]+\/?$/.test(path) || path === '/browser';
+    const secure = path === '/browser';
     const next =
       !session.settings.onboardingCompleted && !secure
         ? '/onboarding'

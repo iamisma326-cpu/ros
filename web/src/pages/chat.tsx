@@ -25,7 +25,6 @@ import { TaskCard } from './tasks';
 import { MessageBubble, type MessageWork } from '../components/message';
 import { conversationFiles } from '../components/attachment-card';
 import { ArtifactWorkspace } from '../components/artifact-drawer';
-import { PrivateEntryWorkspace } from '../components/private-entry';
 import { ChatNotifications } from '../components/chat-notifications';
 import { BrandMark } from '../components/brand';
 import { FeedbackLauncher } from '../components/feedback-discovery';
@@ -2095,7 +2094,7 @@ export function Chat({
     </>
   );
   return (
-    <PrivateEntryWorkspace key={`${ownerId}.${threadId}`} active={visible}>
+    <Fragment key={`${ownerId}.${threadId}`}>
       <ArtifactWorkspace className="chat-page" files={files}>
         {toolbarActions || desktopSettingsAvailable() ? (
           <>
@@ -2529,6 +2528,6 @@ export function Chat({
             modelSetup}
         </div>
       </ArtifactWorkspace>
-    </PrivateEntryWorkspace>
+    </Fragment>
   );
 }

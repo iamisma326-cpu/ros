@@ -64,13 +64,27 @@ func TestSinTelegram(t *testing.T) {
 	}
 }
 
-// una solicitud de credencial no puede existir sin la herramienta que la abre.
-func TestSinSolicitudDeCredencial(t *testing.T) {
-	rec := httptest.NewRecorder()
-	montarMenores(&ControladorMenores{}).ServeHTTP(rec,
-		httptest.NewRequest(http.MethodGet, "/api/credential-requests/abc/status", nil))
-	if rec.Code != http.StatusNotFound {
-		t.Fatalf("codigo %d", rec.Code)
+// Las pantallas de «pedir contraseña», «aprobar pago» y los avisos preparados
+// se fueron con la bóveda: prometían flujos que el backend nunca tuvo
+// (request_credential y pay no existen como herramientas). Las rutas ya no
+// están, y una petición vieja recibe un 404 de verdad, no un 404 con frase.
+func TestLasSolicitudesPrivadasYaNoEstan(t *testing.T) {
+	h := montarMenores(&ControladorMenores{})
+	for _, ruta := range []string{
+		"/api/credential-requests/abc",
+		"/api/credential-requests/abc/status",
+		"/api/payment-requests/abc",
+		"/api/payment-requests/abc/status",
+		"/api/prepared/abc",
+	} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, ruta, nil))
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("%s contestó %d", ruta, rec.Code)
+		}
+		if strings.Contains(rec.Body.String(), "no hay ninguna solicitud abierta") {
+			t.Errorf("%s sigue sirviendo el stub", ruta)
+		}
 	}
 }
 

@@ -115,8 +115,10 @@ type ServicioModelos struct {
 	MaxTokens        int
 	PrecioEntradaUSD float64
 	PrecioSalidaUSD  float64
-	// VerificarClave permite sustituir la comprobacion extra en pruebas
-	VerificarClave func(ctx context.Context, provider, baseURL, clave string, catalogo []map[string]any) error
+	// VerificarClave permite sustituir la comprobacion extra en pruebas. devuelve
+	// el modelo con el que se pudo comprobar ("" si no aplica): ese es el unico
+	// del que consta que la cuenta puede usar.
+	VerificarClave func(ctx context.Context, provider, baseURL, clave string, catalogo []map[string]any) (string, error)
 }
 
 func (s *ServicioModelos) http() *http.Client {
@@ -323,7 +325,8 @@ func (s *ServicioModelos) Conectar(ctx context.Context, peticion PeticionDeClave
 	}
 	// la comprobacion va despues: en los proveedores de catalogo publico hace
 	// falta un modelo real para probar la clave
-	if err := s.verificarClave(ctx, provider, baseURL, clave, catalogo); err != nil {
+	modeloQueSirve, err := s.verificarClave(ctx, provider, baseURL, clave, catalogo)
+	if err != nil {
 		return err
 	}
 
@@ -357,8 +360,16 @@ func (s *ServicioModelos) Conectar(ctx context.Context, peticion PeticionDeClave
 		return err
 	}
 
-	// elegir uno deja el chat usable sin obligar a un paso mas
-	if elegido := elegidoPorDefecto(catalogo, s.Entorno.Modelo); elegido != "" {
+	// elegir uno deja el chat usable sin obligar a un paso mas. si la
+	// comprobacion encontro un modelo que respondio con esta clave, ese manda:
+	// es el unico del que consta que la cuenta puede usarlo. el primero del
+	// catalogo puede ser un modelo que la cuenta no tiene habilitado y el fallo
+	// apareceria en el primer mensaje, no al conectar
+	elegido := modeloQueSirve
+	if elegido == "" {
+		elegido = elegidoPorDefecto(catalogo, s.Entorno.Modelo)
+	}
+	if elegido != "" {
 		return s.Repo.GuardarSeleccionDeModelo(ctx, s.OwnerID, modelos.SeleccionDeModelo{
 			ConexionID: id,
 			ModeloID:   elegido,
@@ -539,14 +550,14 @@ func (s *ServicioModelos) catalogoDe(ctx context.Context, baseURL, clave string)
 // clave buena (medido en openai, groq, deepseek, mistral, together, xai,
 // cerebras, fireworks, moonshot y minimax).
 func (s *ServicioModelos) verificarClave(ctx context.Context, provider, baseURL, clave string,
-	catalogo []map[string]any) error {
+	catalogo []map[string]any) (string, error) {
 	if s.VerificarClave != nil {
 		return s.VerificarClave(ctx, provider, baseURL, clave, catalogo)
 	}
 	switch provider {
 	case "openrouter":
 		// /key devuelve los limites de la clave; sin clave valida, 401
-		return s.preguntarSiLaClaveVale(ctx, provider, clave, "openrouter.ai/settings/keys",
+		return "", s.preguntarSiLaClaveVale(ctx, provider, clave, "openrouter.ai/settings/keys",
 			http.MethodGet, baseURL+"/key", nil)
 	case "nvidia":
 		// /models es publico; /chat/completions no. un token basta para saberlo
@@ -556,10 +567,10 @@ func (s *ServicioModelos) verificarClave(ctx context.Context, provider, baseURL,
 		return s.probarConUnToken(ctx, provider, baseURL, clave, catalogo,
 			"platform.inceptionlabs.ai")
 	case "huggingface":
-		return s.preguntarSiLaClaveVale(ctx, provider, clave, "huggingface.co/settings/tokens",
+		return "", s.preguntarSiLaClaveVale(ctx, provider, clave, "huggingface.co/settings/tokens",
 			http.MethodGet, "https://huggingface.co/api/whoami-v2", nil)
 	}
-	return nil
+	return "", nil
 }
 
 // preguntarSiLaClaveVale hace una peticion autenticada y traduce el rechazo.
@@ -597,31 +608,58 @@ func (s *ServicioModelos) preguntarSiLaClaveVale(ctx context.Context, provider, 
 	return nil
 }
 
-// probarConUnToken gasta un token para saber si la clave sirve.
+// candidatosParaProbar arma la lista de modelos con los que preguntar quien
+// eres, en orden de catalogo y sin los que no conversan (embeddings, guardas,
+// detectores, audio).
 //
-// es lo unico que contesta en los proveedores de catalogo publico: la lista de
-// modelos se puede pedir sin credenciales y el resto de rutas no existe. se
-// prueban como mucho tres modelos, porque alguno puede estar retirado (410) y
-// ese no dice nada de la clave.
-func (s *ServicioModelos) probarConUnToken(ctx context.Context, provider, baseURL, clave string,
-	catalogo []map[string]any, donde string) error {
-
-	candidatos := make([]string, 0, 3)
+// no hay lista fija de «modelos buenos»: NVIDIA publica 32 modelos hoy y retira
+// otros tantos cada mes (llama-3.1-8b murió en agosto de 2026 y su id sigue
+// escrito en media internet). Una lista fija envejece en silencio y convierte
+// una clave buena en un error. Lo que manda es el catalogo que acaba de
+// contestar.
+func candidatosParaProbar(_ string, catalogo []map[string]any) []string {
+	salida := make([]string, 0, maximoIntentosDeClave)
 	for _, m := range catalogo {
 		id, _ := m["id"].(string)
 		if id == "" || esModeloQueNoConversa(id) {
 			continue
 		}
-		candidatos = append(candidatos, id)
-		if len(candidatos) == 3 {
+		salida = append(salida, id)
+		if len(salida) == maximoIntentosDeClave {
 			break
 		}
 	}
+	return salida
+}
+
+// maximoIntentosDeClave: probar mas modelos cuesta mas latencia al conectar y no
+// añade certeza.
+// maximoIntentosDeClave: cada intento es una peticion al proveedor con un token.
+// con 12 se cubre el catalogo de NVIDIA (32 modelos, la mitad sin habilitar) sin
+// que conectar tarde demasiado.
+const maximoIntentosDeClave = 12
+
+// probarConUnToken gasta un token para saber si la clave sirve.
+//
+// es lo unico que contesta en los proveedores de catalogo publico: la lista de
+// modelos se puede pedir sin credenciales y el resto de rutas no existe.
+//
+// lo importante son los codigos, porque significan cosas distintas:
+//   - 401/403: la clave no vale. se dice y se para.
+//   - 404 «Not found for account»: NVIDIA contesta esto cuando la cuenta no
+//     tiene habilitado ese modelo (Public API Endpoints), no cuando la clave
+//     esta mal. la peticion va autenticada y el catalogo vino con ella, asi que
+//     se sigue probando con otro modelo.
+func (s *ServicioModelos) probarConUnToken(ctx context.Context, provider, baseURL, clave string,
+	catalogo []map[string]any, donde string) (string, error) {
+
+	candidatos := candidatosParaProbar(provider, catalogo)
 	if len(candidatos) == 0 {
-		return nil
+		return "", nil
 	}
 
 	var ultimo error
+	sinModelos := true
 	for _, id := range candidatos {
 		cuerpo, err := json.Marshal(map[string]any{
 			"model":      id,
@@ -629,20 +667,67 @@ func (s *ServicioModelos) probarConUnToken(ctx context.Context, provider, baseUR
 			"max_tokens": 1,
 		})
 		if err != nil {
-			return err
+			return "", err
 		}
-		ultimo = s.preguntarSiLaClaveVale(ctx, provider, clave, donde,
-			http.MethodPost, baseURL+"/chat/completions", cuerpo)
-		if ultimo == nil {
-			return nil
+		estado, detalle, err := s.pedirUnToken(ctx, clave, baseURL+"/chat/completions", cuerpo)
+		if err != nil {
+			return "", fmt.Errorf("no pude comprobar la clave con %s: %w", provider, err)
 		}
-		if strings.Contains(ultimo.Error(), "no reconoce esa clave") {
-			return ultimo
+		switch {
+		case estado >= 200 && estado <= 299:
+			return id, nil
+		case estado == http.StatusUnauthorized || estado == http.StatusForbidden:
+			return "", fmt.Errorf("%s no reconoce esa clave (%d): cópiala otra vez entera desde %s",
+				provider, estado, donde)
+		case estado == http.StatusNotFound && esFuncionNoEncontrada(detalle):
+			// este modelo no esta habilitado en la cuenta; otro puede estarlo
+			ultimo = fmt.Errorf("%s contestó 404 al comprobar la clave: %s",
+				provider, recortarTexto(detalle, 200))
+		case estado == http.StatusGone:
+			// el modelo se retiro; no dice nada de la clave
+			ultimo = fmt.Errorf("%s retiró ese modelo (%d): %s",
+				provider, estado, recortarTexto(detalle, 200))
+		default:
+			sinModelos = false
+			ultimo = fmt.Errorf("%s contestó %d al comprobar la clave: %s",
+				provider, estado, recortarTexto(detalle, 200))
 		}
 	}
-	// ninguno de los tres modelos pudo probar nada: se dice en vez de aceptar a
-	// ciegas
-	return fmt.Errorf("%s no me dejó comprobar la clave con ningún modelo: %w", provider, ultimo)
+	if sinModelos {
+		return "", fmt.Errorf("%s acepta la clave, pero esa cuenta todavía no tiene ningún modelo habilitado: "+
+			"NVIDIA contesta 404 «Not found for account» a todos los que probé. "+
+			"Pide que activen «Public API Endpoints» en %s o conecta otro proveedor", provider, donde)
+	}
+	return "", fmt.Errorf("%s no me dejó comprobar la clave con ningún modelo: %w", provider, ultimo)
+}
+
+// esFuncionNoEncontrada reconoce la respuesta de NVIDIA cuando el modelo no
+// está habilitado para la cuenta: {"status":404,"title":"Not Found","detail":
+// "Function 'uuid': Not found for account 'cuenta'"}.
+func esFuncionNoEncontrada(detalle string) bool {
+	return strings.Contains(strings.ToLower(detalle), "not found for account")
+}
+
+// pedirUnToken hace el POST del chat y devuelve el código y el cuerpo, sin
+// decidir nada: quien llama sabe qué significa cada código.
+func (s *ServicioModelos) pedirUnToken(ctx context.Context, clave, url string,
+	cuerpo []byte) (int, string, error) {
+
+	peticion, err := http.NewRequestWithContext(ctx, http.MethodPost, url, strings.NewReader(string(cuerpo)))
+	if err != nil {
+		return 0, "", err
+	}
+	peticion.Header.Set("Authorization", "Bearer "+clave)
+	peticion.Header.Set("Content-Type", "application/json")
+	peticion.Header.Set("Accept", "application/json")
+
+	respuesta, err := s.http().Do(peticion)
+	if err != nil {
+		return 0, "", err
+	}
+	defer respuesta.Body.Close()
+	datos, _ := io.ReadAll(io.LimitReader(respuesta.Body, 4<<10))
+	return respuesta.StatusCode, string(datos), nil
 }
 
 // leerCatalogoDeModelos acepta las dos formas que se ven por ahí: `data` (openai

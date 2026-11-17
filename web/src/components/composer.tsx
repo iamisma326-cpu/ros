@@ -690,7 +690,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         event.defaultPrevented ||
         !(event.target instanceof Element) ||
         !event.target.closest('.chat-page') ||
-        event.target.closest('.artifact-drawer,.private-entry-panel,.browser-handoff')
+        event.target.closest('.artifact-drawer,.browser-handoff')
       )
         return;
       if (event.dataTransfer?.files.length) {
@@ -821,7 +821,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             target !== document.body &&
             target !== document.documentElement &&
             (!chat.contains(target) ||
-              target.closest('.artifact-drawer,.private-entry-panel,.browser-handoff') ||
+              target.closest('.artifact-drawer,.browser-handoff') ||
               (isEditingTarget(target) && !editor?.view.dom.contains(target))),
         )
       )

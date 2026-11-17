@@ -37,13 +37,6 @@ func (c *ControladorMenores) Rutas(r chi.Router) {
 
 	r.Put("/api/channel-settings/telegram/{kind}", c.SinTelegram)
 	r.Delete("/api/channel-settings/telegram/{kind}", c.SinTelegram)
-
-	r.Get("/api/prepared/{id}", c.PreparadoNoExiste)
-
-	r.Get("/api/credential-requests/{id}", c.SinSolicitud)
-	r.Get("/api/credential-requests/{id}/status", c.SinSolicitud)
-	r.Get("/api/payment-requests/{id}", c.SinSolicitud)
-	r.Get("/api/payment-requests/{id}/status", c.SinSolicitud)
 }
 
 // EnlaceAbierto registra que el dueño abrió una vista previa de enlace. ros no
@@ -108,20 +101,6 @@ func (c *ControladorMenores) ModeloYaConfigurado(w http.ResponseWriter, _ *http.
 func (c *ControladorMenores) SinTelegram(w http.ResponseWriter, _ *http.Request) {
 	escribirError(w, http.StatusConflict,
 		"Rous ✨ no tiene canal de telegram: los canales son whatsapp y la web")
-}
-
-// PreparadoNoExiste: los avisos proactivos no se preparan por adelantado en
-// ros; si la pantalla pide uno, no hay nada que mostrar.
-func (c *ControladorMenores) PreparadoNoExiste(w http.ResponseWriter, _ *http.Request) {
-	escribirError(w, http.StatusNotFound, "ese aviso ya no está disponible")
-}
-
-// SinSolicitud cubre las peticiones de credencial y de pago. son flujos que el
-// agente abre con herramientas que ros no tiene (request_credential y pay), así
-// que no puede existir una solicitud viva.
-func (c *ControladorMenores) SinSolicitud(w http.ResponseWriter, _ *http.Request) {
-	escribirError(w, http.StatusNotFound,
-		"no hay ninguna solicitud abierta: ros no pide credenciales ni pagos desde el chat")
 }
 
 // --- feedback ---

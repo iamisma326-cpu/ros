@@ -74,8 +74,6 @@ async function request<T>(
           schedules: 'tasks',
           'schedule-runs': 'tasks',
           usage: 'usage',
-          'credential-requests': 'credentials',
-          'payment-requests': 'credentials',
           preferences: 'settings',
           privacy: 'settings',
           configuration: 'settings',

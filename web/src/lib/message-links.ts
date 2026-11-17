@@ -10,7 +10,7 @@ import { rehypeLocalLinks, remarkLinkDestinations } from './markdown';
 import { isConnectionBridge } from './connection-url';
 import { appPagePath } from '../shared/app-links';
 
-export type SetupKind = 'private' | 'app';
+export type SetupKind = 'app';
 type SafeLink =
   | { href: string; kind: 'artifact' | 'external' | 'navigation' }
   | { href: string; kind: 'setup'; setup: SetupKind };
@@ -20,7 +20,7 @@ const connectionPath =
 const e2eConsentPath =
   /^\/e2e\/connect\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const renamedPaths = new Map([['/trust', '/usage']]);
-const localPath = /^\/(?:api\/artifacts|credentials|payments)\/[A-Za-z0-9_-]+\/?$/;
+const localPath = /^\/api\/artifacts\/[A-Za-z0-9_-]+\/?$/;
 const appLabel = /^Connect [\p{L}\p{N}][\p{L}\p{N} .&()+-]{0,79}$/u;
 
 export function setupLink(
@@ -38,12 +38,7 @@ export function setupLink(
     return isConnectionBridge(url) ? app : null;
   }
   if (link.kind !== 'setup') return null;
-  if (link.setup === 'app') return app;
-  return {
-    href: link.href,
-    setup: link.setup,
-    label: label && !label.includes(link.href) ? label : 'Abrir el acceso',
-  };
+  return app;
 }
 
 export function safeMessageLink(link: string, origin: string): SafeLink | null {
@@ -97,7 +92,7 @@ export function safeMessageLink(link: string, origin: string): SafeLink | null {
         return null;
       if (url.pathname.startsWith('/api/artifacts/'))
         return { href: url.pathname, kind: 'artifact' };
-      return { href: url.pathname, kind: 'setup', setup: 'private' };
+      return null;
     }
     return { href: url.href, kind: 'external' };
   } catch {

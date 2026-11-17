@@ -251,12 +251,7 @@ export const MessageText = memo(function MessageText({
                       ? undefined
                       : '_blank'
                   }
-                  rel={
-                    setup?.setup === 'private' &&
-                    /^\/(?:credentials|payments)\/[A-Za-z0-9_-]+\/?$/.test(link.href)
-                      ? 'opener'
-                      : 'noopener noreferrer'
-                  }
+                  rel="noopener noreferrer"
                   referrerPolicy="no-referrer"
                 >
                   {setup ? setup.label : children}

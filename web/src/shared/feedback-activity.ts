@@ -49,8 +49,6 @@ const fields: Record<string, Record<string, readonly unknown[] | number>> = {
       '/usage',
       '/settings',
       '/browser',
-      '/credentials',
-      '/payments',
       '/not-found',
     ],
   },

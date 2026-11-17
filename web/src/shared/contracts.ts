@@ -90,25 +90,6 @@ export interface Activity {
   background?: true;
   runId?: string;
 }
-export interface CredentialRequest {
-  id: string;
-  turnId: string;
-  origin: string;
-  label: string;
-  kind: 'identifier' | 'password' | 'otp' | 'method';
-  methods?: { id: string; label: string }[];
-  fields?: { kind: 'identifier' | 'password' | 'otp'; selector: string; label: string }[];
-  status: 'pending' | 'entering' | 'uncertain' | 'filled' | 'expired';
-  savedEntries?: { id: string; label: string; username: string }[];
-  username?: string;
-  passwordManager?: { name: string; account?: string };
-}
-export interface PasswordManagerLogin {
-  id: string;
-  title: string;
-  username: string;
-  website: string;
-}
 export interface Connection {
   canReconnect?: boolean;
   reconnectRequired?: boolean;
@@ -319,10 +300,4 @@ export interface ChannelSetupSummary {
   allowedUserId?: string;
   pairingCandidate?: { id: string; name: string; username?: string };
   pairingExpiresAt?: string;
-}
-export interface PaymentRequest {
-  origin: string;
-  amount: string;
-  card: string;
-  destinations: string[];
 }
