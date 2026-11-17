@@ -315,10 +315,21 @@ func (r *RepoAgente) GuardarHerramientas(ctx context.Context, redirectURI string
 		return err
 	}
 	for _, h := range hs {
+		// los dos van como texto: un []byte lo manda pgx como bytea y postgres
+		// contesta "invalid input syntax for type json" (22P02). costo un 400
+		// sin mensaje util al dar de alta composio, y dejaba `app_tools` vacia
+		esquema := string(h.Esquema)
+		if esquema == "" {
+			esquema = `{"type":"object","properties":{}}`
+		}
+		anotaciones := string(h.Anotaciones)
+		if anotaciones == "" {
+			anotaciones = `null`
+		}
 		if _, err := tx.Exec(ctx, `
 			insert into app_tools (redirect_uri, nombre, descripcion, esquema, anotaciones)
-			values ($1, $2, $3, $4, $5)`,
-			redirectURI, h.Nombre, h.Descripcion, h.Esquema, h.Anotaciones); err != nil {
+			values ($1, $2, $3, $4::jsonb, $5::jsonb)`,
+			redirectURI, h.Nombre, h.Descripcion, esquema, anotaciones); err != nil {
 			return fmt.Errorf("no pude guardar la herramienta %q: %w", h.Nombre, err)
 		}
 	}
