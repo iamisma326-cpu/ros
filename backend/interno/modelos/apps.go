@@ -21,6 +21,12 @@ type Conexion struct {
 	CuentaID   string     `json:"account_id,omitempty"`
 	CuentaMail string     `json:"account_email,omitempty"`
 	Proveedor  string     `json:"provider_id"`
+	// Endpoint y Auth solo tienen valor en un servidor mcp propio. vacio =
+	// app del catalogo: su endpoint se resuelve por slug.
+	Endpoint string `json:"endpoint,omitempty"`
+	Auth     string `json:"auth,omitempty"`
+	// Nombre es el que puso el dueno al conectar un servidor propio
+	Nombre string `json:"nombre,omitempty"`
 	BovedaID   *string    `json:"-"`
 	Scopes     []string   `json:"scopes,omitempty"`
 	Creada     time.Time  `json:"creada_en"`

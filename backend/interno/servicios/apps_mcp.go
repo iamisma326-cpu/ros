@@ -73,11 +73,47 @@ type errorJSONRPC struct {
 // contador da ids unicos sin compartir estado mutable delicado.
 var contador int64
 
+// AutenticacionMCP dice como viaja el token de un servidor mcp.
+//
+// `oauth` y `bearer` lo mandan en `Authorization: Bearer`; `x-api-key` en
+// `X-Api-Key`. la diferencia es solo la cabecera, pero un servidor que espera
+// una y recibe la otra contesta 401 y parece que el token esta mal.
+const (
+	AuthOAuth   = "oauth"
+	AuthBearer  = "bearer"
+	AuthAPIKey  = "x-api-key"
+	// AuthNinguna es un servidor publico: hay mcps abiertos (documentacion,
+	// busqueda) que no piden nada, y exigirles un token inventado no tiene
+	// sentido
+	AuthNinguna = "ninguna"
+)
+
+// AuthValida comprueba que la forma de autenticar existe.
+func AuthValida(auth string) bool {
+	switch auth {
+	case AuthOAuth, AuthBearer, AuthAPIKey, AuthNinguna:
+		return true
+	}
+	return false
+}
+
+// ponToken escribe la cabecera que toca. centralizado para que no haya dos
+// formas distintas de autenticar en el mismo cliente.
+func ponToken(req *http.Request, token, auth string) {
+	if token == "" {
+		return
+	}
+	if auth == AuthAPIKey {
+		req.Header.Set("X-Api-Key", token)
+		return
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+}
+
 // llamar hace una peticion json-rpc.
 //
-// el token va en `Authorization: Bearer`; la comprobacion ssrf se hace ANTES
-// de cada salto, no solo al conectar.
-func (c *ClienteMCP) llamar(ctx context.Context, endpoint, token, metodo string, params any) (json.RawMessage, error) {
+// la comprobacion ssrf se hace ANTES de cada salto, no solo al conectar.
+func (c *ClienteMCP) llamar(ctx context.Context, endpoint, token, auth, metodo string, params any) (json.RawMessage, error) {
 	if !c.PermitirEndpointPrivado {
 		if _, err := URLPublicaValida(ctx, endpoint); err != nil {
 			AvisarEndpointRechazado(endpoint, err)
@@ -99,9 +135,7 @@ func (c *ClienteMCP) llamar(ctx context.Context, endpoint, token, metodo string,
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json, text/event-stream")
-	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
+	ponToken(req, token, auth)
 
 	resp, err := c.http().Do(req)
 	if err != nil {
@@ -149,7 +183,12 @@ func extraerDelStream(crudo []byte) []byte {
 // Iniciar manda `initialize`. devuelve los scopes que el servidor pide, que
 // es lo que hay que meter en la url de autorizacion.
 func (c *ClienteMCP) Iniciar(ctx context.Context, endpoint, token string) ([]string, error) {
-	res, err := c.llamar(ctx, endpoint, token, "initialize", map[string]any{
+	return c.IniciarCon(ctx, endpoint, token, AuthOAuth)
+}
+
+// IniciarCon es Iniciar con la autenticacion explicita.
+func (c *ClienteMCP) IniciarCon(ctx context.Context, endpoint, token, auth string) ([]string, error) {
+	res, err := c.llamar(ctx, endpoint, token, auth, "initialize", map[string]any{
 		"protocolVersion": VersionMCP,
 		"capabilities":    map[string]any{},
 		"clientInfo": map[string]any{
@@ -185,7 +224,12 @@ func (c *ClienteMCP) Iniciar(ctx context.Context, endpoint, token string) ([]str
 // se guarda el esquema tal cual: el agente necesita los parametros para
 // rellenarlos, y descubrirlos otra vez en cada turno es gastar tokens.
 func (c *ClienteMCP) Herramientas(ctx context.Context, endpoint, token string) ([]modelos.HerramientaDescubierta, error) {
-	res, err := c.llamar(ctx, endpoint, token, "tools/list", map[string]any{})
+	return c.HerramientasCon(ctx, endpoint, token, AuthOAuth)
+}
+
+// HerramientasCon es Herramientas con la autenticacion explicita.
+func (c *ClienteMCP) HerramientasCon(ctx context.Context, endpoint, token, auth string) ([]modelos.HerramientaDescubierta, error) {
+	res, err := c.llamar(ctx, endpoint, token, auth, "tools/list", map[string]any{})
 	if err != nil {
 		return nil, err
 	}
@@ -223,11 +267,16 @@ func (c *ClienteMCP) Herramientas(ctx context.Context, endpoint, token string) (
 
 // Llamar ejecuta una herramienta y devuelve el texto del resultado.
 func (c *ClienteMCP) Llamar(ctx context.Context, endpoint, token, nombre string, argumentos map[string]any) (string, error) {
+	return c.LlamarCon(ctx, endpoint, token, AuthOAuth, nombre, argumentos)
+}
+
+// LlamarCon es Llamar con la autenticacion explicita.
+func (c *ClienteMCP) LlamarCon(ctx context.Context, endpoint, token, auth, nombre string, argumentos map[string]any) (string, error) {
 	if argumentos == nil {
 		argumentos = map[string]any{}
 	}
 
-	res, err := c.llamar(ctx, endpoint, token, "tools/call", map[string]any{
+	res, err := c.llamar(ctx, endpoint, token, auth, "tools/call", map[string]any{
 		"name":      nombre,
 		"arguments": argumentos,
 	})

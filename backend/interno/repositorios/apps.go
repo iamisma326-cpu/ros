@@ -81,14 +81,16 @@ func (r *RepoAgente) BorrarBoveda(ctx context.Context, id string) error {
 
 const columnasConexion = `id, owner_id, slug, coalesce(account_id,''),
 	coalesce(account_email,''), provider_id, boveda_id, scopes,
-	creada_en, revocada_en, coalesce(ultimo_error,'')`
+	creada_en, revocada_en, coalesce(ultimo_error,''),
+	coalesce(endpoint,''), coalesce(auth,'oauth'), coalesce(nombre,'')`
 
 func escanearConexion(fila interface {
 	Scan(dest ...any) error
 }) (modelos.Conexion, error) {
 	var c modelos.Conexion
 	err := fila.Scan(&c.ID, &c.OwnerID, &c.Slug, &c.CuentaID, &c.CuentaMail,
-		&c.Proveedor, &c.BovedaID, &c.Scopes, &c.Creada, &c.Revocada, &c.UltimoErr)
+		&c.Proveedor, &c.BovedaID, &c.Scopes, &c.Creada, &c.Revocada, &c.UltimoErr,
+		&c.Endpoint, &c.Auth, &c.Nombre)
 	return c, err
 }
 
@@ -99,18 +101,73 @@ func escanearConexion(fila interface {
 func (r *RepoAgente) GuardarConexion(ctx context.Context, c modelos.Conexion) (modelos.Conexion, error) {
 	fila := r.pool.QueryRow(ctx, `
 		insert into app_connections (owner_id, slug, account_id, account_email,
-			provider_id, boveda_id, scopes)
-		values ($1, $2, nullif($3,''), nullif($4,''), $5, $6, $7)
+			provider_id, boveda_id, scopes, endpoint, auth, nombre)
+		values ($1, $2, nullif($3,''), nullif($4,''), $5, $6, $7, nullif($8,''),
+			coalesce(nullif($9,''), 'oauth'), nullif($10,''))
 		on conflict (owner_id, provider_id, account_id) where account_id is not null
 		do update set slug = excluded.slug,
 		              account_email = excluded.account_email,
 		              boveda_id = excluded.boveda_id,
 		              scopes = excluded.scopes,
+		              endpoint = excluded.endpoint,
+		              auth = excluded.auth,
+		              nombre = excluded.nombre,
 		              revocada_en = null,
 		              ultimo_error = null
 		returning `+columnasConexion,
-		c.OwnerID, c.Slug, c.CuentaID, c.CuentaMail, c.Proveedor, c.BovedaID, c.Scopes)
+		c.OwnerID, c.Slug, c.CuentaID, c.CuentaMail, c.Proveedor, c.BovedaID, c.Scopes,
+		c.Endpoint, c.Auth, c.Nombre)
 	return escanearConexion(fila)
+}
+
+// GuardarConexionPropia guarda un servidor mcp conectado a mano.
+//
+// no pasa por el upsert de GuardarConexion porque su clave es el endpoint, no
+// la cuenta: reconectar el mismo servidor actualiza la fila (y su token) en vez
+// de chocar con el indice unico.
+func (r *RepoAgente) GuardarConexionPropia(ctx context.Context, c modelos.Conexion) (modelos.Conexion, error) {
+	actualizada, err := escanearConexion(r.pool.QueryRow(ctx, `
+		update app_connections
+		set slug = $3, nombre = $4, auth = $5, boveda_id = $6,
+		    revocada_en = null, ultimo_error = null
+		where owner_id = $1 and endpoint = $2 and revocada_en is null
+		returning `+columnasConexion,
+		c.OwnerID, c.Endpoint, c.Slug, c.Nombre, c.Auth, c.BovedaID))
+	if err == nil {
+		return actualizada, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return modelos.Conexion{}, err
+	}
+
+	return escanearConexion(r.pool.QueryRow(ctx, `
+		insert into app_connections (owner_id, slug, provider_id, boveda_id,
+			endpoint, auth, nombre)
+		values ($1, $2, $3, $4, $5, $6, $7)
+		returning `+columnasConexion,
+		c.OwnerID, c.Slug, c.Proveedor, c.BovedaID, c.Endpoint, c.Auth, c.Nombre))
+}
+
+// RevocarConexionPorID revoca una cuenta concreta y devuelve su blob.
+//
+// es lo que hace falta para desconectar una cuenta sin tocar las demas: la
+// pantalla borra cuentas, no apps enteras.
+func (r *RepoAgente) RevocarConexionPorID(ctx context.Context, ownerID, id string) (string, error) {
+	var bovedaID *string
+	err := r.pool.QueryRow(ctx, `
+		update app_connections set revocada_en = now()
+		where owner_id = $1 and id = $2::uuid and revocada_en is null
+		returning boveda_id`, ownerID, id).Scan(&bovedaID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", ErrSinConexion
+		}
+		return "", err
+	}
+	if bovedaID == nil {
+		return "", nil
+	}
+	return *bovedaID, nil
 }
 
 // ConexionesDe devuelve las conexiones vivas del dueño, opcionalmente por slug.

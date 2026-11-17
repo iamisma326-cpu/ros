@@ -5,7 +5,12 @@
 package controladores
 
 import (
+	"encoding/json"
+	"errors"
+	"io"
 	"net/http"
+	"net/url"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
@@ -16,6 +21,9 @@ type ControladorApps struct {
 	Apps *servicios.ServicioApps
 	// OwnerID es el dueño de las conexiones. vacio = "dueno"
 	OwnerID string
+	// WebURL es a donde vuelve el navegador despues de autorizar. vacio = el
+	// callback responde json, que es lo que quieren las pruebas
+	WebURL string
 }
 
 func (c *ControladorApps) dueno() string {
@@ -29,24 +37,25 @@ func (c *ControladorApps) dueno() string {
 func (c *ControladorApps) Rutas(r chi.Router) {
 	r.Get("/api/apps", c.Listar)
 	r.Get("/api/apps/{slug}/conectar", c.Conectar)
+	r.Post("/api/apps/{slug}/connect", c.ConectarJSON)
 	r.Post("/api/apps/{slug}/revocar", c.Revocar)
+	r.Post("/api/apps/{slug}/accounts/{id}/disconnect", c.DesconectarCuenta)
 
-	// --- rutas que la pantalla de apps pide al conectar ---
-	//
-	// nod conecta apps abriendo un navegador propio y leyendo el enlace de
-	// emparejamiento; ros no tiene navegador (se descartó por RAM, §1.4 del
-	// plan). las respuestas dicen eso con la forma correcta, para que la
-	// pantalla no se quede esperando para siempre.
-	r.Get("/api/apps/catalog", CatalogoVacio)
-	r.Post("/api/apps/mcp", SinNavegador)
+	// un servidor mcp propio: la unica via que no depende de registrar una app
+	// oauth en cada proveedor
+	r.Post("/api/apps/mcp", c.ConectarMCP)
+
+	// el catalogo con el mismo contrato que la lista: la pantalla lo pide
+	// aparte y con `[]` se quedaba sin nada que pintar
+	r.Get("/api/apps/catalog", c.Listar)
 	r.Post("/api/apps/setup-status", c.EstadoDeEmparejamiento)
 	r.Post("/api/apps/setup-cancel", c.CancelarEmparejamiento)
 	r.Post("/api/apps/setup-return", c.CancelarEmparejamiento)
 	r.Get("/api/apps/{slug}/icon", SinIcono)
-	r.Get("/api/apps/discovery/{id}", SinNavegador)
-	r.Post("/api/apps/discovery/{id}/authorize", SinNavegador)
-	r.Post("/api/apps/discovery/{id}/complete", SinNavegador)
-	r.Post("/api/apps/discovery/{id}/instance", SinNavegador)
+	r.Get("/api/apps/discovery/{id}", SinEmparejamiento)
+	r.Post("/api/apps/discovery/{id}/authorize", SinEmparejamiento)
+	r.Post("/api/apps/discovery/{id}/complete", SinEmparejamiento)
+	r.Post("/api/apps/discovery/{id}/instance", SinEmparejamiento)
 }
 
 // RutasPublicas va fuera del candado: el proveedor vuelve aqui y no manda
@@ -66,7 +75,9 @@ func RutasApagadas(r chi.Router) {
 	}
 	r.Get("/api/apps", apagado)
 	r.Get("/api/apps/{slug}/conectar", apagado)
+	r.Post("/api/apps/{slug}/connect", apagado)
 	r.Post("/api/apps/{slug}/revocar", apagado)
+	r.Post("/api/apps/{slug}/accounts/{id}/disconnect", apagado)
 	r.Get("/api/apps/catalog", func(w http.ResponseWriter, _ *http.Request) {
 		escribirJSON(w, http.StatusOK, []any{})
 	})
@@ -110,29 +121,48 @@ func (c *ControladorApps) Listar(w http.ResponseWriter, r *http.Request) {
 
 	out := make([]map[string]any, 0, len(lista))
 	for _, e := range lista {
-		estado := "not_configured"
-		switch {
-		case e.Conectada:
-			estado = "connected"
-		case e.Configurada:
-			estado = "disconnected"
-		}
-		fila := map[string]any{
-			"slug":            e.App.Slug,
-			"name":            e.App.Nombre,
-			"description":     e.App.Transporte,
-			"status":          estado,
-			"triggersEnabled": false,
-		}
-		if e.Cuenta != "" {
-			fila["accountName"] = e.Cuenta
-		}
-		if e.UltimoError != "" {
-			fila["error"] = e.UltimoError
-		}
-		out = append(out, fila)
+		out = append(out, filaDeApp(e))
 	}
 	escribirJSON(w, http.StatusOK, out)
+}
+
+// filaDeApp traduce una app al contrato `Connection` de la interfaz.
+//
+// `connectionId` es lo que la pantalla manda para desconectar una cuenta: sin
+// el, el boton de desconectar no tiene a quien apuntar.
+func filaDeApp(e servicios.EstadoDeApp) map[string]any {
+	estado := "not_configured"
+	switch {
+	case e.Conectada:
+		estado = "connected"
+	case e.Configurada:
+		estado = "disconnected"
+	}
+	descripcion := "servidor mcp"
+	if e.App.Transporte == servicios.TransporteDirecto {
+		descripcion = "conexión directa"
+	}
+	fila := map[string]any{
+		"slug":            e.App.Slug,
+		"name":            e.App.Nombre,
+		"description":     descripcion,
+		"status":          estado,
+		"triggersEnabled": false,
+		"canReconnect":    e.App.Transporte == servicios.TransporteMCP && e.Configurada,
+	}
+	if e.Cuenta != "" {
+		fila["accountName"] = e.Cuenta
+	}
+	if e.Cuenta != "" {
+		fila["accountEmail"] = e.Cuenta
+	}
+	if e.ConexionID != "" {
+		fila["connectionId"] = e.ConexionID
+	}
+	if e.UltimoError != "" {
+		fila["error"] = e.UltimoError
+	}
+	return fila
 }
 
 // Conectar manda al proveedor con un state nuevo.
@@ -153,6 +183,89 @@ func (c *ControladorApps) Conectar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, destino, http.StatusFound)
+}
+
+// ConectarJSON es la version que pide la pantalla: devuelve la url para que el
+// navegador vaya a autorizar.
+//
+// la pantalla portada de nod esperaba un `attempt` de emparejamiento; sin el,
+// salta directo a la url. el campo va vacio a proposito: ros no tiene el
+// intermediario que lo emite.
+func (c *ControladorApps) ConectarJSON(w http.ResponseWriter, r *http.Request) {
+	if c.Apps == nil {
+		escribirError(w, http.StatusServiceUnavailable, "las apps no estan configuradas")
+		return
+	}
+	slug := chi.URLParam(r, "slug")
+	destino, err := c.Apps.AutorizarURL(r.Context(), c.dueno(), slug)
+	if err != nil {
+		escribirError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	escribirJSON(w, http.StatusOK, map[string]any{"url": destino})
+}
+
+// ConectarMCP guarda un servidor mcp propio con su token.
+//
+// es la respuesta a "no puedo conectar nada": el catalogo solo sirve con apps
+// oauth registradas a mano, y esto funciona hoy, sin registrar nada.
+func (c *ControladorApps) ConectarMCP(w http.ResponseWriter, r *http.Request) {
+	if c.Apps == nil {
+		escribirError(w, http.StatusServiceUnavailable, "las apps no estan configuradas")
+		return
+	}
+
+	var entrada struct {
+		Name     string `json:"name"`
+		Endpoint string `json:"endpoint"`
+		Auth     string `json:"auth"`
+		Token    string `json:"token"`
+	}
+	cuerpo, err := io.ReadAll(io.LimitReader(r.Body, 64*1024))
+	if err != nil {
+		escribirError(w, http.StatusBadRequest, "no pude leer la petición")
+		return
+	}
+	if err := json.Unmarshal(cuerpo, &entrada); err != nil {
+		escribirError(w, http.StatusBadRequest, "la petición no es json válido")
+		return
+	}
+	if entrada.Auth == "" {
+		entrada.Auth = servicios.AuthBearer
+	}
+
+	conexion, err := c.Apps.ConectarMCPPropio(r.Context(), c.dueno(),
+		entrada.Name, entrada.Endpoint, entrada.Auth, entrada.Token)
+	if err != nil {
+		// si el servidor contestó pero mal es 502; si el formulario estaba mal
+		// es 400, y la pantalla muestra el texto igual
+		estado := http.StatusBadRequest
+		if errors.Is(err, servicios.ErrMCP) {
+			estado = http.StatusBadGateway
+		}
+		escribirError(w, estado, err.Error())
+		return
+	}
+
+	escribirJSON(w, http.StatusCreated, map[string]any{
+		"id":       conexion.ID,
+		"slug":     conexion.Slug,
+		"name":     conexion.Nombre,
+		"endpoint": conexion.Endpoint,
+	})
+}
+
+// DesconectarCuenta revoca una cuenta concreta.
+func (c *ControladorApps) DesconectarCuenta(w http.ResponseWriter, r *http.Request) {
+	if c.Apps == nil {
+		escribirError(w, http.StatusServiceUnavailable, "las apps no estan configuradas")
+		return
+	}
+	if err := c.Apps.RevocarCuenta(r.Context(), c.dueno(), chi.URLParam(r, "id")); err != nil {
+		escribirError(w, http.StatusBadRequest, "no pude desconectar esa cuenta")
+		return
+	}
+	escribirJSON(w, http.StatusOK, map[string]any{"desconectada": true})
 }
 
 // Callback canjea el codigo.
@@ -182,6 +295,15 @@ func (c *ControladorApps) Callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// si vuelve un navegador, mandarlo al panel: dejarlo mirando un json
+	// despues de autorizar es como se pierde el trabajo hecho
+	if c.WebURL != "" && strings.Contains(r.Header.Get("Accept"), "text/html") {
+		destino := strings.TrimRight(c.WebURL, "/") + "/apps?connection=connected&service=" +
+			url.QueryEscape(conexion.Slug)
+		http.Redirect(w, r, destino, http.StatusFound)
+		return
+	}
+
 	escribirJSON(w, http.StatusOK, map[string]any{
 		"conectada": true,
 		"slug":      conexion.Slug,
@@ -204,12 +326,15 @@ func (c *ControladorApps) Revocar(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, map[string]any{"revocada": true, "slug": slug})
 }
 
-// SinNavegador es la respuesta de todo lo que necesita abrir un navegador para
-// emparejar una app. no se inventa un estado: se dice que no se puede y por qué.
-func SinNavegador(w http.ResponseWriter, _ *http.Request) {
+// SinEmparejamiento responde a las rutas de descubrimiento de nod.
+//
+// el descubrimiento automático de servidores mcp necesita el intermediario de
+// nod (un navegador hosteado aparte); ros lo descartó por ram. la via que si
+// funciona es POST /api/apps/mcp con la url y el token.
+func SinEmparejamiento(w http.ResponseWriter, _ *http.Request) {
 	escribirError(w, http.StatusNotImplemented,
-		"conectar apps automáticamente necesita un navegador, y ros no lo incluye: "+
-			"conectá la app con su token desde el panel del proveedor")
+		"el descubrimiento automático necesita el intermediario de nod, que ros no incluye: "+
+			"conectá el servidor con su url y su token")
 }
 
 // CatalogoVacio: ros no tiene catálogo propio de apps.

@@ -73,6 +73,8 @@ type AlmacenApps interface {
 	ConexionDeUno(ctx context.Context, ownerID, slug string) (modelos.Conexion, error)
 	MarcarError(ctx context.Context, id, motivo string) error
 	RevocarConexion(ctx context.Context, ownerID, slug string) (string, error)
+	RevocarConexionPorID(ctx context.Context, ownerID, id string) (string, error)
+	GuardarConexionPropia(ctx context.Context, c modelos.Conexion) (modelos.Conexion, error)
 
 	CrearEstado(ctx context.Context, e modelos.EstadoOAuth) error
 	ConsumirEstado(ctx context.Context, state string) (modelos.EstadoOAuth, error)
@@ -132,21 +134,48 @@ func (s *ServicioApps) Listar(ctx context.Context, ownerID string) ([]EstadoDeAp
 	}
 
 	out := make([]EstadoDeApp, 0, len(Catalogo))
+	vistos := make(map[string]bool, len(porSlug))
 	for _, a := range Catalogo {
 		e := EstadoDeApp{App: a}
 		if c, ok := porSlug[a.Slug]; ok {
 			e.Conectada = true
 			e.Cuenta = c.CuentaMail
 			e.UltimoError = c.UltimoErr
+			e.ConexionID = c.ID
+			vistos[c.Slug] = true
 		}
 		e.Configurada = s.credsDe(a.Slug) != nil
 		out = append(out, e)
+	}
+
+	// los servidores mcp propios no estan en el catalogo: si no se añaden aqui
+	// la pantalla los esconde y el dueno cree que no se guardaron
+	for _, c := range conexiones {
+		if vistos[c.Slug] || c.Endpoint == "" {
+			continue
+		}
+		out = append(out, EstadoDeApp{
+			App: App{
+				Slug:       c.Slug,
+				Nombre:     primerNombre(c.Nombre, c.Slug),
+				Transporte: TransporteMCP,
+				Endpoint:   c.Endpoint,
+			},
+			Conectada:   true,
+			Configurada: true,
+			Cuenta:      c.CuentaMail,
+			UltimoError: c.UltimoErr,
+			ConexionID:  c.ID,
+		})
 	}
 	return out, nil
 }
 
 // EstadoDeApp es una fila de la lista de apps.
 type EstadoDeApp struct {
+	// ConexionID es la fila concreta; la pantalla la manda para desconectar
+	// una cuenta sin arrastrar las demas
+	ConexionID  string
 	App         App
 	Conectada   bool
 	Configurada bool

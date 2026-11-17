@@ -1,21 +1,34 @@
-import { useEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
-import type { AppSetupStatus } from '../shared/contracts';
-import { api, ApiError, errorMessage } from '../lib/api';
-import { analyticsForCurrentSession, appConnectionAnalytics } from '../lib/analytics';
-import { cancelSetup, connectionUrl, setupLinkHash } from '../lib/connection-url';
-import { desktopLinksAvailable, openConnection } from '../lib/desktop';
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import type { AppSetupStatus } from "../shared/contracts";
+import { api, ApiError, errorMessage } from "../lib/api";
+import {
+  analyticsForCurrentSession,
+  appConnectionAnalytics,
+} from "../lib/analytics";
+import {
+  cancelSetup,
+  connectionUrl,
+  setupLinkHash,
+} from "../lib/connection-url";
+import { desktopLinksAvailable, openConnection } from "../lib/desktop";
 
-const outcomes = ['connected', 'continued', 'cancelled', 'failed', 'expired'];
+const outcomes = ["connected", "continued", "cancelled", "failed", "expired"];
 
-type SignInTarget = { service: string; connectionId?: string; managed?: boolean };
+type SignInTarget = {
+  service: string;
+  connectionId?: string;
+  managed?: boolean;
+};
 
 function outcomeMessage(name: string, result?: string) {
-  if (result === 'cancelled') return 'Inicio de sesión cancelado. Puedes intentarlo otra vez.';
-  if (result === 'expired')
-    return 'Este enlace de inicio de sesión ya no está activo. Inténtalo con una ventana nueva.';
-  if (result === 'failed') return `${name} no se conectó. Inténtalo con una ventana de inicio de sesión nueva.`;
-  return '';
+  if (result === "cancelled")
+    return "Inicio de sesión cancelado. Puedes intentarlo otra vez.";
+  if (result === "expired")
+    return "Este enlace de inicio de sesión ya no está activo. Inténtalo con una ventana nueva.";
+  if (result === "failed")
+    return `${name} no se conectó. Inténtalo con una ventana de inicio de sesión nueva.`;
+  return "";
 }
 
 export function useAppSignIn({
@@ -24,25 +37,25 @@ export function useAppSignIn({
   onSettled,
   onSetup,
 }: {
-  entry: 'onboarding' | 'chat';
+  entry: "onboarding" | "chat";
   name(service: string): string;
   onSettled(): void;
   onSetup?(url: string): void;
 }) {
   const [service, setService] = useState<string>();
-  const [pending, setPending] = useState<'opening' | 'waiting'>();
+  const [pending, setPending] = useState<"opening" | "waiting">();
   const [pairingConfirmed, setPairingConfirmed] = useState(false);
   const [signInUrl, setSignInUrl] = useState<string>();
   const [signInOpened, setSignInOpened] = useState(false);
   const [stale, setStale] = useState(false);
   const [pollFailing, setPollFailing] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [completed, setCompleted] = useState<SignInTarget>();
   const request = useRef<AbortController | null>(null);
   const signInWindow = useRef<Window | null>(null);
-  const attempt = useRef<(SignInTarget & { id: string; url: string; report(): void }) | undefined>(
-    undefined,
-  );
+  const attempt = useRef<
+    (SignInTarget & { id: string; url: string; report(): void }) | undefined
+  >(undefined);
   const active = useRef(false);
   const latest = useRef({ name, onSettled, onSetup });
   latest.current = { name, onSettled, onSetup };
@@ -61,10 +74,16 @@ export function useAppSignIn({
   useEffect(() => {
     active.current = true;
     const channel =
-      typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('nod.apps');
+      typeof BroadcastChannel === "undefined"
+        ? null
+        : new BroadcastChannel("nod.apps");
     if (channel)
       channel.onmessage = (
-        event: MessageEvent<{ connection?: string; service?: string; attempt?: string } | null>,
+        event: MessageEvent<{
+          connection?: string;
+          service?: string;
+          attempt?: string;
+        } | null>,
       ) => {
         const { connection, service: value, attempt: id } = event.data ?? {};
         if (
@@ -72,29 +91,38 @@ export function useAppSignIn({
           value !== attempt.current.service ||
           !id ||
           attempt.current.id !== id ||
-          !outcomes.includes(connection ?? '')
+          !outcomes.includes(connection ?? "")
         )
           return;
         const selected = attempt.current;
-        if (connection === 'connected') {
+        if (connection === "connected") {
           void (async () => {
             try {
               const hash = await setupLinkHash(selected.url);
-              const result = await api<AppSetupStatus>('/api/apps/setup-status', {
-                method: 'POST',
-                body: JSON.stringify({ hashes: [hash], pairingUrl: selected.url }),
-                signal: AbortSignal.timeout(10_000),
-                cache: 'no-store',
-              });
+              const result = await api<AppSetupStatus>(
+                "/api/apps/setup-status",
+                {
+                  method: "POST",
+                  body: JSON.stringify({
+                    hashes: [hash],
+                    pairingUrl: selected.url,
+                  }),
+                  signal: AbortSignal.timeout(10_000),
+                  cache: "no-store",
+                },
+              );
               if (result.completed.includes(hash)) selected.report();
             } catch {}
           })();
         }
         clearAttempt();
-        const success = connection === 'connected' || connection === 'continued';
+        const success =
+          connection === "connected" || connection === "continued";
         setCompleted(success ? selected : undefined);
-        setError(outcomeMessage(latest.current.name(selected.service), connection));
-        setPending((current) => (current === 'waiting' ? undefined : current));
+        setError(
+          outcomeMessage(latest.current.name(selected.service), connection),
+        );
+        setPending((current) => (current === "waiting" ? undefined : current));
         latest.current.onSettled();
       };
     return () => {
@@ -115,38 +143,44 @@ export function useAppSignIn({
     let grace: number | undefined;
     let failures = 0;
     let confirmed = false;
-    const current = () => !controller.signal.aborted && attempt.current === currentAttempt;
-    const settle = (result: 'connected' | 'failed' | 'expired') => {
+    const current = () =>
+      !controller.signal.aborted && attempt.current === currentAttempt;
+    const settle = (result: "connected" | "failed" | "expired") => {
       if (!current()) return;
       controller.abort();
       window.clearTimeout(poll);
       window.clearTimeout(grace);
       clearAttempt();
-      if (result === 'connected') currentAttempt.report();
-      setCompleted(result === 'connected' ? currentAttempt : undefined);
+      if (result === "connected") currentAttempt.report();
+      setCompleted(result === "connected" ? currentAttempt : undefined);
       setPending(undefined);
-      setError(outcomeMessage(latest.current.name(currentAttempt.service), result));
+      setError(
+        outcomeMessage(latest.current.name(currentAttempt.service), result),
+      );
       latest.current.onSettled();
     };
     const read = async () => {
       try {
         const hash = await setupLinkHash(signInUrl);
-        const result = await api<AppSetupStatus>('/api/apps/setup-status', {
-          method: 'POST',
+        const result = await api<AppSetupStatus>("/api/apps/setup-status", {
+          method: "POST",
           body: JSON.stringify({ hashes: [hash], pairingUrl: signInUrl }),
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]),
-          cache: 'no-store',
+          signal: AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(10_000),
+          ]),
+          cache: "no-store",
         });
         if (!current()) return false;
         failures = 0;
         setPollFailing(false);
         if (result.completed.includes(hash)) {
-          settle('connected');
+          settle("connected");
           return true;
         }
         const app = result.apps.find((app) => app.hash === hash);
         if (!app || app.available === false) {
-          settle('expired');
+          settle("expired");
           return true;
         }
         if (app.pairingConfirmed === true && !confirmed) {
@@ -173,20 +207,20 @@ export function useAppSignIn({
       }, 5000);
     };
     const returned = () => {
-      if (document.visibilityState !== 'visible') return;
+      if (document.visibilityState !== "visible") return;
       void check();
       window.clearTimeout(grace);
       grace = window.setTimeout(() => {
         if (current()) setStale(true);
       }, 4000);
     };
-    if (document.visibilityState === 'visible') void check();
+    if (document.visibilityState === "visible") void check();
     schedule();
-    window.addEventListener('focus', returned);
-    document.addEventListener('visibilitychange', returned);
+    window.addEventListener("focus", returned);
+    document.addEventListener("visibilitychange", returned);
     const timer = window.setTimeout(() => {
       void check().then((settled) => {
-        if (!settled) settle('expired');
+        if (!settled) settle("expired");
       });
     }, 10 * 60_000);
     return () => {
@@ -194,8 +228,8 @@ export function useAppSignIn({
       window.clearTimeout(poll);
       window.clearTimeout(grace);
       window.clearTimeout(timer);
-      window.removeEventListener('focus', returned);
-      document.removeEventListener('visibilitychange', returned);
+      window.removeEventListener("focus", returned);
+      document.removeEventListener("visibilitychange", returned);
     };
   }, [signInUrl]);
 
@@ -204,45 +238,49 @@ export function useAppSignIn({
     const { service: slug, connectionId } = target;
     const capture = analyticsForCurrentSession();
     const completion = appConnectionAnalytics(entry);
-    capture('app_connect_clicked', { entry, result: 'opened' });
+    capture("app_connect_clicked", { entry, result: "opened" });
     const previous = attempt.current;
     const restarting =
-      previous?.service === slug && previous.connectionId === connectionId ? previous : undefined;
+      previous?.service === slug && previous.connectionId === connectionId
+        ? previous
+        : undefined;
     if (!restarting) clearAttempt();
     const external = desktopLinksAvailable();
     const popup = external
       ? null
       : window.open(
           `/connection-loading.html?service=${encodeURIComponent(slug)}`,
-          restarting ? '_blank' : `nod-connect-${slug}`,
-          'popup,width=520,height=720',
+          restarting ? "_blank" : `nod-connect-${slug}`,
+          "popup,width=520,height=720",
         );
     try {
       if (popup) popup.opener = null;
     } catch {}
     const controller = new AbortController();
     request.current = controller;
-    controller.signal.addEventListener('abort', () => popup?.close(), { once: true });
+    controller.signal.addEventListener("abort", () => popup?.close(), {
+      once: true,
+    });
     if (!restarting) signInWindow.current = popup;
     setService(slug);
-    setPending('opening');
+    setPending("opening");
     setPairingConfirmed(false);
-    setError('');
-    let next: 'waiting' | undefined;
+    setError("");
+    let next: "waiting" | undefined;
     let ownedAttempt = restarting;
     try {
       if (previous && !restarting)
-        await api('/api/apps/setup-cancel', {
-          method: 'POST',
+        await api("/api/apps/setup-cancel", {
+          method: "POST",
           body: JSON.stringify({ hash: await setupLinkHash(previous.url) }),
           signal: controller.signal,
         });
       const response = await api<{ url: string; attempt?: string }>(
         `/api/apps/${encodeURIComponent(slug)}/connect`,
         {
-          method: 'POST',
+          method: "POST",
           body: JSON.stringify({
-            returnTo: external ? 'desktop' : 'window',
+            returnTo: external ? "desktop" : "window",
             connectionId,
             restartAttempt: restarting?.id,
           }),
@@ -250,25 +288,32 @@ export function useAppSignIn({
       );
       if (controller.signal.aborted) {
         cancelSetup(connectionUrl(response.url, window.location.origin));
-        throw new DOMException('Cancelled.', 'AbortError');
+        throw new DOMException("Cancelled.", "AbortError");
       }
       const url = connectionUrl(response.url, window.location.origin);
       clearAttempt();
       signInWindow.current = popup;
+      if (!response.attempt) {
+        // ros no tiene el intermediario de emparejamiento que emite `attempt`:
+        // se autoriza en la ventana entera y el proveedor vuelve al panel
+        popup?.close();
+        window.location.assign(url);
+        return;
+      }
       const setup = new URL(url);
       if (
         latest.current.onSetup &&
         setup.origin === window.location.origin &&
-        setup.pathname === '/apps' &&
-        setup.searchParams.has('connect')
+        setup.pathname === "/apps" &&
+        setup.searchParams.has("connect")
       ) {
         popup?.close();
-        completion.transfer(setup.searchParams.get('connect')!);
+        completion.transfer(setup.searchParams.get("connect")!);
         latest.current.onSetup(`${setup.pathname}${setup.search}`);
         return;
       }
       if (!response.attempt || !/^[A-Za-z0-9_-]{43}$/.test(response.attempt))
-        throw new Error(outcomeMessage(latest.current.name(slug), 'failed'));
+        throw new Error(outcomeMessage(latest.current.name(slug), "failed"));
       attempt.current = {
         ...target,
         id: response.attempt,
@@ -279,10 +324,13 @@ export function useAppSignIn({
       flushSync(() => {
         setSignInUrl(url);
       });
-      next = 'waiting';
+      next = "waiting";
       if (external) await openConnection(url);
       else if (popup && !popup.closed) popup.location.href = url;
-      if (!controller.signal.aborted && attempt.current?.id === response.attempt)
+      if (
+        !controller.signal.aborted &&
+        attempt.current?.id === response.attempt
+      )
         setSignInOpened(external || Boolean(popup && !popup.closed));
     } catch (cause) {
       popup?.close();
@@ -298,10 +346,10 @@ export function useAppSignIn({
         cause instanceof ApiError &&
         cause.status === 409
       )
-        next = 'waiting';
+        next = "waiting";
       else clearAttempt();
       setError(errorMessage(cause));
-      capture('ui_error', { area: entry, action: 'connect' });
+      capture("ui_error", { area: entry, action: "connect" });
     } finally {
       if (request.current === controller) {
         request.current = null;
@@ -320,7 +368,11 @@ export function useAppSignIn({
 
   function openSignIn() {
     if (!signInUrl || !service) return;
-    const popup = window.open(signInUrl, `nod-connect-${service}`, 'popup,width=520,height=720');
+    const popup = window.open(
+      signInUrl,
+      `nod-connect-${service}`,
+      "popup,width=520,height=720",
+    );
     if (popup) popup.opener = null;
     signInWindow.current = popup;
     setSignInOpened(Boolean(popup && !popup.closed));

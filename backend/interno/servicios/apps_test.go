@@ -122,6 +122,40 @@ func (a *almacenEnMemoria) RevocarConexion(_ context.Context, _ string, slug str
 	return "", errNoEncontrado
 }
 
+// GuardarConexionPropia imita la clave real: el endpoint, no la cuenta.
+func (a *almacenEnMemoria) GuardarConexionPropia(_ context.Context, c modelos.Conexion) (modelos.Conexion, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for i, previa := range a.conexiones {
+		if previa.Endpoint != "" && previa.Endpoint == c.Endpoint && previa.Revocada == nil {
+			c.ID = previa.ID
+			a.conexiones[i] = c
+			return c, nil
+		}
+	}
+	a.orden++
+	c.ID = fmt.Sprintf("conexion-%d", a.orden)
+	a.conexiones = append(a.conexiones, c)
+	return c, nil
+}
+
+func (a *almacenEnMemoria) RevocarConexionPorID(_ context.Context, _ string, id string) (string, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for i, c := range a.conexiones {
+		if c.ID != id || c.Revocada != nil {
+			continue
+		}
+		ahora := time.Now()
+		a.conexiones[i].Revocada = &ahora
+		if c.BovedaID != nil {
+			return *c.BovedaID, nil
+		}
+		return "", nil
+	}
+	return "", errNoEncontrado
+}
+
 func (a *almacenEnMemoria) CrearEstado(_ context.Context, e modelos.EstadoOAuth) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()

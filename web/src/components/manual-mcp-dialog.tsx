@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link2 } from './icons';
-import { api, errorMessage } from '../lib/api';
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link2 } from "./icons";
+import { api, errorMessage } from "../lib/api";
 import {
   Button,
-  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -11,7 +10,7 @@ import {
   Field,
   Input,
   Notice,
-} from './ui';
+} from "./ui";
 
 export function ManualMcpDialog({
   onClose,
@@ -19,13 +18,14 @@ export function ManualMcpDialog({
   returnFocus,
 }: {
   onClose(): void;
-  onCreated(id: string): void;
+  onCreated(): void;
   returnFocus(): HTMLElement | null;
 }) {
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [auth, setAuth] = useState('oauth');
-  const [clientIdRequired, setClientIdRequired] = useState(false);
+  const [error, setError] = useState("");
+  // un servidor propio no puede autenticarse por oauth: harían falta
+  // credenciales del proveedor y no hay registro dinámico de clientes
+  const [auth, setAuth] = useState("bearer");
   const request = useRef<AbortController | null>(null);
   const continuing = useRef(false);
   useEffect(() => () => request.current?.abort(), []);
@@ -37,19 +37,19 @@ export function ManualMcpDialog({
     const controller = new AbortController();
     request.current = controller;
     setSaving(true);
-    setError('');
+    setError("");
     try {
-      const result = await api<{ id: string }>('/api/apps/mcp', {
-        method: 'POST',
-        body: JSON.stringify({
-          ...Object.fromEntries(values),
-          ...(auth === 'oauth' && clientIdRequired ? { clientIdRequired: true } : {}),
-        }),
+      const result = await api<{ id: string }>("/api/apps/mcp", {
+        method: "POST",
+        body: JSON.stringify(Object.fromEntries(values)),
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
       continuing.current = true;
-      onCreated(result.id);
+      // el servidor devuelve la conexión ya comprobada: no queda nada por
+      // descubrir, así que no se abre el diálogo de emparejamiento
+      void result;
+      onCreated();
     } catch (cause) {
       if (!controller.signal.aborted) setError(errorMessage(cause));
     } finally {
@@ -65,7 +65,8 @@ export function ManualMcpDialog({
         aria-busy={saving}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          if (!continuing.current) returnFocus()?.focus({ preventScroll: true });
+          if (!continuing.current)
+            returnFocus()?.focus({ preventScroll: true });
         }}
       >
         <div className="app-discovery-heading">
@@ -74,10 +75,14 @@ export function ManualMcpDialog({
           </span>
           <div>
             <DialogTitle>Conectar un servidor MCP</DialogTitle>
-            <DialogDescription>Añade un servidor para usar sus herramientas en Rous ✨.</DialogDescription>
+            <DialogDescription>
+              Añade un servidor para usar sus herramientas en Rous ✨.
+            </DialogDescription>
           </div>
         </div>
         <form onSubmit={(event) => void submit(event)} autoComplete="off">
+          {/* el token se comprueba contra el servidor antes de guardar nada:
+              el botón dice qué está pasando mientras tanto */}
           <Field label="Nombre">
             <Input
               name="name"
@@ -101,7 +106,7 @@ export function ManualMcpDialog({
               disabled={saving}
             />
           </Field>
-          <Field label="Authentication">
+          <Field label="Autenticación">
             <select
               className="input"
               name="auth"
@@ -109,24 +114,30 @@ export function ManualMcpDialog({
               onChange={(event) => setAuth(event.target.value)}
               disabled={saving}
             >
-              <option value="oauth">Iniciar sesión en el navegador</option>
-              <option value="bearer">Token de acceso</option>
-              <option value="x-api-key">Clave de API</option>
+              <option value="bearer">Token de acceso (Bearer)</option>
+              <option value="x-api-key">Clave de API (X-Api-Key)</option>
+              <option value="ninguna">Sin autenticación</option>
             </select>
           </Field>
-          {auth === 'oauth' && (
-            <label className="app-discovery-client">
-              <Checkbox
-                checked={clientIdRequired}
-                onChange={(event) => setClientIdRequired(event.target.checked)}
-                disabled={saving}
-              />
-              <span>Este servidor necesita un ID de cliente</span>
-            </label>
-          )}
+          <Field label="Token">
+            <Input
+              name="token"
+              type="password"
+              placeholder={
+                auth === "ninguna"
+                  ? "Este servidor no pide token"
+                  : "Pega aquí el token del servidor"
+              }
+              required={auth !== "ninguna"}
+              disabled={saving || auth === "ninguna"}
+              maxLength={4096}
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </Field>
           {error && <Notice>{error}</Notice>}
           <Button type="submit" disabled={saving}>
-            {saving ? 'Comprobando el servidor…' : 'Continuar'}
+            {saving ? "Comprobando el servidor…" : "Conectar"}
           </Button>
         </form>
       </DialogContent>

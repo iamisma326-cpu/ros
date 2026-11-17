@@ -6,9 +6,11 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"ros/backend/interno/modelos"
@@ -62,6 +64,12 @@ func (almacenApps) ConexionDeUno(context.Context, string, string) (modelos.Conex
 }
 func (almacenApps) MarcarError(context.Context, string, string) error { return nil }
 func (almacenApps) RevocarConexion(context.Context, string, string) (string, error) {
+	return "", errSinDato
+}
+func (almacenApps) GuardarConexionPropia(context.Context, modelos.Conexion) (modelos.Conexion, error) {
+	return modelos.Conexion{}, errSinDato
+}
+func (almacenApps) RevocarConexionPorID(context.Context, string, string) (string, error) {
 	return "", errSinDato
 }
 func (almacenApps) CrearEstado(context.Context, modelos.EstadoOAuth) error { return nil }
@@ -178,5 +186,106 @@ func TestSinClaveLasRutasDicenQueFalta(t *testing.T) {
 	cabeceras := map[string]string{"Authorization": "Bearer " + tokenDePrueba}
 	if codigo := pedir(h, "/api/apps", cabeceras); codigo != http.StatusServiceUnavailable {
 		t.Errorf("/api/apps sin configurar dio %d, esperaba 503", codigo)
+	}
+}
+
+// TestLasRutasDeAppsExisten: la pantalla llama a estas rutas y una que falte
+// devuelve un 404 en texto plano que el panel muestra como "no se pudo".
+//
+// ya paso con la agenda: las rutas se perdieron y el error parecia de red.
+func TestLasRutasDeAppsExisten(t *testing.T) {
+	h := enrutadorConApps(t)
+	cabeceras := map[string]string{"Authorization": "Bearer " + tokenDePrueba}
+
+	pedirCon := func(metodo, ruta, cuerpo string) int {
+		peticion := httptest.NewRequest(metodo, ruta, strings.NewReader(cuerpo))
+		for clave, valor := range cabeceras {
+			peticion.Header.Set(clave, valor)
+		}
+		if cuerpo != "" {
+			peticion.Header.Set("Content-Type", "application/json")
+		}
+		grabador := httptest.NewRecorder()
+		h.ServeHTTP(grabador, peticion)
+		return grabador.Code
+	}
+
+	rutas := []struct{ metodo, ruta, cuerpo string }{
+		{http.MethodGet, "/api/apps", ""},
+		{http.MethodGet, "/api/apps/catalog", ""},
+		{http.MethodPost, "/api/apps/mcp", `{"name":"x","endpoint":"https://127.0.0.1/mcp","auth":"bearer","token":"t"}`},
+		{http.MethodPost, "/api/apps/noexiste/connect", "{}"},
+		{http.MethodPost, "/api/apps/gmail/accounts/00000000-0000-0000-0000-000000000000/disconnect", "{}"},
+		{http.MethodPost, "/api/apps/gmail/revocar", "{}"},
+	}
+	for _, ruta := range rutas {
+		codigo := pedirCon(ruta.metodo, ruta.ruta, ruta.cuerpo)
+		if codigo == http.StatusNotFound || codigo == http.StatusMethodNotAllowed {
+			t.Errorf("%s %s dio %d: la ruta no existe", ruta.metodo, ruta.ruta, codigo)
+		}
+	}
+}
+
+// TestElMcpPropioYaNoDiceQueHaceFaltaUnNavegador.
+//
+// la respuesta anterior era un 501 que culpaba al navegador; conectar un
+// servidor por json-rpc no necesita navegador, y ese mensaje mandaba al dueño a
+// buscar el problema donde no estaba.
+func TestElMcpPropioYaNoDiceQueHaceFaltaUnNavegador(t *testing.T) {
+	h := enrutadorConApps(t)
+	// 127.0.0.1 lo rechaza el filtro ssrf antes de salir a la red: el test no
+	// puede depender de internet ni esperar timeouts
+	peticion := httptest.NewRequest(http.MethodPost, "/api/apps/mcp",
+		strings.NewReader(`{"name":"x","endpoint":"https://127.0.0.1/mcp","auth":"bearer","token":"t"}`))
+	peticion.Header.Set("Authorization", "Bearer "+tokenDePrueba)
+	peticion.Header.Set("Content-Type", "application/json")
+	grabador := httptest.NewRecorder()
+	h.ServeHTTP(grabador, peticion)
+
+	if grabador.Code == http.StatusNotImplemented {
+		t.Fatalf("sigue respondiendo 501: %s", grabador.Body.String())
+	}
+	if strings.Contains(grabador.Body.String(), "navegador") {
+		t.Fatalf("sigue culpando al navegador: %s", grabador.Body.String())
+	}
+	if grabador.Code != http.StatusBadRequest {
+		t.Fatalf("dio %d: %s", grabador.Code, grabador.Body.String())
+	}
+}
+
+// TestElCatalogoTieneElMismoContratoQueLaLista: la pantalla pide los dos y
+// espera un array de Connection. antes el catalogo era `[]` y la lista de apps
+// se pintaba vacia aunque hubiera conexiones.
+func TestElCatalogoTieneElMismoContratoQueLaLista(t *testing.T) {
+	h := enrutadorConApps(t)
+	cabeceras := map[string]string{"Authorization": "Bearer " + tokenDePrueba}
+
+	leer := func(ruta string) []map[string]any {
+		peticion := httptest.NewRequest(http.MethodGet, ruta, nil)
+		for clave, valor := range cabeceras {
+			peticion.Header.Set(clave, valor)
+		}
+		grabador := httptest.NewRecorder()
+		h.ServeHTTP(grabador, peticion)
+		if grabador.Code != http.StatusOK {
+			t.Fatalf("%s dio %d", ruta, grabador.Code)
+		}
+		var filas []map[string]any
+		if err := json.Unmarshal(grabador.Body.Bytes(), &filas); err != nil {
+			t.Fatalf("%s no devolvio un array: %v", ruta, err)
+		}
+		return filas
+	}
+
+	catalogo := leer("/api/apps/catalog")
+	if len(catalogo) == 0 {
+		t.Fatal("el catalogo vino vacio: la pantalla no tiene nada que pintar")
+	}
+	for _, fila := range catalogo {
+		for _, campo := range []string{"slug", "name", "status", "triggersEnabled"} {
+			if _, ok := fila[campo]; !ok {
+				t.Fatalf("al catalogo le falta %q en %+v", campo, fila)
+			}
+		}
 	}
 }

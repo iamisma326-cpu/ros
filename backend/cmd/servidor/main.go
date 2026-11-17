@@ -474,7 +474,22 @@ func nuevoControladorApps(conf *configuracion.Configuracion, repo *repositorios.
 	if servicio == nil {
 		return nil
 	}
-	return &controladores.ControladorApps{Apps: servicio, OwnerID: conf.AgenteDueno}
+	return &controladores.ControladorApps{
+		Apps:    servicio,
+		OwnerID: conf.AgenteDueno,
+		WebURL:  primerOrigen(conf.OrigenesPermitidos),
+	}
+}
+
+// primerOrigen saca el primer origen permitido, que es a donde vuelve el
+// navegador despues de autorizar una app.
+func primerOrigen(origenes string) string {
+	for _, o := range strings.Split(origenes, ",") {
+		if limpio := strings.TrimSpace(o); limpio != "" {
+			return limpio
+		}
+	}
+	return ""
 }
 
 // bovedaDe arma la boveda de cifrado, o nil si no hay clave.

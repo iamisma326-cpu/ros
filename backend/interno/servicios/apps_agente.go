@@ -32,18 +32,18 @@ func (a *AdaptadorApps) ListarApps(ctx context.Context, ownerID string) ([]model
 
 	var out []modelos.AppDelTurno
 	for _, c := range conexiones {
-		app, ok := AppPorSlug(c.Slug)
+		endpoint, nombre, ok := endpointDeConexion(c)
 		if !ok {
-			// una app que salio del catalogo no se ofrece: no hay endpoints
+			// una app que salio del catalogo no se ofrece: no hay endpoint
 			continue
 		}
-		hs, err := a.Almacen.HerramientasDe(ctx, app.Endpoint)
+		hs, err := a.Almacen.HerramientasDe(ctx, endpoint)
 		if err != nil {
 			hs = nil
 		}
 		out = append(out, modelos.AppDelTurno{
 			Slug:         c.Slug,
-			Nombre:       app.Nombre,
+			Nombre:       nombre,
 			Cuenta:       c.CuentaMail,
 			Herramientas: hs,
 		})
@@ -53,14 +53,27 @@ func (a *AdaptadorApps) ListarApps(ctx context.Context, ownerID string) ([]model
 
 // LlamarApp ejecuta una accion de una app conectada.
 func (a *AdaptadorApps) LlamarApp(ctx context.Context, ownerID, slug, herramienta string, argumentos map[string]any) (string, error) {
-	app, ok := AppPorSlug(slug)
+	conexion, err := a.Almacen.ConexionDeUno(ctx, ownerID, slug)
+	if err != nil {
+		app, existe := AppPorSlug(slug)
+		if !existe {
+			return "", fmt.Errorf("no existe la aplicación %q", slug)
+		}
+		return "", fmt.Errorf("la aplicación %s no está conectada", app.Nombre)
+	}
+
+	// el endpoint sale de la conexion cuando es un servidor propio; si no, del
+	// catalogo. esto es lo que permite usar un mcp que no esta en el codigo.
+	//
+	// una app del catalogo se toma entera: renovar el token necesita sus
+	// endpoints de oauth, que una copia con solo slug/nombre no tiene
+	endpoint, nombre, ok := endpointDeConexion(conexion)
 	if !ok {
 		return "", fmt.Errorf("no existe la aplicación %q", slug)
 	}
-
-	conexion, err := a.Almacen.ConexionDeUno(ctx, ownerID, slug)
-	if err != nil {
-		return "", fmt.Errorf("la aplicación %s no está conectada", app.Nombre)
+	app, delCatalogo := AppPorSlug(conexion.Slug)
+	if conexion.Endpoint != "" || !delCatalogo {
+		app = App{Slug: conexion.Slug, Nombre: nombre, Transporte: TransporteMCP, Endpoint: endpoint}
 	}
 
 	tokens, err := a.Servicio.TokensDe(ctx, conexion)
@@ -71,6 +84,11 @@ func (a *AdaptadorApps) LlamarApp(ctx context.Context, ownerID, slug, herramient
 	}
 
 	if tokens.Vencido(a.Servicio.ahora()) {
+		// un token pegado a mano no se renueva: no hay refresh_token. pedir
+		// reconectar es lo unico honesto
+		if conexion.Endpoint != "" {
+			return "", fmt.Errorf("el token de %s caducó; vuelve a conectarlo", nombre)
+		}
 		// renovar aqui, no al conectar: un token de google dura una hora y el
 		// dueño puede usar la app semanas despues de conectarla
 		renovados, errRenovar := a.Servicio.renovar(ctx, app, conexion, tokens)
@@ -92,19 +110,36 @@ func (a *AdaptadorApps) LlamarApp(ctx context.Context, ownerID, slug, herramient
 		mcp = &ClienteMCP{PermitirEndpointPrivado: a.Servicio.PermitirEndpointPrivado}
 	}
 
-	salida, err := mcp.Llamar(ctx, app.Endpoint, tokens.AccessToken, herramienta, argumentos)
+	salida, err := mcp.LlamarCon(ctx, app.Endpoint, tokens.AccessToken, conexion.Auth, herramienta, argumentos)
 	if err != nil {
-		if esfalloDeToken(err) {
+		if esfalloDeToken(err) && conexion.Endpoint == "" {
 			// el proveedor dice 401 aunque el reloj dijera que valia: se
 			// renueva y se reintenta una vez, no en bucle
 			if renovados, errRenovar := a.Servicio.renovar(ctx, app, conexion, tokens); errRenovar == nil {
-				return mcp.Llamar(ctx, app.Endpoint, renovados.AccessToken, herramienta, argumentos)
+				return mcp.LlamarCon(ctx, app.Endpoint, renovados.AccessToken, conexion.Auth,
+					herramienta, argumentos)
 			}
 		}
 		_ = a.Almacen.MarcarError(ctx, conexion.ID, err.Error())
 		return "", fmt.Errorf("%s no pudo hacer %q: %s", app.Nombre, herramienta, recortar(err.Error(), 200))
 	}
 	return salida, nil
+}
+
+// endpointDeConexion resuelve donde vive la app y como se llama.
+//
+// un servidor mcp propio lleva su endpoint en la fila; una app del catalogo lo
+// lleva en el codigo. la diferencia importa porque el catalogo no puede
+// contener servidores que el dueno añade despues.
+func endpointDeConexion(c modelos.Conexion) (string, string, bool) {
+	if c.Endpoint != "" {
+		return c.Endpoint, primerNombre(c.Nombre, c.Slug), true
+	}
+	app, ok := AppPorSlug(c.Slug)
+	if !ok {
+		return "", "", false
+	}
+	return app.Endpoint, app.Nombre, true
 }
 
 // expuesta dice si el servidor anuncio esa herramienta.
