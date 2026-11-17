@@ -430,7 +430,7 @@ func TestLaComprobacionExtraVaAntesDeGuardar(t *testing.T) {
 	s := servicioDeModelos(t, almacen, servidor)
 
 	llamadas := 0
-	s.VerificarClave = func(_ context.Context, provider, _, _ string) error {
+	s.VerificarClave = func(_ context.Context, provider, _, _ string, _ []map[string]any) error {
 		llamadas++
 		if provider != servicios.ProveedorCompatible {
 			t.Errorf("comprobo el proveedor %q", provider)
@@ -449,5 +449,115 @@ func TestLaComprobacionExtraVaAntesDeGuardar(t *testing.T) {
 	}
 	if len(almacen.conexiones) != 0 || len(almacen.boveda) != 0 {
 		t.Error("guardo algo con una clave que no paso la comprobacion")
+	}
+}
+
+// nvidiaDeMentira imita lo que hace nvidia de verdad: la lista de modelos es
+// publica y el chat no.
+func nvidiaDeMentira(t *testing.T, chat func(w http.ResponseWriter, modelo string)) *httptest.Server {
+	t.Helper()
+	servidor := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/models":
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(catalogoDeEjemplo))
+		case "/chat/completions":
+			var peticion struct {
+				Model string `json:"model"`
+			}
+			_ = json.NewDecoder(r.Body).Decode(&peticion)
+			chat(w, peticion.Model)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(servidor.Close)
+	return servidor
+}
+
+// conProveedorDeMentira sustituye la url de un proveedor durante la prueba.
+func conProveedorDeMentira(t *testing.T, slug, url string) {
+	t.Helper()
+	anterior := servicios.Proveedores[slug]
+	servicios.Proveedores[slug] = servicios.Proveedor{Nombre: anterior.Nombre, BaseURL: url}
+	t.Cleanup(func() { servicios.Proveedores[slug] = anterior })
+}
+
+// TestNvidiaNoAceptaUnaClaveQueNvidiaRechaza: el catalogo de nvidia se puede
+// pedir sin clave, asi que aceptarla por venir el catalogo es no comprobar
+// nada. el chat si la exige.
+func TestNvidiaNoAceptaUnaClaveQueNvidiaRechaza(t *testing.T) {
+	servidor := nvidiaDeMentira(t, func(w http.ResponseWriter, _ string) {
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(`{"status":403,"title":"Forbidden","detail":"Authorization failed"}`))
+	})
+	conProveedorDeMentira(t, "nvidia", servidor.URL)
+	almacen := nuevoAlmacenDeModelos()
+	s := servicioDeModelos(t, almacen, servidor)
+
+	err := s.Conectar(context.Background(), servicios.PeticionDeClave{
+		Provider: "nvidia", Key: "nvapi-inventada",
+	})
+	if err == nil || !strings.Contains(err.Error(), "no reconoce esa clave") {
+		t.Fatalf("acepto una clave que nvidia rechaza: %v", err)
+	}
+	if len(almacen.conexiones) != 0 || len(almacen.boveda) != 0 {
+		t.Error("guardo una conexion con una clave que nvidia no reconoce")
+	}
+}
+
+// TestNvidiaAceptaLaClaveBuena: con el chat contestando, se guarda y se puede
+// hablar con ella.
+func TestNvidiaAceptaLaClaveBuena(t *testing.T) {
+	var modelosProbados []string
+	servidor := nvidiaDeMentira(t, func(w http.ResponseWriter, modelo string) {
+		modelosProbados = append(modelosProbados, modelo)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"pong"}}]}`))
+	})
+	conProveedorDeMentira(t, "nvidia", servidor.URL)
+	almacen := nuevoAlmacenDeModelos()
+	s := servicioDeModelos(t, almacen, servidor)
+
+	if err := s.Conectar(context.Background(), servicios.PeticionDeClave{
+		Provider: "nvidia", Key: "nvapi-buena-1234",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if len(almacen.conexiones) != 1 {
+		t.Fatalf("guardo %d conexiones", len(almacen.conexiones))
+	}
+	// el modelo de embeddings del catalogo no se usa para probar
+	if len(modelosProbados) != 1 || modelosProbados[0] != "openai/gpt-4o-mini" {
+		t.Errorf("probo con %v", modelosProbados)
+	}
+	if config, err := s.Config(context.Background()); err != nil || config.Clave != "nvapi-buena-1234" {
+		t.Errorf("la clave guardada no vuelve: %v", err)
+	}
+}
+
+// TestNvidiaPruebaOtroModeloSiElPrimeroEstaRetirado: nvidia retira modelos y
+// contesta 410; eso no dice nada de la clave.
+func TestNvidiaPruebaOtroModeloSiElPrimeroEstaRetirado(t *testing.T) {
+	intentos := 0
+	servidor := nvidiaDeMentira(t, func(w http.ResponseWriter, modelo string) {
+		intentos++
+		if intentos == 1 {
+			w.WriteHeader(http.StatusGone)
+			_, _ = w.Write([]byte(`{"status":410,"detail":"end of life"}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"choices":[]}`))
+	})
+	conProveedorDeMentira(t, "nvidia", servidor.URL)
+	s := servicioDeModelos(t, nuevoAlmacenDeModelos(), servidor)
+
+	if err := s.Conectar(context.Background(), servicios.PeticionDeClave{
+		Provider: "nvidia", Key: "nvapi-buena",
+	}); err != nil {
+		t.Fatalf("un modelo retirado tumbo la conexion: %v", err)
+	}
+	if intentos != 2 {
+		t.Errorf("probo %d modelos", intentos)
 	}
 }

@@ -114,7 +114,7 @@ type ServicioModelos struct {
 	PrecioEntradaUSD float64
 	PrecioSalidaUSD  float64
 	// VerificarClave permite sustituir la comprobacion extra en pruebas
-	VerificarClave func(ctx context.Context, provider, baseURL, clave string) error
+	VerificarClave func(ctx context.Context, provider, baseURL, clave string, catalogo []map[string]any) error
 }
 
 func (s *ServicioModelos) http() *http.Client {
@@ -315,12 +315,13 @@ func (s *ServicioModelos) Conectar(ctx context.Context, peticion PeticionDeClave
 		baseURL = p.BaseURL
 	}
 
-	if err := s.verificarClave(ctx, provider, baseURL, clave); err != nil {
-		return err
-	}
-
 	catalogo, err := s.catalogoDe(ctx, baseURL, clave)
 	if err != nil {
+		return err
+	}
+	// la comprobacion va despues: en los proveedores de catalogo publico hace
+	// falta un modelo real para probar la clave
+	if err := s.verificarClave(ctx, provider, baseURL, clave, catalogo); err != nil {
 		return err
 	}
 
@@ -523,38 +524,118 @@ func (s *ServicioModelos) catalogoDe(ctx context.Context, baseURL, clave string)
 	return catalogo, nil
 }
 
-// verificarClave comprueba la clave en los proveedores cuyo catalogo es publico.
+// verificarClave comprueba de verdad la clave en los proveedores cuyo catalogo
+// es publico.
 //
-// openrouter devuelve /models sin credenciales: una clave recortada al pegar
-// pasaria la prueba y fallaria en el primer mensaje, que es la peor hora para
-// enterarse. /key si la exige.
-func (s *ServicioModelos) verificarClave(ctx context.Context, provider, baseURL, clave string) error {
+// la lista de /models de openrouter, nvidia y hugging face se puede pedir sin
+// credenciales y contesta 200 igual. ahi, aceptar la clave porque el catalogo
+// vino es no comprobar nada: una clave recortada al pegar se guarda, se elige el
+// primer modelo y el fallo aparece en el primer mensaje. cada uno tiene su
+// manera de preguntar quien eres.
+//
+// los demas proveedores ya se comprueban solos: su /models devuelve 401 sin una
+// clave buena (medido en openai, groq, deepseek, mistral, together, xai,
+// cerebras, fireworks, moonshot y minimax).
+func (s *ServicioModelos) verificarClave(ctx context.Context, provider, baseURL, clave string,
+	catalogo []map[string]any) error {
 	if s.VerificarClave != nil {
-		return s.VerificarClave(ctx, provider, baseURL, clave)
+		return s.VerificarClave(ctx, provider, baseURL, clave, catalogo)
 	}
-	if provider != "openrouter" {
-		return nil
+	switch provider {
+	case "openrouter":
+		// /key devuelve los limites de la clave; sin clave valida, 401
+		return s.preguntarSiLaClaveVale(ctx, provider, clave, "openrouter.ai/settings/keys",
+			http.MethodGet, baseURL+"/key", nil)
+	case "nvidia":
+		// /models es publico; /chat/completions no. un token basta para saberlo
+		return s.probarConUnToken(ctx, provider, baseURL, clave, catalogo)
+	case "huggingface":
+		return s.preguntarSiLaClaveVale(ctx, provider, clave, "huggingface.co/settings/tokens",
+			http.MethodGet, "https://huggingface.co/api/whoami-v2", nil)
 	}
-	peticion, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL+"/key", nil)
+	return nil
+}
+
+// preguntarSiLaClaveVale hace una peticion autenticada y traduce el rechazo.
+func (s *ServicioModelos) preguntarSiLaClaveVale(ctx context.Context, provider, clave, donde,
+	metodo, url string, cuerpo []byte) error {
+
+	var lector io.Reader
+	if cuerpo != nil {
+		lector = strings.NewReader(string(cuerpo))
+	}
+	peticion, err := http.NewRequestWithContext(ctx, metodo, url, lector)
 	if err != nil {
 		return err
 	}
 	peticion.Header.Set("Authorization", "Bearer "+clave)
+	peticion.Header.Set("Accept", "application/json")
+	if cuerpo != nil {
+		peticion.Header.Set("Content-Type", "application/json")
+	}
+
 	respuesta, err := s.http().Do(peticion)
 	if err != nil {
-		return fmt.Errorf("no pude comprobar la clave con openrouter: %w", err)
+		return fmt.Errorf("no pude comprobar la clave con %s: %w", provider, err)
 	}
 	defer respuesta.Body.Close()
 	datos, _ := io.ReadAll(io.LimitReader(respuesta.Body, 4<<10))
 	if respuesta.StatusCode == http.StatusUnauthorized || respuesta.StatusCode == http.StatusForbidden {
-		return fmt.Errorf("openrouter no reconoce esa clave (%d): cópiala otra vez entera desde openrouter.ai/settings/keys",
-			respuesta.StatusCode)
+		return fmt.Errorf("%s no reconoce esa clave (%d): cópiala otra vez entera desde %s",
+			provider, respuesta.StatusCode, donde)
 	}
 	if respuesta.StatusCode < 200 || respuesta.StatusCode > 299 {
-		return fmt.Errorf("openrouter contestó %d al comprobar la clave: %s",
-			respuesta.StatusCode, recortarTexto(string(datos), 200))
+		return fmt.Errorf("%s contestó %d al comprobar la clave: %s",
+			provider, respuesta.StatusCode, recortarTexto(string(datos), 200))
 	}
 	return nil
+}
+
+// probarConUnToken gasta un token para saber si la clave sirve.
+//
+// es lo unico que contesta en nvidia: la lista de modelos es publica y el resto
+// de rutas no existe. se prueban como mucho tres modelos, porque alguno puede
+// estar retirado (410) y ese no dice nada de la clave.
+func (s *ServicioModelos) probarConUnToken(ctx context.Context, provider, baseURL, clave string,
+	catalogo []map[string]any) error {
+
+	candidatos := make([]string, 0, 3)
+	for _, m := range catalogo {
+		id, _ := m["id"].(string)
+		if id == "" || esModeloQueNoConversa(id) {
+			continue
+		}
+		candidatos = append(candidatos, id)
+		if len(candidatos) == 3 {
+			break
+		}
+	}
+	if len(candidatos) == 0 {
+		return nil
+	}
+
+	var ultimo error
+	for _, id := range candidatos {
+		cuerpo, err := json.Marshal(map[string]any{
+			"model":      id,
+			"messages":   []map[string]any{{"role": "user", "content": "ping"}},
+			"max_tokens": 1,
+		})
+		if err != nil {
+			return err
+		}
+		ultimo = s.preguntarSiLaClaveVale(ctx, provider, clave, "build.nvidia.com",
+			http.MethodPost, baseURL+"/chat/completions", cuerpo)
+		if ultimo == nil {
+			return nil
+		}
+		if strings.Contains(ultimo.Error(), "no reconoce esa clave") {
+			return ultimo
+		}
+	}
+	// ninguno de los tres modelos pudo probar nada: se dice en vez de aceptar a
+	// ciegas
+	return fmt.Errorf("nvidia no me dejó comprobar la clave con ningún modelo: %w", ultimo)
 }
 
 // leerCatalogoDeModelos acepta las dos formas que se ven por ahí: `data` (openai
