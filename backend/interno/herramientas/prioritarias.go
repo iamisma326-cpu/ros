@@ -538,6 +538,9 @@ func RegistrarParaTurno(directorio string) func(servicios.ContextoHerramientas) 
 		RegistrarProgramaciones(r, ctx)
 		RegistrarProactivas(r, ctx)
 		RegistrarApps(r, ctx)
+		// va después de las apps: busca también las acciones que no caben en la
+		// lista del turno (slack, gmail), con su esquema real
+		RegistrarBuscarHerramientas(r, ctx)
 		RegistrarBusqueda(r, ctx)
 		RegistrarCodemode(r, ctx)
 		RegistrarArchivos(r, ctx)

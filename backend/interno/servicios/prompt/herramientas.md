@@ -31,6 +31,12 @@ falta.
 **Si una herramienta falla**, prueba otra vía o cuéntalo. No la repitas igual
 esperando otro resultado.
 
+**Si no ves la herramienta o el argumento que necesitas, búscalo.**
+`buscar_herramientas` mira también lo que no cabe en tu lista (las acciones de
+apps grandes como Slack o Gmail) y devuelve el nombre exacto y los argumentos
+exactos. Adivinar un nombre cuesta una vuelta entera del turno; buscarlo cuesta
+un segundo.
+
 ## Cómo cierras
 
 Cuando ya tienes la respuesta, la entregas con `send_message`. El texto que

@@ -146,3 +146,17 @@ func TestPromptSinContextoNoDejaSeccionVacia(t *testing.T) {
 		t.Error("quedo una seccion vacia")
 	}
 }
+
+// el prompt tiene que decir qué hacer cuando la acción no está en la lista: es
+// el caso de las apps grandes, que no caben enteras en el turno.
+func TestElPromptMandaBuscarCuandoLaAccionNoEsta(t *testing.T) {
+	texto := ArmarSystemPrompt(ContextoPrompt{
+		Apps: []AppDelPrompt{{Slug: "slack", Nombre: "Slack", Acciones: []string{"slack_enviar_mensaje"}}},
+	})
+	if !strings.Contains(texto, "buscar_herramientas") {
+		t.Error("el prompt no ofrece buscar_herramientas")
+	}
+	if !strings.Contains(texto, "app_tool") {
+		t.Error("el prompt no dice con qué se llama lo que se encuentre")
+	}
+}
