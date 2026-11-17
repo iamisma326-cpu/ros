@@ -436,6 +436,19 @@ func (s *ServicioTurnos) ejecutar(ctx context.Context, t modelos.Turno) {
 	// pinta `mensajes_hilo`: sin esto el agente contesta y la web no lo ve.
 	// se guarda despues de cerrar para que un fallo al cerrar no deje el
 	// mensaje sin turno
+	// un turno fallado tambien tiene que dejar rastro en el hilo. si no, la
+	// interfaz no tiene nada que pintar: el dueño pidio algo, el turno murio y
+	// la conversacion se queda muda (turno 125 antes de este cambio)
+	if err != nil {
+		if texto := textoDeFallo(err); texto != "" {
+			if _, errMsg := s.Repo.AgregarMensajeAlHilo(ctxCierre, t.HiloID, "", "assistant", texto, &t.ID); errMsg != nil {
+				slog.Error("no pude guardar el aviso de fallo en el hilo", "turno", t.ID, "error", errMsg)
+			} else {
+				s.avisarHiloNuevo(ctxCierre, t.HiloID, t.ID)
+			}
+		}
+	}
+
 	if err == nil && strings.TrimSpace(t.Respuesta) != "" {
 		if _, errMsg := s.Repo.AgregarMensajeAlHilo(ctxCierre, t.HiloID, "", "assistant", t.Respuesta, &t.ID); errMsg != nil {
 			slog.Error("no pude guardar la respuesta en el hilo", "turno", t.ID, "error", errMsg)
@@ -509,4 +522,35 @@ func (s *ServicioTurnos) EncolarWeb(ctx context.Context, hilo modelos.Hilo, inst
 		}
 	}
 	return id, nuevo, nil
+}
+
+// textoDeFallo traduce el motivo interno a algo que el dueño pueda leer.
+//
+// los errores del bucle hablan de vueltas, turnos y modelos: sirven en un log,
+// no en un chat. el motivo tecnico queda igual al final, entre parentesis,
+// porque sin el no se puede rastrear despues.
+func textoDeFallo(err error) string {
+	if err == nil {
+		return ""
+	}
+	motivo := err.Error()
+	switch {
+	case strings.Contains(motivo, "no devolvio texto"):
+		return "Me quedé sin nada que decir: el modelo no devolvió respuesta. " +
+			"Vuelve a pedírmelo, o pídemelo en dos pasos más pequeños."
+	case strings.Contains(motivo, "sin decir nada"):
+		return "Cerré el turno sin respuesta y eso no está bien. " +
+			"No quedó nada a medias: vuelve a pedírmelo."
+	case strings.Contains(motivo, "no termino en"):
+		return "Me quedé sin vueltas antes de poder contestarte. " +
+			"Lo que alcancé a hacer quedó hecho; pídemelo otra vez si falta algo."
+	case strings.Contains(motivo, "tope de gasto"):
+		return "Se acabó el presupuesto de este mes. Sube el tope y lo retomo."
+	case strings.Contains(motivo, "no hay agente configurado"):
+		return "No tengo modelo configurado ahora mismo. Revisa el panel de Ajustes."
+	}
+	if len(motivo) > 200 {
+		motivo = motivo[:200] + "…"
+	}
+	return "Algo se rompió al ejecutar tu encargo. Nada se envió a medias. (" + motivo + ")"
 }
