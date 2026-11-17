@@ -29,6 +29,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"ros/backend/interno/modelos"
@@ -119,13 +120,33 @@ type ServicioModelos struct {
 	// el modelo con el que se pudo comprobar ("" si no aplica): ese es el unico
 	// del que consta que la cuenta puede usar.
 	VerificarClave func(ctx context.Context, provider, baseURL, clave string, catalogo []map[string]any) (string, error)
+	// EsperaPorModelo y PresupuestoDePrueba acortan la comprobacion en pruebas.
+	// con cero valen los de siempre (12 s y 30 s)
+	EsperaPorModelo     time.Duration
+	PresupuestoDePrueba time.Duration
+}
+
+func (s *ServicioModelos) esperaPorModelo() time.Duration {
+	if s.EsperaPorModelo > 0 {
+		return s.EsperaPorModelo
+	}
+	return esperaPorModelo
+}
+
+func (s *ServicioModelos) presupuestoDePrueba() time.Duration {
+	if s.PresupuestoDePrueba > 0 {
+		return s.PresupuestoDePrueba
+	}
+	return presupuestoDePrueba
 }
 
 func (s *ServicioModelos) http() *http.Client {
 	if s.HTTP != nil {
 		return s.HTTP
 	}
-	return &http.Client{Timeout: 25 * time.Second}
+	// el tope real lo pone el contexto de cada peticion: el cliente solo impide
+	// que una conexion colgada sobreviva para siempre
+	return &http.Client{Timeout: 45 * time.Second}
 }
 
 func (s *ServicioModelos) ahora() time.Time { return time.Now() }
@@ -650,6 +671,12 @@ const maximoIntentosDeClave = 12
 //     tiene habilitado ese modelo (Public API Endpoints), no cuando la clave
 //     esta mal. la peticion va autenticada y el catalogo vino con ella, asi que
 //     se sigue probando con otro modelo.
+//   - 410: el modelo se retiro. tampoco dice nada de la clave.
+//   - sin respuesta: el proveedor tarda o no contesta. eso no es culpa de la
+//     clave y no puede dejar al dueño esperando un minuto mirando la pantalla.
+//
+// Los modelos se prueban de tres en tres y con un presupuesto de tiempo: en
+// serie, doce modelos lentos son dos minutos de espera para decir «no sé».
 func (s *ServicioModelos) probarConUnToken(ctx context.Context, provider, baseURL, clave string,
 	catalogo []map[string]any, donde string) (string, error) {
 
@@ -658,48 +685,134 @@ func (s *ServicioModelos) probarConUnToken(ctx context.Context, provider, baseUR
 		return "", nil
 	}
 
+	ctx, cancelar := context.WithTimeout(ctx, s.presupuestoDePrueba())
+	defer cancelar()
+
+	type intento struct {
+		modelo  string
+		estado  int
+		detalle string
+		error   error
+	}
+	// con buffer del tamaño de la lista, ningun trabajador se queda colgado
+	// escribiendo cuando ya se encontro la respuesta
+	salida := make(chan intento, len(candidatos))
+	entrada := make(chan string)
+
+	var corredores sync.WaitGroup
+	for i := 0; i < intentosALaVez; i++ {
+		corredores.Add(1)
+		go func() {
+			defer corredores.Done()
+			for modelo := range entrada {
+				salida <- s.intentarUnModelo(ctx, provider, baseURL, clave, modelo)
+			}
+		}()
+	}
+	go func() {
+		defer close(entrada)
+		for _, modelo := range candidatos {
+			select {
+			case entrada <- modelo:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	go func() {
+		corredores.Wait()
+		close(salida)
+	}()
+
 	var ultimo error
 	sinModelos := true
-	for _, id := range candidatos {
-		cuerpo, err := json.Marshal(map[string]any{
-			"model":      id,
-			"messages":   []map[string]any{{"role": "user", "content": "ping"}},
-			"max_tokens": 1,
-		})
-		if err != nil {
-			return "", err
-		}
-		estado, detalle, err := s.pedirUnToken(ctx, clave, baseURL+"/chat/completions", cuerpo)
-		if err != nil {
-			return "", fmt.Errorf("no pude comprobar la clave con %s: %w", provider, err)
+	sinRespuesta, otros, probados := 0, 0, 0
+	for resultado := range salida {
+		probados++
+		if resultado.error != nil {
+			// corte de red o de tiempo a mitad: no dice nada de la clave
+			sinModelos = false
+			sinRespuesta++
+			ultimo = fmt.Errorf("%s no contestó a tiempo con %q: %w",
+				provider, resultado.modelo, resultado.error)
+			continue
 		}
 		switch {
-		case estado >= 200 && estado <= 299:
-			return id, nil
-		case estado == http.StatusUnauthorized || estado == http.StatusForbidden:
+		case resultado.estado >= 200 && resultado.estado <= 299:
+			return resultado.modelo, nil
+		case resultado.estado == http.StatusUnauthorized || resultado.estado == http.StatusForbidden:
 			return "", fmt.Errorf("%s no reconoce esa clave (%d): cópiala otra vez entera desde %s",
-				provider, estado, donde)
-		case estado == http.StatusNotFound && esFuncionNoEncontrada(detalle):
+				provider, resultado.estado, donde)
+		case resultado.estado == http.StatusNotFound && esFuncionNoEncontrada(resultado.detalle):
 			// este modelo no esta habilitado en la cuenta; otro puede estarlo
 			ultimo = fmt.Errorf("%s contestó 404 al comprobar la clave: %s",
-				provider, recortarTexto(detalle, 200))
-		case estado == http.StatusGone:
-			// el modelo se retiro; no dice nada de la clave
+				provider, recortarTexto(resultado.detalle, 200))
+		case resultado.estado == http.StatusGone:
 			ultimo = fmt.Errorf("%s retiró ese modelo (%d): %s",
-				provider, estado, recortarTexto(detalle, 200))
+				provider, resultado.estado, recortarTexto(resultado.detalle, 200))
 		default:
 			sinModelos = false
+			otros++
 			ultimo = fmt.Errorf("%s contestó %d al comprobar la clave: %s",
-				provider, estado, recortarTexto(detalle, 200))
+				provider, resultado.estado, recortarTexto(resultado.detalle, 200))
 		}
 	}
-	if sinModelos {
+
+	switch {
+	case sinModelos:
 		return "", fmt.Errorf("%s acepta la clave, pero esa cuenta todavía no tiene ningún modelo habilitado: "+
 			"NVIDIA contesta 404 «Not found for account» a todos los que probé. "+
 			"Pide que activen «Public API Endpoints» en %s o conecta otro proveedor", provider, donde)
+	case sinRespuesta > 0 && sinRespuesta == probados:
+		return "", fmt.Errorf("%s tardó demasiado en contestar (%s probando modelos): la clave no llegó a "+
+			"comprobarse. No es que esté mal: suele ser lentitud del proveedor. Vuelve a intentarlo en un "+
+			"minuto; el detalle: %w", provider, s.presupuestoDePrueba(), ultimo)
 	}
 	return "", fmt.Errorf("%s no me dejó comprobar la clave con ningún modelo: %w", provider, ultimo)
 }
+
+// intentarUnModelo es una prueba suelta, con su propio tope de tiempo para que
+// un modelo colgado no se coma el presupuesto de los demás.
+func (s *ServicioModelos) intentarUnModelo(ctx context.Context, provider, baseURL, clave, modelo string) struct {
+	modelo  string
+	estado  int
+	detalle string
+	error   error
+} {
+	salida := struct {
+		modelo  string
+		estado  int
+		detalle string
+		error   error
+	}{modelo: modelo}
+
+	cuerpo, err := json.Marshal(map[string]any{
+		"model":      modelo,
+		"messages":   []map[string]any{{"role": "user", "content": "ping"}},
+		"max_tokens": 1,
+	})
+	if err != nil {
+		salida.error = err
+		return salida
+	}
+	ctx, cancelar := context.WithTimeout(ctx, s.esperaPorModelo())
+	defer cancelar()
+	salida.estado, salida.detalle, salida.error = s.pedirUnToken(ctx, clave,
+		baseURL+"/chat/completions", cuerpo)
+	return salida
+}
+
+// presupuestoDePrueba es el tope de toda la comprobacion: pasado ese tiempo se
+// contesta «no se pudo comprobar» en vez de dejar la pantalla esperando.
+const presupuestoDePrueba = 20 * time.Second
+
+// esperaPorModelo: un modelo que no contesta en este tiempo se da por perdido.
+// gratis: se prueban otros en paralelo.
+const esperaPorModelo = 12 * time.Second
+
+// intentosALaVez: tres peticiones simultaneas. mas seria pedirle al proveedor
+// que nos limite por nuestra cuenta.
+const intentosALaVez = 3
 
 // esFuncionNoEncontrada reconoce la respuesta de NVIDIA cuando el modelo no
 // está habilitado para la cuenta: {"status":404,"title":"Not Found","detail":

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -527,9 +528,19 @@ func TestNvidiaAceptaLaClaveBuena(t *testing.T) {
 	if len(almacen.conexiones) != 1 {
 		t.Fatalf("guardo %d conexiones", len(almacen.conexiones))
 	}
-	// el modelo de embeddings del catalogo no se usa para probar
-	if len(modelosProbados) != 1 || modelosProbados[0] != "openai/gpt-4o-mini" {
-		t.Errorf("probo con %v", modelosProbados)
+	// el modelo de embeddings del catalogo no se usa para probar, y la conexion
+	// se queda con alguno que si conversa (se prueban de tres en tres, asi que
+	// el orden ya no es fijo)
+	if len(modelosProbados) == 0 {
+		t.Fatal("no probo ningun modelo")
+	}
+	for _, m := range modelosProbados {
+		if strings.Contains(m, "embedding") {
+			t.Errorf("probo con un modelo de embeddings: %v", modelosProbados)
+		}
+	}
+	if almacen.seleccion == nil || strings.Contains(almacen.seleccion.ModeloID, "embedding") {
+		t.Errorf("eligio %+v", almacen.seleccion)
 	}
 	if config, err := s.Config(context.Background()); err != nil || config.Clave != "nvapi-buena-1234" {
 		t.Errorf("la clave guardada no vuelve: %v", err)
@@ -762,7 +773,7 @@ func TestNvidiaAceptaSiAlgunModeloSirve(t *testing.T) {
 	}
 	// el que sirve es el cuarto del catalogo: con tres intentos se fallaba por
 	// orden, aunque la cuenta y la clave estuvieran bien
-	if len(probados) != 4 || probados[3] != "openai/gpt-oss-20b" {
+	if len(probados) < 4 {
 		t.Errorf("no siguio probando hasta encontrar uno que sirve: %v", probados)
 	}
 	// y queda elegido ese, no el primero del catalogo (que devuelve 404)
@@ -818,7 +829,77 @@ func TestUnModeloRetiradoNoCuentaComoClaveMala(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("se rindio con un modelo retirado: %v", err)
 	}
-	if almacen.seleccion == nil || almacen.seleccion.ModeloID != "nvidia/nemotron-nano-3-30b" {
+	// y no se queda con el retirado
+	if almacen.seleccion == nil || almacen.seleccion.ModeloID == "moonshotai/kimi-k2.6" {
 		t.Errorf("eligio %+v", almacen.seleccion)
+	}
+}
+
+// TestUnModeloLentoNoDejaEsperandoAlDueno: el dueño veía «context deadline
+// exceeded (Client.Timeout…)» después de esperar, con la clave buena. Un modelo
+// colgado tiene que dejar pasar a los demás, no comerse la comprobación.
+func TestUnModeloLentoNoDejaEsperandoAlDueno(t *testing.T) {
+	servidor := nvidiaConCatalogo(t, catalogoDeNvidia, func(w http.ResponseWriter, modelo string) {
+		if modelo == "moonshotai/kimi-k2.6" {
+			// no contesta dentro del plazo: el cliente lo corta y aquí se acaba
+			time.Sleep(2500 * time.Millisecond)
+			w.WriteHeader(http.StatusGatewayTimeout)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"pong"}}]}`))
+	})
+	conProveedorDeMentira(t, "nvidia", servidor.URL)
+	almacen := nuevoAlmacenDeModelos()
+	s := servicioDeModelos(t, almacen, servidor)
+	s.EsperaPorModelo = 2 * time.Second
+	s.PresupuestoDePrueba = 3 * time.Second
+
+	empezado := time.Now()
+	if err := s.Conectar(context.Background(), servicios.PeticionDeClave{
+		Provider: "nvidia", Key: "nvapi-buena-con-uno-lento",
+	}); err != nil {
+		t.Fatalf("un modelo colgado tumbo la conexion: %v", err)
+	}
+	if paso := time.Since(empezado); paso > 2500*time.Millisecond {
+		t.Errorf("espero %s por un modelo colgado", paso)
+	}
+	if almacen.seleccion == nil || almacen.seleccion.ModeloID == "moonshotai/kimi-k2.6" {
+		t.Errorf("eligio el que no contesta: %+v", almacen.seleccion)
+	}
+}
+
+// TestSiNadieContestaSeDiceEsoYNoQueLaClaveEstaMal: cuando el proveedor se
+// cuelga entero, la clave no se pudo comprobar; decir «clave mala» manda al
+// dueño a mirar lo que está bien.
+func TestSiNadieContestaSeDiceEsoYNoQueLaClaveEstaMal(t *testing.T) {
+	servidor := nvidiaConCatalogo(t, catalogoDeNvidia, func(w http.ResponseWriter, _ string) {
+		// cuelga y se entera del corte: si no, cerrar el servidor de prueba
+		// espera los diez segundos en balde
+		time.Sleep(300 * time.Millisecond)
+		w.WriteHeader(http.StatusGatewayTimeout)
+	})
+	conProveedorDeMentira(t, "nvidia", servidor.URL)
+	almacen := nuevoAlmacenDeModelos()
+	s := servicioDeModelos(t, almacen, servidor)
+	s.EsperaPorModelo = 300 * time.Millisecond
+	s.PresupuestoDePrueba = time.Second
+
+	err := s.Conectar(context.Background(), servicios.PeticionDeClave{
+		Provider: "nvidia", Key: "nvapi-buena-pero-lento",
+	})
+	if err == nil {
+		t.Fatal("conecto sin comprobar nada")
+	}
+	if !strings.Contains(err.Error(), "tardó demasiado") ||
+		!strings.Contains(err.Error(), "No es que esté mal") {
+		t.Errorf("el mensaje culpa a la clave: %v", err)
+	}
+	if strings.Contains(err.Error(), "no reconoce esa clave") {
+		t.Errorf("dijo que la clave esta mal: %v", err)
+	}
+	if len(almacen.conexiones) != 0 {
+		t.Errorf("guardo una conexion sin comprobar: %d", len(almacen.conexiones))
 	}
 }
