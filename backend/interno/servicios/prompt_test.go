@@ -63,6 +63,26 @@ func TestElNombreLlevaSiempreElEmoji(t *testing.T) {
 	}
 }
 
+// el producto no es un CRM: el agente es personal y emprendedor. si el bloque
+// de identidad vuelve a decir "el asistente del CRM", lo primero que contesta
+// cuando le preguntan que es es que es parte de un CRM, y no lo es.
+func TestPromptDiceQueEsAgenteYNoCRM(t *testing.T) {
+	p := ArmarSystemPrompt(ContextoPrompt{})
+
+	if !strings.Contains(p, "agente personal") {
+		t.Error("el prompt no dice que es un agente personal")
+	}
+	if !strings.Contains(p, "emprendedor") {
+		t.Error("el prompt no dice que es emprendedor")
+	}
+	if !strings.Contains(p, "No eres un CRM") {
+		t.Error("el prompt no aclara que no es un CRM")
+	}
+	if strings.Contains(p, "asistente del dueño de este CRM") {
+		t.Error("el prompt se presenta como el asistente de un CRM")
+	}
+}
+
 // el orden importa: la identidad va primero.
 func TestPromptEmpiezaPorLaIdentidad(t *testing.T) {
 	p := ArmarSystemPrompt(ContextoPrompt{})
