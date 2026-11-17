@@ -14,6 +14,12 @@ export function connectionGroups(connections: Connection[], catalog: Connection[
             ...service,
             ...integrationMetadata(connection.slug, service, connection),
             ...(connection.direct ? { direct: true } : {}),
+            // el catalogo dice que la app existe; la lista de conexiones dice
+            // si esta conectada. sin esta linea manda el catalogo, y al
+            // desconectar la tarjeta sigue en "Conectado" hasta que vuelve a
+            // cargarse el catalogo entero.
+            status: connection.status,
+            triggersEnabled: connection.triggersEnabled,
           };
     }),
     ...catalog.filter((service) => !knownServices.has(service.slug)),

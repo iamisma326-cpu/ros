@@ -538,11 +538,15 @@ export function Apps({
         current ? removeConnection(current, connection.connectionId!) : current,
       );
       if (managed?.accounts.length === 1) setManageService(null);
+      // las dos listas: la de conexiones deja de mostrarla y el catalogo deja
+      // de decir que esta conectada. refrescar solo una deja la otra mintiendo
       void refresh();
+      void refreshCatalog();
     } catch (cause) {
       if (request.signal.aborted) return;
       capture("ui_error", { area: "apps", action: "disconnect" });
       void refresh();
+      void refreshCatalog();
       throw cause;
     } finally {
       if (actionRequest.current === request) actionRequest.current = null;
