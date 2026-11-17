@@ -311,3 +311,17 @@ func TestElCatalogoTieneElMismoContratoQueLaLista(t *testing.T) {
 		}
 	}
 }
+
+// TestLaFilaDeUnaAppDeComposioLoDice.
+//
+// en el panel salía como «servidor mcp», que es falso: va por la API de
+// composio. el dueño tiene que poder distinguir de dónde viene cada app.
+func TestLaFilaDeUnaAppDeComposioLoDice(t *testing.T) {
+	fila := filaDeApp(servicios.EstadoDeApp{
+		App:       servicios.App{Slug: "composio-gmail", Nombre: "Gmail"},
+		Conectada: true,
+	})
+	if fila["description"] != "catálogo de composio" {
+		t.Errorf("la descripción es %v", fila["description"])
+	}
+}

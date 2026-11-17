@@ -146,8 +146,11 @@ func filaDeApp(e servicios.EstadoDeApp) map[string]any {
 		estado = "disconnected"
 	}
 	descripcion := "servidor mcp"
-	if e.App.Transporte == servicios.TransporteDirecto {
+	switch {
+	case e.App.Transporte == servicios.TransporteDirecto:
 		descripcion = "conexión directa"
+	case strings.HasPrefix(e.App.Slug, "composio-"):
+		descripcion = "catálogo de composio"
 	}
 	fila := map[string]any{
 		"slug":            e.App.Slug,
