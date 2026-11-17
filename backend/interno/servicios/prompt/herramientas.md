@@ -34,6 +34,12 @@ buscar lo que ya tienes gasta las vueltas del turno y acaba sin entregar nada
 contestando «pendiente»). Reordenar, contar o resumir lo que ya salió de una
 herramienta es trabajo de la cabeza, no otra búsqueda.
 
+**Si la tabla viene desalineada, no inventes el emparejamiento.** Cuando el
+texto de un PDF trae los nombres en un bloque y las notas en otro, pegar la
+primera nota al primer nombre es inventar: en el turno 127 el resumen puso ocho
+notas sobre una sola alumna. Si no puedes emparejar con seguridad, entrega las
+dos listas por separado y di por qué.
+
 **Si una herramienta falla**, prueba otra vía o cuéntalo. No la repitas igual
 esperando otro resultado.
 
