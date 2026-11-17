@@ -1,0 +1,453 @@
+package servicios_test
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"ros/backend/interno/modelos"
+	"ros/backend/interno/repositorios"
+	"ros/backend/interno/servicios"
+)
+
+// almacenDeModelos es la base de datos de mentira: guarda lo justo para probar
+// el cifrado, la seleccion y la idempotencia.
+type almacenDeModelos struct {
+	mu          sync.Mutex
+	conexiones  map[string]modelos.ConexionDeModelo
+	seleccion   *modelos.SeleccionDeModelo
+	boveda      map[string][]byte
+	borrados    []string
+	ultimoError string
+}
+
+func nuevoAlmacenDeModelos() *almacenDeModelos {
+	return &almacenDeModelos{
+		conexiones: map[string]modelos.ConexionDeModelo{},
+		boveda:     map[string][]byte{},
+	}
+}
+
+func (a *almacenDeModelos) ConexionesDeModelo(_ context.Context, _ string) ([]modelos.ConexionDeModelo, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	out := make([]modelos.ConexionDeModelo, 0, len(a.conexiones))
+	for _, c := range a.conexiones {
+		out = append(out, c)
+	}
+	return out, nil
+}
+
+func (a *almacenDeModelos) ConexionDeModeloPorID(_ context.Context, _, id string) (modelos.ConexionDeModelo, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	c, ok := a.conexiones[id]
+	if !ok {
+		return modelos.ConexionDeModelo{}, repositorios.ErrSinModelo
+	}
+	return c, nil
+}
+
+func (a *almacenDeModelos) GuardarConexionDeModelo(_ context.Context, c modelos.ConexionDeModelo) (string, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for id, existente := range a.conexiones {
+		if existente.Provider == c.Provider && existente.BaseURL == c.BaseURL {
+			c.ID = id
+			a.conexiones[id] = c
+			return id, nil
+		}
+	}
+	c.ID = uuid.NewString()
+	a.conexiones[c.ID] = c
+	return c.ID, nil
+}
+
+func (a *almacenDeModelos) ActualizarModelosDeConexion(_ context.Context, _, id string, catalogo []byte) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	c, ok := a.conexiones[id]
+	if !ok {
+		return repositorios.ErrSinModelo
+	}
+	c.Modelos = catalogo
+	a.conexiones[id] = c
+	return nil
+}
+
+func (a *almacenDeModelos) MarcarErrorDeModelo(_ context.Context, id, motivo string) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.ultimoError = motivo
+	c := a.conexiones[id]
+	c.UltimoError = motivo
+	a.conexiones[id] = c
+	return nil
+}
+
+func (a *almacenDeModelos) RevocarConexionDeModelo(_ context.Context, _, id string) (string, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	c, ok := a.conexiones[id]
+	if !ok {
+		return "", repositorios.ErrSinModelo
+	}
+	delete(a.conexiones, id)
+	a.borrados = append(a.borrados, c.BovedaID)
+	return c.BovedaID, nil
+}
+
+func (a *almacenDeModelos) SeleccionDeModelo(_ context.Context, _ string) (modelos.SeleccionDeModelo, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.seleccion == nil {
+		return modelos.SeleccionDeModelo{}, repositorios.ErrSinModelo
+	}
+	return *a.seleccion, nil
+}
+
+func (a *almacenDeModelos) GuardarSeleccionDeModelo(_ context.Context, _ string, s modelos.SeleccionDeModelo) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	copia := s
+	a.seleccion = &copia
+	return nil
+}
+
+func (a *almacenDeModelos) BorrarSeleccionDeModelo(_ context.Context, _ string) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.seleccion = nil
+	return nil
+}
+
+func (a *almacenDeModelos) GuardarEnBoveda(_ context.Context, _, _ string, blob []byte) (string, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	id := uuid.NewString()
+	a.boveda[id] = blob
+	return id, nil
+}
+
+func (a *almacenDeModelos) LeerBoveda(_ context.Context, id string) ([]byte, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	blob, ok := a.boveda[id]
+	if !ok {
+		return nil, errors.New("no esta")
+	}
+	return blob, nil
+}
+
+func (a *almacenDeModelos) BorrarBoveda(_ context.Context, id string) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	delete(a.boveda, id)
+	return nil
+}
+
+// proveedorDeMentira responde a GET /models con el catalogo que se le diga.
+func proveedorDeMentira(t *testing.T, codigo int, cuerpo string) *httptest.Server {
+	t.Helper()
+	servidor := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/models" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		if r.Header.Get("Authorization") == "" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(codigo)
+		_, _ = w.Write([]byte(cuerpo))
+	}))
+	t.Cleanup(servidor.Close)
+	return servidor
+}
+
+func servicioDeModelos(t *testing.T, almacen *almacenDeModelos, servidor *httptest.Server) *servicios.ServicioModelos {
+	t.Helper()
+	boveda, err := servicios.NuevaBoveda(base64.StdEncoding.EncodeToString([]byte("0123456789abcdef0123456789abcdef")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &servicios.ServicioModelos{
+		Repo:      almacen,
+		Boveda:    boveda,
+		OwnerID:   "dueno",
+		MaxTokens: 2048,
+	}
+	if servidor != nil {
+		s.HTTP = servidor.Client()
+	}
+	return s
+}
+
+// el catalogo de mentira trae un modelo de embeddings primero a proposito: es
+// lo que pasa de verdad y lo que no puede acabar elegido para conversar.
+const catalogoDeEjemplo = `{"data":[
+	{"id":"openai/text-embedding-3-small","name":"Embedding","context_length":8191},
+	{"id":"openai/gpt-4o-mini","name":"GPT-4o mini","context_length":128000,
+	 "pricing":{"prompt":"0.00000015","completion":"0.0000006"}},
+	{"id":"meta/llama","name":"Llama","context_length":32000}
+]}`
+
+// TestConectarGuardaLaClaveCifrada es el punto del asunto: la clave tiene que
+// servir para hablar con el proveedor y no puede quedar legible en ningun lado.
+func TestConectarGuardaLaClaveCifrada(t *testing.T) {
+	almacen := nuevoAlmacenDeModelos()
+	servidor := proveedorDeMentira(t, 200, catalogoDeEjemplo)
+	s := servicioDeModelos(t, almacen, servidor)
+
+	// el proveedor de mentira sustituye la url real: se usa compatible
+	err := s.Conectar(context.Background(), servicios.PeticionDeClave{
+		Provider: servicios.ProveedorCompatible,
+		Key:      "sk-or-clave-secreta-1234",
+		URL:      servidor.URL,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(almacen.conexiones) != 1 {
+		t.Fatalf("guardo %d conexiones", len(almacen.conexiones))
+	}
+	var guardada modelos.ConexionDeModelo
+	for _, c := range almacen.conexiones {
+		guardada = c
+	}
+	if guardada.ClaveFinal != "1234" {
+		t.Errorf("la pista de la clave es %q", guardada.ClaveFinal)
+	}
+	if strings.Contains(string(guardada.Modelos), "secreta") {
+		t.Error("la clave acabo dentro del catalogo")
+	}
+	for id, blob := range almacen.boveda {
+		if strings.Contains(string(blob), "secreta") {
+			t.Errorf("el blob %s tiene la clave en claro", id)
+		}
+	}
+	// y se puede volver a leer descifrada
+	clave, err := s.Config(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if clave.Clave != "sk-or-clave-secreta-1234" {
+		t.Errorf("la clave descifrada es %q", clave.Clave)
+	}
+	if clave.Modelo != "openai/gpt-4o-mini" {
+		t.Errorf("eligio el modelo %q", clave.Modelo)
+	}
+	if clave.BaseURL != servidor.URL {
+		t.Errorf("la url es %q", clave.BaseURL)
+	}
+}
+
+// TestUnaClaveRechazadaNoSeGuarda: validar antes de escribir es la diferencia
+// entre un error hoy y una conexion rota manana.
+func TestUnaClaveRechazadaNoSeGuarda(t *testing.T) {
+	almacen := nuevoAlmacenDeModelos()
+	servidor := proveedorDeMentira(t, 401, `{"error":{"message":"no autorizado"}}`)
+	s := servicioDeModelos(t, almacen, servidor)
+
+	err := s.Conectar(context.Background(), servicios.PeticionDeClave{
+		Provider: servicios.ProveedorCompatible,
+		Key:      "sk-mala",
+		URL:      servidor.URL,
+	})
+	if err == nil {
+		t.Fatal("acepto una clave que el proveedor rechaza")
+	}
+	if !strings.Contains(err.Error(), "rechazó esa clave") {
+		t.Errorf("el error no lo explica: %s", err)
+	}
+	if len(almacen.conexiones) != 0 {
+		t.Errorf("guardo %d conexiones con una clave mala", len(almacen.conexiones))
+	}
+	if len(almacen.boveda) != 0 {
+		t.Errorf("guardo %d blobs con una clave mala", len(almacen.boveda))
+	}
+}
+
+// TestUnProveedorQueNoExisteSeRechazaConSuNombre.
+func TestUnProveedorQueNoExisteSeRechazaConSuNombre(t *testing.T) {
+	s := servicioDeModelos(t, nuevoAlmacenDeModelos(), nil)
+	err := s.Conectar(context.Background(), servicios.PeticionDeClave{
+		Provider: "amazon-bedrock", Key: "x",
+	})
+	if !errors.Is(err, servicios.ErrProveedorDesconocido) {
+		t.Fatalf("el error es %v", err)
+	}
+}
+
+// TestSinNadaConectadoElEntornoSigueMandando: una instalacion que ya funciona
+// por variables no puede quedarse sin modelo al estrenar la pantalla.
+func TestSinNadaConectadoElEntornoSigueMandando(t *testing.T) {
+	almacen := nuevoAlmacenDeModelos()
+	s := servicioDeModelos(t, almacen, nil)
+	s.Entorno = servicios.ConfigLLM{
+		Clave: "clave-del-entorno", BaseURL: "https://openrouter.ai/api/v1",
+		Modelo: "openai/gpt-4o-mini",
+	}
+
+	conexiones, seleccion, err := s.Listar(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(conexiones) != 1 {
+		t.Fatalf("listo %d conexiones", len(conexiones))
+	}
+	if conexiones[0]["provider"] != "openrouter" {
+		t.Errorf("el proveedor del entorno es %v", conexiones[0]["provider"])
+	}
+	if seleccion["connectionId"] != "entorno" {
+		t.Errorf("la seleccion es %v", seleccion)
+	}
+
+	config, err := s.Config(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if config.Clave != "clave-del-entorno" || config.Modelo != "openai/gpt-4o-mini" {
+		t.Errorf("el config del entorno es %+v", config)
+	}
+}
+
+// TestNoSeEligeUnModeloQueNoEsta: el modelo tiene que salir del catalogo real.
+func TestNoSeEligeUnModeloQueNoEsta(t *testing.T) {
+	almacen := nuevoAlmacenDeModelos()
+	servidor := proveedorDeMentira(t, 200, catalogoDeEjemplo)
+	s := servicioDeModelos(t, almacen, servidor)
+
+	if err := s.Conectar(context.Background(), servicios.PeticionDeClave{
+		Provider: servicios.ProveedorCompatible, Key: "clave", URL: servidor.URL,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var conexion modelos.ConexionDeModelo
+	for _, c := range almacen.conexiones {
+		conexion = c
+	}
+
+	err := s.Seleccionar(context.Background(), modelos.SeleccionDeModelo{
+		ConexionID: conexion.ID, ModeloID: "gpt-inventado",
+	})
+	if err == nil || !strings.Contains(err.Error(), "vuelve a cargar") {
+		t.Fatalf("acepto un modelo que no existe: %v", err)
+	}
+}
+
+// TestDesconectarUnModeloDosVecesNoEsUnError.
+func TestDesconectarUnModeloDosVecesNoEsUnError(t *testing.T) {
+	almacen := nuevoAlmacenDeModelos()
+	servidor := proveedorDeMentira(t, 200, catalogoDeEjemplo)
+	s := servicioDeModelos(t, almacen, servidor)
+
+	if err := s.Conectar(context.Background(), servicios.PeticionDeClave{
+		Provider: servicios.ProveedorCompatible, Key: "clave", URL: servidor.URL,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var conexion modelos.ConexionDeModelo
+	for _, c := range almacen.conexiones {
+		conexion = c
+	}
+
+	if err := s.Desconectar(context.Background(), conexion.ID); err != nil {
+		t.Fatalf("la primera vez fallo: %v", err)
+	}
+	if err := s.Desconectar(context.Background(), conexion.ID); err != nil {
+		t.Fatalf("la segunda vez fallo: %v", err)
+	}
+	// la clave no se queda huerfana en la boveda
+	if len(almacen.boveda) != 0 {
+		t.Errorf("quedaron %d claves en la boveda", len(almacen.boveda))
+	}
+	// y el agente no sigue apuntando a una conexion que ya no existe
+	if almacen.seleccion != nil {
+		t.Errorf("la seleccion sigue apuntando a %s", almacen.seleccion.ConexionID)
+	}
+}
+
+// TestLaConfigCaeAlEntornoSiLaConexionElegidaDesaparece: borrar un proveedor
+// no puede dejar al agente sin modelo por un puntero roto.
+func TestLaConfigCaeAlEntornoSiLaConexionElegidaDesaparece(t *testing.T) {
+	almacen := nuevoAlmacenDeModelos()
+	s := servicioDeModelos(t, almacen, nil)
+	s.Entorno = servicios.ConfigLLM{Clave: "clave-entorno", Modelo: "modelo-entorno"}
+
+	almacen.seleccion = &modelos.SeleccionDeModelo{ConexionID: uuid.NewString(), ModeloID: "x"}
+
+	config, err := s.Config(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if config.Clave != "clave-entorno" {
+		t.Errorf("no cayo al entorno: %+v", config)
+	}
+}
+
+// TestElCatalogoEntiendeLosDosFormatos: openai manda `data`, ollama `models`.
+func TestElCatalogoEntiendeLosDosFormatos(t *testing.T) {
+	almacen := nuevoAlmacenDeModelos()
+	servidor := proveedorDeMentira(t, 200, `{"models":[{"name":"llama3"},{"name":"qwen"}]}`)
+	s := servicioDeModelos(t, almacen, servidor)
+
+	if err := s.Conectar(context.Background(), servicios.PeticionDeClave{
+		Provider: servicios.ProveedorCompatible, Key: "clave", URL: servidor.URL,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var conexion modelos.ConexionDeModelo
+	for _, c := range almacen.conexiones {
+		conexion = c
+	}
+	var catalogo []struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(conexion.Modelos, &catalogo); err != nil {
+		t.Fatal(err)
+	}
+	if len(catalogo) != 2 || catalogo[0].ID != "llama3" {
+		t.Errorf("el catalogo es %v", catalogo)
+	}
+}
+
+// TestLaComprobacionExtraVaAntesDeGuardar: en los proveedores con catalogo
+// publico la clave se comprueba aparte, y si falla no se guarda nada.
+func TestLaComprobacionExtraVaAntesDeGuardar(t *testing.T) {
+	almacen := nuevoAlmacenDeModelos()
+	servidor := proveedorDeMentira(t, 200, catalogoDeEjemplo)
+	s := servicioDeModelos(t, almacen, servidor)
+
+	llamadas := 0
+	s.VerificarClave = func(_ context.Context, provider, _, _ string) error {
+		llamadas++
+		if provider != servicios.ProveedorCompatible {
+			t.Errorf("comprobo el proveedor %q", provider)
+		}
+		return errors.New("openrouter no reconoce esa clave (401)")
+	}
+
+	err := s.Conectar(context.Background(), servicios.PeticionDeClave{
+		Provider: servicios.ProveedorCompatible, Key: "clave", URL: servidor.URL,
+	})
+	if err == nil || !strings.Contains(err.Error(), "no reconoce esa clave") {
+		t.Fatalf("el error es %v", err)
+	}
+	if llamadas != 1 {
+		t.Errorf("comprobo %d veces", llamadas)
+	}
+	if len(almacen.conexiones) != 0 || len(almacen.boveda) != 0 {
+		t.Error("guardo algo con una clave que no paso la comprobacion")
+	}
+}

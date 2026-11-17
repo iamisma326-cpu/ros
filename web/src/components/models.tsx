@@ -541,10 +541,13 @@ export function ModelSettings({ onDirtyChange }: { onDirtyChange?(dirty: boolean
   const available = connections.some(
     (connection) => connection.status === 'connected' && connection.models.length > 0,
   );
-  const listedProviders = modelProviders.filter((provider) =>
-    `${modelProviderNames[provider]} ${providerDescription(provider)} ${provider}`
-      .toLowerCase()
-      .includes(providerSearch.trim().toLowerCase()),
+  const supported = data.providers ? new Set(data.providers) : null;
+  const listedProviders = modelProviders.filter(
+    (provider) =>
+      (!supported || supported.has(provider)) &&
+      `${modelProviderNames[provider]} ${providerDescription(provider)} ${provider}`
+        .toLowerCase()
+        .includes(providerSearch.trim().toLowerCase()),
   );
   function startConnection(provider: ModelProvider, connectionId?: string) {
     resetForm();

@@ -97,6 +97,9 @@ export interface ModelConnection {
 export interface ModelsResponse {
   connections: ModelConnection[];
   selection: ModelSelection | null;
+  // los proveedores que el servidor sabe usar. sin esto la rejilla ofrece
+  // cuarenta y solo funcionan unos pocos
+  providers?: ModelProvider[];
 }
 
 export interface ModelWorkspace {

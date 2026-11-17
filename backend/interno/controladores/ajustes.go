@@ -65,7 +65,7 @@ func (c *ControladorInterfaz) Privacidad(w http.ResponseWriter, r *http.Request)
 // Configuracion sirve GET /api/configuration. el asistente de primera vez la
 // pide para saber si el modelo está listo antes de dejar escribir.
 func (c *ControladorInterfaz) Configuracion(w http.ResponseWriter, r *http.Request) {
-	escribirJSON(w, http.StatusOK, c.configuracionUI())
+	escribirJSON(w, http.StatusOK, c.configuracionUI(r.Context()))
 }
 
 // Cuenta sirve GET y PATCH /api/account.

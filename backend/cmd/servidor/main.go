@@ -154,9 +154,13 @@ func main() {
 	// adjuntos: la metadata se apunta al llegar, los bytes se bajan a demanda
 	servMedia := servicios.NuevoServicioMedia(repositorios.NuevoRepoMedia(pool), wa)
 
+	// modelos: los proveedores que el dueno conecta desde la pantalla. sin
+	// BOVEDA_CLAVE no hay donde cifrar una clave y el servicio no se monta
+	modeloSvc := nuevoServicioModelos(conf, pool)
+
 	// el agente. es opcional: sin clave del modelo el CRM sigue siendo una
 	// bandeja, y eso es mejor que no arrancar
-	servTurnos := armarAgente(conf, pool, wa, difusor)
+	servTurnos := armarAgente(conf, pool, wa, difusor, modeloSvc)
 	if servTurnos != nil {
 		go servTurnos.Correr(ctx)
 
@@ -264,11 +268,12 @@ func main() {
 			OwnerID:   conf.AgenteDueno,
 			Token:     conf.TokenCRM,
 			Proveedor: proveedorVisible(conf.LLMBaseURL),
-			Modelo:    conf.LLMModelo,
-			LLMListo:  servTurnos != nil,
-			Prefs:     repositorios.NuevoRepoPreferencias(pool),
-			Adjuntos:  repositorios.NuevoRepoAdjuntos(pool),
-			Confianza: repositorios.NuevoRepoConfianza(pool),
+			Modelo:     conf.LLMModelo,
+			LLMListo:   servTurnos != nil,
+			ModelosSvc: modeloSvc,
+			Prefs:      repositorios.NuevoRepoPreferencias(pool),
+			Adjuntos:   repositorios.NuevoRepoAdjuntos(pool),
+			Confianza:  repositorios.NuevoRepoConfianza(pool),
 			ModoDev:   os.Getenv("ROS_MODO_DEV") == "true",
 		},
 		Voz: &controladores.ControladorVoz{
@@ -354,26 +359,44 @@ func main() {
 // devuelve nil cuando el agente esta apagado. el llamador no debe tratarlo
 // como error: un CRM sin agente funciona, y arrancar es lo primero.
 func armarAgente(conf *configuracion.Configuracion, pool *pgxpool.Pool,
-	wa canal.Transporte, difusor *servicios.Difusor) *servicios.ServicioTurnos {
+	wa canal.Transporte, difusor *servicios.Difusor,
+	modeloSvc *servicios.ServicioModelos) *servicios.ServicioTurnos {
 
 	if !conf.AgenteActivo {
 		slog.Info("agente apagado (AGENTE_ACTIVO != true)")
 		return nil
 	}
 
-	cliente, err := servicios.NuevoClienteLLM(servicios.ConfigLLM{
-		Clave:            conf.LLMClave,
-		BaseURL:          conf.LLMBaseURL,
-		Modelo:           conf.LLMModelo,
-		MaxTokens:        conf.LLMMaxTokens,
-		PrecioEntradaUSD: conf.LLMPrecioEntrada,
-		PrecioSalidaUSD:  conf.LLMPrecioSalida,
-	})
-	if err != nil {
-		// se avisa fuerte: alguien puso AGENTE_ACTIVO=true y se olvido la clave
-		slog.Error("AGENTE_ACTIVO=true pero no hay clave del modelo; el agente queda apagado",
-			"error", err)
+	// el modelo del entorno es el que se usa si nadie ha elegido otro. puede no
+	// haberlo: entonces manda lo que el dueno conecte desde la interfaz
+	var fijo servicios.ClienteLLM
+	if conf.LLMClave != "" {
+		clienteEntorno, err := servicios.NuevoClienteLLM(servicios.ConfigLLM{
+			Clave:            conf.LLMClave,
+			BaseURL:          conf.LLMBaseURL,
+			Modelo:           conf.LLMModelo,
+			MaxTokens:        conf.LLMMaxTokens,
+			PrecioEntradaUSD: conf.LLMPrecioEntrada,
+			PrecioSalidaUSD:  conf.LLMPrecioSalida,
+		})
+		if err != nil {
+			slog.Error("la clave del modelo del entorno no sirve", "error", err)
+		} else {
+			fijo = clienteEntorno
+		}
+	}
+	if fijo == nil && modeloSvc == nil {
+		// se avisa fuerte: alguien puso AGENTE_ACTIVO=true y no hay ni clave en
+		// el entorno ni donde guardar una desde la interfaz
+		slog.Error("AGENTE_ACTIVO=true pero no hay clave del modelo ni bóveda; el agente queda apagado")
 		return nil
+	}
+
+	// el cliente resuelve el modelo en cada llamada: cambiar de modelo desde la
+	// interfaz no puede exigir reiniciar el servidor
+	var cliente servicios.ClienteLLM = fijo
+	if modeloSvc != nil {
+		cliente = &servicios.ClienteConSeleccion{Ruta: modeloSvc, Fijo: fijo}
 	}
 
 	repo := repositorios.NuevoRepoAgente(pool)
@@ -559,5 +582,34 @@ func nuevoAdaptadorApps(conf *configuracion.Configuracion, repo *repositorios.Re
 		Servicio: servicio,
 		Almacen:  repo,
 		MCP:      clienteMCP,
+	}
+}
+
+// nuevoServicioModelos arma el guardado de proveedores y claves, o nil.
+//
+// sin BOVEDA_CLAVE no hay donde cifrar una clave de api, y guardarla en claro
+// no es una opcion: mejor no ofrecer la pantalla que ofrecerla a medias.
+func nuevoServicioModelos(conf *configuracion.Configuracion, pool *pgxpool.Pool) *servicios.ServicioModelos {
+	boveda, err := servicios.NuevaBoveda(conf.BovedaClave)
+	if err != nil {
+		slog.Warn("modelos desde la interfaz desactivados: sin BOVEDA_CLAVE no se puede guardar una clave",
+			"error", err)
+		return nil
+	}
+	return &servicios.ServicioModelos{
+		Repo:     repositorios.NuevoRepoAgente(pool),
+		Boveda:   boveda,
+		OwnerID:  conf.AgenteDueno,
+		Entorno: servicios.ConfigLLM{
+			Clave:            conf.LLMClave,
+			BaseURL:          conf.LLMBaseURL,
+			Modelo:           conf.LLMModelo,
+			MaxTokens:        conf.LLMMaxTokens,
+			PrecioEntradaUSD: conf.LLMPrecioEntrada,
+			PrecioSalidaUSD:  conf.LLMPrecioSalida,
+		},
+		MaxTokens:        conf.LLMMaxTokens,
+		PrecioEntradaUSD: conf.LLMPrecioEntrada,
+		PrecioSalidaUSD:  conf.LLMPrecioSalida,
 	}
 }

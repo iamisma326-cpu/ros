@@ -39,6 +39,9 @@ type ControladorInterfaz struct {
 	Proveedor string
 	Modelo    string
 	LLMListo  bool
+	// ModelosSvc guarda los proveedores y las claves que el dueño conecta
+	// desde la pantalla de modelos. nil = solo el modelo del entorno
+	ModelosSvc *servicios.ServicioModelos
 	// Prefs guarda los ajustes de la cuenta (tema, uso, perfil de primera vez)
 	Prefs *repositorios.RepoPreferencias
 	// Adjuntos resuelve los archivos que el dueno sube al chat
@@ -361,10 +364,24 @@ func (c *ControladorInterfaz) ponerCookie(w http.ResponseWriter, r *http.Request
 // sin esto la interfaz cree que hay que elegir modelo y tapa el compositor
 // con "Choose a model to start chatting": el chat se ve pero no se puede
 // escribir. llmReady es lo unico que decide si se pinta el aviso.
-func (c *ControladorInterfaz) configuracionUI() map[string]any {
+func (c *ControladorInterfaz) configuracionUI(ctx context.Context) map[string]any {
+	proveedor, modelo := c.Proveedor, c.Modelo
+	// el modelo de verdad es el elegido en la pantalla, no el del entorno: si
+	// el dueno cambio a otro, el aviso del chat no puede seguir diciendo el
+	// viejo
+	if c.ModelosSvc != nil {
+		if config, err := c.ModelosSvc.Config(ctx); err == nil {
+			if config.Modelo != "" {
+				modelo = config.Modelo
+			}
+			if nombre := servicios.NombreDeProveedor(config.BaseURL); nombre != "" {
+				proveedor = nombre
+			}
+		}
+	}
 	return map[string]any{
-		"provider":                 c.Proveedor,
-		"model":                    c.Modelo,
+		"provider":                 proveedor,
+		"model":                    modelo,
 		"llmReady":                 c.LLMListo,
 		"modelReconnect":           false,
 		"integrationsReady":        false,
@@ -428,7 +445,7 @@ func (c *ControladorInterfaz) Estado(w http.ResponseWriter, r *http.Request) {
 		Turns:         turnos,
 		Tasks:         []any{},
 		Activity:      []any{},
-		Configuration: c.configuracionUI(),
+		Configuration: c.configuracionUI(r.Context()),
 	})
 }
 
