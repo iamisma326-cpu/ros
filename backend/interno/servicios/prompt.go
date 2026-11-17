@@ -44,11 +44,25 @@ type Habilidad struct {
 // existe para que el agente no tenga que gastar una vuelta del turno llamando
 // a `apps` antes de cada accion: los nombres ya estan aqui.
 type AppDelPrompt struct {
-	Slug     string
-	Nombre   string
-	Cuenta   string
+	Slug   string
+	Nombre string
+	Cuenta string
+	// Acciones solo se rellena cuando cada accion es una herramienta propia.
+	// si la app tiene demasiadas, se queda detras de `app_tool` y nombrarlas
+	// aqui seria mentir: el modelo las llamaria y no existirian.
 	Acciones []string
+	// Total es cuantas acciones tiene la app, para decirlo aunque no quepan
+	Total int
+	// Suelta dice si sus acciones son herramientas propias de este turno
+	Suelta bool
 }
+
+// MaximoAccionesSueltas es el tope de acciones que se exponen una por una.
+//
+// vive aqui porque lo necesitan los dos lados: el registro para decidir que
+// herramienta se crea, y el prompt para no anunciar como herramienta algo que
+// se quedo detras de `app_tool`.
+const MaximoAccionesSueltas = 24
 
 // maximoAccionesEnElPrompt acota la lista que se le mete al prompt.
 const maximoAccionesEnElPrompt = 24
@@ -152,9 +166,8 @@ func bloqueVariables(ctx ContextoPrompt) string {
 
 	if len(ctx.Apps) > 0 {
 		b.WriteString("\n### Aplicaciones conectadas\n\n")
-		b.WriteString("Cada acción de abajo ya es una herramienta propia con su nombre exacto: " +
-			"llámala directamente, sin pasar antes por `apps`. No hace falta pedir la lista " +
-			"ni probar nombres parecidos.\n\n")
+		b.WriteString("Están conectadas y funcionan ahora mismo. Dalo por hecho: no hace falta " +
+			"comprobarlo con `apps` (esa lista es el catálogo de lo que se *podría* conectar).\n\n")
 		apps := append([]AppDelPrompt(nil), ctx.Apps...)
 		sort.Slice(apps, func(i, j int) bool { return apps[i].Slug < apps[j].Slug })
 		for _, a := range apps {
@@ -166,11 +179,20 @@ func bloqueVariables(ctx ContextoPrompt) string {
 			if a.Cuenta != "" {
 				fmt.Fprintf(&b, " — %s", a.Cuenta)
 			}
+			if !a.Suelta {
+				// una app con muchas acciones no cabe como herramientas: decirlo
+				// para que el modelo no invente nombres que no existen
+				fmt.Fprintf(&b, " — %d acciones, demasiadas para tenerlas una por una: "+
+					"búscalas con `buscar_herramientas` y ejecútalas con `app_tool` "+
+					"(slug `%s`)\n", a.Total, a.Slug)
+				continue
+			}
 			if len(a.Acciones) == 0 {
 				b.WriteString(" — sin acciones\n")
 				continue
 			}
-			fmt.Fprintf(&b, ": %s\n", strings.Join(a.Acciones, ", "))
+			fmt.Fprintf(&b, " — cada acción es una herramienta propia, llámala por su nombre: %s\n",
+				strings.Join(a.Acciones, ", "))
 		}
 	}
 

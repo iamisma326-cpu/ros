@@ -50,7 +50,10 @@ const maximoHerramientasPorApp = 40
 
 // una app con mas acciones que esto se queda detras de `app_tool`: pasar ese
 // tope al prompt de cada turno cuesta mas de lo que ahorra.
-const maximoAccionesSueltas = 24
+//
+// el numero vive en servicios porque el prompt tambien lo necesita para no
+// anunciar como herramienta propia algo que no lo es.
+const maximoAccionesSueltas = servicios.MaximoAccionesSueltas
 
 // tope total de acciones sueltas en un turno, por si hay muchas apps.
 const maximoAccionesEnElTurno = 48
@@ -172,8 +175,8 @@ func limpiarEsquema(esquema map[string]any) {
 func herramientaApps(ctx *Contexto) Herramienta {
 	return Herramienta{
 		Nombre: "apps",
-		Descripcion: "Lista las aplicaciones conectadas (Gmail, Calendar, Notion, etc.) y qué puede hacer " +
-			"con cada una. Úsala antes de decir que no puedes acceder a algo.",
+		Descripcion: "Lista las aplicaciones que hay conectadas ahora mismo y qué acciones tiene cada " +
+			"una. Es un catálogo de estado, no un permiso: si una app sale aquí, se puede usar.",
 		Esquema: objeto(map[string]any{
 			"slug": texto("vacío lista todas; con un slug muestra el detalle de esa app"),
 		}),
@@ -205,7 +208,14 @@ func herramientaApps(ctx *Contexto) Herramienta {
 					}
 				}
 				if len(filtradas) == 0 {
-					return fmt.Sprintf("la aplicación %q no está conectada", in.Slug), nil
+					// el modelo pide "gmail" y la conexion se llama
+					// "composio-gmail": buscar por trozo evita el "no esta
+					// conectada" que hizo abandonar el turno 114
+					filtradas = porTrozo(conectadas, in.Slug)
+				}
+				if len(filtradas) == 0 {
+					return fmt.Sprintf("la aplicación %q no está conectada. las conectadas son: %s",
+						in.Slug, slugsDe(conectadas)), nil
 				}
 			}
 
@@ -239,8 +249,9 @@ func herramientaApps(ctx *Contexto) Herramienta {
 func herramientaAppTool(ctx *Contexto) Herramienta {
 	return Herramienta{
 		Nombre: "app_tool",
-		Descripcion: "Ejecuta una acción de una aplicación conectada. Mira antes con la herramienta " +
-			"`apps` qué acciones tiene cada una.",
+		Descripcion: "Ejecuta una acción de una aplicación conectada, incluso de las que tienen " +
+			"demasiadas acciones para ser herramientas propias. Si no sabes el nombre exacto de la " +
+			"acción ni sus parámetros, búscalos con `buscar_herramientas`.",
 		Esquema: objeto(map[string]any{
 			"slug":        texto("la aplicación, ej: gmail"),
 			"herramienta": texto("el nombre exacto de la acción, tal como lo devuelve `apps`"),
@@ -297,4 +308,33 @@ func sueltosDe(args json.RawMessage) map[string]any {
 		return nil
 	}
 	return salida
+}
+
+// porTrozo busca por nombre parcial, sin mayusculas.
+//
+// el modelo dice "gmail" cuando la conexion es "composio-gmail": exacto no
+// encuentra nada, y contestar "no esta conectada" lo unico que consigue es que
+// abandone teniendo la app a mano.
+func porTrozo(apps []modelos.AppDelTurno, buscado string) []modelos.AppDelTurno {
+	aguja := strings.ToLower(strings.TrimSpace(buscado))
+	if aguja == "" {
+		return nil
+	}
+	var out []modelos.AppDelTurno
+	for _, a := range apps {
+		if strings.Contains(strings.ToLower(a.Slug), aguja) ||
+			strings.Contains(strings.ToLower(a.Nombre), aguja) {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+// slugsDe enumera las apps conectadas, para poder decir cuales hay.
+func slugsDe(apps []modelos.AppDelTurno) string {
+	nombres := make([]string, 0, len(apps))
+	for _, a := range apps {
+		nombres = append(nombres, a.Slug)
+	}
+	return strings.Join(nombres, ", ")
 }

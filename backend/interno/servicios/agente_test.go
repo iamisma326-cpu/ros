@@ -457,3 +457,56 @@ func (appsDelTurnoFalsas) ListarApps(context.Context, string) ([]modelos.AppDelT
 func (appsDelTurnoFalsas) LlamarApp(context.Context, string, string, string, map[string]any) (string, error) {
 	return "ok", nil
 }
+
+// TestElPromptNoAnunciaComoHerramientaUnaAppEnorme.
+//
+// una app con 63 acciones se queda detras de `app_tool` (solo caben 24). el
+// prompt la nombraba igual, con 24 acciones que NO son herramientas: el modelo
+// las llamaba, no existian y el turno se gastaba en adivinar. medido en el
+// turno 114 con Gmail de composio.
+func TestElPromptNoAnunciaComoHerramientaUnaAppEnorme(t *testing.T) {
+	llm := &llmFalso{respuestas: []RespuestaLLM{{Texto: "listo"}}}
+	a := &Agente{
+		LLM:          llm,
+		Repo:         &repoFalso{},
+		Apps:         &appsEnormes{},
+		Herramientas: &ejecutorFalso{defs: []DefinicionHerramienta{{Nombre: "skills"}}},
+	}
+
+	if _, err := a.Ejecutar(context.Background(), EntradaAgente{ChatJID: "j", Instruccion: "x"}, transporteNulo{}); err != nil {
+		t.Fatal(err)
+	}
+
+	sistema := llm.mensajes[0][0].Contenido
+	if strings.Contains(sistema, "composio-gmail_enviar_correo") {
+		t.Error("el prompt anuncia como herramienta una acción que está detrás de app_tool")
+	}
+	if !strings.Contains(sistema, "demasiadas para tenerlas una por una") {
+		t.Error("el prompt no avisa de que hay que buscarlas")
+	}
+	if !strings.Contains(sistema, "`buscar_herramientas`") || !strings.Contains(sistema, "`app_tool`") {
+		t.Errorf("el prompt no dice cómo llegar a ellas:\n%s", sistema)
+	}
+	if !strings.Contains(sistema, "63 acciones") {
+		t.Error("el prompt no dice cuántas acciones tiene")
+	}
+}
+
+// appsEnormes es una app con más acciones de las que caben como herramientas.
+type appsEnormes struct{}
+
+func (appsEnormes) ListarApps(context.Context, string) ([]modelos.AppDelTurno, error) {
+	hs := make([]modelos.HerramientaDescubierta, 0, 63)
+	for i := 0; i < 63; i++ {
+		hs = append(hs, modelos.HerramientaDescubierta{
+			Nombre: "accion_" + string(rune('a'+i%26)) + string(rune('a'+i/26)),
+		})
+	}
+	return []modelos.AppDelTurno{{
+		Slug: "composio-gmail", Nombre: "Gmail", Herramientas: hs,
+	}}, nil
+}
+
+func (appsEnormes) LlamarApp(context.Context, string, string, string, map[string]any) (string, error) {
+	return "ok", nil
+}

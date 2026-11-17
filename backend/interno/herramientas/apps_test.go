@@ -347,3 +347,42 @@ func TestElEsquemaDeLaAccionPierdeLoQueAlgunosProveedoresRechazan(t *testing.T) 
 		t.Error("el `pattern` sigue en el esquema")
 	}
 }
+
+// TestListarGmailEncuentraLaConexionDeComposio.
+//
+// en el turno 114 el modelo pidió "gmail", la conexión se llama
+// "composio-gmail", y la respuesta fue "no está conectada": con eso abandonó
+// teniendo la app a mano. el nombre del catálogo no es el de la conexión.
+func TestListarGmailEncuentraLaConexionDeComposio(t *testing.T) {
+	falsas := &appsFalsas{lista: []modelos.AppDelTurno{
+		{Slug: "composio-gmail", Nombre: "Gmail", Herramientas: []modelos.HerramientaDescubierta{
+			{Nombre: "fetch_emails"},
+		}},
+	}}
+	r := NuevoRegistro()
+	RegistrarApps(r, &Contexto{OwnerID: "dueno", Apps: falsas})
+
+	texto, _ := invocar(t, r, "apps", map[string]any{"slug": "gmail"})
+	if strings.Contains(texto, "no está conectada") {
+		t.Fatalf("dijo que gmail no está conectada:\n%s", texto)
+	}
+	if !strings.Contains(texto, "composio-gmail") {
+		t.Errorf("no devolvió el slug real con el que hay que llamarla:\n%s", texto)
+	}
+}
+
+// TestListarSinNadaDiceCualesHay: un "no está conectada" seco deja al modelo sin
+// salida; decir qué sí hay le permite corregir el nombre.
+func TestListarSinNadaDiceCualesHay(t *testing.T) {
+	falsas := &appsFalsas{lista: []modelos.AppDelTurno{
+		{Slug: "composio-gmail", Nombre: "Gmail"},
+		{Slug: "googlesheets", Nombre: "Google Sheets"},
+	}}
+	r := NuevoRegistro()
+	RegistrarApps(r, &Contexto{OwnerID: "dueno", Apps: falsas})
+
+	texto, _ := invocar(t, r, "apps", map[string]any{"slug": "notion"})
+	if !strings.Contains(texto, "composio-gmail") || !strings.Contains(texto, "googlesheets") {
+		t.Errorf("no enumera las conectadas:\n%s", texto)
+	}
+}
