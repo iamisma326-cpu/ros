@@ -15,6 +15,7 @@ export const apiKeyModelProviders = [
   'fireworks',
   'groq',
   'huggingface',
+  'inception',
   'kimi-coding',
   'meta',
   'minimax',
@@ -125,6 +126,7 @@ export const modelProviderNames = {
   fireworks: 'Fireworks AI',
   groq: 'Groq',
   huggingface: 'Hugging Face',
+  inception: 'Inception Labs',
   'kimi-coding': 'Kimi Coding China',
   meta: 'Meta',
   minimax: 'MiniMax',
@@ -244,6 +246,11 @@ export const modelProviderInfo: Record<
   'moonshotai-cn': {
     keyUrl: 'platform.moonshot.cn/console/api-keys',
     env: 'MOONSHOT_CN_API_KEY',
+    catalog: 'account',
+  },
+  inception: {
+    keyUrl: 'platform.inceptionlabs.ai',
+    env: 'INCEPTION_API_KEY',
     catalog: 'account',
   },
   nvidia: { keyUrl: 'build.nvidia.com', env: 'NVIDIA_API_KEY', catalog: 'account' },

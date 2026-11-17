@@ -24,6 +24,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"sort"
 	"strconv"
@@ -64,6 +65,7 @@ var Proveedores = map[string]Proveedor{
 	"minimax":            {Nombre: "MiniMax", BaseURL: "https://api.minimax.io/v1"},
 	"baseten":            {Nombre: "Baseten", BaseURL: "https://inference.baseten.co/v1"},
 	"huggingface":        {Nombre: "Hugging Face", BaseURL: "https://router.huggingface.co/v1"},
+	"inception":          {Nombre: "Inception Labs", BaseURL: "https://api.inceptionlabs.ai/v1"},
 	"vercel-ai-gateway":  {Nombre: "Vercel AI Gateway", BaseURL: "https://ai-gateway.vercel.sh/v1"},
 	"qwen-token-plan":    {Nombre: "Qwen Token Plan", BaseURL: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"},
 	"qwen-token-plan-cn": {Nombre: "Qwen Token Plan China", BaseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1"},
@@ -548,7 +550,11 @@ func (s *ServicioModelos) verificarClave(ctx context.Context, provider, baseURL,
 			http.MethodGet, baseURL+"/key", nil)
 	case "nvidia":
 		// /models es publico; /chat/completions no. un token basta para saberlo
-		return s.probarConUnToken(ctx, provider, baseURL, clave, catalogo)
+		return s.probarConUnToken(ctx, provider, baseURL, clave, catalogo, "build.nvidia.com")
+	case "inception":
+		// misma trampa: la lista de mercury se puede pedir sin clave
+		return s.probarConUnToken(ctx, provider, baseURL, clave, catalogo,
+			"platform.inceptionlabs.ai")
 	case "huggingface":
 		return s.preguntarSiLaClaveVale(ctx, provider, clave, "huggingface.co/settings/tokens",
 			http.MethodGet, "https://huggingface.co/api/whoami-v2", nil)
@@ -593,11 +599,12 @@ func (s *ServicioModelos) preguntarSiLaClaveVale(ctx context.Context, provider, 
 
 // probarConUnToken gasta un token para saber si la clave sirve.
 //
-// es lo unico que contesta en nvidia: la lista de modelos es publica y el resto
-// de rutas no existe. se prueban como mucho tres modelos, porque alguno puede
-// estar retirado (410) y ese no dice nada de la clave.
+// es lo unico que contesta en los proveedores de catalogo publico: la lista de
+// modelos se puede pedir sin credenciales y el resto de rutas no existe. se
+// prueban como mucho tres modelos, porque alguno puede estar retirado (410) y
+// ese no dice nada de la clave.
 func (s *ServicioModelos) probarConUnToken(ctx context.Context, provider, baseURL, clave string,
-	catalogo []map[string]any) error {
+	catalogo []map[string]any, donde string) error {
 
 	candidatos := make([]string, 0, 3)
 	for _, m := range catalogo {
@@ -624,7 +631,7 @@ func (s *ServicioModelos) probarConUnToken(ctx context.Context, provider, baseUR
 		if err != nil {
 			return err
 		}
-		ultimo = s.preguntarSiLaClaveVale(ctx, provider, clave, "build.nvidia.com",
+		ultimo = s.preguntarSiLaClaveVale(ctx, provider, clave, donde,
 			http.MethodPost, baseURL+"/chat/completions", cuerpo)
 		if ultimo == nil {
 			return nil
@@ -635,7 +642,7 @@ func (s *ServicioModelos) probarConUnToken(ctx context.Context, provider, baseUR
 	}
 	// ninguno de los tres modelos pudo probar nada: se dice en vez de aceptar a
 	// ciegas
-	return fmt.Errorf("nvidia no me dejó comprobar la clave con ningún modelo: %w", ultimo)
+	return fmt.Errorf("%s no me dejó comprobar la clave con ningún modelo: %w", provider, ultimo)
 }
 
 // leerCatalogoDeModelos acepta las dos formas que se ven por ahí: `data` (openai
@@ -726,17 +733,22 @@ func tieneImagenes(modalities []string, modalidad string) bool {
 	return strings.Contains(modalidad, "image")
 }
 
-// porMillon pasa el precio por token (como lo da openrouter) a precio por
-// millon, que es como lo cuenta el tope de gasto.
+// porMillon pasa el precio por token (como lo dan openrouter e inception) a
+// precio por millon, que es como lo cuenta el tope de gasto.
+//
+// el cero es un precio, no un dato que falte: inception cobra 0 la salida de
+// mercury-decide, y decir "precio variable" ahi seria mentir.
 func porMillon(valor string) (float64, bool) {
 	if valor == "" {
 		return 0, false
 	}
 	n, err := strconv.ParseFloat(valor, 64)
-	if err != nil || n <= 0 {
+	if err != nil || n < 0 {
 		return 0, false
 	}
-	return n * 1_000_000, true
+	// el producto por millon arrastra ruido de coma flotante (0.1999999): se
+	// redondea a microdolares, que es la precision que tiene sentido enseñar
+	return math.Round(n*1_000_000*1e6) / 1e6, true
 }
 
 // elegidoPorDefecto decide con que modelo arranca el chat al conectar.

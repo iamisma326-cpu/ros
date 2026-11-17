@@ -193,6 +193,8 @@ function providerDescription(provider: ModelProvider) {
       return 'Modelos en tu cuenta de Cloudflare';
     case 'cloudflare-ai-gateway':
       return 'Modelos a través de tu gateway de Cloudflare';
+    case 'inception':
+      return 'Los modelos Mercury, con una clave de API';
     case 'compatible':
       return 'Ollama, LM Studio, vLLM or any other server';
     default:

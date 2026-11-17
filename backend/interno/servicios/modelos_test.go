@@ -561,3 +561,102 @@ func TestNvidiaPruebaOtroModeloSiElPrimeroEstaRetirado(t *testing.T) {
 		t.Errorf("probo %d modelos", intentos)
 	}
 }
+
+// el catalogo real de inception, recortado a dos modelos: la lista de mercury se
+// puede pedir sin clave, asi que no prueba nada por si sola.
+const catalogoDeInception = `{"data":[
+	{"id":"mercury-2","name":"Inception: Mercury 2","context_length":128000,
+	 "max_output_length":50000,
+	 "pricing":{"prompt":"0.00000025","completion":"0.00000075"}},
+	{"id":"mercury-decide","name":"Inception: Mercury Decide","context_length":65536,
+	 "pricing":{"prompt":"0.00000002","completion":"0"}}
+]}`
+
+func inceptionDeMentira(t *testing.T, rechaza bool) *httptest.Server {
+	t.Helper()
+	servidor := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/models":
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(catalogoDeInception))
+		case "/chat/completions":
+			if rechaza {
+				w.WriteHeader(http.StatusUnauthorized)
+				_, _ = w.Write([]byte(`{"error":{"message":"Incorrect API key provided","type":"authentication_error"}}`))
+				return
+			}
+			_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"pong"}}]}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(servidor.Close)
+	return servidor
+}
+
+// TestInceptionNoAceptaUnaClaveQueInceptionRechaza: su catalogo es publico, el
+// chat no.
+func TestInceptionNoAceptaUnaClaveQueInceptionRechaza(t *testing.T) {
+	servidor := inceptionDeMentira(t, true)
+	conProveedorDeMentira(t, "inception", servidor.URL)
+	almacen := nuevoAlmacenDeModelos()
+	s := servicioDeModelos(t, almacen, servidor)
+
+	err := s.Conectar(context.Background(), servicios.PeticionDeClave{
+		Provider: "inception", Key: "sk-inventada",
+	})
+	if err == nil || !strings.Contains(err.Error(), "no reconoce esa clave") {
+		t.Fatalf("acepto una clave que inception rechaza: %v", err)
+	}
+	if len(almacen.conexiones) != 0 || len(almacen.boveda) != 0 {
+		t.Error("guardo algo con una clave que inception no reconoce")
+	}
+}
+
+// TestElCatalogoDeInceptionSeLeeConPrecioYContexto: lo que devuelve inception
+// tiene la misma forma que openai, y el precio por token se pasa a precio por
+// millon, que es como lo cuenta el tope de gasto.
+func TestElCatalogoDeInceptionSeLeeConPrecioYContexto(t *testing.T) {
+	servidor := inceptionDeMentira(t, false)
+	conProveedorDeMentira(t, "inception", servidor.URL)
+	almacen := nuevoAlmacenDeModelos()
+	s := servicioDeModelos(t, almacen, servidor)
+
+	if err := s.Conectar(context.Background(), servicios.PeticionDeClave{
+		Provider: "inception", Key: "sk-buena-9999",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	var conexion modelos.ConexionDeModelo
+	for _, c := range almacen.conexiones {
+		conexion = c
+	}
+	var catalogo []struct {
+		ID            string `json:"id"`
+		ContextWindow int    `json:"contextWindow"`
+		Pricing       struct {
+			Input  float64 `json:"input"`
+			Output float64 `json:"output"`
+		} `json:"pricing"`
+	}
+	if err := json.Unmarshal(conexion.Modelos, &catalogo); err != nil {
+		t.Fatal(err)
+	}
+	if len(catalogo) != 2 || catalogo[0].ID != "mercury-2" {
+		t.Fatalf("el catalogo es %+v", catalogo)
+	}
+	if catalogo[0].ContextWindow != 128000 {
+		t.Errorf("la ventana de contexto es %d", catalogo[0].ContextWindow)
+	}
+	if catalogo[0].Pricing.Input != 0.25 || catalogo[0].Pricing.Output != 0.75 {
+		t.Errorf("el precio por millon es %+v", catalogo[0].Pricing)
+	}
+	// la salida gratis se lee como gratis (0), no como "precio variable"
+	if catalogo[1].Pricing.Output != 0 {
+		t.Errorf("mercury-decide tiene salida a %v", catalogo[1].Pricing.Output)
+	}
+	if catalogo[1].Pricing.Input != 0.02 {
+		t.Errorf("mercury-decide cobra %v por millon de entrada", catalogo[1].Pricing.Input)
+	}
+}

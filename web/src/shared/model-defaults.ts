@@ -14,6 +14,7 @@ export const agentModels: Partial<Record<ModelProvider, string>> = {
   'google-vertex': 'gemini-4-argon',
   groq: 'qwen/qwen3.8-27b',
   huggingface: 'moonshotai/Kimi-K3',
+  inception: 'mercury-2',
   'kimi-coding': 'k3',
   meta: 'muse-spark-1.3',
   minimax: 'MiniMax-M3',
