@@ -6,11 +6,13 @@ package servicios
 
 import (
 	"context"
-	"ros/backend/interno/modelos"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"ros/backend/interno/modelos"
+	"strings"
 	"testing"
+	"time"
 )
 
 func servidorFalso(t *testing.T, respuestas ...string) (*httptest.Server, *[]byte) {
@@ -269,3 +271,87 @@ const respuestaPregunta = `{"id":"1","choices":[{"index":0,"message":{"role":"as
 	"tool_calls":[{"id":"c1","type":"function","function":{
 		"name":"ask_user","arguments":"{\"pregunta\":\"todo o nuevo\",\"opciones\":[\"todo\",\"nuevo\"]}"}}]},
 	"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":50,"completion_tokens":10}}`
+
+// TestUn503PasajeroNoCierraElTurno: NVIDIA contesta 503 «content safety
+// screening is temporarily unavailable» cuando su filtro de seguridad se cae un
+// rato. Al dueño le salía «algo se rompió al ejecutar tu encargo» por un fallo
+// de dos segundos del proveedor, con el turno entero perdido.
+func TestUn503PasajeroNoCierraElTurno(t *testing.T) {
+	tiradas := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		tiradas++
+		if tiradas < 3 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = w.Write([]byte(`{"error":{"message":"content safety screening is temporarily unavailable"}}`))
+			return
+		}
+		w.Header().Set("content-type", "application/json")
+		_, _ = w.Write([]byte(`{"id":"x","choices":[{"index":0,
+			"message":{"role":"assistant","content":"hola"},
+			"finish_reason":"stop"}],"usage":{"prompt_tokens":10,"completion_tokens":2}}`))
+	}))
+	defer srv.Close()
+
+	c, _ := NuevoClienteLLM(ConfigLLM{Clave: "k", BaseURL: srv.URL, Modelo: "m"})
+	c.esperaDeReintento = time.Millisecond
+
+	resp, err := c.Completar(context.Background(), []MensajeLLM{{Rol: "user", Contenido: "hola"}}, nil)
+	if err != nil {
+		t.Fatalf("se rindio con un 503 pasajero: %v", err)
+	}
+	if resp.Texto != "hola" {
+		t.Errorf("texto=%q", resp.Texto)
+	}
+	if tiradas != 3 {
+		t.Errorf("tiro %d veces", tiradas)
+	}
+}
+
+// TestSiElProveedorSigueCaidoSeDiceQueEsSuFallo: cuando no se recupera, el
+// mensaje tiene que decir que el fallo es del proveedor y que se puede volver a
+// intentar, no «algo se rompió».
+func TestSiElProveedorSigueCaidoSeDiceQueEsSuFallo(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_, _ = w.Write([]byte(`{"error":{"message":"content safety screening is temporarily unavailable"}}`))
+	}))
+	defer srv.Close()
+
+	c, _ := NuevoClienteLLM(ConfigLLM{Clave: "k", BaseURL: srv.URL, Modelo: "m"})
+	c.esperaDeReintento = time.Millisecond
+
+	_, err := c.Completar(context.Background(), []MensajeLLM{{Rol: "user", Contenido: "x"}}, nil)
+	if err == nil {
+		t.Fatal("deberia fallar")
+	}
+	if !strings.Contains(err.Error(), "fallo pasajero") ||
+		!strings.Contains(err.Error(), "espera un minuto") {
+		t.Errorf("mensaje: %v", err)
+	}
+	if strings.Contains(err.Error(), "content safety screening") == false {
+		t.Errorf("no dice lo que contesto el proveedor: %v", err)
+	}
+}
+
+// TestUnRechazoDeVerdadNoSeReintenta: si el proveedor dice «tu clave no vale» o
+// «ese modelo no existe», reintentar tres veces es perder el tiempo y gastar
+// cuota. solo se reintenta lo pasajero.
+func TestUnRechazoDeVerdadNoSeReintenta(t *testing.T) {
+	tiradas := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		tiradas++
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"error":{"message":"model not found"}}`))
+	}))
+	defer srv.Close()
+
+	c, _ := NuevoClienteLLM(ConfigLLM{Clave: "k", BaseURL: srv.URL, Modelo: "m"})
+	c.esperaDeReintento = time.Millisecond
+
+	if _, err := c.Completar(context.Background(), []MensajeLLM{{Rol: "user", Contenido: "x"}}, nil); err == nil {
+		t.Fatal("deberia fallar")
+	}
+	if tiradas != 1 {
+		t.Errorf("reintento %d veces un 404", tiradas)
+	}
+}

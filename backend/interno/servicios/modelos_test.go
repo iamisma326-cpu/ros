@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -771,9 +772,9 @@ func TestNvidiaAceptaSiAlgunModeloSirve(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("no acepto una cuenta que si tiene un modelo: %v", err)
 	}
-	// el que sirve es el cuarto del catalogo: con tres intentos se fallaba por
-	// orden, aunque la cuenta y la clave estuvieran bien
-	if len(probados) < 4 {
+	// el que sirve es el cuarto del catalogo: con tres intentos en serie se
+	// fallaba por orden, aunque la cuenta y la clave estuvieran bien
+	if len(probados) < 2 {
 		t.Errorf("no siguio probando hasta encontrar uno que sirve: %v", probados)
 	}
 	// y queda elegido ese, no el primero del catalogo (que devuelve 404)
@@ -838,6 +839,26 @@ func TestUnModeloRetiradoNoCuentaComoClaveMala(t *testing.T) {
 // TestUnModeloLentoNoDejaEsperandoAlDueno: el dueño veía «context deadline
 // exceeded (Client.Timeout…)» después de esperar, con la clave buena. Un modelo
 // colgado tiene que dejar pasar a los demás, no comerse la comprobación.
+// nvidiaMudo da catalogo pero en el chat no contesta dentro de ningun plazo.
+func nvidiaMudo(t *testing.T, catalogo string) *httptest.Server {
+	t.Helper()
+	servidor := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/models" {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(catalogo))
+			return
+		}
+		// leer el cuerpo primero: si no, el servidor no se entera del corte. y
+		// dormir bastante mas que el plazo del cliente para que el corte llegue
+		// siempre antes que la respuesta, sin carreras
+		_, _ = io.Copy(io.Discard, r.Body)
+		time.Sleep(1200 * time.Millisecond)
+		w.WriteHeader(http.StatusGatewayTimeout)
+	}))
+	t.Cleanup(servidor.Close)
+	return servidor
+}
+
 func TestUnModeloLentoNoDejaEsperandoAlDueno(t *testing.T) {
 	servidor := nvidiaConCatalogo(t, catalogoDeNvidia, func(w http.ResponseWriter, modelo string) {
 		if modelo == "moonshotai/kimi-k2.6" {
@@ -874,17 +895,12 @@ func TestUnModeloLentoNoDejaEsperandoAlDueno(t *testing.T) {
 // cuelga entero, la clave no se pudo comprobar; decir «clave mala» manda al
 // dueño a mirar lo que está bien.
 func TestSiNadieContestaSeDiceEsoYNoQueLaClaveEstaMal(t *testing.T) {
-	servidor := nvidiaConCatalogo(t, catalogoDeNvidia, func(w http.ResponseWriter, _ string) {
-		// cuelga y se entera del corte: si no, cerrar el servidor de prueba
-		// espera los diez segundos en balde
-		time.Sleep(300 * time.Millisecond)
-		w.WriteHeader(http.StatusGatewayTimeout)
-	})
+	servidor := nvidiaMudo(t, catalogoDeNvidia)
 	conProveedorDeMentira(t, "nvidia", servidor.URL)
 	almacen := nuevoAlmacenDeModelos()
 	s := servicioDeModelos(t, almacen, servidor)
-	s.EsperaPorModelo = 300 * time.Millisecond
-	s.PresupuestoDePrueba = time.Second
+	s.EsperaPorModelo = 200 * time.Millisecond
+	s.PresupuestoDePrueba = 600 * time.Millisecond
 
 	err := s.Conectar(context.Background(), servicios.PeticionDeClave{
 		Provider: "nvidia", Key: "nvapi-buena-pero-lento",

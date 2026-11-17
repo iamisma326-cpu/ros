@@ -20,7 +20,8 @@ func TestElErrorDelProveedorSeTraduceAAlgoQueSePuedeHacer(t *testing.T) {
 		{401, "Incorrect API key provided", "rechazó la clave"},
 		{429, "Provider returned error", "limitando las peticiones"},
 		{404, "model not found", "ya no existe"},
-		{500, "boom", "el modelo no contestó"},
+		{500, "boom", "fallo pasajero"},
+		{503, "content safety screening is temporarily unavailable", "fallo pasajero"},
 	}
 	for _, caso := range casos {
 		err := traducirErrorDelProveedor(&openai.APIError{
@@ -31,7 +32,7 @@ func TestElErrorDelProveedorSeTraduceAAlgoQueSePuedeHacer(t *testing.T) {
 			t.Errorf("el %d dio %q y se esperaba %q", caso.codigo, err, caso.esperado)
 		}
 		// el mensaje del proveedor no se pierde: es el que dice cual es el problema
-		if caso.codigo != 500 && !strings.Contains(err.Error(), caso.mensaje) {
+		if !strings.Contains(err.Error(), caso.mensaje) {
 			t.Errorf("el %d perdio el mensaje del proveedor: %q", caso.codigo, err)
 		}
 	}

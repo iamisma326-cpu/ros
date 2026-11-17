@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	openai "github.com/sashabaranov/go-openai"
 )
@@ -76,6 +77,13 @@ type ConfigLLM struct {
 	PrecioSalidaUSD  float64
 }
 
+func (c *ClienteOpenAICompatible) espera(intento int) time.Duration {
+	if c.esperaDeReintento > 0 {
+		return c.esperaDeReintento
+	}
+	return esperaDeReintento(intento)
+}
+
 // ErrSinLLM se devuelve cuando no hay clave configurada.
 var ErrSinLLM = errors.New("no hay clave del modelo configurada")
 
@@ -84,6 +92,8 @@ type ClienteOpenAICompatible struct {
 	c      *openai.Client
 	modelo string
 	maximo int
+	// esperaDeReintento acorta la espera entre tiradas en pruebas
+	esperaDeReintento time.Duration
 
 	PrecioEntradaUSD float64
 	PrecioSalidaUSD  float64
@@ -119,6 +129,38 @@ func NuevoClienteLLM(cfg ConfigLLM) (*ClienteOpenAICompatible, error) {
 	}, nil
 }
 
+// codigoDelError saca el status del proveedor del error del cliente, que es
+// donde viene escondido.
+func codigoDelError(err error) (int, string) {
+	var apiErr *openai.APIError
+	if errors.As(err, &apiErr) {
+		return apiErr.HTTPStatusCode, apiErr.Message
+	}
+	var reqErr *openai.RequestError
+	if errors.As(err, &reqErr) {
+		return reqErr.HTTPStatusCode, reqErr.Error()
+	}
+	return 0, err.Error()
+}
+
+// falloPasajero dice si merece la pena volver a preguntar: el proveedor esta
+// caido un momento o nos esta frenando, y la peticion no llego a ejecutarse.
+//
+// el 503 de nvidia («content safety screening is temporarily unavailable») es
+// el caso tipico: su filtro de seguridad se cae un rato y contesta el chat con
+// un 503. al dueno le salia «algo se rompio al ejecutar tu encargo» por un fallo
+// de dos segundos de nvidia.
+func falloPasajero(codigo int) bool {
+	switch codigo {
+	case http.StatusRequestTimeout, http.StatusTooEarly, http.StatusTooManyRequests,
+		http.StatusInternalServerError, http.StatusBadGateway,
+		http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		return true
+	}
+	// sin codigo: se corto la conexion
+	return codigo == 0
+}
+
 // traducirErrorDelProveedor convierte el status del proveedor en algo que se
 // pueda leer y accionar.
 //
@@ -127,18 +169,7 @@ func NuevoClienteLLM(cfg ConfigLLM) (*ClienteOpenAICompatible, error) {
 // available credits"). el dueno no tiene por que saber que 402 es saldo: se le
 // dice lo que puede hacer.
 func traducirErrorDelProveedor(err error) error {
-	codigo, mensaje := 0, err.Error()
-	var apiErr *openai.APIError
-	if errors.As(err, &apiErr) {
-		codigo = apiErr.HTTPStatusCode
-		mensaje = apiErr.Message
-	} else {
-		var reqErr *openai.RequestError
-		if errors.As(err, &reqErr) {
-			codigo = reqErr.HTTPStatusCode
-			mensaje = reqErr.Error()
-		}
-	}
+	codigo, mensaje := codigoDelError(err)
 
 	switch codigo {
 	case http.StatusPaymentRequired:
@@ -152,8 +183,26 @@ func traducirErrorDelProveedor(err error) error {
 			"o prueba otro modelo (%s)", mensaje)
 	case http.StatusNotFound:
 		return fmt.Errorf("ese modelo ya no existe en el proveedor: elige otro (%s)", mensaje)
+	case http.StatusInternalServerError, http.StatusBadGateway,
+		http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		return fmt.Errorf("el proveedor está teniendo un fallo pasajero (%d: %s). "+
+			"Lo reintenté y siguió igual: espera un minuto y vuelve a pedírmelo",
+			codigo, recortarTexto(mensaje, 160))
+	case http.StatusBadRequest:
+		return fmt.Errorf("el proveedor rechazó la petición: %s", recortarTexto(mensaje, 200))
 	}
 	return fmt.Errorf("el modelo no contestó: %w", err)
+}
+
+// intentosDeProveedor: tres tiradas ante un fallo pasajero. la primera es la
+// normal; las otras dos cubren el rato que el proveedor tarda en recuperarse.
+const intentosDeProveedor = 3
+
+// esperaDeReintento es lo que se espera entre tiradas: medio segundo y luego
+// segundo y medio. suficiente para un 503 de dos segundos, corto para no dejar
+// la pantalla parada.
+func esperaDeReintento(intento int) time.Duration {
+	return time.Duration(intento) * 500 * time.Millisecond
 }
 
 // Completar hace una llamada al modelo y traduce la respuesta.
@@ -167,7 +216,23 @@ func (c *ClienteOpenAICompatible) Completar(ctx context.Context, mensajes []Mens
 		peticion.Tools = aHerramientasOpenAI(herramientas)
 	}
 
-	resp, err := c.c.CreateChatCompletion(ctx, peticion)
+	var resp openai.ChatCompletionResponse
+	var err error
+	for intento := 1; intento <= intentosDeProveedor; intento++ {
+		resp, err = c.c.CreateChatCompletion(ctx, peticion)
+		if err == nil {
+			break
+		}
+		codigo, _ := codigoDelError(err)
+		if !falloPasajero(codigo) || intento == intentosDeProveedor {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return RespuestaLLM{}, traducirErrorDelProveedor(err)
+		case <-time.After(c.espera(intento)):
+		}
+	}
 	if err != nil {
 		return RespuestaLLM{}, traducirErrorDelProveedor(err)
 	}
