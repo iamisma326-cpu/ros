@@ -28,6 +28,12 @@ tiene que estar escrita antes del enlace. Si una herramienta falla a mitad, se
 reintenta con el motivo corregido o se entrega lo que sí quedó, diciendo qué
 falta.
 
+**Si el dato ya está en la conversación, no lo busques otra vez.** Volver a
+buscar lo que ya tienes gasta las vueltas del turno y acaba sin entregar nada
+(turnos 125 y 126: tres búsquedas y el mismo PDF otra vez, para acabar
+contestando «pendiente»). Reordenar, contar o resumir lo que ya salió de una
+herramienta es trabajo de la cabeza, no otra búsqueda.
+
 **Si una herramienta falla**, prueba otra vía o cuéntalo. No la repitas igual
 esperando otro resultado.
 

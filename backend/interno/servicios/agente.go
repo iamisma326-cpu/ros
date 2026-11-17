@@ -221,6 +221,9 @@ type ResultadoAgente struct {
 	// esperando y no se cierra
 	Pregunta *modelos.Pregunta
 	Vueltas  int
+	// SeQuedoCallado marca que ya se le pidio una vuelta mas al modelo por
+	// devolver una respuesta vacia. la segunda vez no se insiste: se falla
+	SeQuedoCallado bool
 }
 
 // Ejecutar corre el turno hasta que el modelo termina.
@@ -319,15 +322,38 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 
 		// sin herramientas pedidas, el modelo termino de pensar
 		if len(resp.Llamadas) == 0 {
-			a.anotar(ctx, in.TurnoID, modelos.EventoTurno{
-				Tipo: modelos.EventoMensaje, Contenido: resp.Texto,
-			})
-			if respuesta == "" && resp.Texto != "" {
-				// el modelo contesto sin llamar a send_message: se entrega
-				// igual, porque perder la respuesta es peor que entregarla
-				respuesta = resp.Texto
+			if texto := strings.TrimSpace(resp.Texto); texto != "" {
+				a.anotar(ctx, in.TurnoID, modelos.EventoTurno{
+					Tipo: modelos.EventoMensaje, Contenido: texto,
+				})
+				if respuesta == "" {
+					// el modelo contesto sin llamar a send_message: se entrega
+					// igual, porque perder la respuesta es peor que entregarla
+					respuesta = texto
+				}
+				break
 			}
-			break
+			// silencio: ni texto ni herramienta. no es una respuesta.
+			//
+			// en produccion (turnos 125 y 126) el modelo devolvio una vuelta
+			// vacia y el turno cerro en blanco: el dueño se quedo mirando una
+			// pantalla quieta, sin mensaje y sin poder saber que paso. se le
+			// pide una vez mas; si vuelve a callarse, el turno falla con un
+			// motivo visible en vez de terminar vacio.
+			if res.SeQuedoCallado {
+				return res, fmt.Errorf("el modelo no devolvio texto ni herramienta en la ultima vuelta")
+			}
+			res.SeQuedoCallado = true
+			a.anotar(ctx, in.TurnoID, modelos.EventoTurno{
+				Tipo:      modelos.EventoError,
+				Contenido: "el modelo no dijo nada: se le pide una vuelta mas",
+			})
+			mensajes = append(mensajes, MensajeLLM{
+				Rol: "user",
+				Contenido: "No escribiste nada. Si ya tienes el resultado, entrégalo ahora con " +
+					"`send_message`. Si te falta un dato, dilo y sigue trabajando en el mismo turno.",
+			})
+			continue
 		}
 
 		// ya se gasto lo maximo: no se le da otra vuelta al modelo
@@ -393,8 +419,10 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 		}
 	}
 
-	if res.Vueltas >= limite && respuesta == "" {
-		return res, fmt.Errorf("el agente no termino en %d vueltas", limite)
+	// un turno `done` sin una palabra es peor que un turno fallado: el dueño
+	// no ve nada y no puede distinguir "no hizo nada" de "esta roto"
+	if respuesta == "" {
+		return res, fmt.Errorf("el agente cerro el turno sin decir nada (turno %d)", in.TurnoID)
 	}
 	return res, nil
 }
@@ -404,10 +432,16 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 // devuelve vacio si tampoco asi contesta: es mejor un error que una respuesta
 // inventada.
 func (a *Agente) contestarSinHerramientas(ctx context.Context, mensajes []MensajeLLM, turnoID int64, res *ResultadoAgente) string {
+	// el texto viejo pedia "lo que hiciste y lo que quedo pendiente", y eso es
+	// exactamente lo que devolvia: una lista de tareas por hacer en vez del
+	// trabajo (turno 126: "Pendiente: separar los estudiantes por carrera").
+	// ahora se le pide el resultado, no el parte de guerra.
 	cierre := append(append([]MensajeLLM(nil), mensajes...), MensajeLLM{
 		Rol: "user",
-		Contenido: "Se acabó el presupuesto de herramientas de este turno. Contesta ahora, en texto, " +
-			"con lo que ya hiciste y lo que quedó pendiente. No pidas nada más.",
+		Contenido: "Se acabó el presupuesto de herramientas de este turno. Contestá ahora, en texto, " +
+			"con el resultado que ya tienes: los datos, nombres y cifras tal como salieron de las " +
+			"herramientas. No escribas una lista de lo que falta hacer ni pidas herramientas nuevas. " +
+			"Si algo quedó incompleto, entrega lo que sí tienes y dilo en una sola frase al final.",
 	})
 	resp, err := a.LLM.Completar(ctx, cierre, nil)
 	if err != nil {

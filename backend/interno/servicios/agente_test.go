@@ -556,3 +556,85 @@ func (appsGrandesPorTamano) ListarApps(context.Context, string) ([]modelos.AppDe
 func (appsGrandesPorTamano) LlamarApp(context.Context, string, string, string, map[string]any) (string, error) {
 	return "ok", nil
 }
+
+// Una vuelta vacia no es una respuesta: se le pide una vez mas, y si contesta,
+// el turno entrega eso.
+//
+// En produccion (turno 125) el modelo devolvio texto vacio y sin herramientas,
+// el turno cerro `done` con la respuesta en blanco y el dueño se quedo mirando
+// una pantalla quieta, sin mensaje y sin error.
+func TestUnaVueltaVaciaSeReintentaYNoCierraEnBlanco(t *testing.T) {
+	llm := &llmFalso{respuestas: []RespuestaLLM{
+		{Texto: ""},
+		{Texto: "aquí está el resultado"},
+	}}
+	repo := &repoFalso{}
+	a := &Agente{LLM: llm, Repo: repo, Herramientas: &ejecutorFalso{}}
+
+	res, err := a.Ejecutar(context.Background(), EntradaAgente{ChatJID: "j", Instruccion: "hazlo"}, transporteNulo{})
+	if err != nil {
+		t.Fatalf("no deberia fallar: %v", err)
+	}
+	if res.Respuesta != "aquí está el resultado" {
+		t.Errorf("respuesta=%q", res.Respuesta)
+	}
+	if res.Vueltas != 2 {
+		t.Errorf("vueltas=%d, queria 2 (la vacia y la buena)", res.Vueltas)
+	}
+	// el empujon tiene que llegarle al modelo
+	ultimo := llm.mensajes[len(llm.mensajes)-1]
+	texto := ultimo[len(ultimo)-1].Contenido
+	if !strings.Contains(texto, "No escribiste nada") {
+		t.Errorf("no se le pidio otra vez: %q", texto)
+	}
+}
+
+// Si se calla dos veces, el turno falla con un motivo. Un `done` vacio es peor:
+// el dueño no distingue "no hizo nada" de "está roto".
+func TestDosVueltasVaciasFallanElTurno(t *testing.T) {
+	llm := &llmFalso{respuestas: []RespuestaLLM{{Texto: ""}, {Texto: "   "}}}
+	a := &Agente{LLM: llm, Repo: &repoFalso{}, Herramientas: &ejecutorFalso{}}
+
+	res, err := a.Ejecutar(context.Background(), EntradaAgente{ChatJID: "j", Instruccion: "hazlo"}, transporteNulo{})
+	if err == nil {
+		t.Fatalf("queria error, respuesta=%q", res.Respuesta)
+	}
+	if !strings.Contains(err.Error(), "no devolvio texto") {
+		t.Errorf("error poco claro: %v", err)
+	}
+}
+
+// El cierre por limite de vueltas pide el resultado, no la lista de pendientes.
+//
+// El texto anterior ("lo que ya hiciste y lo que quedó pendiente") es lo que
+// devolvio el turno 126: «Pendiente: separar los estudiantes por carrera», es
+// decir, el parte de guerra en vez del trabajo.
+func TestElCierrePideElResultadoYNoLoQueFalta(t *testing.T) {
+	llm := &llmFalso{respuestas: []RespuestaLLM{
+		{Llamadas: []LlamadaHerramienta{{ID: "c1", Nombre: "skills", Argumentos: `{}`}}},
+		{Llamadas: []LlamadaHerramienta{{ID: "c2", Nombre: "skills", Argumentos: `{}`}}},
+		{Texto: "los nombres son A, B y C"},
+	}}
+	a := &Agente{
+		LLM:           llm,
+		Repo:          &repoFalso{},
+		Herramientas:  &ejecutorFalso{defs: []DefinicionHerramienta{{Nombre: "skills"}}},
+		LimiteVueltas: 2,
+	}
+
+	res, err := a.Ejecutar(context.Background(), EntradaAgente{ChatJID: "j", Instruccion: "hazlo"}, transporteNulo{})
+	if err != nil {
+		t.Fatalf("no deberia fallar: %v", err)
+	}
+	if res.Respuesta != "los nombres son A, B y C" {
+		t.Errorf("respuesta=%q", res.Respuesta)
+	}
+	cierre := llm.mensajes[len(llm.mensajes)-1]
+	texto := cierre[len(cierre)-1].Contenido
+	if strings.Contains(texto, "quedó pendiente") {
+		t.Errorf("el cierre sigue pidiendo la lista de pendientes: %q", texto)
+	}
+	if !strings.Contains(texto, "resultado que ya tienes") {
+		t.Errorf("el cierre no pide el resultado: %q", texto)
+	}
+}
