@@ -206,17 +206,21 @@ func (s *ServicioApps) ConectarComposioSinAuth(ctx context.Context, ownerID, api
 }
 
 // toolkitSinAuth dice si un toolkit funciona sin que nadie autorice nada.
+//
+// se pide la lista entera y no `?slug=`: para el mismo toolkit la api contesta
+// cosas distintas segun el filtro (`composio_search` sale con `no_auth: true`
+// en la lista y `OAUTH2` cuando se pide por slug), y la que dice la verdad es
+// la lista: ejecutar sin cuenta funciona.
 func (s *ServicioApps) toolkitSinAuth(ctx context.Context, clave, toolkit string) (bool, error) {
-	crudo, err := s.composioPedir(ctx, clave, http.MethodGet,
-		fmt.Sprintf("/toolkits?slug=%s&limit=20", toolkit), nil)
+	crudo, err := s.composioPedir(ctx, clave, http.MethodGet, "/toolkits?limit=1000", nil)
 	if err != nil {
 		return false, err
 	}
 	var lista struct {
 		Items []struct {
-			Slug       string   `json:"slug"`
-			AuthModos  []string `json:"auth_schemes"`
-			SinAuthPor string   `json:"no_auth"`
+			Slug      string   `json:"slug"`
+			AuthModos []string `json:"auth_schemes"`
+			SinAuth   bool     `json:"no_auth"`
 		} `json:"items"`
 	}
 	if err := json.Unmarshal(crudo, &lista); err != nil {
@@ -226,6 +230,9 @@ func (s *ServicioApps) toolkitSinAuth(ctx context.Context, clave, toolkit string
 		// el filtro de la api no siempre filtra: se comprueba aqui
 		if !strings.EqualFold(t.Slug, toolkit) {
 			continue
+		}
+		if t.SinAuth {
+			return true, nil
 		}
 		for _, modo := range t.AuthModos {
 			if strings.EqualFold(modo, "NO_AUTH") {

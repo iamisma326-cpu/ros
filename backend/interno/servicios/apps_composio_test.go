@@ -46,7 +46,7 @@ func (c *composioFalso) servidor(t *testing.T) *httptest.Server {
 		_, _ = w.Write([]byte(`{"items":[
 			{"slug":"gmail","name":"Gmail","auth_schemes":["OAUTH2"]},
 			{"slug":"slack","name":"Slack","auth_schemes":["OAUTH2"]},
-			{"slug":"composio_search","name":"Composio Search","auth_schemes":["NO_AUTH"]}
+			{"slug":"composio_search","name":"Composio Search","auth_schemes":["NO_AUTH"],"no_auth":true}
 		]}`))
 	})
 
