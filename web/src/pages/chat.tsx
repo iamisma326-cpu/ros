@@ -132,7 +132,8 @@ function Working({
 }) {
   const found = writing ? undefined : items.find((item) => !item.background && !item.taskId);
   const chat = found?.doing === 'queued' ? undefined : found;
-  const thinking = Boolean(found) || (sending && !writing);
+  // mientras haya algo en marcha el aviso se queda: escribir no lo apaga
+  const thinking = Boolean(found) || sending;
   const receipt = items.some((item) => !item.background && item.received)
     ? 'Recibido. Lo leo en cuanto termine este paso.'
     : null;
@@ -356,6 +357,12 @@ export function Chat({
   );
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  // Espera local: el aviso de «trabajando» sale desde que se pulsa enviar y no
+  // se va hasta que llega una respuesta. Antes dependía de la actividad en vivo
+  // y de los turnos, y entre el POST y el primer evento quedaban segundos sin
+  // nada en pantalla. Esto no depende del SSE.
+  const [esperaDesde, setEsperaDesde] = useState<number | null>(null);
+  const esperaBase = useRef<string | null>(null);
   const [error, setError] = useState('');
   const [connectionNotice, setConnectionNotice] = useState<{
     text: string;
@@ -791,6 +798,13 @@ export function Chat({
       // un turno colgado no puede dejar el aviso girando para siempre
       Date.now() - Date.parse(turn.createdAt) < 10 * 60_000,
   );
+  const ultimaRespuesta = persistedMessages.findLast((item) => item.role === 'assistant')?.id ?? null;
+  useEffect(() => {
+    if (esperaDesde === null) return;
+    if (ultimaRespuesta !== esperaBase.current) setEsperaDesde(null);
+  }, [ultimaRespuesta, esperaDesde]);
+  // un turno colgado no puede dejar el aviso girando para siempre
+  const esperaViva = esperaDesde !== null && Date.now() - esperaDesde < 10 * 60_000;
   const persistedStreams = new Set(allMessages.map((message) => message.streamId).filter(Boolean));
   const streamEntries = Object.entries(streams).filter(
     ([id, value]) => value && !persistedStreams.has(id),
@@ -1326,6 +1340,8 @@ export function Chat({
     historyVersion.current++;
     setLoadingHistory(false);
     setSending(true);
+    esperaBase.current = persistedMessages.findLast((item) => item.role === 'assistant')?.id ?? null;
+    setEsperaDesde(Date.now());
     if (!directAnswer) setError('');
     stickToBottom.current = true;
     const seenMessageId = persistedMessages.findLast((item) => item.role === 'assistant')?.id;
@@ -1599,6 +1615,7 @@ export function Chat({
         sendQueue.current = Promise.resolve(true);
         setSending(false);
       }
+      if (failed) setEsperaDesde(null);
     }
   }
   useEffect(() => {
@@ -2367,7 +2384,7 @@ export function Chat({
               ) : (
                 <Working
                   items={connected ? (holding && finishing ? [finishing, ...live] : live) : []}
-                  sending={sending || esperando}
+                  sending={sending || esperando || esperaViva}
                   writing={Boolean(streamEntries.length) && finishing?.doing !== 'tool'}
                   quiet={!streamEntries.length}
                 />
