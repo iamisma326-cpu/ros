@@ -90,110 +90,6 @@ export interface Activity {
   background?: true;
   runId?: string;
 }
-export interface VaultLoginEntry {
-  kind: 'login';
-  id: string;
-  label: string;
-  origin: string;
-  usernameHint: string;
-  identifierLabel?: string;
-  updatedAt: string;
-}
-export interface VaultCardEntry {
-  kind: 'card';
-  id: string;
-  label: string;
-  brand: string;
-  last4: string;
-  expiryMonth: number;
-  expiryYear: number;
-  updatedAt: string;
-}
-export type VaultEntry = VaultLoginEntry | VaultCardEntry;
-export type VaultListEntry =
-  (VaultLoginEntry & { username: string; unreadable?: true }) | VaultCardEntry;
-export interface VaultLoginDetails extends VaultLoginEntry {
-  username: string;
-  hasPassword: boolean;
-  hasAuthenticator: boolean;
-}
-interface VaultCardDetails extends VaultCardEntry {
-  cardholder: string;
-}
-export type VaultEntryDetails = VaultLoginDetails | VaultCardDetails;
-export interface VaultEntryPassword {
-  password: string;
-}
-export interface VaultCardNumber {
-  cardNumber: string;
-}
-export type VaultActivityReason =
-  | 'asked'
-  | 'schedule'
-  | 'always'
-  | 'allowed'
-  | 'revoked'
-  | 'entered'
-  | 'picked'
-  | 'mailbox'
-  | 'readonly'
-  | 'background'
-  | 'injection'
-  | 'unrequested'
-  | 'rule'
-  | 'payment'
-  | 'code_typed'
-  | 'said_yes'
-  | 'owner';
-export interface VaultActivityEntry {
-  id: string;
-  at: string;
-  action:
-    | 'sign_in'
-    | 'session'
-    | 'code'
-    | 'held'
-    | 'asked'
-    | 'card'
-    | 'uncertain'
-    | 'permission'
-    | 'reveal';
-  origin: string;
-  itemId?: string;
-  itemKind?: 'login' | 'session' | 'card';
-  amount?: { minor: number; currency: string };
-  task: string;
-  reason: VaultActivityReason;
-  because?: TrustBecause;
-}
-export interface VaultActivity {
-  week: { signIns: number; payments: number; held: number };
-  entries: VaultActivityEntry[];
-  next?: { at: string; id: string };
-}
-export interface VaultPaymentCard {
-  id: string;
-  version: string;
-  label: string;
-  brand: string;
-  last4: string;
-}
-export interface VaultImportResult {
-  imported: number;
-  existing: number;
-  skipped: number;
-  authenticatorKeys: number;
-}
-
-export interface VaultSession {
-  kind: 'session';
-  id: string;
-  label: string;
-  origin: string;
-  url: string;
-  state: 'pending' | 'saved' | 'needs_sign_in' | 'disconnecting';
-  checkedAt?: string;
-}
 export interface CredentialRequest {
   id: string;
   turnId: string;
@@ -203,7 +99,7 @@ export interface CredentialRequest {
   methods?: { id: string; label: string }[];
   fields?: { kind: 'identifier' | 'password' | 'otp'; selector: string; label: string }[];
   status: 'pending' | 'entering' | 'uncertain' | 'filled' | 'expired';
-  savedEntries?: (VaultLoginEntry & { username: string })[];
+  savedEntries?: { id: string; label: string; username: string }[];
   username?: string;
   passwordManager?: { name: string; account?: string };
 }

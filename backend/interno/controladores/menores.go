@@ -20,7 +20,6 @@ import (
 // ControladorMenores sirve lo que no tiene pantalla propia.
 type ControladorMenores struct {
 	Prefs   *repositorios.RepoPreferencias
-	Boveda  *repositorios.RepoBoveda
 	OwnerID string
 	// LLMListo y Proveedor/Modelo alimentan /api/account/prepare
 	LLMListo  bool

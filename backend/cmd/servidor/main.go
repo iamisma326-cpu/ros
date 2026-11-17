@@ -262,26 +262,25 @@ func main() {
 		Agente:      agenteCtl,
 		Apps:        nuevoControladorApps(conf, repositorios.NuevoRepoAgente(pool)),
 		Interfaz: &controladores.ControladorInterfaz{
-			Repo:      repositorios.NuevoRepoAgente(pool),
-			Turnos:    servTurnos,
-			Difusor:   difusor,
-			OwnerID:   conf.AgenteDueno,
-			Token:     conf.TokenCRM,
-			Proveedor: proveedorVisible(conf.LLMBaseURL),
+			Repo:       repositorios.NuevoRepoAgente(pool),
+			Turnos:     servTurnos,
+			Difusor:    difusor,
+			OwnerID:    conf.AgenteDueno,
+			Token:      conf.TokenCRM,
+			Proveedor:  proveedorVisible(conf.LLMBaseURL),
 			Modelo:     conf.LLMModelo,
 			LLMListo:   servTurnos != nil,
 			ModelosSvc: modeloSvc,
 			Prefs:      repositorios.NuevoRepoPreferencias(pool),
 			Adjuntos:   repositorios.NuevoRepoAdjuntos(pool),
 			Confianza:  repositorios.NuevoRepoConfianza(pool),
-			ModoDev:   os.Getenv("ROS_MODO_DEV") == "true",
+			ModoDev:    os.Getenv("ROS_MODO_DEV") == "true",
 		},
 		Voz: &controladores.ControladorVoz{
 			Prefs: repositorios.NuevoRepoPreferencias(pool),
 		},
 		Menores: &controladores.ControladorMenores{
 			Prefs:     repositorios.NuevoRepoPreferencias(pool),
-			Boveda:    repositorios.NuevoRepoBoveda(pool),
 			OwnerID:   conf.AgenteDueno,
 			LLMListo:  servTurnos != nil,
 			Proveedor: proveedorVisible(conf.LLMBaseURL),
@@ -302,11 +301,6 @@ func main() {
 		},
 		Habilidades: &controladores.ControladorHabilidades{
 			Directorio: conf.DirectorioHabilidades,
-		},
-		Boveda: &controladores.ControladorBoveda{
-			Repo:    repositorios.NuevoRepoBoveda(pool),
-			Boveda:  bovedaDe(conf),
-			OwnerID: conf.AgenteDueno,
 		},
 		Canales: &controladores.ControladorCanales{
 			WA:            wa,
@@ -597,9 +591,9 @@ func nuevoServicioModelos(conf *configuracion.Configuracion, pool *pgxpool.Pool)
 		return nil
 	}
 	return &servicios.ServicioModelos{
-		Repo:     repositorios.NuevoRepoAgente(pool),
-		Boveda:   boveda,
-		OwnerID:  conf.AgenteDueno,
+		Repo:    repositorios.NuevoRepoAgente(pool),
+		Boveda:  boveda,
+		OwnerID: conf.AgenteDueno,
 		Entorno: servicios.ConfigLLM{
 			Clave:            conf.LLMClave,
 			BaseURL:          conf.LLMBaseURL,

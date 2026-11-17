@@ -2,7 +2,6 @@ import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import { ArrowLeft } from './components/icons';
 import { Chat } from './pages/chat';
 import { Usage } from './pages/usage';
-import { Vault } from './pages/vault';
 import { Skills } from './pages/skills';
 import { Apps } from './pages/apps';
 import { Channels } from './pages/channels';
@@ -173,8 +172,6 @@ function Workspace({
   }, []);
   useEffect(() => {
     prefetchPageData([
-      '/api/vault',
-      '/api/vault/activity',
       '/api/trust',
       '/api/tasks',
       '/api/schedules',
@@ -262,12 +259,7 @@ function Workspace({
                 <ChatSkeleton />
               )}
             </div>
-            {(path === '/usage' || path === '/vault') && (
-              <>
-                <Usage hidden={path !== '/usage'} />
-                <Vault hidden={path !== '/vault'} onAsk={askInChat} />
-              </>
-            )}
+            {path === '/usage' && <Usage />}
             {path === '/apps' && <Apps configuration={state?.configuration} onAsk={askInChat} />}
             {path === '/channels' && <Channels />}
             {path === '/skills' && <Skills />}
@@ -402,7 +394,7 @@ function AuthenticatedApp({
     if (
       !onboarding ||
       path === '/browser' ||
-      /^\/(vault|credentials|payments)\/[^/]+\/?$/.test(path)
+      /^\/(credentials|payments)\/[^/]+\/?$/.test(path)
     )
       desktopRendererReady();
   }, [onboarding, path]);
@@ -529,7 +521,7 @@ function AuthenticatedApp({
     onTraces: (traces) => onAccountUpdate({ traces }),
   };
   const allowed = path !== '/browser' || session.capabilities.developer;
-  const match = /^\/(vault|credentials|payments)\/([^/]+)\/?$/.exec(path);
+  const match = /^\/(credentials|payments)\/([^/]+)\/?$/.exec(path);
   return (
     <>
       {!allowed ? (

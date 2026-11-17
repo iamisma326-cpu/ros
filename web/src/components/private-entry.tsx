@@ -1,12 +1,9 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { Check, X } from './icons';
-import type { VaultListEntry } from '../shared/contracts';
-import { pageDataCache } from '../lib/page-data-cache';
-import { VaultItemForm } from './vault-item-form';
+import { X } from './icons';
 import { Credentials, Payment } from '../pages/credentials';
 import { Button } from './ui';
 
-type Entry = { kind: 'credentials' | 'payment' | 'card'; id: string; path: string; serial: number };
+type Entry = { kind: 'credentials' | 'payment'; id: string; path: string; serial: number };
 type PrivateEntry = { open(href: string, trigger?: HTMLElement): boolean; close(): void };
 const PrivateEntryContext = createContext<PrivateEntry | null>(null);
 
@@ -23,12 +20,10 @@ function privateRequest(href: string) {
   }
   if (url.origin !== window.location.origin || url.username || url.password || url.hash)
     return null;
-  if (url.pathname === '/vault' && url.search === '?add=card')
-    return { kind: 'card' as const, id: 'new', path: '/vault?add=card' };
   if (url.search) return null;
-  const credential = /^\/(?:vault|credentials)\/([A-Za-z0-9_-]{20,100})\/?$/.exec(url.pathname);
+  const credential = /^\/credentials\/([A-Za-z0-9_-]{20,100})\/?$/.exec(url.pathname);
   if (credential)
-    return { kind: 'credentials' as const, id: credential[1], path: `/vault/${credential[1]}` };
+    return { kind: 'credentials' as const, id: credential[1], path: `/credentials/${credential[1]}` };
   const payment =
     /^\/payments\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})\/?$/i.exec(
       url.pathname,
@@ -36,36 +31,6 @@ function privateRequest(href: string) {
   return payment
     ? { kind: 'payment' as const, id: payment[1], path: `/payments/${payment[1]}` }
     : null;
-}
-
-function NewPaymentCard({ onClose }: { onClose(): void }) {
-  const [saved, setSaved] = useState(false);
-  return (
-    <div className="private-entry-card">
-      {saved ? (
-        <div className="credential-complete" role="status">
-          <div className="success-mark">
-            <Check size={24} />
-          </div>
-          <h2>Tarjeta guardada</h2>
-          <p>Vuelve al chat para continuar. Cada pago sigue necesitando tu aprobación.</p>
-          <Button onClick={onClose}>Volver al chat</Button>
-        </div>
-      ) : (
-        <VaultItemForm
-          kind="card"
-          onCancel={onClose}
-          onSaved={(entry) => {
-            pageDataCache.update<VaultListEntry[]>('/api/vault', (current) => [
-              entry,
-              ...(current ?? []).filter((value) => value.id !== entry.id),
-            ]);
-            setSaved(true);
-          }}
-        />
-      )}
-    </div>
-  );
 }
 
 export function PrivateEntryWorkspace({
@@ -149,13 +114,7 @@ export function PrivateEntryWorkspace({
             className="private-entry-panel"
             role={narrow ? 'dialog' : undefined}
             aria-modal={narrow || undefined}
-            aria-label={
-              entry.kind === 'card'
-                ? 'Nueva tarjeta de pago'
-                : entry.kind === 'payment'
-                  ? 'Pago privado'
-                  : 'Inicio de sesión privado'
-            }
+            aria-label={entry.kind === 'payment' ? 'Pago privado' : 'Inicio de sesión privado'}
             tabIndex={-1}
             data-analytics-private
             onKeyDown={(event) => {
@@ -190,9 +149,7 @@ export function PrivateEntryWorkspace({
                 <X size={18} aria-hidden="true" />
               </Button>
             </div>
-            {entry.kind === 'card' ? (
-              <NewPaymentCard onClose={close} />
-            ) : entry.kind === 'payment' ? (
+            {entry.kind === 'payment' ? (
               <Payment id={entry.id} embedded onClose={close} />
             ) : (
               <Credentials
@@ -200,7 +157,7 @@ export function PrivateEntryWorkspace({
                 embedded
                 onClose={close}
                 onRequestChange={(id) => {
-                  const next = `/vault/${id}`;
+                  const next = `/credentials/${id}`;
                   const previous = replacements.current.get(entry.path) ?? entry.path;
                   for (const [path, replacement] of replacements.current)
                     if (replacement === previous) replacements.current.set(path, next);

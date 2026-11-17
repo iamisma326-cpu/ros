@@ -83,17 +83,6 @@ func TestCuentaTemaInvalido(t *testing.T) {
 	}
 }
 
-// el icono de la bóveda no se guarda: 204 para que la interfaz pinte su inicial
-// sin un 404 en cada carga de la página.
-func TestIconoDeBoveda(t *testing.T) {
-	h := montarAjustes(&ControladorInterfaz{})
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/vault/abc/icon", nil))
-	if rec.Code != http.StatusNoContent {
-		t.Fatalf("codigo %d", rec.Code)
-	}
-}
-
 // el correo no se envía en ros: se acepta y se dice que no quedó suscrito, sin
 // fingir que sí.
 func TestCorreoDeOnboarding(t *testing.T) {

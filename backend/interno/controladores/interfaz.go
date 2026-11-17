@@ -765,13 +765,6 @@ func (c *ControladorInterfaz) TrustExport(w http.ResponseWriter, _ *http.Request
 	_, _ = w.Write([]byte("Rous ✨ — registro de confianza (vacío)\n"))
 }
 
-// BovedaLista sirve /api/vault. la bóveda existe en el backend, pero la
-// vista porta el contrato completo todavía sin Armadura; lista vacía es lo
-// que hay.
-func (c *ControladorInterfaz) BovedaLista(w http.ResponseWriter, _ *http.Request) {
-	escribirJSON(w, http.StatusOK, []any{})
-}
-
 // BuscarMensajes sirve GET /api/messages/search: el Ctrl+K del chat.
 //
 // la interfaz espera un array de Message con snippet; se forma desde

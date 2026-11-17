@@ -20,15 +20,8 @@ import {
   trustStepPage as stepPage,
 } from '../shared/trust';
 import { modelSource, type ModelsResponse } from '../shared/models';
-import type {
-  VaultActivity,
-  VaultActivityEntry,
-  VaultListEntry,
-  VaultSession,
-} from '../shared/contracts';
 import { usePageData } from '../hooks/use-page-data';
 import { api, errorMessage } from '../lib/api';
-import { navigate } from '../lib/navigation';
 import {
   dayKey,
   formatDayLabel,
@@ -41,9 +34,7 @@ import {
 import { PageTitle } from '../components/page-title';
 import { StatementValue } from '../components/statement-value';
 import { Button, Input, Loading, Notice } from '../components/ui';
-import { VaultUse } from '../components/vault-activity';
 import { money } from '../lib/money';
-import { vaultItems } from './vault';
 import { WorkspaceCommandDialog, WorkspaceCommandLine } from '../components/workspace-command';
 
 const day = 86_400_000;
@@ -683,25 +674,17 @@ function appendStream<T extends { id: string }>(current: Stream<T>, older: Strea
 
 function Statement({
   view,
-  vault,
-  opener,
   session,
   showCosts,
   hidden,
 }: {
   view: TrustPage;
-  vault: VaultActivity;
-  opener(entry: VaultActivityEntry): (() => void) | undefined;
   session?: string;
   showCosts: boolean;
   hidden: boolean;
 }) {
   const format = useBrowserDateFormat();
   const [trust, setTrust] = useState<Stream<TrustEntry>>(view);
-  const [uses, setUses] = useState<Stream<VaultActivityEntry>>({
-    entries: vault.entries,
-    next: vault.next ?? null,
-  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const request = useRef<AbortController | null>(null);
@@ -710,11 +693,8 @@ function Statement({
     request.current?.abort();
     request.current = null;
     setTrust((current) => refreshStream(current, view));
-    setUses((current) =>
-      refreshStream(current, { entries: vault.entries, next: vault.next ?? null }),
-    );
     setLoading(false);
-  }, [view, vault]);
+  }, [view]);
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
     if (!hidden) return;
@@ -722,11 +702,9 @@ function Statement({
     request.current = null;
     setLoading(false);
   }, [hidden]);
-  const cutoff = Math.max(frontier(trust), frontier(uses));
-  const rows: Array<{ at: string; key: string; trust?: TrustEntry; use?: VaultActivityEntry }> = [
-    ...trust.entries.map((entry) => ({ at: entry.at, key: `t${entry.id}`, trust: entry })),
-    ...uses.entries.map((entry) => ({ at: entry.at, key: `v${entry.id}`, use: entry })),
-  ]
+  const cutoff = frontier(trust);
+  const rows: Array<{ at: string; key: string; trust: TrustEntry }> = trust.entries
+    .map((entry) => ({ at: entry.at, key: `t${entry.id}`, trust: entry }))
     .filter((row) => Date.parse(row.at) >= cutoff)
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   const load = useCallback(async () => {
@@ -738,24 +716,11 @@ function Statement({
     const query = (next: { at: string; id: string }) =>
       `at=${encodeURIComponent(next.at)}&id=${next.id}${session ? `&session=${session}` : ''}`;
     try {
-      const [olderTrust, olderUses] = await Promise.all([
-        frontier(trust) === cutoff
-          ? api<TrustPage>(`/api/trust/entries?${query(trust.next!)}`, {
-              signal: controller.signal,
-            })
-          : undefined,
-        frontier(uses) === cutoff
-          ? api<VaultActivity>(`/api/vault/activity?${query(uses.next!)}`, {
-              signal: controller.signal,
-            })
-          : undefined,
-      ]);
+      const olderTrust = await api<TrustPage>(`/api/trust/entries?${query(trust.next!)}`, {
+        signal: controller.signal,
+      });
       if (controller.signal.aborted) return;
-      if (olderTrust) setTrust((current) => appendStream(current, olderTrust));
-      if (olderUses)
-        setUses((current) =>
-          appendStream(current, { entries: olderUses.entries, next: olderUses.next ?? null }),
-        );
+      setTrust((current) => appendStream(current, olderTrust));
     } catch (cause) {
       if (!controller.signal.aborted) setError(errorMessage(cause));
     } finally {
@@ -764,7 +729,7 @@ function Statement({
         setLoading(false);
       }
     }
-  }, [trust, uses, cutoff, session, hidden]);
+  }, [trust, cutoff, session, hidden]);
   useEffect(() => {
     const target = sentinel.current;
     if (!target || hidden || error || cutoff === -Infinity) return;
@@ -792,11 +757,7 @@ function Statement({
           <ul>
             {items.map((row) => (
               <li key={row.key}>
-                {row.use ? (
-                  <VaultUse entry={row.use} open={opener(row.use)} format={format} />
-                ) : (
-                  <TrustRow entry={row.trust!} showCosts={showCosts} format={format} />
-                )}
+                <TrustRow entry={row.trust} showCosts={showCosts} format={format} />
               </li>
             ))}
           </ul>
@@ -825,21 +786,16 @@ function Statement({
 
 function SessionStatement({
   session,
-  vault,
-  opener,
   onClear,
   showCosts,
   hidden,
 }: {
   session: string;
-  vault: VaultActivity;
-  opener(entry: VaultActivityEntry): (() => void) | undefined;
   onClear(): void;
   showCosts: boolean;
   hidden: boolean;
 }) {
   const page = usePageData<TrustPage>(`/api/trust/entries?session=${session}`);
-  const none = useMemo(() => ({ ...vault, entries: [], next: undefined }), [vault]);
   if (page.error) return <Notice>{page.error}</Notice>;
   if (!page.data) return <Loading label="Abriendo el uso…" />;
   return (
@@ -852,8 +808,6 @@ function SessionStatement({
       </p>
       <Statement
         view={page.data}
-        vault={none}
-        opener={opener}
         session={session}
         showCosts={showCosts}
         hidden={hidden}
@@ -876,37 +830,11 @@ export function Usage({ hidden = false }: { hidden?: boolean }) {
   }, [hidden]);
   const trust = usePageData<TrustView>('/api/trust');
   const models = usePageData<ModelsResponse>('/api/models');
-  const vault = usePageData<VaultActivity>('/api/vault/activity');
-  const entries = usePageData<VaultListEntry[]>('/api/vault');
-  const sessions = usePageData<VaultSession[]>('/api/vault/sessions');
-  const items = vaultItems(entries.data ?? [], sessions.data ?? []);
   const selected = models.data?.connections.find(
     (connection) => connection.id === models.data?.selection?.connectionId,
   );
   const plan = selected?.method === 'subscription' ? modelSource(selected) : undefined;
-  function opener(entry: VaultActivityEntry) {
-    const item =
-      items.find((value) => value.id === entry.itemId) ??
-      (!entry.itemId &&
-        items.find((value) => value.kind === 'session' && value.origin === entry.origin));
-    return item
-      ? () => {
-          window.history.replaceState({ usage: entry.id }, '');
-          navigate(`/vault?item=${encodeURIComponent(item.id)}`);
-        }
-      : undefined;
-  }
-  const ready = Boolean(trust.data && vault.data && entries.data);
-  useEffect(() => {
-    const id = (window.history.state as { usage?: string } | null)?.usage;
-    if (hidden || !ready || !id) return;
-    window.history.replaceState(null, '');
-    [...document.querySelectorAll<HTMLElement>('[data-vault-activity]')]
-      .find((row) => row.dataset.vaultActivity === id)
-      ?.focus();
-  }, [ready, hidden]);
-  const error = trust.error || vault.error || models.error;
-  const itemsError = entries.error || sessions.error;
+  const error = trust.error || models.error;
   return (
     <div className="content-page secondary-page" hidden={hidden}>
       <header className="page-heading secondary-heading">
@@ -927,8 +855,7 @@ export function Usage({ hidden = false }: { hidden?: boolean }) {
           </Button>
         </div>
       </header>
-      {itemsError && <Notice>{itemsError}</Notice>}
-      {trust.data && vault.data && models.data ? (
+      {trust.data && models.data ? (
         <div className="usage">
           <UsageSummary
             view={trust.data}
@@ -940,8 +867,6 @@ export function Usage({ hidden = false }: { hidden?: boolean }) {
           {session ? (
             <SessionStatement
               session={session}
-              vault={vault.data}
-              opener={opener}
               showCosts={!plan}
               hidden={hidden}
               onClear={() => {
@@ -952,8 +877,6 @@ export function Usage({ hidden = false }: { hidden?: boolean }) {
           ) : (
             <Statement
               view={trust.data}
-              vault={vault.data}
-              opener={opener}
               showCosts={!plan}
               hidden={hidden}
             />

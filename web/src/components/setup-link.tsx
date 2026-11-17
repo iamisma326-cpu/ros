@@ -14,8 +14,8 @@ import { ServiceLogo } from './service-logo';
 import { usePrivateEntry } from './private-entry';
 import { Button } from './ui';
 
-const icons = { vault: KeyRound, website: Globe2, app: Link2 };
-const vaultLink = /^\/(?:vault|credentials)\/([A-Za-z0-9_-]+)\/?$/;
+const icons = { private: KeyRound, website: Globe2, app: Link2 };
+const credentialLink = /^\/credentials\/([A-Za-z0-9_-]+)\/?$/;
 const paymentLink = /^\/payments\/([a-f0-9-]{36})\/?$/i;
 const appLink = /^\/apps\?connect=([a-f0-9-]{36})$/i;
 
@@ -87,7 +87,7 @@ function usePrivateLinks(hrefs: string[]) {
   const key = JSON.stringify(hrefs);
   useEffect(() => {
     const links = (JSON.parse(key) as string[]).filter(
-      (href) => vaultLink.test(href) || paymentLink.test(href),
+      (href) => credentialLink.test(href) || paymentLink.test(href),
     );
     if (!links.length) return;
     const controller = new AbortController();
@@ -103,7 +103,7 @@ function usePrivateLinks(hrefs: string[]) {
             .filter((href) => !settled.has(href))
             .map(async (href) => {
               try {
-                const token = vaultLink.exec(href)?.[1];
+                const token = credentialLink.exec(href)?.[1];
                 const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
                 const status = token
                   ? (
@@ -203,7 +203,7 @@ function SetupAction({
         href={href}
         target={href.startsWith('/apps?connect=') ? undefined : '_blank'}
         rel={
-          setup === 'vault' && (vaultLink.test(href) || href.startsWith('/payments/'))
+          setup === 'private' && (credentialLink.test(href) || href.startsWith('/payments/'))
             ? 'opener'
             : 'noopener noreferrer'
         }
@@ -211,7 +211,7 @@ function SetupAction({
         onClick={(event) => {
           captureAnalytics('setup_link_clicked', { setup });
           if (
-            setup === 'vault' &&
+            setup === 'private' &&
             !event.button &&
             !event.metaKey &&
             !event.ctrlKey &&
@@ -238,7 +238,7 @@ export function SetupActions({
     actions.filter((action) => action.setup === 'app').map((action) => action.href),
   );
   const privateCompleted = usePrivateLinks(
-    actions.filter((action) => action.setup === 'vault').map((action) => action.href),
+    actions.filter((action) => action.setup === 'private').map((action) => action.href),
   );
   const [signIn, setSignIn] = useState<AppSignIn>();
   const [discoveryHref, setDiscoveryHref] = useState<string | null>(null);

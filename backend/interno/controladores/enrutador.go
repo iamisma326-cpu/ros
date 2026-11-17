@@ -31,8 +31,6 @@ type Dependencias struct {
 	Preferencias *ControladorPreferencias
 	// Habilidades es el catalogo de SKILL.md, de solo lectura
 	Habilidades *ControladorHabilidades
-	// Boveda son las credenciales del dueno (logins y tarjetas)
-	Boveda *ControladorBoveda
 	// Voz dice si hay transcripcion y sintesis, y guarda la voz elegida
 	Voz *ControladorVoz
 	// Adjuntos guarda y sirve los archivos que el dueno sube al chat
@@ -142,9 +140,6 @@ func NuevoEnrutador(d Dependencias, origenes []string) chi.Router {
 		}
 		if d.Habilidades != nil {
 			d.Habilidades.Rutas(corta)
-		}
-		if d.Boveda != nil {
-			d.Boveda.Rutas(corta)
 		}
 	})
 

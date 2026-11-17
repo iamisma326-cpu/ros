@@ -33,7 +33,6 @@ import './components/attachment-images.css';
 import './components/attachment-card.css';
 import './components/artifact-drawer.css';
 import './components/n8n-canvas.css';
-import './components/vault-details.css';
 import './pages/privacy.css';
 import './pages/onboarding/onboarding.css';
 import './pages/onboarding/steps/welcome.css';
@@ -79,7 +78,7 @@ if (window.location.pathname === '/trust')
   window.history.replaceState(
     null,
     '',
-    `${window.location.search.startsWith('?add=') ? `/vault${window.location.search}` : '/usage'}${window.location.hash}`,
+    `/usage${window.location.hash}`,
   );
 window.addEventListener('hashchange', async () => {
   if (await claimAccess()) await sessionStore.refresh();

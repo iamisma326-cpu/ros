@@ -20,6 +20,5 @@ func TestEnrutadorCompletoNoRepiteRutas(t *testing.T) {
 	(&ControladorCanales{}).Rutas(r)
 	(&ControladorVoz{}).Rutas(r)
 	(&ControladorAdjuntos{}).Rutas(r)
-	(&ControladorBoveda{}).Rutas(r)
 	(&ControladorHabilidades{}).Rutas(r)
 }

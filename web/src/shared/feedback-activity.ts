@@ -9,7 +9,6 @@ const areas = [
   'channels',
   'tasks',
   'usage',
-  'vault',
   'feedback',
   'other',
 ];
@@ -48,7 +47,6 @@ const fields: Record<string, Record<string, readonly unknown[] | number>> = {
       '/channels',
       '/tasks',
       '/usage',
-      '/vault',
       '/settings',
       '/browser',
       '/credentials',

@@ -252,8 +252,8 @@ export const MessageText = memo(function MessageText({
                       : '_blank'
                   }
                   rel={
-                    setup?.setup === 'vault' &&
-                    /^\/(?:vault|credentials)\/[A-Za-z0-9_-]+\/?$/.test(link.href)
+                    setup?.setup === 'private' &&
+                    /^\/(?:credentials|payments)\/[A-Za-z0-9_-]+\/?$/.test(link.href)
                       ? 'opener'
                       : 'noopener noreferrer'
                   }

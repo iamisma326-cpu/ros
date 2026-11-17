@@ -169,13 +169,6 @@ func (c *ControladorInterfaz) CorreoDeOnboarding(w http.ResponseWriter, r *http.
 	escribirJSON(w, http.StatusOK, map[string]any{"subscribed": false})
 }
 
-// IconoDeBoveda sirve GET /api/vault/{id}/icon. ros no guarda logotipos de
-// sitios: se responde 204 para que la interfaz pinte su inicial sin registrar
-// un 404 en cada carga.
-func (c *ControladorInterfaz) IconoDeBoveda(w http.ResponseWriter, r *http.Request) {
-	w.WriteHeader(http.StatusNoContent)
-}
-
 // RegistrarAjustes monta estas rutas en el candado del token.
 func (c *ControladorInterfaz) RegistrarAjustes(r chi.Router) {
 	r.Get("/api/configuration", c.Configuracion)
@@ -184,7 +177,6 @@ func (c *ControladorInterfaz) RegistrarAjustes(r chi.Router) {
 	r.Post("/api/onboarding/profile", c.PerfilDeOnboarding)
 	r.Post("/api/onboarding/suggestions", c.SugerenciasDeOnboarding)
 	r.Post("/api/onboarding/updates-email", c.CorreoDeOnboarding)
-	r.Get("/api/vault/{id}/icon", c.IconoDeBoveda)
 }
 
 // ponerAdjuntos rellena el campo Attachments de los mensajes en una sola

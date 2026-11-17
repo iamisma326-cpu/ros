@@ -171,7 +171,6 @@ export const Underline = n8n('text-underline');
 export const Undo2 = n8n('arrow-u-up-left');
 export const Unlink = n8n('link-slash');
 export const UserRound = n8n('person');
-export const Vault = n8n('vault');
 export const Workflow = n8n('workflow');
 export const Wrench = n8n('wrench');
 export const X = n8n('x');

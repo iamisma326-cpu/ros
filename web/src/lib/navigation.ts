@@ -1,4 +1,4 @@
-import { Blocks, CalendarClock, Gauge, MessageCircle, Send, Sparkles, Vault } from '../components/icons';
+import { Blocks, CalendarClock, Gauge, MessageCircle, Send, Sparkles } from '../components/icons';
 
 export const sidebarItems = [
   { path: '/', label: 'Chat', key: '1', icon: MessageCircle },
@@ -6,7 +6,6 @@ export const sidebarItems = [
   { path: '/apps', label: 'Apps', key: '3', icon: Blocks },
   { path: '/channels', label: 'Canales', key: '4', icon: Send },
   { path: '/usage', label: 'Uso', key: '5', icon: Gauge },
-  { path: '/vault', label: 'Bóveda', key: '6', icon: Vault },
   { path: '/skills', label: 'Habilidades', key: '7', icon: Sparkles },
 ] as const;
 

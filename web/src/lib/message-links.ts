@@ -10,7 +10,7 @@ import { rehypeLocalLinks, remarkLinkDestinations } from './markdown';
 import { isConnectionBridge } from './connection-url';
 import { appPagePath } from '../shared/app-links';
 
-export type SetupKind = 'vault' | 'app';
+export type SetupKind = 'private' | 'app';
 type SafeLink =
   | { href: string; kind: 'artifact' | 'external' | 'navigation' }
   | { href: string; kind: 'setup'; setup: SetupKind };
@@ -19,12 +19,8 @@ const connectionPath =
   /^\/apps\?connect=[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const e2eConsentPath =
   /^\/e2e\/connect\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
-const renamedPaths = new Map([
-  ['/trust', '/usage'],
-  ['/trust?add=login', '/vault?add=login'],
-  ['/trust?add=card', '/vault?add=card'],
-]);
-const localPath = /^\/(?:api\/artifacts|vault|credentials|payments)\/[A-Za-z0-9_-]+\/?$/;
+const renamedPaths = new Map([['/trust', '/usage']]);
+const localPath = /^\/(?:api\/artifacts|credentials|payments)\/[A-Za-z0-9_-]+\/?$/;
 const appLabel = /^Connect [\p{L}\p{N}][\p{L}\p{N} .&()+-]{0,79}$/u;
 
 export function setupLink(
@@ -46,7 +42,7 @@ export function setupLink(
   return {
     href: link.href,
     setup: link.setup,
-    label: label && !label.includes(link.href) ? label : 'Abrir la bóveda',
+    label: label && !label.includes(link.href) ? label : 'Abrir el acceso',
   };
 }
 
@@ -59,8 +55,6 @@ export function safeMessageLink(link: string, origin: string): SafeLink | null {
     !absolute &&
     !localPath.test(value.split(/[?#]/, 1)[0]) &&
     !appPagePath(value) &&
-    value !== '/vault?add=login' &&
-    value !== '/vault?add=card' &&
     !connectionPath.test(value) &&
     !e2eConsentPath.test(value) &&
     !/^\/api\/apps\/connect\/[A-Za-z0-9_-]{43}$/.test(value)
@@ -82,10 +76,6 @@ export function safeMessageLink(link: string, origin: string): SafeLink | null {
       return { href: url.pathname, kind: 'navigation' };
     if (isConnectionBridge(url)) return { href: url.href, kind: 'setup', setup: 'app' };
     if (!absolute || url.origin === base.origin) {
-      if (url.pathname === '/vault' && (url.search || url.hash))
-        return ['?add=login', '?add=card'].includes(url.search) && !url.hash
-          ? { href: `/vault${url.search}`, kind: 'setup', setup: 'vault' }
-          : null;
       if (
         url.origin === base.origin &&
         !url.hash &&
@@ -107,7 +97,7 @@ export function safeMessageLink(link: string, origin: string): SafeLink | null {
         return null;
       if (url.pathname.startsWith('/api/artifacts/'))
         return { href: url.pathname, kind: 'artifact' };
-      return { href: url.pathname, kind: 'setup', setup: 'vault' };
+      return { href: url.pathname, kind: 'setup', setup: 'private' };
     }
     return { href: url.href, kind: 'external' };
   } catch {
