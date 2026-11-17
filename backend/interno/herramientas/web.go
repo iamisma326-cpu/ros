@@ -53,7 +53,10 @@ func RegistrarWebSearch(r *Registro, p WebSearch) {
 	r.Registrar(Herramienta{
 		Nombre: "web_search",
 		Descripcion: "Busca en internet. Úsala para datos de hoy (precios, noticias, clima) " +
-			"o cualquier cosa que no esté en la conversación.",
+			"o cualquier cosa que no esté en la conversación. Devuelve extractos, no documentos " +
+			"completos: si un resultado apunta a un PDF o a una hoja publicada, ábrela después " +
+			"con una acción que lea páginas (`buscar_herramientas` te dice cuál) antes de dar " +
+			"el dato por perdido.",
 		Esquema: objeto(map[string]any{
 			"query": texto("la búsqueda, como la escribirías en un buscador"),
 			"days":  entero("opcional: limita a resultados de los últimos N días"),
