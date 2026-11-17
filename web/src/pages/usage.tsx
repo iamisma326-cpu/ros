@@ -610,15 +610,15 @@ function TrustRow({
     <>
       <button
         type="button"
-        className="vault-use usage-row"
+        className="usage-row"
         aria-expanded={open}
         aria-controls={`usage-log-${entry.id}`}
         onClick={() => setOpen(!open)}
       >
-        <span className="vault-glyph" aria-hidden="true">
+        <span className="usage-glyph" aria-hidden="true">
           <Icon size={14} />
         </span>
-        <span className="vault-use-text">
+        <span className="usage-text">
           <b>{entry.title}</b>
           <span className={entry.error ? 'is-error' : undefined}>
             {[formatTime(entry.at, format), label, entry.error ?? changes.join(', ')]
@@ -750,9 +750,9 @@ function Statement({
     days.set(label, [...(days.get(label) ?? []), row]);
   }
   return (
-    <section className="vault-days" aria-label="Actividad">
+    <section className="usage-days" aria-label="Actividad">
       {[...days].map(([label, items]) => (
-        <div key={label} className="vault-day">
+        <div key={label} className="usage-day">
           <h4>{label}</h4>
           <ul>
             {items.map((row) => (

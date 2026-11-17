@@ -74,7 +74,85 @@
 .usage-row-cost.is-label {
   color: var(--muted-foreground);
 }
-.vault-use-text span.is-error {
+/*
+ * Registro de uso: una fila por petición.
+ *
+ * Estas filas se llamaban `vault-*` cuando la Bóveda existía y su rejilla vivía
+ * en `vault-details.css`. Al irse la Bóveda se fue ese archivo, pero la pantalla
+ * de uso seguía usando las clases: las filas se quedaron sin rejilla, con el
+ * título pegado a la hora y el precio cayendo debajo. Ahora las reglas base
+ * viven aquí y las clases se llaman por lo que son, no por lo que fueron.
+ */
+.usage-days {
+  display: grid;
+  gap: 16px;
+  margin: 0 -12px;
+}
+.usage-day {
+  width: 100%;
+}
+.usage-day h4 {
+  padding: 0 12px 4px;
+  color: var(--muted-foreground);
+  font-size: var(--text-control);
+  font-weight: 500;
+}
+.usage-day ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.usage-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.usage-row {
+  cursor: pointer;
+}
+button.usage-row:hover {
+  background: var(--nav-hover);
+}
+button.usage-row:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.usage-glyph {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--control);
+  color: var(--foreground);
+}
+.usage-text {
+  display: grid;
+  min-width: 0;
+}
+.usage-text b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-control);
+  font-weight: 500;
+}
+.usage-text span {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.usage-text span.is-error {
   color: var(--error);
 }
 .usage-chart {
@@ -162,10 +240,7 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.vault-use.usage-row {
-  grid-template-columns: 28px minmax(0, 1fr) auto 16px;
-}
-.usage .vault-day > ul > li {
+.usage .usage-day > ul > li {
   content-visibility: auto;
   contain-intrinsic-size: auto 56px;
 }
@@ -182,8 +257,9 @@
   }
 }
 @media (max-width: 640px) {
-  .vault-use.usage-row {
+  .usage-row {
     grid-template-columns: 28px minmax(0, 1fr) auto;
+    row-gap: 2px;
   }
   .usage-chevron {
     display: none;
