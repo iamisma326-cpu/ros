@@ -774,6 +774,23 @@ export function Chat({
       .catch((cause) => setError(errorMessage(cause)))
       .finally(() => setWelcoming(false));
   }, []);
+  // Un turno en marcha sin respuesta todavía: el agente está pensando o
+  // llamando herramientas y nadie lo dice en pantalla. Antes había un hueco de
+  // segundos entre el POST y la primera palabra (turno de 32 s en producción) y
+  // parecía que el chat no hacía nada.
+  const turnosRespondidos = new Set(
+    allMessages
+      .filter((message) => message.role === 'assistant' && message.turnId)
+      .map((message) => message.turnId as string),
+  );
+  const esperando = state.turns.some(
+    (turn) =>
+      (turn.source === 'user' || turn.source === 'resume') &&
+      (turn.status === 'queued' || turn.status === 'running') &&
+      !turnosRespondidos.has(turn.id) &&
+      // un turno colgado no puede dejar el aviso girando para siempre
+      Date.now() - Date.parse(turn.createdAt) < 10 * 60_000,
+  );
   const persistedStreams = new Set(allMessages.map((message) => message.streamId).filter(Boolean));
   const streamEntries = Object.entries(streams).filter(
     ([id, value]) => value && !persistedStreams.has(id),
@@ -2350,7 +2367,7 @@ export function Chat({
               ) : (
                 <Working
                   items={connected ? (holding && finishing ? [finishing, ...live] : live) : []}
-                  sending={sending}
+                  sending={sending || esperando}
                   writing={Boolean(streamEntries.length) && finishing?.doing !== 'tool'}
                   quiet={!streamEntries.length}
                 />
