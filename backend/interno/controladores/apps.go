@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"ros/backend/interno/repositorios"
 	"ros/backend/interno/servicios"
 )
 
@@ -262,7 +263,14 @@ func (c *ControladorApps) DesconectarCuenta(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if err := c.Apps.RevocarCuenta(r.Context(), c.dueno(), chi.URLParam(r, "id")); err != nil {
-		escribirError(w, http.StatusBadRequest, "no pude desconectar esa cuenta")
+		// el identificador que llega mal es un fallo de la peticion, no de la
+		// app: decirlo evita buscar el problema en el sitio equivocado
+		if errors.Is(err, repositorios.ErrIDNoValido) {
+			escribirError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		escribirError(w, http.StatusInternalServerError,
+			"no pude desconectar esa cuenta: "+err.Error())
 		return
 	}
 	escribirJSON(w, http.StatusOK, map[string]any{"desconectada": true})
@@ -320,7 +328,7 @@ func (c *ControladorApps) Revocar(w http.ResponseWriter, r *http.Request) {
 
 	slug := chi.URLParam(r, "slug")
 	if err := c.Apps.Revocar(r.Context(), c.dueno(), slug); err != nil {
-		escribirError(w, http.StatusBadRequest, "no pude revocar esa app")
+		escribirError(w, http.StatusInternalServerError, "no pude revocar esa app: "+err.Error())
 		return
 	}
 	escribirJSON(w, http.StatusOK, map[string]any{"revocada": true, "slug": slug})

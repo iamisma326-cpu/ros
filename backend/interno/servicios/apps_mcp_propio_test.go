@@ -3,12 +3,14 @@ package servicios_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
 
+	"ros/backend/interno/repositorios"
 	"ros/backend/interno/servicios"
 )
 
@@ -377,5 +379,40 @@ func TestUnServidorPublicoSinToken(t *testing.T) {
 	}
 	if got := mcp.cabecera.Get("X-Api-Key"); got != "" {
 		t.Fatalf("mando X-Api-Key %q a un servidor abierto", got)
+	}
+}
+
+// TestDesconectarDosVecesNoEsUnError: el boton se pulsa dos veces (la lista
+// tarda en refrescar) y la segunda no puede decir que la app se niega.
+func TestDesconectarDosVecesNoEsUnError(t *testing.T) {
+	almacen := nuevoAlmacen()
+	mcp := nuevoServidorPropio(t, "buscar")
+	s := servicioConMCP(t, almacen, mcp.Client())
+
+	conexion, err := s.ConectarMCPPropio(context.Background(), "dueno", "Propio",
+		mcp.URL, servicios.AuthBearer, "token")
+	if err != nil {
+		t.Fatalf("no conecto: %v", err)
+	}
+
+	if err := s.RevocarCuenta(context.Background(), "dueno", conexion.ID); err != nil {
+		t.Fatalf("la primera desconexion fallo: %v", err)
+	}
+	// la segunda llega cuando ya no hay fila viva: es el resultado que se pedia
+	if err := s.RevocarCuenta(context.Background(), "dueno", conexion.ID); err != nil {
+		t.Fatalf("desconectar dos veces fallo: %v", err)
+	}
+}
+
+// TestElIDInvalidoNoSeConfundeConUnFallo: un id que no es uuid es un problema
+// de la peticion, y el servicio lo deja pasar tal cual para que la pantalla no
+// diga "no pude desconectar" cuando en realidad sobra un campo.
+func TestElIDInvalidoNoSeConfundeConUnFallo(t *testing.T) {
+	almacen := nuevoAlmacen()
+	s := &servicios.ServicioApps{Almacen: almacen}
+
+	err := s.RevocarCuenta(context.Background(), "dueno", "no-es-uuid")
+	if !errors.Is(err, repositorios.ErrIDNoValido) {
+		t.Fatalf("err = %v, esperaba ErrIDNoValido", err)
 	}
 }

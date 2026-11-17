@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"ros/backend/interno/modelos"
@@ -19,6 +20,11 @@ import (
 
 // ErrSinConexion se devuelve cuando no hay cuenta viva para una app.
 var ErrSinConexion = errors.New("esa app no tiene ninguna cuenta conectada")
+
+// ErrIDNoValido se devuelve cuando el identificador de cuenta que llega no es
+// un uuid. Sin esto la base contesta `invalid input syntax for type uuid`, que
+// el dueno lee como un fallo de la app cuando el fallo es de la peticion.
+var ErrIDNoValido = errors.New("ese identificador de cuenta no es valido")
 
 // ErrStateInvalido se devuelve cuando el state no existe, expiro o ya se uso.
 var ErrStateInvalido = errors.New("el state de oauth no es valido")
@@ -153,6 +159,9 @@ func (r *RepoAgente) GuardarConexionPropia(ctx context.Context, c modelos.Conexi
 // es lo que hace falta para desconectar una cuenta sin tocar las demas: la
 // pantalla borra cuentas, no apps enteras.
 func (r *RepoAgente) RevocarConexionPorID(ctx context.Context, ownerID, id string) (string, error) {
+	if _, err := uuid.Parse(id); err != nil {
+		return "", ErrIDNoValido
+	}
 	var bovedaID *string
 	err := r.pool.QueryRow(ctx, `
 		update app_connections set revocada_en = now()

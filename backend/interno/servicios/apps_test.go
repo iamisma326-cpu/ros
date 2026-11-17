@@ -14,7 +14,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"ros/backend/interno/modelos"
+	"ros/backend/interno/repositorios"
 	"ros/backend/interno/servicios"
 )
 
@@ -119,7 +122,7 @@ func (a *almacenEnMemoria) RevocarConexion(_ context.Context, _ string, slug str
 			return "", nil
 		}
 	}
-	return "", errNoEncontrado
+	return "", repositorios.ErrSinConexion
 }
 
 // GuardarConexionPropia imita la clave real: el endpoint, no la cuenta.
@@ -134,12 +137,18 @@ func (a *almacenEnMemoria) GuardarConexionPropia(_ context.Context, c modelos.Co
 		}
 	}
 	a.orden++
-	c.ID = fmt.Sprintf("conexion-%d", a.orden)
+	// el id real es uuid: un falso con otro formato esconde justo los fallos
+	// de validacion que tiene que reproducir
+	c.ID = uuid.NewString()
 	a.conexiones = append(a.conexiones, c)
 	return c, nil
 }
 
 func (a *almacenEnMemoria) RevocarConexionPorID(_ context.Context, _ string, id string) (string, error) {
+	// el repositorio real valida el uuid antes de tocar la base
+	if _, err := uuid.Parse(id); err != nil {
+		return "", repositorios.ErrIDNoValido
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	for i, c := range a.conexiones {
@@ -153,7 +162,7 @@ func (a *almacenEnMemoria) RevocarConexionPorID(_ context.Context, _ string, id 
 		}
 		return "", nil
 	}
-	return "", errNoEncontrado
+	return "", repositorios.ErrSinConexion
 }
 
 func (a *almacenEnMemoria) CrearEstado(_ context.Context, e modelos.EstadoOAuth) error {

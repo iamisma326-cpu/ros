@@ -21,6 +21,7 @@ import (
 	"strings"
 
 	"ros/backend/interno/modelos"
+	"ros/backend/interno/repositorios"
 )
 
 // ErrMCPPropio es un fallo que el dueno arregla cambiando el formulario.
@@ -174,9 +175,16 @@ func (s *ServicioApps) ConectarMCPPropio(ctx context.Context, ownerID, nombre, e
 }
 
 // RevocarCuenta desconecta una cuenta concreta y borra su token.
+//
+// desconectar dos veces no es un fallo: la segunda pulsacion del boton llega
+// cuando la fila ya esta revocada, y responder 400 ahi le dice al dueno que la
+// app se niega a desconectar algo que en realidad ya no esta.
 func (s *ServicioApps) RevocarCuenta(ctx context.Context, ownerID, id string) error {
 	bovedaID, err := s.Almacen.RevocarConexionPorID(ctx, ownerID, id)
 	if err != nil {
+		if errors.Is(err, repositorios.ErrSinConexion) {
+			return nil
+		}
 		return err
 	}
 	if bovedaID == "" {

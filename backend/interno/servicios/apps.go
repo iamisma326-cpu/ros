@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"ros/backend/interno/modelos"
+	"ros/backend/interno/repositorios"
 )
 
 // ErrAppSinConfigurar se devuelve cuando falta el client id/secret de una app.
@@ -514,6 +515,10 @@ func (s *ServicioApps) TokensDe(ctx context.Context, c modelos.Conexion) (Tokens
 func (s *ServicioApps) Revocar(ctx context.Context, ownerID, slug string) error {
 	bovedaID, err := s.Almacen.RevocarConexion(ctx, ownerID, slug)
 	if err != nil {
+		// revocar una app que ya no tiene cuenta es el estado que se pedia
+		if errors.Is(err, repositorios.ErrSinConexion) {
+			return nil
+		}
 		return err
 	}
 	if bovedaID == "" {

@@ -94,6 +94,53 @@ func TestLaConexionSeGuardaYSeRevoca(t *testing.T) {
 	}
 }
 
+// TestDesconectarPorIDEsIdempotente cubre el boton de la pantalla.
+//
+// la segunda pulsacion llega con la fila ya revocada: el repositorio tiene que
+// decirlo con un error que el servicio sepa distinguir de un fallo de verdad, y
+// un id que no es uuid no puede llegar a la base como error de sintaxis.
+func TestDesconectarPorIDEsIdempotente(t *testing.T) {
+	pool := abrirPool(t)
+	repo := repositorios.NuevoRepoAgente(pool)
+	ctx := context.Background()
+
+	t.Cleanup(func() {
+		bg := context.Background()
+		_, _ = pool.Exec(bg, `delete from app_connections where owner_id = $1`, duenoDePrueba)
+		_, _ = pool.Exec(bg, `delete from boveda_entradas where owner_id = $1`, duenoDePrueba)
+	})
+
+	bovedaID, err := repo.GuardarEnBoveda(ctx, duenoDePrueba, "sheets:dueno", []byte{1, 2, 3})
+	if err != nil {
+		t.Fatalf("no pude guardar en la boveda: %v", err)
+	}
+	guardada, err := repo.GuardarConexion(ctx, modelos.Conexion{
+		OwnerID: duenoDePrueba, Slug: "googlesheets", Proveedor: modelos.ConexionDirecto,
+		BovedaID: &bovedaID, Scopes: []string{"spreadsheets"},
+	})
+	if err != nil {
+		t.Fatalf("no pude guardar la conexion: %v", err)
+	}
+
+	idBoveda, err := repo.RevocarConexionPorID(ctx, duenoDePrueba, guardada.ID)
+	if err != nil {
+		t.Fatalf("la primera desconexion fallo: %v", err)
+	}
+	if idBoveda != bovedaID {
+		t.Errorf("devolvio boveda %q, esperaba %q", idBoveda, bovedaID)
+	}
+
+	// la segunda: sin conexion viva, pero reconocible
+	if _, err := repo.RevocarConexionPorID(ctx, duenoDePrueba, guardada.ID); !errors.Is(err, repositorios.ErrSinConexion) {
+		t.Errorf("la segunda desconexion devolvio %v, esperaba ErrSinConexion", err)
+	}
+
+	// un id que no es uuid se rechaza sin preguntar a la base
+	if _, err := repo.RevocarConexionPorID(ctx, duenoDePrueba, "no-es-un-uuid"); !errors.Is(err, repositorios.ErrIDNoValido) {
+		t.Errorf("un id invalido devolvio %v, esperaba ErrIDNoValido", err)
+	}
+}
+
 // TestElStateSeGastaUnaSolaVez es el test que protege el callback publico.
 //
 // `GET /api/apps/callback` no lleva cookies: el state es toda la seguridad. si
