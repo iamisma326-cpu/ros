@@ -285,6 +285,12 @@ func herramientaAppTool(ctx *Contexto) Herramienta {
 				return "", fmt.Errorf("hacen falta `slug` y `herramienta`")
 			}
 
+			// el modelo a veces manda el nombre completo de la herramienta
+			// (`composio-gmail.fetch_emails`) en vez de la accion suelta. es
+			// una vuelta perdida por cada vez, y no hay nada que adivinar:
+			// sobra el prefijo de la app
+			in.Herramienta = sinPrefijoDeApp(in.Slug, in.Herramienta)
+
 			return ctx.Apps.LlamarApp(c, ctx.OwnerID, in.Slug, in.Herramienta, in.Argumentos)
 		},
 	}
@@ -337,4 +343,17 @@ func slugsDe(apps []modelos.AppDelTurno) string {
 		nombres = append(nombres, a.Slug)
 	}
 	return strings.Join(nombres, ", ")
+}
+
+// sinPrefijoDeApp quita el nombre de la app delante de la accion.
+//
+// llegan tres formas: "fetch_emails" (bien), "composio-gmail.fetch_emails" y
+// "composio-gmail_fetch_emails". las dos ultimas se aceptan en vez de gastar
+// una vuelta diciendo como se llama.
+func sinPrefijoDeApp(slug, herramienta string) string {
+	accion := strings.TrimSpace(herramienta)
+	for _, separador := range []string{".", "_", ":"} {
+		accion = strings.TrimPrefix(accion, slug+separador)
+	}
+	return strings.TrimSpace(accion)
 }

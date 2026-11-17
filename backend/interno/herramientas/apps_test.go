@@ -386,3 +386,26 @@ func TestListarSinNadaDiceCualesHay(t *testing.T) {
 		t.Errorf("no enumera las conectadas:\n%s", texto)
 	}
 }
+
+// TestAppToolAceptaElNombreCompletoDeLaHerramienta.
+//
+// en el turno 116 el modelo mandó "composio-gmail.fetch_emails" donde iba
+// "fetch_emails", y eso costó una vuelta entera antes de encontrar la buena.
+func TestAppToolAceptaElNombreCompletoDeLaHerramienta(t *testing.T) {
+	falsas := &appsFalsas{salida: "ok"}
+	r := NuevoRegistro()
+	RegistrarApps(r, &Contexto{OwnerID: "dueno", Apps: falsas})
+
+	for _, forma := range []string{"composio-gmail.fetch_emails", "composio-gmail_fetch_emails", "fetch_emails"} {
+		if _, err := invocar(t, r, "app_tool", map[string]any{
+			"slug": "composio-gmail", "herramienta": forma,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, llamada := range falsas.llamadas {
+		if llamada != "composio-gmail/fetch_emails" {
+			t.Errorf("llamó a %q", llamada)
+		}
+	}
+}
