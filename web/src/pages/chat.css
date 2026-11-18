@@ -1379,3 +1379,22 @@ button.message-work:is(:hover, :focus-visible) {
     font-size: 20px;
   }
 }
+
+/* el hueco de la conversación que se está abriendo. hereda el ritmo de
+   .messages para que las burbujas caigan donde caerán las de verdad y el
+   cambio no dé un salto cuando llegan los mensajes */
+.conversation-skeleton {
+  pointer-events: none;
+}
+.conversation-skeleton .skeleton {
+  height: 13px;
+}
+/* sin esto la burbuja se encoge a «fit-content» y las líneas quedan como
+   manchas sueltas: es la misma regla que usa el esqueleto del arranque */
+.conversation-skeleton .message .message-body {
+  width: 100%;
+}
+.conversation-skeleton .skeleton-lines {
+  max-width: none;
+  gap: 10px;
+}

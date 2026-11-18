@@ -136,14 +136,27 @@ function Workspace({
   useEffect(() => {
     if (selectedThread) writeUiPreference('nod.thread', selectedThread);
   }, [selectedThread]);
-  const { state, streams, error, connected, refresh } = useAppState(
+  // los títulos del índice, para poder enseñar el de la conversación elegida
+  // mientras llega su contenido: el encabezado no puede quedarse en el anterior
+  const titulosDeHilos = useRef(new Map<string, string>());
+  const {
+    state,
+    streams,
+    error,
+    connected,
+    refresh,
+    switchingThread,
+    prefetchThread,
+  } = useAppState(
     session.user!.id,
     selectedThread,
+    selectedThread ? titulosDeHilos.current.get(selectedThread) : undefined,
   );
   const threads = useThreads(
     selectedThread ?? state?.threadId,
     state?.messages.length ?? 0,
   );
+  for (const hilo of threads.threads) titulosDeHilos.current.set(hilo.id, hilo.title);
   // el contador del raíl suma lo que hay sin leer en todas las conversaciones,
   // no solo en la que está abierta: si no, cerrar el chat esconde el aviso
   const unreadTotal = threads.threads.reduce((total, thread) => total + (thread.unread ?? 0), 0);
@@ -281,6 +294,7 @@ function Workspace({
                   setChatsOpen(false);
                   navigate('/');
                 }}
+                onPrefetch={prefetchThread}
                 onCreate={() => {
                   void threads
                     .create()
@@ -324,6 +338,7 @@ function Workspace({
                   onReadLatest={unread.markRead}
                   onFeedback={onFeedback}
                   onDismissFeedbackDiscovery={onDismissFeedbackDiscovery}
+                  switchingThread={switchingThread}
                   requestedMessage={chatRequests[0]}
                   onRequestHandled={(id) =>
                     setChatRequests((current) => current.filter((request) => request.id !== id))
@@ -362,6 +377,7 @@ function Workspace({
                         setChatsOpen(false);
                         navigate('/');
                       }}
+                      onPrefetch={prefetchThread}
                       onCreate={() => {
                         void threads.create().then((id) => {
                           setSelectedThread(id);

@@ -28,7 +28,7 @@ import { ArtifactWorkspace } from '../components/artifact-drawer';
 import { ChatNotifications } from '../components/chat-notifications';
 import { BrandMark } from '../components/brand';
 import { FeedbackLauncher } from '../components/feedback-discovery';
-import { Button, Notice } from '../components/ui';
+import { Button, Notice, Skeleton } from '../components/ui';
 import { desktopSettingsAvailable } from '../lib/desktop';
 import { usePageData } from '../hooks/use-page-data';
 import { api, apiResponse, ApiError, errorMessage, post } from '../lib/api';
@@ -107,6 +107,48 @@ function atOrBefore(
 ) {
   const difference = Date.parse(message.createdAt) - Date.parse(boundary.createdAt);
   return difference < 0 || (difference === 0 && message.id <= boundary.id);
+}
+// el hueco de una conversación que se está abriendo: las mismas burbujas
+// fantasma que el arranque, para que el cambio de chat no parpadee a otro sitio
+function ConversationSkeleton() {
+  return (
+    <div className="messages conversation-skeleton" aria-hidden="true">
+      {[
+        { user: '46%', lines: ['94%', '88%', '61%'] },
+        { user: '28%', lines: ['72%'] },
+      ].map((turn, index) => (
+        <Fragment key={index}>
+          <div className="message message-user">
+            <div className="message-content">
+              <div className="message-row">
+                <div className="message-bubble" style={{ width: turn.user }}>
+                  <div className="message-body skeleton-lines">
+                    <Skeleton style={{ width: '100%' }} />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="message message-assistant">
+            <div className="message-content">
+              <div className="message-row">
+                <div className="message-bubble" style={{ width: '78%' }}>
+                  <div className="message-body skeleton-lines">
+                    {turn.lines.map((width, line) => (
+                      <Skeleton key={line} style={{ width }} />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </Fragment>
+      ))}
+      <p className="sr-only" role="status">
+        Abriendo la conversación
+      </p>
+    </div>
+  );
 }
 function Welcome() {
   return (
@@ -301,6 +343,7 @@ export function Chat({
   onFeedback,
   onDismissFeedbackDiscovery,
   onReturnToMemory,
+  switchingThread = false,
 }: {
   ownerId: string;
   state: AppState;
@@ -318,6 +361,9 @@ export function Chat({
   onFeedback?(): void;
   onDismissFeedbackDiscovery?(): void;
   onReturnToMemory?(): void;
+  // se está abriendo otra conversación y sus mensajes aún no llegaron: el
+  // hueco se pinta con esqueleto, no con la bienvenida ni con el chat anterior
+  switchingThread?: boolean;
 }) {
   const dateFormat = useDateFormat();
   const { data: connections } = usePageData<Connection[]>('/api/apps');
@@ -2087,7 +2133,11 @@ export function Chat({
   // porcentajes de contexto que el servidor no manda
   const estadoDeLaConversacion = [
     state.configuration?.model,
-    `${state.messages.length} ${state.messages.length === 1 ? 'mensaje' : 'mensajes'}`,
+    // contando el cambio, «0 mensajes» sería mentira: la conversación puede
+    // tener cuarenta y todavía no haber llegado
+    switchingThread
+      ? 'abriendo'
+      : `${state.messages.length} ${state.messages.length === 1 ? 'mensaje' : 'mensajes'}`,
     connected ? null : 'sin conexión',
   ]
     .filter(Boolean)
@@ -2209,10 +2259,12 @@ export function Chat({
               </div>
             )}
             {visibleMessages.length === 0 &&
+              !switchingThread &&
               !welcoming &&
               !working &&
               !sending &&
               (state.configuration.llmReady ? <Welcome /> : modelSetup)}
+            {switchingThread && <ConversationSkeleton />}
             <div
               className="messages"
               role="log"
@@ -2220,7 +2272,8 @@ export function Chat({
               aria-live="polite"
               aria-relevant="additions"
             >
-              {visibleMessages.map((message, index) => (
+              {!switchingThread &&
+                visibleMessages.map((message, index) => (
                 <Fragment key={message.streamId ?? message.id}>
                   {(!index ||
                     !isSameDay(

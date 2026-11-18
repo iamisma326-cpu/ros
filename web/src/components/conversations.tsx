@@ -17,6 +17,7 @@ export function Conversations({
   loading,
   error,
   onSelect,
+  onPrefetch,
   onCreate,
   onRename,
   onDelete,
@@ -26,6 +27,9 @@ export function Conversations({
   loading: boolean;
   error?: string;
   onSelect(id: string): void;
+  // avisar de la fila que el puntero o el foco están a punto de abrir: quien
+  // escucha adelanta la conversación y el clic llega con los datos puestos
+  onPrefetch?(id: string): void;
   onCreate(): void;
   onRename(id: string, title: string): void;
   onDelete(id: string): void;
@@ -163,6 +167,8 @@ export function Conversations({
                           className="conv-open"
                           aria-current={activo ? 'true' : undefined}
                           onClick={() => onSelect(thread.id)}
+                          onPointerEnter={() => onPrefetch?.(thread.id)}
+                          onFocus={() => onPrefetch?.(thread.id)}
                           onDoubleClick={() => setEditing({ id: thread.id, value: thread.title })}
                         >
                           <span className="conv-title">{thread.title}</span>
