@@ -105,6 +105,10 @@ type ContextoPrompt struct {
 	Apps []AppDelPrompt
 	// Canal es por donde el dueno esta leyendo: web o whatsapp.
 	Canal string
+	// Conversaciones es cuantas conversaciones tiene en Rous, y Conversacion
+	// como se llama la que esta leyendo. cero = no se pudo consultar
+	Conversaciones int
+	Conversacion   string
 }
 
 // ArmarSystemPrompt junta los bloques y añade el contexto variable.
@@ -147,6 +151,19 @@ func bloqueVariables(ctx ContextoPrompt) string {
 
 	if ctx.NombreDueno != "" {
 		fmt.Fprintf(&b, "Le hablas a %s.\n", ctx.NombreDueno)
+	}
+
+	// el dato va servido para que «¿cuantos chats tengo?» no gaste una vuelta
+	// ni acabe en «no tengo acceso». si no se pudo leer, se calla: es peor
+	// decir un numero inventado que no decir ninguno
+	if ctx.Conversaciones > 0 {
+		if ctx.Conversacion != "" {
+			fmt.Fprintf(&b, "En Rous ✨ tienes %d conversaciones guardadas; esta es «%s».\n",
+				ctx.Conversaciones, ctx.Conversacion)
+		} else {
+			fmt.Fprintf(&b, "En Rous ✨ tienes %d conversaciones guardadas.\n", ctx.Conversaciones)
+		}
+		b.WriteString("Si te piden los nombres o las fechas, sácalos con `conversation_list`; no los inventes.\n")
 	}
 
 	if !ctx.Ahora.IsZero() {

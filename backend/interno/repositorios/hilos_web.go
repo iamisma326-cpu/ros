@@ -96,6 +96,26 @@ func (r *RepoAgente) HilosWeb(ctx context.Context, ownerID string, limite int) (
 	return salida, filas.Err()
 }
 
+// ResumenConversaciones da dos datos que el agente necesita en cada turno:
+// cuantas conversaciones web tiene el dueno y como se llama la que esta
+// leyendo. van en la misma consulta porque una sin la otra no sirve: «tienes 3»
+// sin decir cual es deja al agente sin saber donde esta.
+func (r *RepoAgente) ResumenConversaciones(ctx context.Context, ownerID string, hiloID int64) (int, string, error) {
+	if ownerID == "" {
+		ownerID = "dueno"
+	}
+	var total int
+	var titulo string
+	err := r.pool.QueryRow(ctx, `
+		select (select count(*) from hilos where owner_id = $1 and canal = 'web'),
+		       coalesce((select titulo from hilos where id = $2 and owner_id = $1), '')`,
+		ownerID, hiloID).Scan(&total, &titulo)
+	if err != nil {
+		return 0, "", err
+	}
+	return total, titulo, nil
+}
+
 // HiloWebReciente devuelve el hilo web mas reciente del dueno, sin crearlo.
 func (r *RepoAgente) HiloWebReciente(ctx context.Context, ownerID string) (modelos.Hilo, bool, error) {
 	if ownerID == "" {

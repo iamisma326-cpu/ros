@@ -74,6 +74,9 @@ type Contexto struct {
 	AppsConectadas []modelos.AppDelTurno
 	// Busqueda busca en la conversacion pasada. nil = sin historial buscable
 	Busqueda Buscador
+	// Conversaciones es el indice de conversaciones del dueno. nil = la
+	// herramienta conversation_list se niega
+	Conversaciones servicios.AlmacenConversaciones
 
 	// CorrerSubagente reparte un encargo. nil = el turno no puede repartir
 	CorrerSubagente CorredorSubagente
@@ -538,6 +541,7 @@ func RegistrarParaTurno(directorio string) func(servicios.ContextoHerramientas) 
 			CorrerSubagente:  ch.CorrerSubagente,
 			EsSubagente:      ch.EsSubagente,
 			Busqueda:         ch.Busqueda,
+			Conversaciones:   ch.Conversaciones,
 			// se olvido igual que las programaciones: sin esto ask_user
 			// manda la pregunta pero el turno NO queda esperando, asi que
 			// el dueno contesta y su respuesta abre un turno nuevo sin
@@ -555,6 +559,7 @@ func RegistrarParaTurno(directorio string) func(servicios.ContextoHerramientas) 
 		RegistrarBuscarHerramientas(r, ctx)
 		RegistrarSubagente(r, ctx)
 		RegistrarBusqueda(r, ctx)
+		RegistrarConversaciones(r, ctx)
 		RegistrarCodemode(r, ctx)
 		RegistrarArchivos(r, ctx)
 		// web_search solo si hay clave. se lee del entorno en cada turno:

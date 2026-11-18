@@ -147,3 +147,54 @@ func TestSinLeerSoloCuentaLoQueLlegoDespuesDeLeer(t *testing.T) {
 		t.Fatalf("una respuesta nueva deberia quedar sin leer, hay %d", lista[0].SinLeer)
 	}
 }
+
+// el agente necesita dos datos del cuaderno: cuantas conversaciones hay y como
+// se llama la que esta leyendo. sin esto contestaba que no tenia acceso
+func TestResumenConversacionesDelDueno(t *testing.T) {
+	pool := abrirPool(t)
+	ctx := context.Background()
+	repo := repositorios.NuevoRepoAgente(pool)
+
+	dueno := "dueno-resumen-" + time.Now().Format("150405.000000")
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `delete from hilos where owner_id = $1`, dueno)
+	})
+
+	// sin nada guardado no hay numero ni titulo, y no es un error
+	total, titulo, err := repo.ResumenConversaciones(ctx, dueno, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 0 || titulo != "" {
+		t.Fatalf("con la lista vacia esperaba 0 y sin titulo, hay %d %q", total, titulo)
+	}
+
+	primera, err := repo.CrearHiloWeb(ctx, dueno, "El 503 y la cuenta")
+	if err != nil {
+		t.Fatal(err)
+	}
+	segunda, err := repo.CrearHiloWeb(ctx, dueno, "Cena del equipo")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	total, titulo, err = repo.ResumenConversaciones(ctx, dueno, segunda.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 2 {
+		t.Errorf("esperaba 2 conversaciones, hay %d", total)
+	}
+	if titulo != "Cena del equipo" {
+		t.Errorf("el titulo del hilo abierto es %q, esperaba el de la segunda", titulo)
+	}
+
+	// el otro dueno no ve estas: contar de mas es tan malo como no contar
+	total, _, err = repo.ResumenConversaciones(ctx, dueno+"-otro", primera.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 0 {
+		t.Errorf("otro dueno ve %d conversaciones ajenas", total)
+	}
+}

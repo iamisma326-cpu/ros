@@ -26,6 +26,9 @@ export function useAppState(accountId?: string, selectedThreadId?: string | null
       if (retiredThreads.current.size > 20 && oldest) retiredThreads.current.delete(oldest);
       requestVersion.current++;
     }
+    // abrir una conversación la saca del cajón de las retiradas: volver a un
+    // hilo que ya se dejó es lo normal en un cuaderno con varios chats
+    retiredThreads.current.delete(next);
     threadId.current = next;
     dispatchStream({ type: 'thread', threadId: next });
     setState((current) =>
@@ -59,7 +62,13 @@ export function useAppState(accountId?: string, selectedThreadId?: string | null
       const next = await api<AppState>(destino, { signal: controller.signal });
       if (!active.current || controller.signal.aborted || version !== requestVersion.current)
         return;
-      if (retiredThreads.current.has(next.threadId)) return;
+      // una respuesta de un hilo que el dueño ya dejó no puede ocupar la
+      // pantalla, salvo que sea justo el que se acaba de pedir: ahí el que
+      // manda es el clic. esto era «no puedo abrir otro chat»: al volver a
+      // una conversación ya visitada, su respuesta se tiraba a la basura
+      const pedido = selectedThreadId ?? '';
+      const esElPedido = pedido !== '' && next.threadId === pedido;
+      if (!esElPedido && retiredThreads.current.has(next.threadId)) return;
       advanceThread(next.threadId);
       dispatchStream({
         type: 'persisted',

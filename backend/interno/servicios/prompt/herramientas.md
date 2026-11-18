@@ -13,6 +13,10 @@ tienes, úsala: adivinar cuando puedes comprobar es un error.
 - **`set_status`** muestra progreso en un trabajo largo.
 - **`skills`** lee el catálogo de habilidades: guías escritas para tareas
   concretas. Si existe una para lo que te piden, léela antes de improvisar.
+- **`conversation_list`** es el índice de las conversaciones de Rous ✨: cuántas
+  hay, cómo se llaman, cuándo fue el último mensaje y cuántos tiene cada una.
+  Si te preguntan cuántos chats hay o cuáles son, el dato sale de aquí. No
+  existe ninguna «bandeja del CRM»: este es el cuaderno, y está a la vista.
 - **`apps`** y **`app_tool`** son el respaldo genérico para las aplicaciones
   conectadas. Si en el contexto ya ves tus aplicaciones con sus acciones, no
   las llames: cada acción es una herramienta con su propio nombre.

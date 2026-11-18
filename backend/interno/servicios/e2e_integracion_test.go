@@ -29,11 +29,20 @@ type llmGuionizado struct {
 	respuestas []servicios.RespuestaLLM
 	vuelta     int
 	prompts    []string
+	// mensajes es lo que vio el modelo en cada vuelta: sirve para mirar el
+	// resultado de una herramienta sin depender de la traza del turno
+	mensajes [][]servicios.MensajeLLM
+	// definiciones es la lista de herramientas que se le ofrecieron
+	definiciones []servicios.DefinicionHerramienta
 }
 
-func (l *llmGuionizado) Completar(_ context.Context, mensajes []servicios.MensajeLLM, _ []servicios.DefinicionHerramienta) (servicios.RespuestaLLM, error) {
+func (l *llmGuionizado) Completar(_ context.Context, mensajes []servicios.MensajeLLM, definiciones []servicios.DefinicionHerramienta) (servicios.RespuestaLLM, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.mensajes = append(l.mensajes, append([]servicios.MensajeLLM(nil), mensajes...))
+	if len(definiciones) > 0 {
+		l.definiciones = definiciones
+	}
 
 	// el primer mensaje es el system prompt
 	if len(mensajes) > 0 && mensajes[0].Rol == "system" {
@@ -399,5 +408,105 @@ func TestOverviewDeMemoriaEnElTurno(t *testing.T) {
 		ChatJID: chat, Instruccion: "¿qué sabes de mí?", OwnerID: duenoDePrueba,
 	}, &waFalso{}); err != nil {
 		t.Fatalf("fallo: %v", err)
+	}
+}
+
+// el agente contesta cuantos chats hay: el dato llega por el prompt y, si
+// quiere los nombres, por la herramienta.
+//
+// es la prueba de la pregunta real «cuantos chats tengo en mi rous», que
+// acabo en «no tengo acceso a la bandeja del CRM para contar tus
+// conversaciones». cada pieza por separado pasaba; el recorrido no.
+func TestElAgenteSabeCuantasConversacionesHay(t *testing.T) {
+	pool := abrirPool(t)
+	ctx := context.Background()
+
+	dueno := "dueno-cuenta-" + time.Now().Format("150405.000000")
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `delete from hilos where owner_id = $1`, dueno)
+	})
+
+	repo := repositorios.NuevoRepoAgente(pool)
+	primera, err := repo.CrearHiloWeb(ctx, dueno, "El 503 y la cuenta")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.CrearHiloWeb(ctx, dueno, "Cena del equipo"); err != nil {
+		t.Fatal(err)
+	}
+
+	// vuelta 1: el modelo quiere el indice. vuelta 2: contesta lo que leyo
+	llm := &llmGuionizado{respuestas: []servicios.RespuestaLLM{
+		{
+			Llamadas: []servicios.LlamadaHerramienta{{
+				ID: "c1", Nombre: "conversation_list", Argumentos: `{}`,
+			}},
+			Motivo: "tool_calls",
+		},
+		{Texto: "tienes dos conversaciones", Motivo: "stop"},
+	}}
+
+	agente := &servicios.Agente{
+		LLM:            llm,
+		Repo:           repo,
+		Conversaciones: repo,
+		Registrar:      herramientas.RegistrarParaTurno(t.TempDir()),
+		LimiteVueltas:  5,
+	}
+
+	// un turno de verdad en la base: la traza de herramientas necesita un
+	// turno al que apuntar, y sin el la prueba ensuciaria los logs
+	var turnoID int64
+	if err := pool.QueryRow(ctx, `
+		insert into turnos (hilo_id, origen, instruccion, estado, canal)
+		values ($1, 'mensaje', 'cuantos chats tengo?', 'running', 'web')
+		returning id`, primera.ID).Scan(&turnoID); err != nil {
+		t.Fatalf("no pude crear el turno: %v", err)
+	}
+
+	res, err := agente.Ejecutar(ctx, servicios.EntradaAgente{
+		TurnoID: turnoID, ChatJID: primera.UUID.String(),
+		Instruccion: "cuantos chats tengo en mi rous?",
+		OwnerID:     dueno, HiloID: primera.ID, Canal: "web",
+	}, &waFalso{})
+	if err != nil {
+		t.Fatalf("el turno fallo: %v", err)
+	}
+	if res.Respuesta != "tienes dos conversaciones" {
+		t.Errorf("respuesta=%q", res.Respuesta)
+	}
+
+	// el prompt del turno ya lleva el numero: no hace falta ni la herramienta
+	if len(llm.prompts) == 0 || !strings.Contains(llm.prompts[0], "tienes 2 conversaciones") {
+		t.Fatalf("el prompt no dice cuantas conversaciones hay: %v", llm.prompts)
+	}
+	// y nombra la que esta abierta
+	if !strings.Contains(llm.prompts[0], "El 503 y la cuenta") {
+		t.Error("el prompt no dice en cual conversacion esta")
+	}
+
+	// la herramienta existio en la caja y devolvio el indice real: se mira el
+	// mensaje de rol tool que recibio el modelo en la vuelta siguiente
+	ofrecida := false
+	for _, definicion := range llm.definiciones {
+		if definicion.Nombre == "conversation_list" {
+			ofrecida = true
+		}
+	}
+	if !ofrecida {
+		t.Error("el turno no ofrecio conversation_list")
+	}
+
+	salida := ""
+	for _, vuelta := range llm.mensajes {
+		for _, mensaje := range vuelta {
+			if mensaje.Rol == "tool" && strings.Contains(mensaje.Contenido, "conversaciones en Rous") {
+				salida = mensaje.Contenido
+			}
+		}
+	}
+	if !strings.Contains(salida, "tiene 2 conversaciones") ||
+		!strings.Contains(salida, "Cena del equipo") {
+		t.Errorf("el indice no trajo las conversaciones reales: %q", salida)
 	}
 }

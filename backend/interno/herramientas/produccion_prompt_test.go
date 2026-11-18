@@ -44,9 +44,23 @@ func TestElPromptDeProduccionTraeLasTreintaSkills(t *testing.T) {
 		t.Errorf("%d skills van sin descripcion", sinDescripcion)
 	}
 
-	if n := len(r.Definiciones()); n != 22 {
-		// 22: las 20 base + history_search + buscar_herramientas. web_search
-		// solo aparece cuando TAVILY_API_KEY esta puesta y en CI no lo esta
-		t.Errorf("el turno expone %d herramientas, esperaba 22", n)
+	if n := len(r.Definiciones()); n != 23 {
+		// 23: las 20 base + history_search + buscar_herramientas +
+		// conversation_list. web_search solo aparece cuando TAVILY_API_KEY
+		// esta puesta y en CI no lo esta
+		t.Errorf("el turno expone %d herramientas, esperaba 23", n)
+	}
+
+	// el turno real tiene que traer el indice de conversaciones: era la
+	// herramienta que faltaba cuando el agente contesto «no tengo acceso a
+	// la bandeja del CRM para contar tus conversaciones»
+	encontrada := false
+	for _, definicion := range r.Definiciones() {
+		if definicion.Nombre == "conversation_list" {
+			encontrada = true
+		}
+	}
+	if !encontrada {
+		t.Error("conversation_list no llega al turno")
 	}
 }

@@ -114,6 +114,30 @@ func TestPromptIncluyeContexto(t *testing.T) {
 	}
 }
 
+// el turno real contesta «no tengo acceso a la bandeja del CRM» cuando le
+// preguntan cuantos chats hay. el numero viaja en el prompt para que no tenga
+// que buscarlo ni inventarlo
+func TestPromptDiceCuantasConversacionesHay(t *testing.T) {
+	p := ArmarSystemPrompt(ContextoPrompt{
+		Conversaciones: 3,
+		Conversacion:   "El 503 y la cuenta",
+	})
+	for _, esperado := range []string{"Rous ✨ tienes 3 conversaciones", "El 503 y la cuenta", "conversation_list"} {
+		if !strings.Contains(p, esperado) {
+			t.Errorf("falta %q en el prompt:\n%s", esperado, p)
+		}
+	}
+}
+
+// sin el dato no se dice nada: un cero o un «no sé» en el prompt es peor que
+// el silencio, porque el modelo lo repite como si fuera cierto
+func TestPromptCallaSiNoHayConversaciones(t *testing.T) {
+	p := ArmarSystemPrompt(ContextoPrompt{})
+	if strings.Contains(p, "conversaciones guardadas") {
+		t.Errorf("no deberia hablar de conversaciones sin dato:\n%s", p)
+	}
+}
+
 // la descripcion es lo que dice cuando usar la guia. sin ella el agente ve
 // una lista de nombres y no sabe por que leerlos.
 func TestPromptIncluyeLaDescripcionDeCadaHabilidad(t *testing.T) {

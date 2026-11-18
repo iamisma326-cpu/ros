@@ -88,6 +88,9 @@ type ContextoHerramientas struct {
 	AppsConectadas []modelos.AppDelTurno
 	// Busqueda busca en la conversacion pasada. nil = sin historial
 	Busqueda AlmacenBusqueda
+	// Conversaciones es el indice de conversaciones del dueno; lo usa la
+	// herramienta `conversation_list`. nil = no puede contarlas
+	Conversaciones AlmacenConversaciones
 	// HiloID es el hilo del turno
 	HiloID int64
 	// Pregunta la rellena ask_user. si queda puesta, el bucle no cierra el
@@ -119,6 +122,7 @@ func (a *Agente) ejecutorDeTurno(wa canal.Transporte, in EntradaAgente, respuest
 		Apps:             a.Apps,
 		AppsConectadas:   apps,
 		Busqueda:         a.Busqueda,
+		Conversaciones:   a.Conversaciones,
 		HiloID:           in.HiloID,
 		EsSubagente:      in.EsSubagente,
 	}
@@ -158,6 +162,14 @@ type AlmacenBusqueda interface {
 	BuscarMensajes(ctx context.Context, ownerID, consulta string, limite int) ([]repositorios.ResultadoBusqueda, error)
 }
 
+// AlmacenConversaciones es lo que el agente sabe de las conversaciones del
+// dueño: el índice para contestar «¿cuántos chats tengo?» y el resumen que
+// entra en el prompt de cada turno. lo cumple RepoAgente.
+type AlmacenConversaciones interface {
+	HilosWeb(ctx context.Context, ownerID string, limite int) ([]repositorios.HiloWeb, error)
+	ResumenConversaciones(ctx context.Context, ownerID string, hiloID int64) (int, string, error)
+}
+
 // Agente corre un turno completo.
 type Agente struct {
 	LLM          ClienteLLM
@@ -183,9 +195,12 @@ type Agente struct {
 	Apps AlmacenAppsAgente
 	// Busqueda es el historial de conversaciones que history_search puede
 	// buscar. nil = sin historial
-	Busqueda    AlmacenBusqueda
-	NombreDueno string
-	Zona        string
+	Busqueda AlmacenBusqueda
+	// Conversaciones es el indice de conversaciones del dueno. nil = el
+	// agente no sabe cuantas tiene ni como se llaman
+	Conversaciones AlmacenConversaciones
+	NombreDueno    string
+	Zona           string
 	// LimiteVueltas corta un bucle que no termina. sin esto, un modelo que
 	// insiste en una herramienta rota consume tokens hasta el infinito.
 	LimiteVueltas int
@@ -265,6 +280,18 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 		Habilidades: a.catalogo(ejecutor),
 		Apps:        appsParaElPrompt(apps),
 		Canal:       in.Canal,
+	}
+	// cuantas conversaciones hay y en cual esta: sin esto el agente contesta
+	// «no tengo acceso a la bandeja» a una pregunta que si puede responder
+	if a.Conversaciones != nil && !in.EsSubagente {
+		dueno := in.OwnerID
+		if dueno == "" {
+			dueno = "dueno"
+		}
+		if total, titulo, err := a.Conversaciones.ResumenConversaciones(ctx, dueno, in.HiloID); err == nil {
+			ctxPrompt.Conversaciones = total
+			ctxPrompt.Conversacion = titulo
+		}
 	}
 	// la memoria entra en el prompt para que el agente no pregunte lo que ya
 	// sabe. si falla, el turno sigue: perder el contexto es malo, no arrancar
