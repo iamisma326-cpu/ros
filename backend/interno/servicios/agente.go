@@ -258,6 +258,9 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 				}
 				break
 			}
+			if respuesta != "" {
+				break
+			}
 			if res.SeQuedoCallado {
 				return res, fmt.Errorf("el modelo no devolvio texto ni herramienta en la ultima vuelta")
 			}
