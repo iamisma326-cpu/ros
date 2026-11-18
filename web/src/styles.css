@@ -2222,11 +2222,15 @@ input[type='range']:disabled {
   margin-top: 0;
 }
 /* con el margen derecho en su sitio, el aviso de conexión no puede taparlo */
+/* en el chat el aviso no puede tapar la fila de acciones del encabezado:
+   baja hasta debajo del título, que es donde ya empieza la conversación */
 .chat-open .connection-notice {
+  top: 92px;
   right: calc(var(--margin-width) + 24px);
 }
 @media (max-width: 1180px) {
   .chat-open .connection-notice {
+    top: 92px;
     right: 24px;
   }
 }
