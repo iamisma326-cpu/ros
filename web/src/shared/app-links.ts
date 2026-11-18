@@ -11,7 +11,3 @@ export function appPagePath(path: string) {
 export const appPageLinks = Object.entries(appPages)
   .map(([path, label]) => `[${label}](${path})`)
   .join(', ');
-
-export function appPageUrl(path: NonNullable<ReturnType<typeof appPagePath>>) {
-  return `https://nod.n8n.io/docs/open/#${path}`;
-}

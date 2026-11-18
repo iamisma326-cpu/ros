@@ -64,18 +64,12 @@ export function profileAsksWhoFor(
 ) {
   return scope !== 'personal' && profileBusinessRoles.some((role) => roles.includes(role));
 }
-export const communityLinks = {
-  discord: 'https://discord.gg/n8n',
-  forum: 'https://community.n8n.io/c/n8n-labs/48',
-} as const;
-export const legalLinks = {
-  terms: 'https://n8n.io/legal/nod-terms-of-use/',
-  privacy: 'https://n8n.io/legal/privacy/',
-} as const;
+// no hay enlaces de comunidad ni legales: los que había eran de n8n (Discord, foro
+// de n8n Labs, n8n.io/legal). Rous ✨ no tiene foro, ni Discord, ni página legal
+// propia, y enlazar a los de otro producto era prometer algo que no existe.
 export const updatesEmailConsent = {
-  version: 2,
-  text: 'Acepto que n8n GmbH vincule mi correo con mis datos de uso de Rous ✨ y me escriba sobre Rous ✨ y otros productos de n8n.',
-  privacyUrl: legalLinks.privacy,
+  version: 3,
+  text: 'Acepto que Rous ✨ vincule mi correo con mis datos de uso y me escriba con novedades.',
 } as const;
 export function connectedGmail(connection: Connection) {
   return (

@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import {
-  ArrowUpRight,
   ChartColumn,
   LockKeyhole,
   MessageSquareText,
@@ -16,7 +15,6 @@ import {
   DialogTrigger,
 } from './ui';
 
-const detailsUrl = 'https://nod.n8n.io/docs/trust/privacy/#what-nod-shares-with-n8n';
 
 function Item({
   icon: Icon,
@@ -64,7 +62,8 @@ export function DataSharing({
       <DialogContent className="data-sharing">
         <DialogTitle>Cómo usa Rous ✨ tus datos</DialogTitle>
         <DialogDescription>
-          Un poco de datos le muestra al equipo de Rous ✨ en n8n dónde se atasca Rous ✨ para poder mejorarlo.
+          Un poco de datos le muestra al equipo de Rous ✨ dónde se atasca Rous ✨ para poder
+          mejorarlo.
         </DialogDescription>
         <ul>
           {usage !== undefined && (
@@ -88,9 +87,6 @@ export function DataSharing({
           tipo; pídenos borrar los anteriores.
         </p>
         <div className="data-sharing-actions">
-          <a href={detailsUrl} target="_blank" rel="noreferrer">
-            Todos los detalles <ArrowUpRight size={14} aria-hidden="true" />
-          </a>
           <DialogClose asChild>
             <Button>Entendido</Button>
           </DialogClose>

@@ -546,7 +546,7 @@ export function AppDiscoveryDialog({
                   onChange={(event) => setInstanceUrl(event.target.value)}
                   required
                   maxLength={2048}
-                  placeholder="https://you.app.n8n.cloud"
+                  placeholder="https://mcp.tuempresa.com"
                   autoComplete="off"
                   spellCheck={false}
                   disabled={saving}

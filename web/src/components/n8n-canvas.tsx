@@ -115,6 +115,11 @@ const range = (count: number) => Array.from({ length: count }, (_, index) => ind
 const clip = (value: string, length: number) =>
   value.length > length ? `${value.slice(0, Math.max(1, length - 1))}…` : value;
 const segment = (type: string) => type.slice(type.lastIndexOf('.') + 1);
+
+// el tipo de nodo llega como `n8n-nodes-base.gmail`: al dueño se le enseña el
+// nombre del nodo, no el prefijo del producto del que viene el archivo.
+const visibleType = (type: string) =>
+  type.replace(/^(?:n8n-nodes-base|@n8n\/n8n-nodes-langchain)\./, '');
 const port = (box: Box, index: number, count: number) =>
   box.y + (box.h * (index + 1)) / (count + 1);
 const slotX = (box: Box, index: number) => box.x + (box.w * (index + 1)) / (box.slots.length + 1);
@@ -733,7 +738,7 @@ function Canvas({ workflow }: { workflow: Workflow }) {
           <Button variant="outline" size="sm" asChild>
             <a href={workflow.url} target="_blank" rel="noopener noreferrer">
               <ExternalLink size={16} aria-hidden="true" />
-              Abrir en n8n
+              Abrir el flujo
             </a>
           </Button>
         )}
@@ -744,7 +749,7 @@ function Canvas({ workflow }: { workflow: Workflow }) {
             <div>
               <h3>{active.name}</h3>
               <span>
-                {active.type}
+                {visibleType(active.type)}
                 {active.typeVersion === undefined ? '' : ` · v${active.typeVersion}`}
               </span>
             </div>
@@ -786,7 +791,7 @@ export default function WorkflowCanvas({
   const workflow = useMemo(() => parseWorkflow(text), [text]);
   const count = workflow?.nodes.filter((node) => node.type !== stickyType).length ?? 0;
   useEffect(() => {
-    if (workflow) onDetail(`${formatNumber(count)} ${count === 1 ? 'node' : 'nodes'}`);
+    if (workflow) onDetail(`${formatNumber(count)} ${count === 1 ? 'nodo' : 'nodos'}`);
   }, [workflow, count, onDetail]);
   return workflow ? <Canvas workflow={workflow} /> : fallback;
 }

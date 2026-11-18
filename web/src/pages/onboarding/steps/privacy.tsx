@@ -12,8 +12,8 @@ export function Privacy({ arrived, onNext, onBack, nextLabel, traces, usageShare
       ? [
           <Bubble>¿Ayudas al equipo de Rous ✨ a mejorarme?</Bubble>,
           <Bubble>
-            Puedo enviar nuestras conversaciones, incluido lo que leo y hago, al equipo de Rous ✨ en
-            n8n para que vean dónde fallo. Antes quito los datos personales que reconozco. Se
+            Puedo enviar nuestras conversaciones, incluido lo que leo y hago, al equipo de Rous ✨
+            para que vean dónde fallo. Antes quito los datos personales que reconozco. Se
             guardan 14 días y nunca se usan para entrenar IA.
           </Bubble>,
         ]

@@ -1,16 +1,13 @@
 import { useRef, useState } from 'react';
 import { regexes } from 'zod';
 import {
-  communityLinks,
   updatesEmailConsent,
   type OnboardingProfile,
 } from '../../../shared/onboarding';
 import { onboardingPersonProperties } from '../../../shared/onboarding-analytics';
-import { ArrowUpRight } from '../../../components/icons';
-import { ServiceLogo } from '../../../components/service-logo';
 import { Input } from '../../../components/ui';
 import { api, errorMessage } from '../../../lib/api';
-import { analyticsForCurrentSession, captureAnalytics } from '../../../lib/analytics';
+import { analyticsForCurrentSession } from '../../../lib/analytics';
 import type { StepProps } from '..';
 import { Bubble, Footer, Messages } from '../motion';
 import { readStored } from '../storage';
@@ -80,11 +77,10 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
           <Bubble>
             {canSubscribe ? (
               <>
-                <strong>Mantente al día.</strong> Déjanos tu correo para recibir novedades sobre Rous ✨
-                y otros productos de n8n.
+                <strong>Mantente al día.</strong> Déjanos tu correo para recibir novedades sobre Rous ✨.
               </>
             ) : (
-              <>Únete a la comunidad de Rous ✨ en Discord o en el foro.</>
+              <>Puedes seguir sin dejar tu correo.</>
             )}
           </Bubble>,
         ]}
@@ -134,10 +130,7 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
                 }}
               />
               <span>
-                {updatesEmailConsent.text}{' '}
-                <a href={updatesEmailConsent.privacyUrl} target="_blank" rel="noreferrer">
-                  Política de privacidad
-                </a>
+                {updatesEmailConsent.text}
               </span>
             </label>
             {error && (
@@ -159,34 +152,9 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
       )}
       {canSubscribe && (
         <p className="ob-join-consent-note">
-          Puedes darte de baja con el enlace de cada correo. Desvincula tu correo de los datos de
-          uso en privacy@n8n.io.
+          Puedes darte de baja con el enlace de cada correo.
         </p>
       )}
-      <div className="ob-join-community" data-analytics-public>
-        <div className="ob-join-links">
-          <a
-            href={communityLinks.discord}
-            target="_blank"
-            rel="noreferrer"
-            onClick={() => captureAnalytics('onboarding_community_opened', { channel: 'discord' })}
-          >
-            <ServiceLogo slug="discord" logoUrl="/logos/discord.svg" size={18} />
-            <span>Habla con el equipo de Rous ✨ y la comunidad en Discord</span>
-            <ArrowUpRight size={16} aria-hidden="true" />
-          </a>
-          <a
-            href={communityLinks.forum}
-            target="_blank"
-            rel="noreferrer"
-            onClick={() => captureAnalytics('onboarding_community_opened', { channel: 'forum' })}
-          >
-            <ServiceLogo slug="n8n" logoUrl="/logos/n8n.svg" size={18} />
-            <span>Comparte ideas y ayuda a mejorar Rous ✨ en el foro</span>
-            <ArrowUpRight size={16} aria-hidden="true" />
-          </a>
-        </div>
-      </div>
       <Footer
         onBack={onBack}
         onNext={() => void advance()}

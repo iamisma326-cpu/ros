@@ -4,7 +4,6 @@ import { LockKeyhole, MousePointerClick, ShieldCheck, Sparkles } from '../../../
 import { NodGlyph } from '../../../components/motion';
 import { Button } from '../../../components/ui';
 import { desktopRuntimeAvailable } from '../../../lib/desktop';
-import { legalLinks } from '../../../shared/onboarding';
 import type { StepProps } from '..';
 
 function differentiators(local: boolean) {
@@ -94,15 +93,7 @@ export function Welcome({
 export function WelcomeNote() {
   return (
     <p className="ob-welcome-note">
-      Esta es una versión de vista previa de Rous ✨, creada por n8n
-      <br />
-      <a className="ob-link" href={legalLinks.terms} target="_blank" rel="noreferrer">
-        Términos de uso
-      </a>
-      {' · '}
-      <a className="ob-link" href={legalLinks.privacy} target="_blank" rel="noreferrer">
-        Política de privacidad
-      </a>
+      Esta es una versión de vista previa de Rous ✨.
     </p>
   );
 }

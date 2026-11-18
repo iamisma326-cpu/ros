@@ -30,7 +30,8 @@ export function fileSize(bytes: number) {
 }
 
 export function fileType(name: string) {
-  if (/\.n8n\.json$/i.test(name)) return 'n8n workflow';
+  // un .n8n.json es un flujo exportado: se llama por lo que es, no por la marca
+  if (/\.n8n\.json$/i.test(name)) return 'Flujo de trabajo';
   return /\.([a-z0-9]{1,10})$/i.exec(name)?.[1].toUpperCase() ?? 'Archivo';
 }
 

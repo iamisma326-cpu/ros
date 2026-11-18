@@ -5,7 +5,6 @@ export const senderApps: Record<
   slack: { name: 'Slack', domains: ['slack.com'] },
   notion: { name: 'Notion', domains: ['notion.so', 'notion.com', 'makenotion.com'] },
   linear: { name: 'Linear', domains: ['linear.app'] },
-  n8n: { name: 'n8n', domains: ['n8n.io', 'n8n.cloud'] },
   github: { name: 'GitHub', domains: ['github.com'] },
   gitlab: { name: 'GitLab', domains: ['gitlab.com'] },
   jira: { name: 'Jira', domains: ['atlassian.net'], locals: ['jira'] },

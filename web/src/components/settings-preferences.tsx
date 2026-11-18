@@ -14,7 +14,6 @@ import { errorMessage } from '../lib/api';
 import { desktopZoomAvailable, getDesktopZoomFactor, setDesktopZoomFactor } from '../lib/desktop';
 import { savePreferences } from '../lib/preferences';
 import { localeRegion } from '../shared/date-locale';
-import { communityLinks, legalLinks } from '../shared/onboarding';
 import {
   dateFormatFrom,
   formatCalendarDate,
@@ -382,32 +381,6 @@ export function GeneralPreferences({
           <p className="field-hint">Se abre solo cuando inicias sesión.</p>
         </section>
       )}
-      <section className="account-region account-links" aria-labelledby={`${id}-community`}>
-        <h3 id={`${id}-community`}>Comunidad</h3>
-        <p className="field-hint">
-          Habla con otras personas que usan Rous ✨ en{' '}
-          <a href={communityLinks.discord} target="_blank" rel="noreferrer">
-            Discord
-          </a>{' '}
-          o comparte ideas en el{' '}
-          <a href={communityLinks.forum} target="_blank" rel="noreferrer">
-            foro de n8n Labs
-          </a>
-          .
-        </p>
-      </section>
-      <section className="account-region account-links" aria-labelledby={`${id}-legal`}>
-        <h3 id={`${id}-legal`}>Legal</h3>
-        <p className="field-hint">
-          <a href={legalLinks.terms} target="_blank" rel="noreferrer">
-            Términos de uso
-          </a>
-          {' · '}
-          <a href={legalLinks.privacy} target="_blank" rel="noreferrer">
-            Política de privacidad
-          </a>
-        </p>
-      </section>
       {error && <Notice>{error}</Notice>}
     </>
   );
