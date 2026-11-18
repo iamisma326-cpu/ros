@@ -180,7 +180,10 @@ export function TaskCard({
   const [stopping, setStopping] = useState(false);
   const [error, setError] = useState('');
   const format = useDateFormat();
-  const Icon = icons[task.status];
+  // un estado que la interfaz no conozca (por ejemplo un backend viejo) no debe
+  // tumbar toda la pantalla: se muestra como pendiente y la tarea sigue visible
+  const status = task.status in taskLabels ? task.status : 'queued';
+  const Icon = icons[status];
   const when = (value: string) => formatDateTime(value, format, { weekday: true });
   const steps = task.steps ?? [];
   const completed =
@@ -203,7 +206,7 @@ export function TaskCard({
     <article
       ref={card}
       className="task-preview"
-      data-status={task.status}
+      data-status={status}
       data-task-id={task.id}
       onAnimationEnd={(event) => {
         if (event.animationName === 'task-preview-pulse')
@@ -228,13 +231,13 @@ export function TaskCard({
             <span className="task-preview-title" id={headingId}>
               {task.title}
             </span>
-            <span className="task-status" data-status={task.status}>
+            <span className="task-status" data-status={status}>
               <Icon
                 size={16}
                 aria-hidden="true"
-                className={task.status === 'working' ? 'spin' : undefined}
+                className={status === 'working' ? 'spin' : undefined}
               />
-              {taskLabels[task.status]}
+              {taskLabels[status]}
             </span>
             {chevron}
           </span>

@@ -37,7 +37,7 @@ func TestSlugNuncaEmpiezaNiAcabaEnGuion(t *testing.T) {
 
 func TestUnaTareaLlegaConLasClavesDeLaPantalla(t *testing.T) {
 	cuerpo, err := json.Marshal(tareaUI{
-		ID: "7", Title: "Llamar", Status: "open",
+		ID: "7", Title: "Llamar", Status: "queued",
 		CreatedAt: "2026-11-16T00:00:00Z", UpdatedAt: "2026-11-16T00:00:00Z",
 	})
 	if err != nil {
@@ -57,10 +57,10 @@ func TestUnaTareaLlegaConLasClavesDeLaPantalla(t *testing.T) {
 
 func TestLosEstadosDeTareaSeTraducen(t *testing.T) {
 	casos := map[string]string{
-		"pendiente": "open",
-		"en-curso":  "working",
-		"hecha":     "done",
-		"cancelada": "cancelled",
+		modelos.TareaPendiente: "queued",
+		modelos.TareaEnCurso:   "working",
+		modelos.TareaHecha:     "done",
+		modelos.TareaCancelada: "cancelled",
 	}
 	for interno, esperado := range casos {
 		if salida := estadoTareaUI(interno); salida != esperado {

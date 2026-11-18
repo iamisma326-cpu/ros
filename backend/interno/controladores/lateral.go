@@ -80,8 +80,10 @@ func estadoTareaUI(estado string) string {
 		return "cancelled"
 	case modelos.TareaEnCurso:
 		return "working"
+	case modelos.TareaPendiente:
+		return "queued"
 	}
-	return "open"
+	return "queued"
 }
 
 func (c *ControladorLateral) Tareas(w http.ResponseWriter, r *http.Request) {
