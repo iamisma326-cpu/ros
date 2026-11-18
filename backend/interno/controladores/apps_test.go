@@ -1,5 +1,3 @@
-// los endpoints de apps y, sobre todo, que el callback quede publico sin
-// abrir el resto.
 package controladores
 
 import (
@@ -17,7 +15,6 @@ import (
 	"ros/backend/interno/servicios"
 )
 
-// appsDePrueba arma el controlador con boveda y un almacen minimo.
 func appsDePrueba(t *testing.T) *ControladorApps {
 	t.Helper()
 	clave := make([]byte, 32)
@@ -30,7 +27,7 @@ func appsDePrueba(t *testing.T) *ControladorApps {
 	}
 	return &ControladorApps{
 		Apps: &servicios.ServicioApps{
-			Almacen:     almacenApps{}, // ningun estado guardado
+			Almacen:     almacenApps{},
 			Boveda:      bov,
 			Creds:       credencialesDePrueba{},
 			CallbackURL: "https://crm.ejemplo.com/api/apps/callback",
@@ -39,10 +36,6 @@ func appsDePrueba(t *testing.T) *ControladorApps {
 	}
 }
 
-// almacenApps no guarda nada: para los tests de endpoint basta.
-//
-// implementa AlmacenApps entero pero sin efectos: lo que se prueba aqui es el
-// enrutado y el candado, no la persistencia.
 type almacenApps struct{}
 
 func (almacenApps) GuardarEnBoveda(context.Context, string, string, []byte) (string, error) {
@@ -91,7 +84,6 @@ func (almacenApps) HerramientasDe(context.Context, string) ([]modelos.Herramient
 
 var errSinDato = errors.New("no hay dato")
 
-// credencialesDePrueba dice que si hay credenciales.
 type credencialesDePrueba struct{}
 
 func (credencialesDePrueba) CredencialesDe(string) (servicios.Credenciales, bool) {
@@ -107,10 +99,6 @@ func enrutadorConApps(t *testing.T) http.Handler {
 	}, []string{"*"})
 }
 
-// TestElCallbackDeAppsEsPublico: el proveedor no manda token.
-//
-// si quedara dentro del candado, el proveedor recibiria 401 al volver y la
-// integracion no se completaria nunca. lo que lo protege es el state.
 func TestElCallbackDeAppsEsPublico(t *testing.T) {
 	h := enrutadorConApps(t)
 
@@ -118,13 +106,11 @@ func TestElCallbackDeAppsEsPublico(t *testing.T) {
 	if codigo == http.StatusUnauthorized {
 		t.Fatal("el callback quedo detras del candado del token")
 	}
-	// sin state valido tiene que ser 400, no 200
 	if codigo != http.StatusBadRequest {
 		t.Errorf("un state invalido dio %d, esperaba 400", codigo)
 	}
 }
 
-// TestListarAppsPideToken: el catalogo no es publico.
 func TestListarAppsPideToken(t *testing.T) {
 	h := enrutadorConApps(t)
 
@@ -133,7 +119,6 @@ func TestListarAppsPideToken(t *testing.T) {
 	}
 }
 
-// TestConectarSinTokenNoRedirige: nadie conecta una app sin permiso.
 func TestConectarSinTokenNoRedirige(t *testing.T) {
 	h := enrutadorConApps(t)
 
@@ -143,7 +128,6 @@ func TestConectarSinTokenNoRedirige(t *testing.T) {
 	}
 }
 
-// TestElCallbackConErrorDelProveedorFalla: el proveedor puede decir que no.
 func TestElCallbackConErrorDelProveedorFalla(t *testing.T) {
 	h := enrutadorConApps(t)
 
@@ -153,7 +137,6 @@ func TestElCallbackConErrorDelProveedorFalla(t *testing.T) {
 	}
 }
 
-// TestSinAppsConfiguradasNoRevienta: el controlador nil responde, no panica.
 func TestSinAppsConfiguradasNoRevienta(t *testing.T) {
 	c := &ControladorApps{}
 	grabador := httptest.NewRecorder()
@@ -165,34 +148,22 @@ func TestSinAppsConfiguradasNoRevienta(t *testing.T) {
 	}
 }
 
-// TestSinClaveLasRutasDicenQueFalta.
-//
-// un 404 de chi parece "esta version no tiene apps"; un 503 con el motivo dice
-// lo unico que hay que hacer. esto es lo que ve el panel en produccion cuando
-// falta BOVEDA_CLAVE.
 func TestSinClaveLasRutasDicenQueFalta(t *testing.T) {
 	h := NuevoEnrutador(Dependencias{
 		Salud: &ControladorSalud{VerificarBase: func() error { return nil }},
-		// Apps nil: falta la clave
 		Token: tokenDePrueba,
 	}, []string{"*"})
 
-	// el callback es publico: sin configurar tiene que decirlo, no dar 401
 	if codigo := pedir(h, "/api/apps/callback?code=x&state=y", nil); codigo != http.StatusServiceUnavailable {
 		t.Errorf("el callback sin configurar dio %d, esperaba 503", codigo)
 	}
 
-	// y con token, el catalogo tambien
 	cabeceras := map[string]string{"Authorization": "Bearer " + tokenDePrueba}
 	if codigo := pedir(h, "/api/apps", cabeceras); codigo != http.StatusServiceUnavailable {
 		t.Errorf("/api/apps sin configurar dio %d, esperaba 503", codigo)
 	}
 }
 
-// TestLasRutasDeAppsExisten: la pantalla llama a estas rutas y una que falte
-// devuelve un 404 en texto plano que el panel muestra como "no se pudo".
-//
-// ya paso con la agenda: las rutas se perdieron y el error parecia de red.
 func TestLasRutasDeAppsExisten(t *testing.T) {
 	h := enrutadorConApps(t)
 	cabeceras := map[string]string{"Authorization": "Bearer " + tokenDePrueba}
@@ -228,15 +199,8 @@ func TestLasRutasDeAppsExisten(t *testing.T) {
 	}
 }
 
-// TestElMcpPropioYaNoDiceQueHaceFaltaUnNavegador.
-//
-// la respuesta anterior era un 501 que culpaba al navegador; conectar un
-// servidor por json-rpc no necesita navegador, y ese mensaje mandaba al dueño a
-// buscar el problema donde no estaba.
 func TestElMcpPropioYaNoDiceQueHaceFaltaUnNavegador(t *testing.T) {
 	h := enrutadorConApps(t)
-	// 127.0.0.1 lo rechaza el filtro ssrf antes de salir a la red: el test no
-	// puede depender de internet ni esperar timeouts
 	peticion := httptest.NewRequest(http.MethodPost, "/api/apps/mcp",
 		strings.NewReader(`{"name":"x","endpoint":"https://127.0.0.1/mcp","auth":"bearer","token":"t"}`))
 	peticion.Header.Set("Authorization", "Bearer "+tokenDePrueba)
@@ -255,8 +219,6 @@ func TestElMcpPropioYaNoDiceQueHaceFaltaUnNavegador(t *testing.T) {
 	}
 }
 
-// TestConectarComposioSinClaveLoDiceAntesDeSalirALaRed: el formulario vacio no
-// puede acabar en un timeout de 20 s.
 func TestConectarComposioSinClaveLoDiceAntesDeSalirALaRed(t *testing.T) {
 	h := enrutadorConApps(t)
 
@@ -275,9 +237,6 @@ func TestConectarComposioSinClaveLoDiceAntesDeSalirALaRed(t *testing.T) {
 	}
 }
 
-// TestElCatalogoTieneElMismoContratoQueLaLista: la pantalla pide los dos y
-// espera un array de Connection. antes el catalogo era `[]` y la lista de apps
-// se pintaba vacia aunque hubiera conexiones.
 func TestElCatalogoTieneElMismoContratoQueLaLista(t *testing.T) {
 	h := enrutadorConApps(t)
 	cabeceras := map[string]string{"Authorization": "Bearer " + tokenDePrueba}
@@ -312,10 +271,6 @@ func TestElCatalogoTieneElMismoContratoQueLaLista(t *testing.T) {
 	}
 }
 
-// TestLaFilaDeUnaAppDeComposioLoDice.
-//
-// en el panel salía como «servidor mcp», que es falso: va por la API de
-// composio. el dueño tiene que poder distinguir de dónde viene cada app.
 func TestLaFilaDeUnaAppDeComposioLoDice(t *testing.T) {
 	fila := filaDeApp(servicios.EstadoDeApp{
 		App:       servicios.App{Slug: "composio-gmail", Nombre: "Gmail"},

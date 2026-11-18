@@ -7,13 +7,6 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-// La bóveda de contraseñas y tarjetas se fue entera (0023): ni pantalla, ni
-// endpoints, ni tablas. El agente no tenía herramienta que la leyera, no hay
-// navegador que rellene formularios y no hay cobros, así que guardar secretos
-// del dueño era superficie de ataque a cambio de nada.
-//
-// Esta prueba existe para que no vuelva sola: si alguien reintroduce una ruta
-// `/api/vault`, falla aquí y no en producción.
 func TestLaBovedaYaNoEstaEnElEnrutador(t *testing.T) {
 	r := chi.NewRouter()
 	interfaz := &ControladorInterfaz{}

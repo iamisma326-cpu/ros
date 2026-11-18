@@ -1,11 +1,10 @@
 type UiPreference =
-  | 'nod.sidebar'
-  // la conversación abierta: al recargar se vuelve a ella y no a la más nueva
-  | 'nod.thread'
-  | 'nod.chat-layout'
-  | 'nod.artifact-width'
-  | `nod.feedback.discovery.${string}`
-  | `nod.feedback.report.${string}`;
+  | 'ros.sidebar'
+  | 'ros.thread'
+  | 'ros.chat-layout'
+  | 'ros.artifact-width'
+  | `ros.feedback.discovery.${string}`
+  | `ros.feedback.report.${string}`;
 
 export function readUiPreference(key: UiPreference) {
   try {

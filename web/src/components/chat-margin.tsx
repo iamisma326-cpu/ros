@@ -8,14 +8,6 @@ import { navigate } from '../lib/navigation';
 type MemoryNote = { path: string; area: string; title: string; content: string; updatedAt: string };
 type MemoryView = { notes: MemoryNote[] };
 
-/**
- * el margen derecho del chat.
- *
- * no es decoración: son las tres cosas que se miran mientras se habla con
- * Rous — qué toca hoy, qué apps están conectadas y la última nota que
- * escribió en su memoria. todo sale de las mismas rutas que usan Agenda,
- * Apps y Memoria, así que si aquí aparece algo, está en su pantalla.
- */
 export function ChatMargin() {
   const tasks = usePageData<Task[]>('/api/tasks');
   const schedules = usePageData<Schedule[]>('/api/schedules');
@@ -42,9 +34,6 @@ export function ChatMargin() {
     }
     for (const tarea of tasks.data ?? []) {
       if (tarea.status === 'done' || tarea.status === 'cancelled') continue;
-      // (los estados vivos son los que no son done/cancelled)
-      // las que vencen hoy o las que esperan al dueño: son las dos que se
-      // miran de reojo mientras se escribe
       const vence = tarea.nextCheck ? new Date(tarea.nextCheck) : null;
       if (vence && (vence < empiezaElDia || vence > finDelDia)) continue;
       lista.push({

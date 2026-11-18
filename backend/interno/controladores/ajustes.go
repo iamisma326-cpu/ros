@@ -1,9 +1,3 @@
-// ajustes: cuenta, privacidad y configuración.
-//
-// son las tres pantallas que la interfaz pide fuera del chat y que hasta ahora
-// devolvían 404. no hay cuentas en ros (§0): "la cuenta" es el dueño, y lo
-// único guardable son tres ajustes. el aviso de privacidad describe lo que ros
-// hace de verdad, no una plantilla.
 package controladores
 
 import (
@@ -16,8 +10,6 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-// avisoPrivacidad es el texto real de lo que ros guarda. se sirve en markdown
-// porque la pantalla lo pinta tal cual.
 const avisoPrivacidad = `Rous ✨ es un asistente personal de un solo dueño. No hay registro, no hay
 publicidad y no hay rastreadores.
 
@@ -58,24 +50,15 @@ Puedes exportar la memoria desde /api/memory/export y olvidar el archivo desde
 sin historial.
 `
 
-// Privacidad sirve GET /api/privacy. va sin token a propósito: la pantalla de
-// privacidad se lee antes de entrar.
 func (c *ControladorInterfaz) Privacidad(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "public, max-age=300")
 	escribirJSON(w, http.StatusOK, map[string]any{"content": avisoPrivacidad})
 }
 
-// Configuracion sirve GET /api/configuration. el asistente de primera vez la
-// pide para saber si el modelo está listo antes de dejar escribir.
 func (c *ControladorInterfaz) Configuracion(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, c.configuracionUI(r.Context()))
 }
 
-// Cuenta sirve GET y PATCH /api/account.
-//
-// get devuelve lo mismo que /api/session (es el mismo contrato) y patch
-// guarda los tres ajustes que la pantalla puede tocar. lo que no se reconoce
-// se ignora en vez de romper: el cliente portado manda el objeto entero.
 func (c *ControladorInterfaz) Cuenta(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodPatch {
 		c.guardarCuenta(w, r)
@@ -124,8 +107,6 @@ func (c *ControladorInterfaz) guardarCuenta(w http.ResponseWriter, r *http.Reque
 	c.Sesion(w, r)
 }
 
-// PerfilDeOnboarding sirve POST /api/onboarding/profile. guarda el nombre y el
-// "para qué lo vas a usar" que la primera pantalla pregunta.
 func (c *ControladorInterfaz) PerfilDeOnboarding(w http.ResponseWriter, r *http.Request) {
 	var cuerpo struct {
 		Name    string   `json:"name"`
@@ -158,21 +139,14 @@ func (c *ControladorInterfaz) PerfilDeOnboarding(w http.ResponseWriter, r *http.
 	escribirJSON(w, http.StatusOK, map[string]any{"shared": false})
 }
 
-// SugerenciasDeOnboarding sirve POST /api/onboarding/suggestions. en nod
-// generaba preguntas con el modelo; aquí el hilo ya arranca con la bienvenida,
-// así que solo confirma que hay de dónde tirar.
 func (c *ControladorInterfaz) SugerenciasDeOnboarding(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, map[string]any{"suggestions": []string{}})
 }
 
-// CorreoDeOnboarding sirve POST /api/onboarding/updates-email. no hay envío de
-// correo en ros, así que se acepta y se dice que no quedó suscrito en vez de
-// fingir que sí.
 func (c *ControladorInterfaz) CorreoDeOnboarding(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, map[string]any{"subscribed": false})
 }
 
-// RegistrarAjustes monta estas rutas en el candado del token.
 func (c *ControladorInterfaz) RegistrarAjustes(r chi.Router) {
 	r.Get("/api/configuration", c.Configuracion)
 	r.Get("/api/account", c.Cuenta)
@@ -182,8 +156,6 @@ func (c *ControladorInterfaz) RegistrarAjustes(r chi.Router) {
 	r.Post("/api/onboarding/updates-email", c.CorreoDeOnboarding)
 }
 
-// ponerAdjuntos rellena el campo Attachments de los mensajes en una sola
-// consulta: una por globo serían decenas de viajes por cada carga del chat.
 func (c *ControladorInterfaz) ponerAdjuntos(ctx context.Context, mensajes []mensajeUI) {
 	if c.Adjuntos == nil || len(mensajes) == 0 {
 		return

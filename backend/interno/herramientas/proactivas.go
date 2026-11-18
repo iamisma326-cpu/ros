@@ -1,10 +1,3 @@
-// las cuatro herramientas de la fase 6.9: lo que el agente hace sin que se lo
-// pidan.
-//
-// las tres primeras comparten una idea: el agente necesita memoria de trabajo
-// (una tarea abierta), criterio para abrir algo solo (un problema) y acceso a
-// lo que dice su propio codigo. la cuarta es la que hace util una vigilancia:
-// guardar el valor que se vio la ultima vez para poder comparar.
 package herramientas
 
 import (
@@ -21,7 +14,6 @@ import (
 	"ros/backend/interno/modelos"
 )
 
-// Tareas es el almacen de trabajo pendiente.
 type Tareas interface {
 	CrearTarea(ctx context.Context, t modelos.Tarea) (modelos.Tarea, error)
 	ListarTareas(ctx context.Context, ownerID, estado string, soloAbiertas bool, limite int) ([]modelos.Tarea, error)
@@ -29,14 +21,12 @@ type Tareas interface {
 	TareaPorID(ctx context.Context, ownerID string, id int64) (modelos.Tarea, error)
 }
 
-// Observaciones es donde queda el valor que vio una programacion.
 type Observaciones interface {
 	GuardarObservacion(ctx context.Context, o modelos.ObservacionProgramacion) (int64, error)
 	UltimaObservacion(ctx context.Context, programacionID int64, clave string) (modelos.ObservacionProgramacion, bool, error)
 	ObservacionesDeProgramacion(ctx context.Context, programacionID int64) ([]modelos.ObservacionProgramacion, error)
 }
 
-// RegistrarProactivas añade las cuatro herramientas de la fase 6.9.
 func RegistrarProactivas(r *Registro, ctx *Contexto) {
 	r.Registrar(herramientaLeerFuente(ctx))
 	r.Registrar(herramientaTarea(ctx))
@@ -44,12 +34,6 @@ func RegistrarProactivas(r *Registro, ctx *Contexto) {
 	r.Registrar(herramientaObservacion(ctx))
 }
 
-// --- lectura del propio codigo ---
-
-// maximoFuente acota lo que devuelve una lectura.
-//
-// sin tope, un archivo grande se come el turno entero y el modelo gasta el
-// presupuesto en leer en vez de en responder.
 const maximoFuente = 24 << 10
 
 func herramientaLeerFuente(ctx *Contexto) Herramienta {
@@ -67,7 +51,6 @@ func herramientaLeerFuente(ctx *Contexto) Herramienta {
 				Linea int    `json:"linea"`
 			}
 			if err := json.Unmarshal(args, &in); err != nil {
-				// los dos argumentos son opcionales
 				in = struct {
 					Ruta  string `json:"ruta"`
 					Linea int    `json:"linea"`
@@ -87,15 +70,13 @@ func herramientaLeerFuente(ctx *Contexto) Herramienta {
 	}
 }
 
-// listarFuentes enumera los .go del proyecto, que es lo que se pregunta.
 func listarFuentes(base string) (string, error) {
 	var rutas []string
 	err := filepath.WalkDir(base, func(ruta string, d os.DirEntry, err error) error {
 		if err != nil {
-			return nil // un directorio ilegible no debe cortar el listado
+			return nil
 		}
 		if d.IsDir() {
-			// las dependencias no son mi codigo y son miles de archivos
 			if d.Name() == "vendor" || d.Name() == "node_modules" || strings.HasPrefix(d.Name(), ".") {
 				return filepath.SkipDir
 			}
@@ -127,10 +108,6 @@ func listarFuentes(base string) (string, error) {
 	return strings.TrimRight(b.String(), "\n"), nil
 }
 
-// leerFuente devuelve un archivo, numerado de línea.
-//
-// el número de línea importa: sin él el modelo no puede citar dónde lo vio ni
-// pedir "desde la 120" cuando el archivo no cabe.
 func leerFuente(base, ruta string, desde int) (string, error) {
 	limpia, err := rutaSegura(base, ruta)
 	if err != nil {
@@ -170,7 +147,6 @@ func leerFuente(base, ruta string, desde int) (string, error) {
 	return strings.TrimRight(salida, "\n"), nil
 }
 
-// rutaSegura impide que una ruta con ".." lea fuera del proyecto.
 func rutaSegura(base, ruta string) (string, error) {
 	absBase, err := filepath.Abs(base)
 	if err != nil {
@@ -180,7 +156,6 @@ func rutaSegura(base, ruta string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	// el separador final evita que /base-otro pase por estar dentro de /base
 	if abs != absBase && !strings.HasPrefix(abs, absBase+string(os.PathSeparator)) {
 		return "", fmt.Errorf("%q está fuera del código del proyecto", ruta)
 	}
@@ -189,8 +164,6 @@ func rutaSegura(base, ruta string) (string, error) {
 	}
 	return abs, nil
 }
-
-// --- task ---
 
 func herramientaTarea(ctx *Contexto) Herramienta {
 	return Herramienta{
@@ -292,7 +265,6 @@ func listarTareas(c context.Context, ctx *Contexto, abiertas bool) (string, erro
 	return strings.TrimRight(b.String(), "\n"), nil
 }
 
-// lineaTarea formatea una tarea para que la lea el modelo.
 func lineaTarea(t modelos.Tarea) string {
 	extra := ""
 	if t.Vence != nil {
@@ -303,8 +275,6 @@ func lineaTarea(t modelos.Tarea) string {
 	}
 	return fmt.Sprintf("#%d [%s] %s%s", t.ID, t.Estado, t.Titulo, extra)
 }
-
-// --- proactive_issue ---
 
 func herramientaProblema(ctx *Contexto) Herramienta {
 	return Herramienta{
@@ -344,9 +314,6 @@ func herramientaProblema(ctx *Contexto) Herramienta {
 				return "", fmt.Errorf("%q no es una gravedad: usa baja, media o alta", in.Gravedad)
 			}
 
-			// el problema se apunta como tarea proactiva: ya hay una tabla,
-			// una lista y una forma de cerrarlo, y el dueño lo ve en el mismo
-			// sitio que lo que el pidio
 			t, err := ctx.Tareas.CrearTarea(c, modelos.Tarea{
 				OwnerID: ctx.owner(),
 				Titulo:  "[problema] " + strings.TrimSpace(in.Titulo),
@@ -361,8 +328,6 @@ func herramientaProblema(ctx *Contexto) Herramienta {
 		},
 	}
 }
-
-// --- schedule_record_observation ---
 
 func herramientaObservacion(ctx *Contexto) Herramienta {
 	return Herramienta{
@@ -403,7 +368,6 @@ func herramientaObservacion(ctx *Contexto) Herramienta {
 				return "", errors.New("la clave pasa de 80 caracteres: usa algo corto y estable")
 			}
 
-			// el valor anterior se lee ANTES de guardar: despues ya es el nuevo
 			var anterior modelos.ObservacionProgramacion
 			var habia bool
 			if in.Comparar {
@@ -427,8 +391,6 @@ func herramientaObservacion(ctx *Contexto) Herramienta {
 			case !in.Comparar:
 				return "observación guardada", nil
 			case !habia:
-				// la primera vez no hay cambio: decirlo evita que el modelo
-				// anuncie una novedad que no existe
 				return "observación guardada; no había un valor anterior con el que comparar", nil
 			case anterior.Valor == in.Valor:
 				return fmt.Sprintf("observación guardada; sin cambios desde %s",

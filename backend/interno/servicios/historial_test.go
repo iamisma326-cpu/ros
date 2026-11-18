@@ -1,7 +1,3 @@
-// el agente tiene que ver la conversacion anterior. esto fija la traduccion del
-// hilo al formato del modelo y, sobre todo, que el mensaje que dispara el turno
-// no viaje dos veces: se guarda en el hilo al recibirlo, asi que tambien
-// aparece como ultimo globo del historial.
 package servicios
 
 import (
@@ -33,8 +29,6 @@ func TestHistorialQuitaElMensajeQueDisparaElTurno(t *testing.T) {
 	}
 }
 
-// dos mensajes iguales seguidos: solo se quita el ultimo, el anterior es
-// historia legitima
 func TestHistorialConMensajesRepetidosQuitaSoloElUltimo(t *testing.T) {
 	msgs := MensajesParaElModelo([]repositorios.MensajeDeHilo{
 		{ID: 1, Papel: "user", Texto: "cuanto es 1+1"},
@@ -49,8 +43,6 @@ func TestHistorialConMensajesRepetidosQuitaSoloElUltimo(t *testing.T) {
 	}
 }
 
-// si el ultimo globo es del agente (respuesta a algo que no se guardo) no se
-// toca: no es el mensaje actual
 func TestHistorialNoQuitaUnMensajeDelAgente(t *testing.T) {
 	msgs := MensajesParaElModelo([]repositorios.MensajeDeHilo{
 		{ID: 1, Papel: "assistant", Texto: "hola"},
@@ -66,9 +58,6 @@ func TestHistorialVacioNoRompe(t *testing.T) {
 	}
 }
 
-// la respuesta del agente solo aparece si la interfaz relee el hilo: el aviso
-// tiene que ser `refresh`. como `delta` con done:true no pintaba nada, la
-// respuesta se quedaba invisible hasta recargar.
 func TestElAvisoDeRespuestaEsUnRefresh(t *testing.T) {
 	evento := EventoDeHiloNuevo("hilo-1", 30)
 	if evento.Tipo != "refresh" {

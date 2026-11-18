@@ -1,5 +1,3 @@
-// el prompt: que los bloques existan, que se junten en orden y que el contexto
-// variable aparezca sin romper el resto.
 package servicios
 
 import (
@@ -8,8 +6,6 @@ import (
 	"time"
 )
 
-// si alguien borra un bloque, el prompt se queda cojo sin que nada falle.
-// esta prueba es lo que lo detecta.
 func TestBloquesDelPromptExisten(t *testing.T) {
 	hay := map[string]bool{}
 	for _, n := range BloquesDisponibles() {
@@ -17,7 +13,6 @@ func TestBloquesDelPromptExisten(t *testing.T) {
 	}
 
 	for _, esperado := range ordenDeBloques {
-		// contexto.md es opcional: el contexto variable se genera, no se lee
 		if esperado == "contexto.md" {
 			continue
 		}
@@ -37,9 +32,6 @@ func TestPromptJuntaLosBloques(t *testing.T) {
 	}
 }
 
-// el nombre del agente es parte del producto: si el bloque de identidad vuelve
-// a decir "Sonda" (el nombre viejo del proyecto del que viene ros), el dueño lo
-// nota antes que este test y el agente contesta que se llama otra cosa.
 func TestPromptSeLlamaRous(t *testing.T) {
 	p := ArmarSystemPrompt(ContextoPrompt{})
 
@@ -51,8 +43,6 @@ func TestPromptSeLlamaRous(t *testing.T) {
 	}
 }
 
-// la marca es "Rous ✨" con el emoji pegado: si alguien edita el prompt y deja
-// un "Rous" pelado, el agente empezaria a contestar su nombre sin el ✨.
 func TestElNombreLlevaSiempreElEmoji(t *testing.T) {
 	p := ArmarSystemPrompt(ContextoPrompt{})
 
@@ -63,9 +53,6 @@ func TestElNombreLlevaSiempreElEmoji(t *testing.T) {
 	}
 }
 
-// el producto no es un CRM: el agente es personal y emprendedor. si el bloque
-// de identidad vuelve a decir "el asistente del CRM", lo primero que contesta
-// cuando le preguntan que es es que es parte de un CRM, y no lo es.
 func TestPromptDiceQueEsAgenteYNoCRM(t *testing.T) {
 	p := ArmarSystemPrompt(ContextoPrompt{})
 
@@ -83,7 +70,6 @@ func TestPromptDiceQueEsAgenteYNoCRM(t *testing.T) {
 	}
 }
 
-// el orden importa: la identidad va primero.
 func TestPromptEmpiezaPorLaIdentidad(t *testing.T) {
 	p := ArmarSystemPrompt(ContextoPrompt{})
 	identidad := strings.Index(p, "Eres Rous ✨")
@@ -114,9 +100,6 @@ func TestPromptIncluyeContexto(t *testing.T) {
 	}
 }
 
-// el turno real contesta «no tengo acceso a la bandeja del CRM» cuando le
-// preguntan cuantos chats hay. el numero viaja en el prompt para que no tenga
-// que buscarlo ni inventarlo
 func TestPromptDiceCuantasConversacionesHay(t *testing.T) {
 	p := ArmarSystemPrompt(ContextoPrompt{
 		Conversaciones: 3,
@@ -129,8 +112,6 @@ func TestPromptDiceCuantasConversacionesHay(t *testing.T) {
 	}
 }
 
-// sin el dato no se dice nada: un cero o un «no sé» en el prompt es peor que
-// el silencio, porque el modelo lo repite como si fuera cierto
 func TestPromptCallaSiNoHayConversaciones(t *testing.T) {
 	p := ArmarSystemPrompt(ContextoPrompt{})
 	if strings.Contains(p, "conversaciones guardadas") {
@@ -138,8 +119,6 @@ func TestPromptCallaSiNoHayConversaciones(t *testing.T) {
 	}
 }
 
-// la descripcion es lo que dice cuando usar la guia. sin ella el agente ve
-// una lista de nombres y no sabe por que leerlos.
 func TestPromptIncluyeLaDescripcionDeCadaHabilidad(t *testing.T) {
 	p := ArmarSystemPrompt(ContextoPrompt{
 		Habilidades: []Habilidad{
@@ -158,7 +137,6 @@ func TestPromptIncluyeLaDescripcionDeCadaHabilidad(t *testing.T) {
 	}
 }
 
-// una habilidad sin descripcion se lista igual: el nombre solo ya dice algo.
 func TestPromptListaHabilidadesSinDescripcion(t *testing.T) {
 	p := ArmarSystemPrompt(ContextoPrompt{
 		Habilidades: []Habilidad{{Nombre: "crm-bandeja"}},
@@ -168,8 +146,6 @@ func TestPromptListaHabilidadesSinDescripcion(t *testing.T) {
 	}
 }
 
-// dos turnos con los mismos datos deben producir el mismo prompt: si no, la
-// cache del modelo se invalida en cada llamada.
 func TestPromptEsDeterminista(t *testing.T) {
 	ctx := ContextoPrompt{
 		NombreDueno: "Isma",
@@ -183,7 +159,6 @@ func TestPromptEsDeterminista(t *testing.T) {
 	}
 }
 
-// sin contexto variable no debe quedar una seccion vacia colgando.
 func TestPromptSinContextoNoDejaSeccionVacia(t *testing.T) {
 	p := ArmarSystemPrompt(ContextoPrompt{})
 	if strings.Contains(p, "## Contexto de este turno") && strings.Contains(p, "\n\n\n") {
@@ -191,8 +166,6 @@ func TestPromptSinContextoNoDejaSeccionVacia(t *testing.T) {
 	}
 }
 
-// el prompt tiene que decir qué hacer cuando la acción no está en la lista: es
-// el caso de las apps grandes, que no caben enteras en el turno.
 func TestElPromptMandaBuscarCuandoLaAccionNoEsta(t *testing.T) {
 	texto := ArmarSystemPrompt(ContextoPrompt{
 		Apps: []AppDelPrompt{{Slug: "slack", Nombre: "Slack", Acciones: []string{"slack_enviar_mensaje"}}},

@@ -28,7 +28,7 @@ export function feedbackReportData(content: string) {
   try {
     const data = record(JSON.parse(content));
     const coverage = record(data?.coverage);
-    return data?.format === 'nod-feedback-report-v3' &&
+    return data?.format === 'ros-feedback-report-v3' &&
       ((coverage?.contentIncluded === true && coverage.redaction === 'best-effort') ||
         (coverage?.contentIncluded === false && coverage.redaction === 'unavailable'))
       ? data
@@ -242,7 +242,7 @@ export function FeedbackDiagnostics({
     );
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'nod-diagnostic-report.json';
+    link.download = 'ros-diagnostic-report.json';
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }

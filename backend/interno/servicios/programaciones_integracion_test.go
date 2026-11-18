@@ -1,7 +1,3 @@
-// el planificador contra la base real: una programacion vencida crea un turno.
-//
-// es el criterio del plan §15.13: "una programacion */5 * * * * crea un turno
-// cada 5 minutos".
 package servicios_test
 
 import (
@@ -14,7 +10,6 @@ import (
 	"ros/backend/interno/servicios"
 )
 
-// duenoDePrueba vive en e2e_integracion_test.go (mismo paquete).
 func TestProgramacionVencidaCreaTurno(t *testing.T) {
 	pool := abrirPool(t)
 	ctx := context.Background()
@@ -22,8 +17,6 @@ func TestProgramacionVencidaCreaTurno(t *testing.T) {
 	chat := "test-cron-" + time.Now().Format("150405.000000") + "@s.whatsapp.net"
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), `delete from hilos where chat_jid = $1`, chat)
-		// los turnos que la programacion dejo en cola tambien se van: si no,
-		// otro test los reclama y ve el hilo equivocado
 		_, _ = pool.Exec(context.Background(), `delete from turnos where hilo_id not in (select id from hilos)`)
 	})
 
@@ -34,7 +27,6 @@ func TestProgramacionVencidaCreaTurno(t *testing.T) {
 		t.Fatalf("no pude crear el hilo: %v", err)
 	}
 
-	// una programacion que ya vencio hace un minuto (dentro del atraso maximo)
 	ahora := time.Now()
 	id, err := repo.CrearProgramacion(ctx, modelos.Programacion{
 		HiloID: hilo.ID, Nombre: "prueba cron", Instruccion: "di hola",
@@ -54,7 +46,6 @@ func TestProgramacionVencidaCreaTurno(t *testing.T) {
 	}
 	prog.Revisar(ctx)
 
-	// se creo un turno...
 	var n int
 	if err := pool.QueryRow(ctx,
 		`select count(*) from turnos where hilo_id = $1 and origen = 'programado'`,
@@ -65,7 +56,6 @@ func TestProgramacionVencidaCreaTurno(t *testing.T) {
 		t.Fatalf("turnos de programacion = %d, queria 1", n)
 	}
 
-	// ...y la programacion se adelanto
 	p, err := repo.ProgramacionPorID(ctx, id)
 	if err != nil {
 		t.Fatal(err)
@@ -74,7 +64,6 @@ func TestProgramacionVencidaCreaTurno(t *testing.T) {
 		t.Errorf("la proxima no se adelanto: %s", p.Proxima)
 	}
 
-	// y quedo la ejecucion apuntada
 	ejs, err := repo.EjecucionesDe(ctx, id, 5)
 	if err != nil {
 		t.Fatal(err)
@@ -83,7 +72,6 @@ func TestProgramacionVencidaCreaTurno(t *testing.T) {
 		t.Errorf("ejecuciones=%+v", ejs)
 	}
 
-	// revisar otra vez no crea un segundo turno: ya se adelanto la proxima
 	prog.Revisar(ctx)
 	if err := pool.QueryRow(ctx,
 		`select count(*) from turnos where hilo_id = $1 and origen = 'programado'`,
@@ -95,7 +83,6 @@ func TestProgramacionVencidaCreaTurno(t *testing.T) {
 	}
 }
 
-// una programacion que toco hace mucho se salta, no se ejecuta tarde.
 func TestProgramacionMuyTardeSeSalta(t *testing.T) {
 	pool := abrirPool(t)
 	ctx := context.Background()
@@ -103,8 +90,6 @@ func TestProgramacionMuyTardeSeSalta(t *testing.T) {
 	chat := "test-tarde-" + time.Now().Format("150405.000000") + "@s.whatsapp.net"
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), `delete from hilos where chat_jid = $1`, chat)
-		// los turnos que la programacion dejo en cola tambien se van: si no,
-		// otro test los reclama y ve el hilo equivocado
 		_, _ = pool.Exec(context.Background(), `delete from turnos where hilo_id not in (select id from hilos)`)
 	})
 
@@ -115,7 +100,6 @@ func TestProgramacionMuyTardeSeSalta(t *testing.T) {
 	}
 
 	ahora := time.Now()
-	// dos horas tarde: muy por encima del atraso maximo
 	id, err := repo.CrearProgramacion(ctx, modelos.Programacion{
 		HiloID: hilo.ID, Nombre: "tarde", Instruccion: "x",
 		Cron: "0 8 * * *", Zona: "America/Lima",
@@ -132,7 +116,6 @@ func TestProgramacionMuyTardeSeSalta(t *testing.T) {
 	}
 	prog.Revisar(ctx)
 
-	// no se creo turno
 	var n int
 	if err := pool.QueryRow(ctx,
 		`select count(*) from turnos where hilo_id = $1 and origen = 'programado'`,
@@ -143,7 +126,6 @@ func TestProgramacionMuyTardeSeSalta(t *testing.T) {
 		t.Errorf("se ejecuto una programacion tarde: %d turnos", n)
 	}
 
-	// pero quedo apuntado el salto
 	ejs, err := repo.EjecucionesDe(ctx, id, 5)
 	if err != nil {
 		t.Fatal(err)
@@ -153,7 +135,6 @@ func TestProgramacionMuyTardeSeSalta(t *testing.T) {
 	}
 }
 
-// una programacion pausada no despierta.
 func TestPausadaNoDespierta(t *testing.T) {
 	pool := abrirPool(t)
 	ctx := context.Background()
@@ -161,8 +142,6 @@ func TestPausadaNoDespierta(t *testing.T) {
 	chat := "test-pausa-" + time.Now().Format("150405.000000") + "@s.whatsapp.net"
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), `delete from hilos where chat_jid = $1`, chat)
-		// los turnos que la programacion dejo en cola tambien se van: si no,
-		// otro test los reclama y ve el hilo equivocado
 		_, _ = pool.Exec(context.Background(), `delete from turnos where hilo_id not in (select id from hilos)`)
 	})
 
@@ -201,7 +180,6 @@ func TestPausadaNoDespierta(t *testing.T) {
 	}
 }
 
-// una programacion de una sola vez se termina tras ejecutarse.
 func TestUnaVezSeTermina(t *testing.T) {
 	pool := abrirPool(t)
 	ctx := context.Background()
@@ -209,8 +187,6 @@ func TestUnaVezSeTermina(t *testing.T) {
 	chat := "test-unavez-" + time.Now().Format("150405.000000") + "@s.whatsapp.net"
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), `delete from hilos where chat_jid = $1`, chat)
-		// los turnos que la programacion dejo en cola tambien se van: si no,
-		// otro test los reclama y ve el hilo equivocado
 		_, _ = pool.Exec(context.Background(), `delete from turnos where hilo_id not in (select id from hilos)`)
 	})
 
@@ -245,7 +221,6 @@ func TestUnaVezSeTermina(t *testing.T) {
 		t.Errorf("estado=%q, queria terminada", p.Estado)
 	}
 
-	// y no vuelve a despertar
 	prog.Revisar(ctx)
 	var n int
 	if err := pool.QueryRow(ctx,
@@ -257,7 +232,6 @@ func TestUnaVezSeTermina(t *testing.T) {
 	}
 }
 
-// editar con revision vieja no pisa.
 func TestRevisionOptimistaContraLaBase(t *testing.T) {
 	pool := abrirPool(t)
 	ctx := context.Background()
@@ -265,8 +239,6 @@ func TestRevisionOptimistaContraLaBase(t *testing.T) {
 	chat := "test-rev-" + time.Now().Format("150405.000000") + "@s.whatsapp.net"
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), `delete from hilos where chat_jid = $1`, chat)
-		// los turnos que la programacion dejo en cola tambien se van: si no,
-		// otro test los reclama y ve el hilo equivocado
 		_, _ = pool.Exec(context.Background(), `delete from turnos where hilo_id not in (select id from hilos)`)
 	})
 
@@ -284,12 +256,10 @@ func TestRevisionOptimistaContraLaBase(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// la primera edicion, con la revision correcta, pasa
 	if err := repo.ActualizarProgramacion(ctx, id, 1, "v2", "", "", time.Time{}); err != nil {
 		t.Fatalf("la primera edicion deberia pasar: %v", err)
 	}
 
-	// la segunda, con la revision vieja, se rechaza
 	err = repo.ActualizarProgramacion(ctx, id, 1, "v3", "", "", time.Time{})
 	if err != repositorios.ErrRevisionVieja {
 		t.Errorf("err=%v, queria ErrRevisionVieja", err)
@@ -304,11 +274,6 @@ func TestRevisionOptimistaContraLaBase(t *testing.T) {
 	}
 }
 
-// si encolar el turno falla, la ejecucion queda como fallida y con motivo.
-//
-// importa porque el bug real de este paso fue justo eso: un origen que no
-// cuadraba con el check de la base, y el turno no se creaba sin que nada lo
-// dijera mas que un log.
 func TestFalloAlEncolarQuedaApuntado(t *testing.T) {
 	pool := abrirPool(t)
 	ctx := context.Background()
@@ -316,8 +281,6 @@ func TestFalloAlEncolarQuedaApuntado(t *testing.T) {
 	chat := "test-fallo-" + time.Now().Format("150405.000000") + "@s.whatsapp.net"
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), `delete from hilos where chat_jid = $1`, chat)
-		// los turnos que la programacion dejo en cola tambien se van: si no,
-		// otro test los reclama y ve el hilo equivocado
 		_, _ = pool.Exec(context.Background(), `delete from turnos where hilo_id not in (select id from hilos)`)
 	})
 
@@ -336,12 +299,9 @@ func TestFalloAlEncolarQuedaApuntado(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// se borra el hilo por debajo: encolar el turno fallara por la foreign key
 	if _, err := pool.Exec(ctx, `delete from hilos where id = $1`, hilo.ID); err != nil {
 		t.Fatal(err)
 	}
-	// la programacion cae con el hilo (on delete cascade), asi que esta prueba
-	// no aplica. se comprueba lo que si importa: que no queda nada a medias
 	prog := &servicios.ServicioProgramaciones{
 		Repo:   repo,
 		Turnos: &servicios.ServicioTurnos{Repo: repo, OwnerID: duenoDePrueba, WA: &waFalso{}},
@@ -349,7 +309,6 @@ func TestFalloAlEncolarQuedaApuntado(t *testing.T) {
 	}
 	prog.Revisar(ctx)
 
-	// la programacion se fue con el hilo; no debe quedar huerfana
 	var n int
 	if err := pool.QueryRow(ctx,
 		`select count(*) from programaciones where id = $1`, id).Scan(&n); err != nil {
@@ -360,10 +319,6 @@ func TestFalloAlEncolarQuedaApuntado(t *testing.T) {
 	}
 }
 
-// un canal no consume turno: whatsapp no deja escribir ahi.
-//
-// antes el agente pensaba, elegia send_message y se estrellaba contra un 401,
-// gastando tokens y contestando "no pude enviarlo".
 func TestCanalNoEncolaTurno(t *testing.T) {
 	pool := abrirPool(t)
 	ctx := context.Background()
@@ -395,7 +350,6 @@ func TestCanalNoEncolaTurno(t *testing.T) {
 	}
 }
 
-// al alcanzar el tope, el dueño se entera una sola vez.
 func TestTopeDeGastoAvisaUnaVez(t *testing.T) {
 	pool := abrirPool(t)
 	ctx := context.Background()
@@ -413,19 +367,16 @@ func TestTopeDeGastoAvisaUnaVez(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// empezar de cero: un turno 'running' de otra corrida bloquea el Reclamar
 	if _, err := pool.Exec(ctx,
 		`update turnos set estado = 'done' where estado = 'running'`); err != nil {
 		t.Fatal(err)
 	}
-	// aislar el gasto: este test necesita controlar el total del dia
 	if _, err := pool.Exec(ctx,
 		`delete from turnos where hilo_id not in (select id from hilos where chat_jid = $1)`,
 		chat); err != nil {
 		t.Fatal(err)
 	}
 
-	// ya se gasto mas que el tope
 	if _, err := pool.Exec(ctx, `
 		insert into turnos (hilo_id, origen, source_id, instruccion, coste_usd, estado)
 		values ($1, 'mensaje', 't1', 'x', 5.00, 'done')`, hilo.ID); err != nil {
@@ -440,7 +391,6 @@ func TestTopeDeGastoAvisaUnaVez(t *testing.T) {
 		Armar: func() *servicios.Agente { return nil },
 	}
 
-	// dos turnos seguidos: el aviso sale una vez, no dos
 	for i := 0; i < 2; i++ {
 		_, _, err := repo.Encolar(ctx, modelos.Turno{
 			HiloID: hilo.ID, Origen: "mensaje",
@@ -450,7 +400,6 @@ func TestTopeDeGastoAvisaUnaVez(t *testing.T) {
 			t.Fatal(err)
 		}
 		st.Drenar(ctx)
-		// cerrar lo que quede: un turno 'running' bloquea el Reclamar de otro test
 		if _, err := pool.Exec(ctx,
 			`update turnos set estado = 'done' where hilo_id = $1 and estado = 'running'`,
 			hilo.ID); err != nil {

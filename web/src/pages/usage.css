@@ -74,15 +74,6 @@
 .usage-row-cost.is-label {
   color: var(--muted-foreground);
 }
-/*
- * Registro de uso: una fila por petición.
- *
- * Estas filas se llamaban `vault-*` cuando la Bóveda existía y su rejilla vivía
- * en `vault-details.css`. Al irse la Bóveda se fue ese archivo, pero la pantalla
- * de uso seguía usando las clases: las filas se quedaron sin rejilla, con el
- * título pegado a la hora y el precio cayendo debajo. Ahora las reglas base
- * viven aquí y las clases se llaman por lo que son, no por lo que fueron.
- */
 .usage-days {
   display: grid;
   gap: 16px;

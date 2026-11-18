@@ -76,7 +76,7 @@ export function useAppSignIn({
     const channel =
       typeof BroadcastChannel === "undefined"
         ? null
-        : new BroadcastChannel("nod.apps");
+        : new BroadcastChannel("ros.apps");
     if (channel)
       channel.onmessage = (
         event: MessageEvent<{
@@ -250,7 +250,7 @@ export function useAppSignIn({
       ? null
       : window.open(
           `/connection-loading.html?service=${encodeURIComponent(slug)}`,
-          restarting ? "_blank" : `nod-connect-${slug}`,
+          restarting ? "_blank" : `ros-connect-${slug}`,
           "popup,width=520,height=720",
         );
     try {
@@ -294,8 +294,6 @@ export function useAppSignIn({
       clearAttempt();
       signInWindow.current = popup;
       if (!response.attempt) {
-        // ros no tiene el intermediario de emparejamiento que emite `attempt`:
-        // se autoriza en la ventana entera y el proveedor vuelve al panel
         popup?.close();
         window.location.assign(url);
         return;
@@ -370,7 +368,7 @@ export function useAppSignIn({
     if (!signInUrl || !service) return;
     const popup = window.open(
       signInUrl,
-      `nod-connect-${service}`,
+      `ros-connect-${service}`,
       "popup,width=520,height=720",
     );
     if (popup) popup.opener = null;

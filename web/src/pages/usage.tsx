@@ -580,7 +580,7 @@ function TrustLog({
           className="usage-log-link"
           onClick={() =>
             window.dispatchEvent(
-              new CustomEvent('nod:focus-message', { detail: { messageId: entry.messageId } }),
+              new CustomEvent('ros:focus-message', { detail: { messageId: entry.messageId } }),
             )
           }
         >

@@ -1,5 +1,3 @@
-// SSE. el heartbeat no es opcional: detras de Railway un proxy cierra la
-// conexion si pasa mucho tiempo sin bytes, y el cliente no se enteraria.
 package controladores
 
 import (
@@ -26,7 +24,6 @@ const (
 )
 
 func (c *ControladorEventos) Transmitir(w http.ResponseWriter, r *http.Request) {
-	// http.Flusher es obligatorio para SSE; sin esto todo se queda en el buffer
 	flusher, ok := w.(http.Flusher)
 	if !ok {
 		escribirError(w, http.StatusInternalServerError, "el servidor no soporta streaming")
@@ -36,7 +33,6 @@ func (c *ControladorEventos) Transmitir(w http.ResponseWriter, r *http.Request) 
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
-	// sin esto nginx y similares acumulan la respuesta
 	w.Header().Set("X-Accel-Buffering", "no")
 	w.WriteHeader(http.StatusOK)
 	flusher.Flush()
@@ -44,7 +40,6 @@ func (c *ControladorEventos) Transmitir(w http.ResponseWriter, r *http.Request) 
 	eventos, baja := c.Difusor.Suscribir()
 	defer baja()
 
-	// el navegador reconecta solo; esto solo avisa de que el canal vive
 	fmt.Fprintf(w, "event: listo\ndata: {}\n\n")
 	flusher.Flush()
 
@@ -57,7 +52,7 @@ func (c *ControladorEventos) Transmitir(w http.ResponseWriter, r *http.Request) 
 	for {
 		select {
 		case <-r.Context().Done():
-			return // el cliente se fue
+			return
 
 		case cuerpo, vivo := <-eventos:
 			if !vivo {
@@ -67,12 +62,10 @@ func (c *ControladorEventos) Transmitir(w http.ResponseWriter, r *http.Request) 
 			flusher.Flush()
 
 		case <-ticker.C:
-			// un comentario SSE mantiene viva la conexion sin disparar handlers
 			fmt.Fprint(w, ": latido\n\n")
 			flusher.Flush()
 
 		case <-limite.C:
-			// se corta a proposito para que el cliente renueve el token
 			return
 		}
 	}

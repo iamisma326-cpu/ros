@@ -34,7 +34,7 @@ export function savePreferences(
       const saved = await api<AccountPreferences>('/api/preferences', {
         method: 'PATCH',
         signal,
-        ...(source ? { headers: { 'x-nod-settings-source': source } } : {}),
+        ...(source ? { headers: { 'x-ros-settings-source': source } } : {}),
         body: JSON.stringify(change),
       });
       checkAccount();

@@ -1,5 +1,5 @@
-const prefix = 'nod.onboarding.';
-const stepCookie = 'nod_onboarding_step';
+const prefix = 'ros.onboarding.';
+const stepCookie = 'ros_onboarding_step';
 
 export function readStored<T>(key: string): T | undefined {
   try {

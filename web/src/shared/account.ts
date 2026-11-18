@@ -1,6 +1,5 @@
 import type { Preferences } from './contracts';
 
-// Rous ✨ no usa telemetria; el tipo se conserva por compatibilidad del contrato.
 export type AnalyticsConfiguration = {
   enabled: boolean;
   distinctId: string | null;

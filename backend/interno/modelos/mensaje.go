@@ -1,4 +1,3 @@
-// modelo: solo datos, sin dependencias de la base ni de whatsapp
 package modelos
 
 import "time"

@@ -1,5 +1,3 @@
-// webhook de meta, a nivel de controlador: lo que el plan pide como criterio
-// de aceptacion es que el GET de verificacion devuelva el reto en crudo.
 package controladores
 
 import (
@@ -25,7 +23,6 @@ func nuevoWebhook(token, secreto string, procesar func([]byte) error) chi.Router
 	return r
 }
 
-// criterio de §5.5: el reto vuelve en crudo, sin comillas ni json.
 func TestVerificarDevuelveElReto(t *testing.T) {
 	r := nuevoWebhook("mi-token", "sec", nil)
 
@@ -37,7 +34,6 @@ func TestVerificarDevuelveElReto(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("codigo %d, queria 200", rec.Code)
 	}
-	// textual: json("123") o "123"\n rompen la verificacion de meta
 	if rec.Body.String() != "123" {
 		t.Fatalf("cuerpo %q, queria exactamente \"123\"", rec.Body.String())
 	}
@@ -54,7 +50,6 @@ func TestVerificarRechazaTokenMalo(t *testing.T) {
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("codigo %d, queria 403", rec.Code)
 	}
-	// un 403 no debe filtrar el reto
 	if rec.Body.String() == "123" {
 		t.Fatal("no deberia devolver el reto con token malo")
 	}
@@ -86,7 +81,6 @@ func TestVerificarSinTokenConfiguradoRechaza(t *testing.T) {
 	}
 }
 
-// firma correcta: pasa y el cuerpo llega intacto al procesador.
 func TestRecibirConFirmaBuena(t *testing.T) {
 	secreto := "sec"
 	var recibido []byte
@@ -110,8 +104,6 @@ func TestRecibirConFirmaBuena(t *testing.T) {
 	}
 }
 
-// sin firma: 401. este es el test que impide que cualquiera escriba en la base
-// conociendo solo la url publica.
 func TestRecibirSinFirmaDa401(t *testing.T) {
 	r := nuevoWebhook("t", "sec", func([]byte) error {
 		t.Fatal("no deberia procesarse un cuerpo sin firma")
@@ -145,7 +137,6 @@ func TestRecibirFirmaMalaDa401(t *testing.T) {
 	}
 }
 
-// si el procesador falla, se responde 400 y meta reintenta.
 func TestRecibirProcesadorFalla(t *testing.T) {
 	secreto := "sec"
 	r := nuevoWebhook("t", secreto, func([]byte) error {

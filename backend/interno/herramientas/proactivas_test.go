@@ -1,10 +1,3 @@
-// las cuatro herramientas de la fase 6.9, contra almacenes de mentira.
-//
-// el test que mas vale de este archivo es TestElTurnoRealLlevaLasHerramientas:
-// reproduce como arma el servidor el turno de verdad. las cuatro herramientas
-// de programacion estuvieron muertas en produccion porque RegistrarParaTurno
-// no copiaba el hilo ni el almacen, y ningun test lo vio: todos armaban el
-// Contexto a mano.
 package herramientas
 
 import (
@@ -18,8 +11,6 @@ import (
 	"ros/backend/interno/modelos"
 	"ros/backend/interno/servicios"
 )
-
-// --- dobles ---
 
 type tareasFalsas struct {
 	tareas    []modelos.Tarea
@@ -115,13 +106,6 @@ func ejecutarError(t *testing.T, r *Registro, nombre, args string) error {
 	return err
 }
 
-// --- la regresion que importa ---
-
-// TestElTurnoRealLlevaLasHerramientas arma el registro como lo arma el
-// servidor: por RegistrarParaTurno, no a mano.
-//
-// si RegistrarParaTurno vuelve a olvidar el hilo o un almacen, esto falla con
-// el mismo mensaje que daria produccion.
 func TestElTurnoRealLlevaLasHerramientas(t *testing.T) {
 	var respuesta, estado string
 	registrar := RegistrarParaTurno("../../habilidades")
@@ -153,13 +137,10 @@ func TestElTurnoRealLlevaLasHerramientas(t *testing.T) {
 		}
 	}
 
-	// programaciones: antes fallaba con "este turno no esta atado a un hilo"
 	if _, err := r.Ejecutar(context.Background(), "schedule_list", json.RawMessage(`{}`)); err != nil {
 		t.Errorf("schedule_list en un turno real fallo: %v", err)
 	}
 }
-
-// --- read_source ---
 
 func TestLeerFuenteListaYLee(t *testing.T) {
 	raiz := t.TempDir()
@@ -177,7 +158,6 @@ func TestLeerFuenteListaYLee(t *testing.T) {
 	}
 
 	contenido := ejecutar(t, r, "read_source", `{"ruta":"uno.go"}`)
-	// las lineas van numeradas: sin numero no se puede citar ni paginar
 	if !strings.Contains(contenido, "3| func hola() {}") {
 		t.Errorf("no vino numerado o no vino el contenido: %q", contenido)
 	}
@@ -189,7 +169,6 @@ func TestLeerFuenteNoEscapa(t *testing.T) {
 	r := NuevoRegistro()
 	RegistrarProactivas(r, ctx)
 
-	// una ruta con .. no puede leer fuera del proyecto
 	ejecutarError(t, r, "read_source", `{"ruta":"../../etc/passwd"}`)
 	ejecutarError(t, r, "read_source", `{"ruta":"/etc/passwd"}`)
 }
@@ -198,14 +177,11 @@ func TestLeerFuenteSinDirectorioSeNiega(t *testing.T) {
 	r := NuevoRegistro()
 	RegistrarProactivas(r, &Contexto{})
 
-	// en produccion el binario puede ir solo; negarse es correcto, mentir no
 	err := ejecutarError(t, r, "read_source", `{"ruta":"x.go"}`)
 	if !strings.Contains(err.Error(), "código") {
 		t.Errorf("el error deberia explicar que no hay codigo: %v", err)
 	}
 }
-
-// --- task ---
 
 func TestTareaCreaListaYTermina(t *testing.T) {
 	ta := nuevasTareas()
@@ -242,13 +218,10 @@ func TestTareaAceptaIDComoTexto(t *testing.T) {
 	r := NuevoRegistro()
 	RegistrarProactivas(r, &Contexto{Tareas: ta})
 
-	// los modelos menores mandan "1" donde el esquema pide 1
 	if salida := ejecutar(t, r, "task", `{"accion":"empezar","id":"1"}`); !strings.Contains(salida, "en-curso") {
 		t.Errorf("no acepto el id como texto: %q", salida)
 	}
 }
-
-// --- proactive_issue ---
 
 func TestProblemaSeApuntaComoProactivo(t *testing.T) {
 	ta := nuevasTareas()
@@ -271,7 +244,6 @@ func TestProblemaSeApuntaComoProactivo(t *testing.T) {
 func TestProblemaExigeDetalle(t *testing.T) {
 	r := NuevoRegistro()
 	RegistrarProactivas(r, &Contexto{Tareas: nuevasTareas()})
-	// un problema sin detalle no se puede arreglar despues
 	ejecutarError(t, r, "proactive_issue", `{"titulo":"algo va mal"}`)
 }
 
@@ -281,15 +253,11 @@ func TestProblemaRechazaGravedadInventada(t *testing.T) {
 	ejecutarError(t, r, "proactive_issue", `{"titulo":"x","detalle":"y","gravedad":"catastrofica"}`)
 }
 
-// --- schedule_record_observation ---
-
 func TestObservacionDistingueCambioDePrimeraVez(t *testing.T) {
 	obs := &observacionesFalsas{}
 	r := NuevoRegistro()
 	RegistrarProactivas(r, &Contexto{Observaciones: obs})
 
-	// la primera vez no hay con que comparar: decirlo evita que el agente
-	// anuncie una novedad que no existe
 	primera := ejecutar(t, r, "schedule_record_observation",
 		`{"programacion_id":1,"clave":"precio","valor":"100","comparar":true}`)
 	if !strings.Contains(primera, "no había un valor anterior") {
@@ -316,7 +284,6 @@ func TestObservacionValorVacioNoEsCambio(t *testing.T) {
 
 	ejecutar(t, r, "schedule_record_observation",
 		`{"programacion_id":1,"clave":"precio","valor":"100"}`)
-	// "" es "no lo pude ver", y eso nunca puede leerse como un cambio
 	vacio := ejecutar(t, r, "schedule_record_observation",
 		`{"programacion_id":1,"clave":"precio","valor":"","comparar":true}`)
 	if !strings.Contains(vacio, "CAMBIÓ") {

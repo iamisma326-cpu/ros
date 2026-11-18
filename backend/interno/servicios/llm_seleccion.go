@@ -1,9 +1,3 @@
-// el cliente del agente cuando el modelo se elige desde la interfaz.
-//
-// el agente se arma una vez y vive muchas horas; el modelo, en cambio, puede
-// cambiar entre dos mensajes porque el dueno abrio ajustes y eligio otro. por
-// eso la resolucion va DENTRO de la llamada y no en el arranque: si se fijara al
-// arrancar, cambiar de modelo exigiria reiniciar el servidor.
 package servicios
 
 import (
@@ -13,18 +7,12 @@ import (
 	"sync"
 )
 
-// ResolutorDeModelo dice con que clave, url y modelo se habla ahora.
 type ResolutorDeModelo interface {
 	Config(ctx context.Context) (ConfigLLM, error)
 }
 
-// ClienteConSeleccion resuelve el modelo en cada llamada.
-//
-// guarda un solo cliente montado: rehacerlo en cada mensaje tiraria las
-// conexiones keep-alive de http y haria mas lenta cada respuesta.
 type ClienteConSeleccion struct {
 	Ruta ResolutorDeModelo
-	// Fijo es el modelo del entorno. se usa si no hay nada elegido
 	Fijo ClienteLLM
 
 	mu        sync.Mutex
@@ -34,7 +22,6 @@ type ClienteConSeleccion struct {
 	falloFijo bool
 }
 
-// Completar habla con el modelo elegido, o con el del entorno si no hay nada.
 func (c *ClienteConSeleccion) Completar(ctx context.Context, mensajes []MensajeLLM,
 	herramientas []DefinicionHerramienta) (RespuestaLLM, error) {
 
@@ -56,8 +43,6 @@ func (c *ClienteConSeleccion) Completar(ctx context.Context, mensajes []MensajeL
 	return cliente.Completar(ctx, mensajes, herramientas)
 }
 
-// Coste lo calcula el cliente que atendio la ultima llamada, que es el unico
-// que sabe con que precios se compro.
 func (c *ClienteConSeleccion) Coste(r RespuestaLLM) float64 {
 	c.mu.Lock()
 	cliente := c.cliente
@@ -71,7 +56,6 @@ func (c *ClienteConSeleccion) Coste(r RespuestaLLM) float64 {
 	return 0
 }
 
-// config devuelve la seleccion vigente, cayendo al entorno.
 func (c *ClienteConSeleccion) config(ctx context.Context) (ConfigLLM, error) {
 	config, err := c.Ruta.Config(ctx)
 	if err != nil {
@@ -83,7 +67,6 @@ func (c *ClienteConSeleccion) config(ctx context.Context) (ConfigLLM, error) {
 	return config, nil
 }
 
-// para devuelve el cliente de esa configuracion, montandolo si cambio.
 func (c *ClienteConSeleccion) para(config ConfigLLM) (ClienteLLM, error) {
 	huella := huellaDe(config)
 	c.mu.Lock()
@@ -102,8 +85,6 @@ func (c *ClienteConSeleccion) para(config ConfigLLM) (ClienteLLM, error) {
 	return cliente, nil
 }
 
-// huellaDe resume lo que hace distinto a un cliente: la url, el modelo y la
-// clave. se hashea para no dejar la clave en una cadena que acabe en un log.
 func huellaDe(config ConfigLLM) string {
 	suma := sha256.Sum256([]byte(config.BaseURL + "\x00" + config.Modelo + "\x00" + config.Clave))
 	return hex.EncodeToString(suma[:16])

@@ -36,10 +36,6 @@ func TestLLMBaseURLGana(t *testing.T) {
 	}
 }
 
-// si hay clave de openrouter y tambien de nvidia, gana openrouter.
-//
-// una clave de nvidia puede estar puesta y dar 403 igual, asi que una que si
-// funciona no debe quedarse detras.
 func TestOpenRouterGanaANvidia(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://x/y")
 	t.Setenv("TOKEN_CRM", "t")

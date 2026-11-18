@@ -1,7 +1,3 @@
-// llm: el cliente del modelo, detras de una interfaz.
-//
-// la interfaz existe para poder probar el bucle del agente sin red y sin
-// gastar tokens. es la diferencia entre "creo que funciona" y "lo vi pasar".
 package servicios
 
 import (
@@ -15,64 +11,46 @@ import (
 	openai "github.com/sashabaranov/go-openai"
 )
 
-// MensajeLLM es un mensaje del historial, en terminos propios.
 type MensajeLLM struct {
-	Rol       string // system | user | assistant | tool
+	Rol       string
 	Contenido string
-	// las llamadas a herramientas que pidio el asistente
-	Llamadas []LlamadaHerramienta
-	// id de la llamada que este mensaje responde (rol tool)
+	Llamadas  []LlamadaHerramienta
 	LlamadaID string
 }
 
-// LlamadaHerramienta es una peticion del modelo para ejecutar algo.
 type LlamadaHerramienta struct {
 	ID         string
 	Nombre     string
-	Argumentos string // json en crudo, tal cual lo mando el modelo
+	Argumentos string
 }
 
-// RespuestaLLM es lo que devuelve el modelo.
 type RespuestaLLM struct {
 	Texto         string
 	Llamadas      []LlamadaHerramienta
 	TokensEntrada int64
 	TokensSalida  int64
-	// porque paro: "stop", "tool_calls", "length"
-	Motivo string
+	Motivo        string
 }
 
-// Costeador lo implementa un cliente que sabe lo que cuesta una respuesta.
-//
-// el tope de gasto (§15.9) depende de esto: si el cliente no lo implementa el
-// turno se ejecuta pero el gasto queda en cero y el tope nunca salta.
 type Costeador interface {
 	Coste(r RespuestaLLM) float64
 }
 
-// ClienteLLM es lo que el bucle del agente necesita del modelo.
-//
-// una sola interfaz cubre openai, openrouter, groq y cualquier pasarela
-// compatible, porque todos hablan el mismo dialecto.
 type ClienteLLM interface {
 	Completar(ctx context.Context, mensajes []MensajeLLM, herramientas []DefinicionHerramienta) (RespuestaLLM, error)
 }
 
-// DefinicionHerramienta es lo que el modelo ve de una herramienta.
 type DefinicionHerramienta struct {
 	Nombre      string
 	Descripcion string
-	// esquema json de los parametros
-	Esquema map[string]any
+	Esquema     map[string]any
 }
 
-// ConfigLLM es lo necesario para hablar con el modelo.
 type ConfigLLM struct {
-	Clave     string
-	BaseURL   string
-	Modelo    string
-	MaxTokens int
-	// precio por millon de tokens, para registrar el coste (§15.9)
+	Clave            string
+	BaseURL          string
+	Modelo           string
+	MaxTokens        int
 	PrecioEntradaUSD float64
 	PrecioSalidaUSD  float64
 }
@@ -84,23 +62,18 @@ func (c *ClienteOpenAICompatible) espera(intento int) time.Duration {
 	return esperaDeReintento(intento)
 }
 
-// ErrSinLLM se devuelve cuando no hay clave configurada.
 var ErrSinLLM = errors.New("no hay clave del modelo configurada")
 
-// ClienteOpenAICompatible habla con cualquier API que acepte /chat/completions.
 type ClienteOpenAICompatible struct {
-	c      *openai.Client
-	modelo string
-	maximo int
-	// esperaDeReintento acorta la espera entre tiradas en pruebas
+	c                 *openai.Client
+	modelo            string
+	maximo            int
 	esperaDeReintento time.Duration
 
 	PrecioEntradaUSD float64
 	PrecioSalidaUSD  float64
 }
 
-// NuevoClienteLLM arma el cliente. si no hay clave devuelve nil y el agente
-// queda apagado en vez de fallar al arrancar: un CRM sin agente sigue sirviendo.
 func NuevoClienteLLM(cfg ConfigLLM) (*ClienteOpenAICompatible, error) {
 	if strings.TrimSpace(cfg.Clave) == "" {
 		return nil, ErrSinLLM
@@ -129,8 +102,6 @@ func NuevoClienteLLM(cfg ConfigLLM) (*ClienteOpenAICompatible, error) {
 	}, nil
 }
 
-// codigoDelError saca el status del proveedor del error del cliente, que es
-// donde viene escondido.
 func codigoDelError(err error) (int, string) {
 	var apiErr *openai.APIError
 	if errors.As(err, &apiErr) {
@@ -143,13 +114,6 @@ func codigoDelError(err error) (int, string) {
 	return 0, err.Error()
 }
 
-// falloPasajero dice si merece la pena volver a preguntar: el proveedor esta
-// caido un momento o nos esta frenando, y la peticion no llego a ejecutarse.
-//
-// el 503 de nvidia («content safety screening is temporarily unavailable») es
-// el caso tipico: su filtro de seguridad se cae un rato y contesta el chat con
-// un 503. al dueno le salia «algo se rompio al ejecutar tu encargo» por un fallo
-// de dos segundos de nvidia.
 func falloPasajero(codigo int) bool {
 	switch codigo {
 	case http.StatusRequestTimeout, http.StatusTooEarly, http.StatusTooManyRequests,
@@ -157,17 +121,9 @@ func falloPasajero(codigo int) bool {
 		http.StatusServiceUnavailable, http.StatusGatewayTimeout:
 		return true
 	}
-	// sin codigo: se corto la conexion
 	return codigo == 0
 }
 
-// traducirErrorDelProveedor convierte el status del proveedor en algo que se
-// pueda leer y accionar.
-//
-// el error crudo llega en ingles y con jerga ("error, status code: 402,
-// status: 402 Payment Required, message: This request would exceed your
-// available credits"). el dueno no tiene por que saber que 402 es saldo: se le
-// dice lo que puede hacer.
 func traducirErrorDelProveedor(err error) error {
 	codigo, mensaje := codigoDelError(err)
 
@@ -194,18 +150,12 @@ func traducirErrorDelProveedor(err error) error {
 	return fmt.Errorf("el modelo no contestó: %w", err)
 }
 
-// intentosDeProveedor: tres tiradas ante un fallo pasajero. la primera es la
-// normal; las otras dos cubren el rato que el proveedor tarda en recuperarse.
 const intentosDeProveedor = 3
 
-// esperaDeReintento es lo que se espera entre tiradas: medio segundo y luego
-// segundo y medio. suficiente para un 503 de dos segundos, corto para no dejar
-// la pantalla parada.
 func esperaDeReintento(intento int) time.Duration {
 	return time.Duration(intento) * 500 * time.Millisecond
 }
 
-// Completar hace una llamada al modelo y traduce la respuesta.
 func (c *ClienteOpenAICompatible) Completar(ctx context.Context, mensajes []MensajeLLM, herramientas []DefinicionHerramienta) (RespuestaLLM, error) {
 	peticion := openai.ChatCompletionRequest{
 		Model:     c.modelo,
@@ -257,13 +207,11 @@ func (c *ClienteOpenAICompatible) Completar(ctx context.Context, mensajes []Mens
 	return salida, nil
 }
 
-// Coste calcula lo que costo una respuesta, en dolares.
 func (c *ClienteOpenAICompatible) Coste(r RespuestaLLM) float64 {
 	return (float64(r.TokensEntrada)/1_000_000)*c.PrecioEntradaUSD +
 		(float64(r.TokensSalida)/1_000_000)*c.PrecioSalidaUSD
 }
 
-// aMensajesOpenAI traduce el historial propio al formato del sdk.
 func aMensajesOpenAI(mensajes []MensajeLLM) []openai.ChatCompletionMessage {
 	salida := make([]openai.ChatCompletionMessage, 0, len(mensajes))
 
@@ -288,7 +236,6 @@ func aMensajesOpenAI(mensajes []MensajeLLM) []openai.ChatCompletionMessage {
 	return salida
 }
 
-// aHerramientasOpenAI traduce las definiciones.
 func aHerramientasOpenAI(herramientas []DefinicionHerramienta) []openai.Tool {
 	salida := make([]openai.Tool, 0, len(herramientas))
 	for _, h := range herramientas {

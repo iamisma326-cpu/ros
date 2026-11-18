@@ -2,14 +2,6 @@ import { useEffect, useState } from 'react';
 import { api, errorMessage } from '../lib/api';
 import { Notice } from './ui';
 
-/**
- * Selector de transporte de WhatsApp (R3.1).
- *
- * Rous ✨ puede hablar con WhatsApp de dos maneras: con un teléfono vinculado por
- * QR (whatsmeow) o con la Cloud API de Meta. El servidor decide cuál está
- * arrancado; aquí solo se elige cuál se usa y se dice claramente por qué el
- * otro no se puede usar todavía.
- */
 interface TransportOption {
   id: string;
   label: string;
@@ -37,8 +29,6 @@ export function TransportSelector({ disabled = false }: { disabled?: boolean }) 
         if (!controller.signal.aborted) setState(value);
       })
       .catch(() => {
-        // sin backend de transporte no se muestra nada: no es un error del
-        // dueño y un cartel rojo aquí solo asusta
       });
     return () => controller.abort();
   }, []);

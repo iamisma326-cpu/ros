@@ -4,13 +4,6 @@ import { Ellipsis, Pencil, Plus, Search, Trash2 } from './icons';
 import { formatDayLabel, formatTime, useBrowserDateFormat } from '../lib/date-format';
 import type { ThreadSummary } from '../shared/contracts';
 
-/**
- * el índice de conversaciones: la columna de la izquierda del chat.
- *
- * cada fila es una conversación de verdad (`/api/threads`): su nombre, lo
- * último que se dijo, cuándo y lo que quedó sin leer. los grupos son días
- * locales, no "hace 3 horas": buscar una conversación es buscar un día.
- */
 export function Conversations({
   threads,
   activeId,
@@ -27,8 +20,6 @@ export function Conversations({
   loading: boolean;
   error?: string;
   onSelect(id: string): void;
-  // avisar de la fila que el puntero o el foco están a punto de abrir: quien
-  // escucha adelanta la conversación y el clic llega con los datos puestos
   onPrefetch?(id: string): void;
   onCreate(): void;
   onRename(id: string, title: string): void;
@@ -55,8 +46,6 @@ export function Conversations({
   const grupos = useMemo(() => agrupar(visibles), [visibles]);
 
   useEffect(() => {
-    // cerrar el menú olvida el "¿seguro?": al reabrir, borrar es otra vez una
-    // decisión y no una trampa de un clic
     if (!menu) setPendingDelete(null);
     if (!menu) return;
     const close = (event: MouseEvent) => {
@@ -250,7 +239,6 @@ export function Conversations({
 
 type Grupo = { etiqueta: string; hilos: ThreadSummary[] };
 
-/** agrupa por día local, que es como se busca una conversación */
 function agrupar(threads: ThreadSummary[]): Grupo[] {
   const hoy = inicioDelDia(new Date());
   const grupos = new Map<string, ThreadSummary[]>();
@@ -272,10 +260,6 @@ function inicioDelDia(fecha: Date) {
   return new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate()).getTime();
 }
 
-/**
- * la hora solo se enseña si es de hoy: en una fila de hace tres días, "12:04"
- * no dice nada y "lunes" sí.
- */
 function etiquetaDeTiempo(
   valor: string,
   format: ReturnType<typeof useBrowserDateFormat>,

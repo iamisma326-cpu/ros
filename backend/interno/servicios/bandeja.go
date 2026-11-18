@@ -1,4 +1,3 @@
-// bandeja: "quien me escribio hoy". es la pantalla principal del CRM.
 package servicios
 
 import (
@@ -23,17 +22,11 @@ func NuevoServicioBandeja(pool *pgxpool.Pool) *ServicioBandeja {
 	return &ServicioBandeja{pool: pool}
 }
 
-// DelDia agrupa por contacto los mensajes recibidos hoy.
-// la zona viene de la base, no de la URL: un JID ahi hace abortar a Postgres
 func (s *ServicioBandeja) DelDia(ctx context.Context, zona string) ([]FilaBandeja, error) {
 	if zona == "" {
 		zona = "UTC"
 	}
 
-	// los chats pueden venir con LID; el mapa del sqlstore da el numero real.
-	// el orden del coalesce importa: contacts.nombre manda porque es donde se
-	// cachea lo resuelto (grupos incluidos); despues el nombre que whatsapp ya
-	// sincronizo en whatsmeow_contacts; despues el numero; y el jid al final.
 	filas, err := s.pool.Query(ctx, `
 		select m.chat_jid,
 		       coalesce(

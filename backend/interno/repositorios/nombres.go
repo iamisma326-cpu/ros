@@ -1,7 +1,3 @@
-// nombres: los chats no se llaman por su jid. whatsapp guarda el nombre de un
-// grupo en sus servidores (no en la tabla de contactos) y el de una persona en
-// whatsmeow_contacts. aqui se resuelven y se copian a contacts para que la
-// bandeja no tenga que saber de donde vienen.
 package repositorios
 
 import (
@@ -10,7 +6,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// RepoNombres resuelve el nombre visible de un chat.
 type RepoNombres struct {
 	pool *pgxpool.Pool
 }
@@ -19,8 +14,6 @@ func NuevoRepoNombres(pool *pgxpool.Pool) *RepoNombres {
 	return &RepoNombres{pool: pool}
 }
 
-// GuardarNombre escribe el nombre en contacts sin pisar uno que ya hubiera.
-// Se llama al descubrir un grupo o al ver un mensaje de alguien conocido.
 func (r *RepoNombres) GuardarNombre(ctx context.Context, jid, nombre string) error {
 	if nombre == "" {
 		return nil
@@ -33,8 +26,6 @@ func (r *RepoNombres) GuardarNombre(ctx context.Context, jid, nombre string) err
 	return err
 }
 
-// NombreDeWhatsmeow lee el nombre que whatsmeow ya sincronizo. Es la fuente
-// gratis: viene del AppStateSync y cubre personas, no grupos.
 func (r *RepoNombres) NombreDeWhatsmeow(ctx context.Context, jid string) string {
 	var nombre string
 	err := r.pool.QueryRow(ctx, `
@@ -43,14 +34,11 @@ func (r *RepoNombres) NombreDeWhatsmeow(ctx context.Context, jid string) string 
 		where their_jid = $1
 		limit 1`, jid).Scan(&nombre)
 	if err != nil {
-		// sin fila no es un error: el contacto existe pero whatsapp no lo conoce
 		return ""
 	}
 	return nombre
 }
 
-// SinNombre devuelve los chats sin nombre que son grupos o canales: esos son
-// los que la bandeja pinta con el jid crudo.
 func (r *RepoNombres) SinNombre(ctx context.Context, limite int) ([]string, error) {
 	if limite <= 0 || limite > 500 {
 		limite = 100
@@ -78,7 +66,6 @@ func (r *RepoNombres) SinNombre(ctx context.Context, limite int) ([]string, erro
 	return salida, filas.Err()
 }
 
-// NombreGuardado devuelve lo que haya en contacts, que es lo que usa la bandeja.
 func (r *RepoNombres) NombreGuardado(ctx context.Context, jid string) string {
 	var nombre string
 	err := r.pool.QueryRow(ctx,

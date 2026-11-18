@@ -1197,9 +1197,6 @@ function ImportNotes({
   );
 }
 
-// el backend de go guarda la memoria como notas planas por area: no hay
-// archivo, estados ni fuentes. se traduce lo que llega para que la pantalla
-// agrupe y pinte igual sin romperse
 const areaDelServidor: Record<MemoryArea, string> = {
   about: 'sobre-mi',
   preferences: 'preferencias',
@@ -1301,7 +1298,7 @@ export function Memory({
         selection: selectionRef.current ?? null,
         detailsOpen: panel?.querySelector<HTMLDetailsElement>('.memory-provenance')?.open ?? false,
       });
-    else window.dispatchEvent(new CustomEvent('nod:focus-message', { detail: { messageId } }));
+    else window.dispatchEvent(new CustomEvent('ros:focus-message', { detail: { messageId } }));
   }
   useEffect(() => {
     onDirtyChange?.(dirty || saving > 0 || exporting);
@@ -1318,8 +1315,6 @@ export function Memory({
         signal: request.signal,
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
-      // el backend responde con la nota tocada, no con la memoria entera: se
-      // vuelve a leer para no dejar la lista a medias
       const siguiente = await api<MemoryView>('/api/memory', { signal: request.signal });
       if (!mounted.current || request.signal.aborted)
         throw new DOMException('Request cancelled.', 'AbortError');

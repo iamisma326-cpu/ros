@@ -10,8 +10,6 @@ import (
 	"ros/backend/interno/modelos"
 )
 
-// una app con muchas acciones: las que no caben en la lista del turno
-// (slack ronda las 60) solo se pueden encontrar buscando.
 func appEnorme() []modelos.AppDelTurno {
 	acciones := []modelos.HerramientaDescubierta{
 		{
@@ -25,8 +23,6 @@ func appEnorme() []modelos.AppDelTurno {
 			Esquema:     []byte(`{"type":"object","properties":{}}`),
 		},
 	}
-	// 28 acciones de relleno: pasan del tope de 24, así que la app entera se
-	// queda detrás de `app_tool` y sus acciones solo se ven buscando
 	for i := 0; i < 28; i++ {
 		acciones = append(acciones, modelos.HerramientaDescubierta{
 			Nombre:      fmt.Sprintf("relleno_%02d", i),
@@ -60,11 +56,9 @@ func buscar(t *testing.T, r *Registro, consulta string) string {
 	return salida
 }
 
-// lo que busca el modelo es «enviar mensaje a un canal», no el nombre exacto.
 func TestBuscarHerramientasEncuentraLoQueNoCabeEnLaLista(t *testing.T) {
 	r := registroConBusqueda(t, appEnorme())
 
-	// slack no está entre las herramientas del turno: es una app enorme
 	if _, esta := r.Buscar("slack_enviar_mensaje"); esta {
 		t.Fatal("la prueba necesita que la accion NO este expuesta")
 	}
@@ -73,18 +67,14 @@ func TestBuscarHerramientasEncuentraLoQueNoCabeEnLaLista(t *testing.T) {
 	if !strings.Contains(salida, "enviar_mensaje") {
 		t.Fatalf("no encontro la accion: %s", salida)
 	}
-	// y dice cómo llamarla, sin que tenga que adivinar
 	if !strings.Contains(salida, `"app":"slack"`) {
 		t.Errorf("no dice como llamarla: %s", salida)
 	}
-	// y trae el esquema real
 	if !strings.Contains(salida, "canal") || !strings.Contains(salida, "texto") {
 		t.Errorf("no trae los argumentos reales: %s", salida)
 	}
 }
 
-// si la herramienta ya está en la lista, se llama directamente: sin app_tool
-// de por medio.
 func TestBuscarHerramientasDiceCuandoYaEsUnaHerramienta(t *testing.T) {
 	r := registroConBusqueda(t, []modelos.AppDelTurno{{
 		Slug:   "googlesheets",
@@ -96,7 +86,6 @@ func TestBuscarHerramientasDiceCuandoYaEsUnaHerramienta(t *testing.T) {
 		}},
 	}})
 
-	// tener pocas acciones = expuesta como herramienta propia
 	if _, esta := r.Buscar("googlesheets_crear_hoja"); !esta {
 		t.Fatal("googlesheets_crear_hoja deberia estar expuesta")
 	}
@@ -110,7 +99,6 @@ func TestBuscarHerramientasDiceCuandoYaEsUnaHerramienta(t *testing.T) {
 	}
 }
 
-// el nombre exacto gana a la descripción, aunque otros también encajen.
 func TestBuscarHerramientasPrefiereElNombreExacto(t *testing.T) {
 	r := registroConBusqueda(t, appEnorme())
 	salida := buscar(t, r, "enviar_mensaje")
@@ -122,8 +110,6 @@ func TestBuscarHerramientasPrefiereElNombreExacto(t *testing.T) {
 	}
 }
 
-// una búsqueda sin resultados no puede dejar al modelo sin salida: le dice qué
-// apps hay conectadas, para que pruebe por ahí.
 func TestBuscarHerramientasSinResultadosDiceQueAppsHay(t *testing.T) {
 	r := registroConBusqueda(t, []modelos.AppDelTurno{{Slug: "slack", Nombre: "Slack"}})
 	salida := buscar(t, r, "firmar un contrato con docusign")
@@ -135,7 +121,6 @@ func TestBuscarHerramientasSinResultadosDiceQueAppsHay(t *testing.T) {
 	}
 }
 
-// el modelo escribe a veces el nombre con espacios.
 func TestBuscarHerramientasAceptaEspaciosPorGuionesBajos(t *testing.T) {
 	r := registroConBusqueda(t, appEnorme())
 	salida := buscar(t, r, "listar canales")

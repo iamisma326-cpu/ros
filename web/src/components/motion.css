@@ -117,14 +117,14 @@
     transform: scale(1.04);
   }
   .sidebar :is(.brand, .mobile-chat-link):hover .brand-glyph svg {
-    animation: ob-brand-nod 1.8s ease-in-out infinite;
+    animation: ob-brand-sway 1.8s ease-in-out infinite;
   }
   :is(.brand, .mobile-chat-link):hover .brand-glyph svg > circle:last-child {
     animation: ob-brand-dot-hop 600ms var(--ease-enter);
   }
 }
 .sidebar :is(.brand, .mobile-chat-link):focus-visible .brand-glyph svg {
-  animation: ob-brand-nod 1.8s ease-in-out infinite;
+  animation: ob-brand-sway 1.8s ease-in-out infinite;
 }
 :is(.brand, .mobile-chat-link):focus-visible .brand-glyph svg > circle:last-child {
   animation: ob-brand-dot-hop 600ms var(--ease-enter);
@@ -136,7 +136,7 @@
 .sidebar :is(.brand, .mobile-chat-link):active .brand-glyph svg {
   animation: none;
 }
-@keyframes ob-brand-nod {
+@keyframes ob-brand-sway {
   0%,
   100% {
     transform: translateY(0) rotate(0deg) scale(1);

@@ -1,5 +1,3 @@
-// mensajes: enviar y listar. el envio valida el jid antes de tocar whatsapp
-// para no propagar un error raro del socket al usuario.
 package controladores
 
 import (
@@ -47,8 +45,6 @@ func (c *ControladorMensajes) Enviar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// whatsapp no reemite los mensajes propios como evento, asi que se guardan
-	// aqui; si no, lo que se envia desde el CRM no aparece en el inbox
 	if c.Mensajes != nil {
 		guardado, _, err := c.Mensajes.Guardar(r.Context(), modelos.Mensaje{
 			MsgID:       id,
@@ -73,5 +69,4 @@ func (c *ControladorMensajes) Enviar(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, map[string]string{"id": id})
 }
 
-// timeNow aislado para que los tests puedan fijarlo
 func timeNow() time.Time { return time.Now().UTC() }

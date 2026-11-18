@@ -1,9 +1,3 @@
-// repositorio de las apps conectadas: las 4 tablas de la fase 7 (§16.3) y la
-// boveda.
-//
-// la regla que se repite aqui: los tokens no pasan por estas funciones. el
-// servicio cifra con la boveda y guarda el blob; el repositorio solo mueve
-// bytes.
 package repositorios
 
 import (
@@ -18,23 +12,12 @@ import (
 	"ros/backend/interno/modelos"
 )
 
-// ErrSinConexion se devuelve cuando no hay cuenta viva para una app.
 var ErrSinConexion = errors.New("esa app no tiene ninguna cuenta conectada")
 
-// ErrIDNoValido se devuelve cuando el identificador de cuenta que llega no es
-// un uuid. Sin esto la base contesta `invalid input syntax for type uuid`, que
-// el dueno lee como un fallo de la app cuando el fallo es de la peticion.
 var ErrIDNoValido = errors.New("ese identificador de cuenta no es valido")
 
-// ErrStateInvalido se devuelve cuando el state no existe, expiro o ya se uso.
 var ErrStateInvalido = errors.New("el state de oauth no es valido")
 
-// --- boveda ---
-
-// GuardarEnBoveda sella un blob y devuelve su id.
-//
-// la etiqueta es para el humano que mire la tabla; el contenido no se puede
-// leer sin la clave, que no vive en la base.
 func (r *RepoAgente) GuardarEnBoveda(ctx context.Context, ownerID, etiqueta string, blob []byte) (string, error) {
 	var id string
 	err := r.pool.QueryRow(ctx, `
@@ -47,7 +30,6 @@ func (r *RepoAgente) GuardarEnBoveda(ctx context.Context, ownerID, etiqueta stri
 	return id, nil
 }
 
-// LeerBoveda devuelve el blob cifrado de una entrada.
 func (r *RepoAgente) LeerBoveda(ctx context.Context, id string) ([]byte, error) {
 	var blob []byte
 	err := r.pool.QueryRow(ctx, `select blob from boveda_entradas where id = $1`, id).Scan(&blob)
@@ -60,10 +42,6 @@ func (r *RepoAgente) LeerBoveda(ctx context.Context, id string) ([]byte, error) 
 	return blob, nil
 }
 
-// ActualizarBoveda reemplaza el blob y toca `actualizada_en`.
-//
-// se usa al renovar un token: el refresh_token cambia y el blob viejo deja de
-// servir.
 func (r *RepoAgente) ActualizarBoveda(ctx context.Context, id string, blob []byte) error {
 	tag, err := r.pool.Exec(ctx, `
 		update boveda_entradas set blob = $2, actualizada_en = now() where id = $1`,
@@ -77,13 +55,10 @@ func (r *RepoAgente) ActualizarBoveda(ctx context.Context, id string, blob []byt
 	return nil
 }
 
-// BorrarBoveda elimina una entrada. se llama al revocar.
 func (r *RepoAgente) BorrarBoveda(ctx context.Context, id string) error {
 	_, err := r.pool.Exec(ctx, `delete from boveda_entradas where id = $1`, id)
 	return err
 }
-
-// --- app_connections ---
 
 const columnasConexion = `id, owner_id, slug, coalesce(account_id,''),
 	coalesce(account_email,''), provider_id, boveda_id, scopes,
@@ -100,10 +75,6 @@ func escanearConexion(fila interface {
 	return c, err
 }
 
-// GuardarConexion crea o actualiza la conexion de una cuenta.
-//
-// si ya habia una conexion viva para (dueno, proveedor, cuenta) se reemplaza en
-// vez de duplicar: reconectar la misma cuenta no puede dejar dos filas.
 func (r *RepoAgente) GuardarConexion(ctx context.Context, c modelos.Conexion) (modelos.Conexion, error) {
 	fila := r.pool.QueryRow(ctx, `
 		insert into app_connections (owner_id, slug, account_id, account_email,
@@ -126,11 +97,6 @@ func (r *RepoAgente) GuardarConexion(ctx context.Context, c modelos.Conexion) (m
 	return escanearConexion(fila)
 }
 
-// GuardarConexionPropia guarda un servidor mcp conectado a mano.
-//
-// no pasa por el upsert de GuardarConexion porque su clave es el endpoint, no
-// la cuenta: reconectar el mismo servidor actualiza la fila (y su token) en vez
-// de chocar con el indice unico.
 func (r *RepoAgente) GuardarConexionPropia(ctx context.Context, c modelos.Conexion) (modelos.Conexion, error) {
 	actualizada, err := escanearConexion(r.pool.QueryRow(ctx, `
 		update app_connections
@@ -154,10 +120,6 @@ func (r *RepoAgente) GuardarConexionPropia(ctx context.Context, c modelos.Conexi
 		c.OwnerID, c.Slug, c.Proveedor, c.BovedaID, c.Endpoint, c.Auth, c.Nombre))
 }
 
-// RevocarConexionPorID revoca una cuenta concreta y devuelve su blob.
-//
-// es lo que hace falta para desconectar una cuenta sin tocar las demas: la
-// pantalla borra cuentas, no apps enteras.
 func (r *RepoAgente) RevocarConexionPorID(ctx context.Context, ownerID, id string) (string, error) {
 	if _, err := uuid.Parse(id); err != nil {
 		return "", ErrIDNoValido
@@ -179,7 +141,6 @@ func (r *RepoAgente) RevocarConexionPorID(ctx context.Context, ownerID, id strin
 	return *bovedaID, nil
 }
 
-// ConexionesDe devuelve las conexiones vivas del dueño, opcionalmente por slug.
 func (r *RepoAgente) ConexionesDe(ctx context.Context, ownerID, slug string) ([]modelos.Conexion, error) {
 	consulta := `select ` + columnasConexion + `
 		from app_connections
@@ -208,7 +169,6 @@ func (r *RepoAgente) ConexionesDe(ctx context.Context, ownerID, slug string) ([]
 	return out, filas.Err()
 }
 
-// ConexionDeUno devuelve la conexion viva mas reciente de una app.
 func (r *RepoAgente) ConexionDeUno(ctx context.Context, ownerID, slug string) (modelos.Conexion, error) {
 	filas, err := r.ConexionesDe(ctx, ownerID, slug)
 	if err != nil {
@@ -220,18 +180,12 @@ func (r *RepoAgente) ConexionDeUno(ctx context.Context, ownerID, slug string) (m
 	return filas[0], nil
 }
 
-// MarcarError deja el ultimo error de una conexion a la vista, sin revocarla.
-//
-// un token revocado por el usuario da 401 para siempre: mas vale que el chat
-// pida reconectar que no que falle en silencio.
 func (r *RepoAgente) MarcarError(ctx context.Context, id, motivo string) error {
 	_, err := r.pool.Exec(ctx,
 		`update app_connections set ultimo_error = $2 where id = $1`, id, motivo)
 	return err
 }
 
-// RevocarConexion marca la conexion como revocada y devuelve el boveda_id
-// para que el servicio borre el blob.
 func (r *RepoAgente) RevocarConexion(ctx context.Context, ownerID, slug string) (string, error) {
 	var bovedaID *string
 	err := r.pool.QueryRow(ctx, `
@@ -250,9 +204,6 @@ func (r *RepoAgente) RevocarConexion(ctx context.Context, ownerID, slug string) 
 	return *bovedaID, nil
 }
 
-// --- app_oauth_estados ---
-
-// CrearEstado guarda un state pendiente.
 func (r *RepoAgente) CrearEstado(ctx context.Context, e modelos.EstadoOAuth) error {
 	_, err := r.pool.Exec(ctx, `
 		insert into app_oauth_estados (state, owner_id, slug, redirect_uri, verificador, expira_en)
@@ -262,11 +213,6 @@ func (r *RepoAgente) CrearEstado(ctx context.Context, e modelos.EstadoOAuth) err
 	return err
 }
 
-// ConsumirEstado valida y gasta un state en una sola operacion.
-//
-// el update es lo que lo hace atomico: si dos callbacks llegan a la vez con el
-// mismo state, solo uno encuentra la fila sin usar. mirar y luego marcar deja
-// una ventana de carrera.
 func (r *RepoAgente) ConsumirEstado(ctx context.Context, state string) (modelos.EstadoOAuth, error) {
 	var e modelos.EstadoOAuth
 	err := r.pool.QueryRow(ctx, `
@@ -286,7 +232,6 @@ func (r *RepoAgente) ConsumirEstado(ctx context.Context, state string) (modelos.
 	return e, nil
 }
 
-// LimpiarEstados borra los states vencidos o ya usados.
 func (r *RepoAgente) LimpiarEstados(ctx context.Context) (int64, error) {
 	tag, err := r.pool.Exec(ctx, `
 		delete from app_oauth_estados
@@ -298,12 +243,6 @@ func (r *RepoAgente) LimpiarEstados(ctx context.Context) (int64, error) {
 	return tag.RowsAffected(), nil
 }
 
-// --- app_tools ---
-
-// GuardarHerramientas reemplaza las herramientas descubiertas de un servidor.
-//
-// se borran las que ya no estan: un esquema viejo en la base hace que el agente
-// llame a una herramienta que el servidor ya no expone.
 func (r *RepoAgente) GuardarHerramientas(ctx context.Context, redirectURI string, hs []modelos.HerramientaDescubierta) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -315,9 +254,6 @@ func (r *RepoAgente) GuardarHerramientas(ctx context.Context, redirectURI string
 		return err
 	}
 	for _, h := range hs {
-		// los dos van como texto: un []byte lo manda pgx como bytea y postgres
-		// contesta "invalid input syntax for type json" (22P02). costo un 400
-		// sin mensaje util al dar de alta composio, y dejaba `app_tools` vacia
 		esquema := string(h.Esquema)
 		if esquema == "" {
 			esquema = `{"type":"object","properties":{}}`
@@ -336,7 +272,6 @@ func (r *RepoAgente) GuardarHerramientas(ctx context.Context, redirectURI string
 	return tx.Commit(ctx)
 }
 
-// HerramientasDe devuelve las herramientas descubiertas de un servidor.
 func (r *RepoAgente) HerramientasDe(ctx context.Context, redirectURI string) ([]modelos.HerramientaDescubierta, error) {
 	filas, err := r.pool.Query(ctx, `
 		select redirect_uri, nombre, coalesce(descripcion,''), esquema,
@@ -359,9 +294,6 @@ func (r *RepoAgente) HerramientasDe(ctx context.Context, redirectURI string) ([]
 	return out, filas.Err()
 }
 
-// --- app_eventos ---
-
-// GuardarEvento apunta un evento entrante. idempotente por id.
 func (r *RepoAgente) GuardarEvento(ctx context.Context, e modelos.EventoApp) (bool, error) {
 	tag, err := r.pool.Exec(ctx, `
 		insert into app_eventos (id, owner_id, slug, account_id, resumen, estado, datos)
@@ -374,7 +306,6 @@ func (r *RepoAgente) GuardarEvento(ctx context.Context, e modelos.EventoApp) (bo
 	return tag.RowsAffected() > 0, nil
 }
 
-// EventosPendientes devuelve los eventos sin tomar.
 func (r *RepoAgente) EventosPendientes(ctx context.Context, ownerID string, limite int) ([]modelos.EventoApp, error) {
 	if limite <= 0 {
 		limite = 20
@@ -402,7 +333,6 @@ func (r *RepoAgente) EventosPendientes(ctx context.Context, ownerID string, limi
 	return out, filas.Err()
 }
 
-// TomarEvento lo marca como tomado. devuelve false si ya lo tomo otro.
 func (r *RepoAgente) TomarEvento(ctx context.Context, id string) (bool, error) {
 	tag, err := r.pool.Exec(ctx, `
 		update app_eventos set estado = 'tomado', tomado_en = now()
@@ -413,7 +343,6 @@ func (r *RepoAgente) TomarEvento(ctx context.Context, id string) (bool, error) {
 	return tag.RowsAffected() > 0, nil
 }
 
-// GuardarMetadataOAuth guarda (o refresca) la metadata de un servidor mcp.
 func (r *RepoAgente) GuardarMetadataOAuth(ctx context.Context, endpoint string, m modelos.MetadataOAuth) error {
 	_, err := r.pool.Exec(ctx, `
 		insert into app_oauth_meta (endpoint, autorizar, token, scopes, descubierto_en, actualizado_en)
@@ -427,7 +356,6 @@ func (r *RepoAgente) GuardarMetadataOAuth(ctx context.Context, endpoint string, 
 	return err
 }
 
-// MetadataOAuthDe lee la metadata guardada de un servidor.
 func (r *RepoAgente) MetadataOAuthDe(ctx context.Context, endpoint string) (modelos.MetadataOAuth, error) {
 	var m modelos.MetadataOAuth
 	err := r.pool.QueryRow(ctx, `

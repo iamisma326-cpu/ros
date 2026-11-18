@@ -35,9 +35,6 @@ export function timeZoneRegion(value: string) {
 }
 
 export function formattingLocale(region: string | null) {
-  // ros habla español: el formato de fechas y las etiquetas de día ("Hoy",
-  // "Ayer") van en español aunque el navegador esté en otro idioma. la
-  // preferencia guardada manda: guarda es-XX y se respeta.
   const candidate = `es-${region ?? 'PE'}`;
   try {
     if (new Intl.DateTimeFormat(candidate).resolvedOptions().locale === candidate) return candidate;

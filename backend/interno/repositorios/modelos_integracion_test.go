@@ -1,8 +1,3 @@
-// modelos conectados contra la base real.
-//
-// lo que un almacen de mentira no puede probar: que el catalogo entre en una
-// columna jsonb (un []byte viaja como bytea y postgres lo rechaza, que es
-// justo lo que paso en produccion) y que reConectar no duplique la tarjeta.
 package repositorios_test
 
 import (
@@ -50,7 +45,6 @@ func TestLaConexionDeModeloGuardaSuCatalogo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// postgres reordena las claves del jsonb: se compara lo que importa
 	var volvio, esperado []map[string]any
 	if err := json.Unmarshal(leida.Modelos, &volvio); err != nil {
 		t.Fatalf("el catalogo no es json: %v", err)
@@ -69,7 +63,6 @@ func TestLaConexionDeModeloGuardaSuCatalogo(t *testing.T) {
 		t.Errorf("la conexion nueva trae error: %q", leida.UltimoError)
 	}
 
-	// volver a pegar la clave no puede duplicar la tarjeta
 	otraVez, err := repo.GuardarConexionDeModelo(ctx, modelos.ConexionDeModelo{
 		OwnerID:    duenoDePrueba,
 		Provider:   "openrouter",
@@ -96,7 +89,6 @@ func TestLaConexionDeModeloGuardaSuCatalogo(t *testing.T) {
 		t.Errorf("la clave no se actualizo: %q", lista[0].ClaveFinal)
 	}
 
-	// el catalogo se puede reescribir y el error se limpia
 	if err := repo.MarcarErrorDeModelo(ctx, id, "la clave caduco"); err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +145,6 @@ func TestLaSeleccionDeModeloSobreviveYSeBorra(t *testing.T) {
 		t.Errorf("la seleccion es %+v", elegida)
 	}
 
-	// borrar la conexion se lleva la seleccion por delante (on delete cascade)
 	if _, err := repo.RevocarConexionDeModelo(ctx, duenoDePrueba, id); err != nil {
 		t.Fatal(err)
 	}

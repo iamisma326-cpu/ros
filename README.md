@@ -1,7 +1,7 @@
 # Ros✨
 
-Agente personal que conversa por WhatsApp. Reimplementación en Go de
-[nod](https://github.com/n8n-io/nod), con su interfaz web portada.
+Agente personal que conversa por WhatsApp. Backend en Go e interfaz web en
+React.
 
 Ros es un agente que vive en tu WhatsApp: entiende pedidos en lenguaje natural,
 recuerda contexto entre conversaciones, ejecuta tareas programadas y se conecta
@@ -9,19 +9,16 @@ a tus apps. Tú le escribes como a una persona; él actúa.
 
 ## Por qué existe
 
-[nod](https://github.com/n8n-io/nod) es un agente de escritorio en TypeScript
-que corre en Electron con un Chromium incluido. Ros toma lo mismo pero corre en
-un servidor de 512 MB:
+Un agente que corre en un servidor de 512 MB, sin navegador propio:
 
-| | nod | Ros |
-|---|---|---|
-| Servidor | Electron + Chromium | Go, sin navegador |
-| Memoria en reposo | ~2 GB | **15 MB** |
-| Canal | escritorio | WhatsApp (whatsmeow) + API propia de Meta |
-| Modelo | uno | cualquiera: OpenAI, Anthropic, Gemini, Ollama |
+| | Ros |
+|---|---|
+| Servidor | Go, sin navegador |
+| Memoria en reposo | **15 MB** |
+| Canal | WhatsApp (whatsmeow) + API propia de Meta |
+| Modelo | cualquiera: OpenAI, Anthropic, Gemini, Ollama |
 
-La interfaz es la de nod, portada sin reescribir: mismas pantallas, mismos
-componentes, misma disposición. Solo habla con el backend de Ros.
+La interfaz vive en el navegador y solo habla con el backend de Ros.
 
 ## Estructura
 
@@ -37,7 +34,7 @@ ros/
       herramientas/  las 20 herramientas que el agente puede usar
       canales/       whatsmeow y la API de Meta
     habilidades/     30 habilidades en espanol (instrucciones del agente)
-  web/              React + Vite: interfaz portada de nod
+  web/              React + Vite: la interfaz
     src/pages/      las pantallas
     src/components/ los componentes
     src/shared/     tipos compartidos con el backend
@@ -117,5 +114,4 @@ trabajo.
 
 ## Licencia
 
-Apache-2.0. La interfaz deriva de [nod](https://github.com/n8n-io/nod) de
-n8n GmbH; ver `NOTICE`.
+Apache-2.0. Ver `NOTICE` para las atribuciones de terceros.

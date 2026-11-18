@@ -17,8 +17,6 @@ func montarModelos(c *ControladorInterfaz) http.Handler {
 	return r
 }
 
-// la pantalla tiene que ver el modelo que de verdad está en uso: con la lista
-// vacía el compositor se queda en "elegí un modelo".
 func TestModelosEnUso(t *testing.T) {
 	rec := httptest.NewRecorder()
 	montarModelos(&ControladorInterfaz{Proveedor: "openrouter", Modelo: "openai/gpt-4o-mini"}).
@@ -52,8 +50,6 @@ func TestModelosEnUso(t *testing.T) {
 	}
 }
 
-// cambiar el modelo desde la interfaz no se puede: 409 y el motivo, no un 200
-// que finja haber guardado.
 func TestCambiarModeloNoSePuede(t *testing.T) {
 	for _, caso := range []struct{ metodo, ruta string }{
 		{http.MethodPut, "/api/models/selection"},
@@ -70,7 +66,6 @@ func TestCambiarModeloNoSePuede(t *testing.T) {
 	}
 }
 
-// azure no aplica pero la pantalla pide la lista igual.
 func TestModelosAzureVacio(t *testing.T) {
 	rec := httptest.NewRecorder()
 	montarModelos(&ControladorInterfaz{}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/models/azure", nil))
@@ -79,7 +74,6 @@ func TestModelosAzureVacio(t *testing.T) {
 	}
 }
 
-// refrescar la conexión del entorno devuelve la conexión, no un error.
 func TestRefrescarConexionDelEntorno(t *testing.T) {
 	rec := httptest.NewRecorder()
 	montarModelos(&ControladorInterfaz{Proveedor: "openrouter", Modelo: "x"}).ServeHTTP(rec,

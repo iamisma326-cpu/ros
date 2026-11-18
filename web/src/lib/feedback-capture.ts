@@ -8,7 +8,7 @@ export function createFeedbackCapture(ownerId: string) {
     capture() {
       return (pending ??=
         desktopFeedbackScreenshotAvailable() &&
-        !readFeedbackPending(`nod.feedback.pending.${ownerId}`)
+        !readFeedbackPending(`ros.feedback.pending.${ownerId}`)
           ? loadFeedbackDraft(ownerId)
               .then((draft) =>
                 draft && hasFeedbackDraft(draft) ? null : captureFeedbackScreenshot(),
@@ -34,7 +34,7 @@ async function captureFeedbackScreenshot(): Promise<File | null> {
       }),
     ]);
     if (!bytes?.length || bytes.length > feedbackLimits.attachmentBytes) return null;
-    return new File([new Uint8Array(bytes)], 'nod-screenshot.jpg', { type: 'image/jpeg' });
+    return new File([new Uint8Array(bytes)], 'ros-screenshot.jpg', { type: 'image/jpeg' });
   } catch {
     return null;
   } finally {

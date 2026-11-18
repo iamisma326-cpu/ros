@@ -1,7 +1,3 @@
-// la barra lateral: las formas que pide cada pantalla y los slugs.
-//
-// sin estos campos la pantalla no falla con un error de tipos: se queda vacia
-// y parece que no hay datos.
 package controladores
 
 import (
@@ -13,9 +9,6 @@ import (
 	"ros/backend/interno/modelos"
 )
 
-// TestSlugDeTituloEsEstable: el slug es la identidad de la nota. si dos
-// titulos que solo difieren en mayusculas o tildes dan slugs distintos, la
-// misma nota se duplica al guardarla otra vez.
 func TestSlugDeTituloEsEstable(t *testing.T) {
 	casos := map[string]string{
 		"Vive en Lima":        "vive-en-lima",
@@ -33,8 +26,6 @@ func TestSlugDeTituloEsEstable(t *testing.T) {
 	}
 }
 
-// TestSlugNuncaEmpiezaNiAcabaEnGuion: un slug con guion en los bordes hace
-// que la ruta area//slug no case y la nota se vuelva inaccesible.
 func TestSlugNuncaEmpiezaNiAcabaEnGuion(t *testing.T) {
 	for _, entrada := range []string{"-hola-", "!!!", "  ...  ", "a"} {
 		salida := slugDeTitulo(entrada)
@@ -44,7 +35,6 @@ func TestSlugNuncaEmpiezaNiAcabaEnGuion(t *testing.T) {
 	}
 }
 
-// TestUnaTareaLlegaConLasClavesDeLaPantalla.
 func TestUnaTareaLlegaConLasClavesDeLaPantalla(t *testing.T) {
 	cuerpo, err := json.Marshal(tareaUI{
 		ID: "7", Title: "Llamar", Status: "open",
@@ -65,9 +55,6 @@ func TestUnaTareaLlegaConLasClavesDeLaPantalla(t *testing.T) {
 	}
 }
 
-// TestLosEstadosDeTareaSeTraducen: la interfaz conoce done/working/open/
-// cancelled. los estados internos van en español y sin traducir la pantalla
-// pintaria todas las tareas iguales.
 func TestLosEstadosDeTareaSeTraducen(t *testing.T) {
 	casos := map[string]string{
 		"pendiente": "open",
@@ -82,8 +69,6 @@ func TestLosEstadosDeTareaSeTraducen(t *testing.T) {
 	}
 }
 
-// TestUnaProgramacionSinCronEsDeUnaVez: la pantalla distingue repetida de una
-// sola vez por el campo kind, no por el cron.
 func TestUnaProgramacionSinCronEsDeUnaVez(t *testing.T) {
 	var p programacionUI
 	cuerpo := `{"id":"1","title":"x","prompt":"y","kind":"once","cron":null,
@@ -96,8 +81,6 @@ func TestUnaProgramacionSinCronEsDeUnaVez(t *testing.T) {
 	}
 }
 
-// TestLaMemoriaTraeAreasYConteo: la pantalla dibuja las cinco areas y necesita
-// el conteo para saber cual abrir. sin "areas" la barra sale vacia.
 func TestLaMemoriaTraeAreasYConteo(t *testing.T) {
 	cuerpo, err := json.Marshal(map[string]any{
 		"notes":  []notaUI{},
@@ -119,10 +102,6 @@ func TestLaMemoriaTraeAreasYConteo(t *testing.T) {
 	}
 }
 
-// la agenda tenia rutas de lectura y ninguna de escritura: pulsar "Ejecutar
-// ahora" daba 404 y el dueno veia "No se pudo completar la solicitud".
-// estas pruebas fijan las dos mitades del arreglo: la ruta existe, y la
-// validacion que la alimenta rechaza lo que no se puede programar.
 func TestLasRutasDeLaAgendaExisten(t *testing.T) {
 	vacio := &ControladorLateral{}
 	for _, ruta := range []struct{ metodo, patron string }{
@@ -143,7 +122,6 @@ func TestLasRutasDeLaAgendaExisten(t *testing.T) {
 	}
 }
 
-// el caso que el dueno vio: una programacion repetida con un cron real.
 func TestUnaRepetidaSacaSuProximaFecha(t *testing.T) {
 	ahora := time.Date(2026, 11, 16, 12, 0, 0, 0, time.UTC)
 	tipo, cron, fecha, proxima, problema := resolverTiempos(
@@ -154,13 +132,11 @@ func TestUnaRepetidaSacaSuProximaFecha(t *testing.T) {
 	if tipo != modelos.TipoRepetida || cron != "0 10 17 11 *" || fecha != nil {
 		t.Errorf("quedo mal clasificada: tipo=%s cron=%q fecha=%v", tipo, cron, fecha)
 	}
-	// 10:00 en Lima es 15:00 UTC
 	if proxima.UTC().Format("2006-01-02T15:04") != "2026-11-17T15:00" {
 		t.Errorf("proxima = %s", proxima.UTC())
 	}
 }
 
-// una programacion de una sola vez no lleva cron y no debe inventarse uno.
 func TestUnaSolaVezGuardaSuFechaSinCron(t *testing.T) {
 	ahora := time.Date(2026, 11, 16, 12, 0, 0, 0, time.UTC)
 	tipo, cron, fecha, proxima, problema := resolverTiempos(
@@ -176,8 +152,6 @@ func TestUnaSolaVezGuardaSuFechaSinCron(t *testing.T) {
 	}
 }
 
-// lo que la pantalla deja escribir mal se rechaza al guardar, con un motivo
-// que el dueno puede leer, no con un 500.
 func TestLaAgendaRechazaLoImposible(t *testing.T) {
 	ahora := time.Date(2026, 11, 16, 12, 0, 0, 0, time.UTC)
 	casos := []struct {

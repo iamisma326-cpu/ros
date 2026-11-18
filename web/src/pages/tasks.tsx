@@ -50,7 +50,7 @@ const icons = {
 };
 const closed = (task: Task) => task.status === 'done' || task.status === 'cancelled';
 const showMessage = (messageId: string) =>
-  window.dispatchEvent(new window.CustomEvent('nod:focus-message', { detail: { messageId } }));
+  window.dispatchEvent(new window.CustomEvent('ros:focus-message', { detail: { messageId } }));
 
 function TaskActivity({ id }: { id: string }) {
   const data = usePageData<TaskDetail>(`/api/tasks/${id}`);
@@ -172,8 +172,8 @@ export function TaskCard({
       void element.offsetWidth;
       element.classList.add('task-preview-pulse');
     };
-    window.addEventListener('nod:open-task', open);
-    return () => window.removeEventListener('nod:open-task', open);
+    window.addEventListener('ros:open-task', open);
+    return () => window.removeEventListener('ros:open-task', open);
   }, [inChat, task.id]);
   const [showActivity, setShowActivity] = useState(false);
   const [showCommands, setShowCommands] = useState(false);

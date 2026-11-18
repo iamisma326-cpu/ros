@@ -203,7 +203,7 @@ const ArtifactView = memo(function ArtifactView({
 });
 
 function storedWidth() {
-  const value = Number(readUiPreference('nod.artifact-width'));
+  const value = Number(readUiPreference('ros.artifact-width'));
   return Number.isFinite(value) && value >= minimumWidth ? value : null;
 }
 
@@ -349,7 +349,7 @@ function ArtifactDrawer({
   useEffect(() => {
     const forward = (event: MessageEvent) => {
       if (
-        event.data === 'nod:close' &&
+        event.data === 'ros:close' &&
         event.source &&
         event.source === root.current?.querySelector('iframe')?.contentWindow
       )
@@ -421,7 +421,7 @@ function ArtifactDrawer({
     const stop = () => {
       page.classList.remove('is-resizing-artifact');
       handle.removeEventListener('pointermove', follow);
-      writeUiPreference('nod.artifact-width', String(latest));
+      writeUiPreference('ros.artifact-width', String(latest));
     };
     handle.addEventListener('pointermove', follow);
     handle.addEventListener('pointerup', stop, { once: true });
@@ -477,7 +477,7 @@ function ArtifactDrawer({
           onPointerDown={resize}
           onDoubleClick={() => {
             setWidth(null);
-            writeUiPreference('nod.artifact-width', '');
+            writeUiPreference('ros.artifact-width', '');
           }}
           onKeyDown={(event) => {
             if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
@@ -487,7 +487,7 @@ function ArtifactDrawer({
               pageWidth - minimumChat,
             );
             setWidth(next);
-            writeUiPreference('nod.artifact-width', String(next));
+            writeUiPreference('ros.artifact-width', String(next));
           }}
         />
       )}

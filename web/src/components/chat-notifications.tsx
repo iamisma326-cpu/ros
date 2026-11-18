@@ -5,12 +5,12 @@ import { BrowserNotificationPrompt } from './browser-notifications';
 import { Button, Notice } from './ui';
 
 function DesktopNotificationPrompt({ ownerId, messageId }: { ownerId: string; messageId: string }) {
-  const key = `nod.notifications.dismissed.${ownerId}.${messageId}`;
+  const key = `ros.notifications.dismissed.${ownerId}.${messageId}`;
   const [dismissed, setDismissed] = useState(() => {
     try {
       return (
         localStorage.getItem(key) === 'true' ||
-        localStorage.getItem(`nod.notifications.dismissed.${messageId}`) === 'true'
+        localStorage.getItem(`ros.notifications.dismissed.${messageId}`) === 'true'
       );
     } catch {}
     return false;

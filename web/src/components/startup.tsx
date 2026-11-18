@@ -28,7 +28,7 @@ export function ChatSkeleton({
 }) {
   const slow = useElapsed(slowAfterMs);
   const long = useElapsed(longAfterMs);
-  const conversation = readUiPreference('nod.chat-layout') === 'conversation';
+  const conversation = readUiPreference('ros.chat-layout') === 'conversation';
   return (
     <div className="chat-page chat-skeleton" aria-busy="true">
       <div className="conversation-scroll">

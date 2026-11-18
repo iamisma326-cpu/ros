@@ -17,10 +17,6 @@ func montarAjustes(c *ControladorInterfaz) http.Handler {
 	return r
 }
 
-// el aviso de privacidad tiene que existir y hablar de lo que ros guarda de
-// verdad, no ser un texto vacío que deje la pantalla en blanco. y no puede
-// mencionar lo que ya no existe: la bóveda se fue (cbe8aae) y el aviso seguía
-// prometiendo contraseñas y tarjetas guardadas.
 func TestAvisoDePrivacidad(t *testing.T) {
 	h := montarAjustes(&ControladorInterfaz{})
 	rec := httptest.NewRecorder()
@@ -39,7 +35,6 @@ func TestAvisoDePrivacidad(t *testing.T) {
 			t.Errorf("el aviso no menciona %q", esperado)
 		}
 	}
-	// lo que no se puede decir: cosas que no existen o que están en otro sitio
 	for _, sobra := range []string{"Bóveda", "tarjetas", "en la UE", "n8n"} {
 		if strings.Contains(cuerpo.Content, sobra) {
 			t.Errorf("el aviso sigue diciendo %q, que ya no es verdad", sobra)
@@ -47,8 +42,6 @@ func TestAvisoDePrivacidad(t *testing.T) {
 	}
 }
 
-// la configuracion es la misma que viaja dentro de /api/state, para que la
-// pantalla de primera vez decida con los mismos datos.
 func TestConfiguracion(t *testing.T) {
 	h := montarAjustes(&ControladorInterfaz{Proveedor: "openrouter", Modelo: "gpt-4o-mini", LLMListo: true})
 	rec := httptest.NewRecorder()
@@ -63,7 +56,6 @@ func TestConfiguracion(t *testing.T) {
 	}
 }
 
-// la cuenta es el dueño: sin base de datos responde igual y dice quién es.
 func TestCuentaSinBase(t *testing.T) {
 	h := montarAjustes(&ControladorInterfaz{OwnerID: "dueno"})
 	rec := httptest.NewRecorder()
@@ -80,7 +72,6 @@ func TestCuentaSinBase(t *testing.T) {
 	}
 }
 
-// un tema que no existe se rechaza; no se guarda basura.
 func TestCuentaTemaInvalido(t *testing.T) {
 	h := montarAjustes(&ControladorInterfaz{})
 	rec := httptest.NewRecorder()
@@ -91,8 +82,6 @@ func TestCuentaTemaInvalido(t *testing.T) {
 	}
 }
 
-// el correo no se envía en ros: se acepta y se dice que no quedó suscrito, sin
-// fingir que sí.
 func TestCorreoDeOnboarding(t *testing.T) {
 	h := montarAjustes(&ControladorInterfaz{})
 	rec := httptest.NewRecorder()

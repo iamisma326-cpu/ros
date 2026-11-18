@@ -14,16 +14,11 @@ import (
 	"ros/backend/interno/servicios"
 )
 
-// servidorPropio levanta un mcp falso y anota las cabeceras que recibe.
-//
-// el token viaja mal en muchisimos casos reales: `X-Api-Key` donde el servidor
-// espera `Bearer` da un 401 que parece "token invalido" y no lo es.
 type servidorPropio struct {
 	*httptest.Server
-	mu       sync.Mutex
-	cabecera http.Header
-	veces    int
-	// herramientas que anuncia; nil = una sola
+	mu           sync.Mutex
+	cabecera     http.Header
+	veces        int
 	herramientas []string
 	estado       int
 }
@@ -80,11 +75,6 @@ func nuevoServidorPropio(t *testing.T, herramientas ...string) *servidorPropio {
 	return s
 }
 
-// servicioConMCP habla con el servidor de prueba.
-//
-// hace falta pasarle su cliente porque httptest usa un certificado propio y el
-// endpoint tiene que ser https: el filtro ssrf se salta porque 127.0.0.1 no es
-// una direccion publica, cosa que en produccion se rechaza a proposito.
 func servicioConMCP(t *testing.T, almacen *almacenEnMemoria, cliente *http.Client) *servicios.ServicioApps {
 	t.Helper()
 	s := servicioDePrueba(t, almacen)
@@ -93,7 +83,6 @@ func servicioConMCP(t *testing.T, almacen *almacenEnMemoria, cliente *http.Clien
 	return s
 }
 
-// TestUnServidorMCPPropioSeGuardaConSuToken.
 func TestUnServidorMCPPropioSeGuardaConSuToken(t *testing.T) {
 	almacen := nuevoAlmacen()
 	mcp := nuevoServidorPropio(t, "leer", "escribir")
@@ -121,7 +110,6 @@ func TestUnServidorMCPPropioSeGuardaConSuToken(t *testing.T) {
 		t.Fatalf("proveedor = %q", conexion.Proveedor)
 	}
 
-	// el token se lee de la boveda, no de la fila
 	tokens, err := s.TokensDe(context.Background(), conexion)
 	if err != nil {
 		t.Fatalf("no pude leer el token: %v", err)
@@ -130,15 +118,12 @@ func TestUnServidorMCPPropioSeGuardaConSuToken(t *testing.T) {
 		t.Fatalf("token = %q", tokens.AccessToken)
 	}
 
-	// las herramientas quedan guardadas en el primer intento: el primer turno
-	// no tiene que descubrirlas
 	herramientas, err := almacen.HerramientasDe(context.Background(), conexion.Endpoint)
 	if err != nil || len(herramientas) != 2 {
 		t.Fatalf("herramientas = %d (%v), esperaba 2", len(herramientas), err)
 	}
 }
 
-// TestElTokenVaEnLaCabeceraQueToca.
 func TestElTokenVaEnLaCabeceraQueToca(t *testing.T) {
 	casos := []struct {
 		auth     string
@@ -167,8 +152,6 @@ func TestElTokenVaEnLaCabeceraQueToca(t *testing.T) {
 	}
 }
 
-// TestUnServidorPropioNoAceptaOAuth: por oauth harian falta credenciales del
-// proveedor y no hay registro dinamico, asi que se dice en vez de fallar luego.
 func TestUnServidorPropioNoAceptaOAuth(t *testing.T) {
 	almacen := nuevoAlmacen()
 	mcp := nuevoServidorPropio(t)
@@ -184,8 +167,6 @@ func TestUnServidorPropioNoAceptaOAuth(t *testing.T) {
 	}
 }
 
-// TestUnServidorQueFallaNoSeGuarda: escribir antes de comprobar deja en la
-// lista un servidor que nunca respondio.
 func TestUnServidorQueFallaNoSeGuarda(t *testing.T) {
 	almacen := nuevoAlmacen()
 	mcp := nuevoServidorPropio(t)
@@ -204,8 +185,6 @@ func TestUnServidorQueFallaNoSeGuarda(t *testing.T) {
 	}
 }
 
-// TestUnServidorSinHerramientasNoSeGuarda: conectar algo que no puede hacer
-// nada solo ocupa sitio en la pantalla.
 func TestUnServidorSinHerramientasNoSeGuarda(t *testing.T) {
 	almacen := nuevoAlmacen()
 	mcp := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -224,7 +203,6 @@ func TestUnServidorSinHerramientasNoSeGuarda(t *testing.T) {
 	}
 }
 
-// TestElEndpointTieneQueSerValido.
 func TestElEndpointTieneQueSerValido(t *testing.T) {
 	almacen := nuevoAlmacen()
 	s := servicioConMCP(t, almacen, http.DefaultClient)
@@ -252,7 +230,6 @@ func TestElEndpointTieneQueSerValido(t *testing.T) {
 	}
 }
 
-// TestNoSeConectaSinToken: el formulario tiene que pedirlo, no mandar vacio.
 func TestNoSeConectaSinToken(t *testing.T) {
 	almacen := nuevoAlmacen()
 	mcp := nuevoServidorPropio(t)
@@ -264,8 +241,6 @@ func TestNoSeConectaSinToken(t *testing.T) {
 	}
 }
 
-// TestReconectarElMismoEndpointActualiza: dos filas del mismo servidor son dos
-// tokens que nadie sabe cual vale.
 func TestReconectarElMismoEndpointActualiza(t *testing.T) {
 	almacen := nuevoAlmacen()
 	mcp := nuevoServidorPropio(t)
@@ -300,8 +275,6 @@ func TestReconectarElMismoEndpointActualiza(t *testing.T) {
 	}
 }
 
-// TestSlugParaEndpointEsEstable: el slug viaja a la interfaz y a la url del
-// icono, asi que no puede cambiar entre llamadas.
 func TestSlugParaEndpointEsEstable(t *testing.T) {
 	uno := servicios.SlugParaEndpoint("https://ejemplo.com/mcp")
 	if uno != servicios.SlugParaEndpoint(" https://ejemplo.com/mcp ") {
@@ -315,8 +288,6 @@ func TestSlugParaEndpointEsEstable(t *testing.T) {
 	}
 }
 
-// TestElAgenteUsaUnServidorPropio: la conexion propia tiene que llegar al
-// turno y poder ejecutar sus herramientas, o conectar no sirve de nada.
 func TestElAgenteUsaUnServidorPropio(t *testing.T) {
 	almacen := nuevoAlmacen()
 	mcp := nuevoServidorPropio(t, "leer", "escribir")
@@ -351,14 +322,11 @@ func TestElAgenteUsaUnServidorPropio(t *testing.T) {
 		t.Fatalf("texto = %q", texto)
 	}
 
-	// una herramienta que el servidor no anuncio no se llama
 	if _, err := a.LlamarApp(context.Background(), "dueno", conexion.Slug, "inventada", nil); err == nil {
 		t.Fatal("llamo a una herramienta no expuesta")
 	}
 }
 
-// TestUnServidorPublicoSinToken: hay mcps abiertos; exigirles un token
-// inventado solo hace que el dueño pegue algo que sobra.
 func TestUnServidorPublicoSinToken(t *testing.T) {
 	almacen := nuevoAlmacen()
 	mcp := nuevoServidorPropio(t, "buscar")
@@ -382,8 +350,6 @@ func TestUnServidorPublicoSinToken(t *testing.T) {
 	}
 }
 
-// TestDesconectarDosVecesNoEsUnError: el boton se pulsa dos veces (la lista
-// tarda en refrescar) y la segunda no puede decir que la app se niega.
 func TestDesconectarDosVecesNoEsUnError(t *testing.T) {
 	almacen := nuevoAlmacen()
 	mcp := nuevoServidorPropio(t, "buscar")
@@ -398,15 +364,11 @@ func TestDesconectarDosVecesNoEsUnError(t *testing.T) {
 	if err := s.RevocarCuenta(context.Background(), "dueno", conexion.ID); err != nil {
 		t.Fatalf("la primera desconexion fallo: %v", err)
 	}
-	// la segunda llega cuando ya no hay fila viva: es el resultado que se pedia
 	if err := s.RevocarCuenta(context.Background(), "dueno", conexion.ID); err != nil {
 		t.Fatalf("desconectar dos veces fallo: %v", err)
 	}
 }
 
-// TestElIDInvalidoNoSeConfundeConUnFallo: un id que no es uuid es un problema
-// de la peticion, y el servicio lo deja pasar tal cual para que la pantalla no
-// diga "no pude desconectar" cuando en realidad sobra un campo.
 func TestElIDInvalidoNoSeConfundeConUnFallo(t *testing.T) {
 	almacen := nuevoAlmacen()
 	s := &servicios.ServicioApps{Almacen: almacen}

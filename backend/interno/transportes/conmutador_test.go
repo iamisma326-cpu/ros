@@ -1,6 +1,3 @@
-// el conmutador es lo que ve el controlador de canales. lo que se prueba aqui
-// es que desconectar no dependa de cual transporte este elegido: el dueno pulsa
-// "desconectar" y lo que espera es que no quede ninguna sesion abierta.
 package transportes
 
 import (
@@ -34,15 +31,12 @@ func (f *transporteFalso) DescargarMedia(context.Context, string, string) ([]byt
 	return nil, canal.ErrSinMedia
 }
 
-// los tres metodos que solo tienen algunos transportes
 func (f *transporteFalso) Desvincular(context.Context) error {
 	f.desvinculaciones++
 	return f.errDesvincular
 }
 func (f *transporteFalso) DetenerVinculacion() { f.detenidas++ }
 
-// un transporte que no sabe mandar archivos: no implementa
-// canal.EnviadorDeArchivos, igual que meta
 type transporteMeta struct{ transporteFalso }
 
 func TestDesvincularCierraLaSesionAunqueElActivoSeaMeta(t *testing.T) {
@@ -61,8 +55,6 @@ func TestDesvincularCierraLaSesionAunqueElActivoSeaMeta(t *testing.T) {
 	}
 }
 
-// meta no tiene sesion que cerrar. antes esto devolvia error y el dueno veia
-// un 500 al desconectar un canal que nunca tuvo sesion.
 func TestDesvincularSinNingunTransporteConSesionNoFalla(t *testing.T) {
 	c := NuevoConmutador("meta", map[string]canal.Transporte{"meta": &transporteMeta{}})
 	if err := c.Desvincular(context.Background()); err != nil {
@@ -79,8 +71,6 @@ func TestDesvincularPropagaElErrorReal(t *testing.T) {
 	}
 }
 
-// cerrar el dialogo tiene que cortar el bucle del QR: si sigue vivo, deja el
-// socket conectado sin sesion y el proximo intento no puede abrir un QR.
 func TestDetenerVinculacionLlegaAlTransporte(t *testing.T) {
 	meow := &transporteFalso{}
 	c := NuevoConmutador("whatsmeow", map[string]canal.Transporte{"whatsmeow": meow})

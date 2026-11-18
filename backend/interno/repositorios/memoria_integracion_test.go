@@ -1,4 +1,3 @@
-// la memoria contra la base real: el upsert, el archivar y la busqueda.
 package repositorios_test
 
 import (
@@ -11,8 +10,6 @@ import (
 	"ros/backend/interno/repositorios"
 )
 
-// cada prueba usa su propio slug para no pisar notas reales.
-// duenoDePrueba vive en agente_integracion_test.go (mismo paquete).
 func slugPrueba(prefijo string) string {
 	return prefijo + "-" + time.Now().Format("150405")
 }
@@ -43,7 +40,6 @@ func TestGuardarMemoriaEsUpsert(t *testing.T) {
 		t.Fatalf("no pude actualizar: %v", err)
 	}
 
-	// mismo (area, slug) = misma fila, no una nueva
 	if id1 != id2 {
 		t.Errorf("creo una fila nueva: %d != %d", id1, id2)
 	}
@@ -56,7 +52,6 @@ func TestGuardarMemoriaEsUpsert(t *testing.T) {
 		t.Errorf("texto=%q", nota.Texto)
 	}
 
-	// y no hay duplicados activos
 	var n int
 	if err := pool.QueryRow(ctx,
 		`select count(*) from memoria where slug = $1 and archivada_en is null`, slug).Scan(&n); err != nil {
@@ -88,12 +83,10 @@ func TestArchivarMemoria(t *testing.T) {
 		t.Fatalf("no pude archivar: %v", err)
 	}
 
-	// archivada = ya no se lee
 	if _, err := repo.MemoriaNota(ctx, duenoDePrueba, "rutinas", slug); !errors.Is(err, repositorios.ErrMemoriaNoExiste) {
 		t.Errorf("una nota archivada no deberia leerse: %v", err)
 	}
 
-	// pero la fila sigue: no se borro
 	var motivo string
 	if err := pool.QueryRow(ctx,
 		`select motivo_archivo from memoria where slug = $1`, slug).Scan(&motivo); err != nil {
@@ -114,8 +107,6 @@ func TestArchivarLoQueNoExiste(t *testing.T) {
 	}
 }
 
-// archivar y volver a aprender el mismo slug debe crear una nota nueva: la
-// archivada no bloquea, el indice parcial solo mira las activas.
 func TestReaprenderTrasArchivar(t *testing.T) {
 	pool := abrirPool(t)
 	repo := repositorios.NuevoRepoAgente(pool)
@@ -151,7 +142,6 @@ func TestReaprenderTrasArchivar(t *testing.T) {
 		t.Errorf("texto=%q", nota.Texto)
 	}
 
-	// y quedan dos filas: la archivada y la nueva
 	var total int
 	if err := pool.QueryRow(ctx,
 		`select count(*) from memoria where slug = $1`, slug).Scan(&total); err != nil {
@@ -188,14 +178,12 @@ func TestBuscarMemoriaPorTextoYArea(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// por texto: las dos
 	if n, err := repo.BuscarMemoria(ctx, duenoDePrueba, "zumo de naranja", "", 50); err != nil {
 		t.Fatal(err)
 	} else if hayAlguna(n, slugA) == false || hayAlguna(n, slugB) == false {
 		t.Error("la busqueda por texto no encontro las dos")
 	}
 
-	// por texto + area: solo una
 	if n, err := repo.BuscarMemoria(ctx, duenoDePrueba, "zumo de naranja", "personas", 50); err != nil {
 		t.Fatal(err)
 	} else {

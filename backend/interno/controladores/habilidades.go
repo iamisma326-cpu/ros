@@ -1,9 +1,3 @@
-// las habilidades (skills) vistas desde la interfaz.
-//
-// el agente ya las lleva en el prompt (RFC: catalogo de SKILL.md), pero el
-// dueno no tenia donde ver que sabe hacer Rous ✨ ni que dice cada guia. estas dos
-// rutas son de solo lectura: no editan ni activan nada, para que mirar no
-// pueda romper el turno siguiente.
 package controladores
 
 import (
@@ -16,31 +10,22 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-// ControladorHabilidades sirve el catalogo de guias.
 type ControladorHabilidades struct {
-	// Directorio es la carpeta con una subcarpeta por habilidad con su
-	// SKILL.md dentro. vacio = no hay catalogo que servir
 	Directorio string
 }
 
 type habilidadUI struct {
 	Nombre      string `json:"name"`
 	Descripcion string `json:"description"`
-	// Categoria es el prefijo del nombre cuando lo lleva ("data-and-spreadsheets"),
-	// para poder agrupar en la interfaz sin inventar taxonomia
-	Categoria string `json:"category,omitempty"`
-	// Palabras es el conteo de caracteres de la guia: dice de un vistazo si
-	// es una nota corta o un manual
-	Caracteres int `json:"chars"`
+	Categoria   string `json:"category,omitempty"`
+	Caracteres  int    `json:"chars"`
 }
 
-// Rutas registra /api/skills y /api/skills/{nombre}.
 func (c *ControladorHabilidades) Rutas(r chi.Router) {
 	r.Get("/api/skills", c.Lista)
 	r.Get("/api/skills/{nombre}", c.Detalle)
 }
 
-// Lista devuelve todas las habilidades ordenadas por nombre.
 func (c *ControladorHabilidades) Lista(w http.ResponseWriter, r *http.Request) {
 	salida, err := c.leerCatalogo()
 	if err != nil {
@@ -50,11 +35,8 @@ func (c *ControladorHabilidades) Lista(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, salida)
 }
 
-// Detalle devuelve el cuerpo de una guia, sin el frontmatter.
 func (c *ControladorHabilidades) Detalle(w http.ResponseWriter, r *http.Request) {
 	nombre := chi.URLParam(r, "nombre")
-	// el nombre viene de la URL: solo se acepta lo que es un directorio
-	// simple, nunca una ruta con .. o barra
 	if nombre == "" || strings.ContainsAny(nombre, `/\`) || nombre == "." || nombre == ".." {
 		escribirError(w, http.StatusBadRequest, "nombre de habilidad invalido")
 		return
@@ -111,8 +93,6 @@ func (c *ControladorHabilidades) leerCatalogo() ([]habilidadUI, error) {
 	return salida, nil
 }
 
-// descripcionDeSkill saca el campo description del frontmatter. si no hay
-// frontmatter devuelve la primera linea con texto, que al menos orienta.
 func descripcionDeSkill(texto string) string {
 	lineas := strings.Split(texto, "\n")
 	dentro := false
@@ -139,7 +119,6 @@ func descripcionDeSkill(texto string) string {
 	return ""
 }
 
-// sinFrontmatter quita el bloque --- ... --- inicial.
 func sinFrontmatter(texto string) string {
 	if !strings.HasPrefix(strings.TrimSpace(texto), "---") {
 		return texto
@@ -161,9 +140,6 @@ func sinFrontmatter(texto string) string {
 	return texto
 }
 
-// categoriaDeSkill agrupa por prefijo antes del primer guion, cuando el
-// nombre lo lleva: "data-and-spreadsheets-csv" -> "data-and-spreadsheets".
-// Los nombres de una sola palabra quedan sin categoria.
 func categoriaDeSkill(nombre string) string {
 	if i := strings.LastIndex(nombre, "-"); i > 0 {
 		return nombre[:i]

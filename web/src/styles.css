@@ -8,9 +8,6 @@
 @import './components/presentation-places.css';
 @import './components/presentation-chart.css';
 
-/* Geist y Geist Mono para la interfaz, Fraunces para lo que se titula.
-   los woff2 van en public/fonts y pesan 31-80 KB cada uno: subset latino,
-   variables, con los pesos que el diseño usa (400/500/600 y 100-900) */
 @font-face {
   font-family: 'Geist';
   src: url('/fonts/Geist-Variable.woff2') format('woff2');
@@ -2092,12 +2089,6 @@ input[type='range']:disabled {
   text-align: center;
 }
 
-/* ---------------------------------------------------------------------------
-   la barra lateral es un raíl: icono arriba, nombre debajo, 84px.
-   el ancho lo manda --rail-width, así la rejilla del chat y el raíl no se
-   separan nunca.
---------------------------------------------------------------------------- */
-/* el raíl es una tarjeta más, como en el cuaderno: flota junto al chat */
 .sidebar,
 .sidebar-collapsed .sidebar {
   width: var(--rail-width);
@@ -2126,8 +2117,6 @@ input[type='range']:disabled {
 .sidebar .brand > span:last-child {
   display: none;
 }
-/* en el chat la marca vive en la tarjeta de conversaciones: repetir el gato
-   dos veces a 200 px de distancia no es una marca, es un descuido */
 .chat-open .sidebar .sidebar-header {
   display: none;
 }
@@ -2161,7 +2150,6 @@ input[type='range']:disabled {
 .sidebar-bottom {
   gap: 2px;
 }
-/* el raíl no se colapsa: el borde arrastrable era para una barra de 224px */
 .sidebar-edge {
   display: none;
 }
@@ -2169,10 +2157,7 @@ input[type='range']:disabled {
   left: var(--rail-width);
 }
 
-/* --- la rejilla del chat: conversaciones, hilo y margen --- */
 .chat-route {
-  /* el cuaderno es papel con trama: los puntos son el fondo del chat, no de
-     las tarjetas, que van encima */
   background-image: radial-gradient(
     circle at 1px 1px,
     color-mix(in srgb, var(--foreground) 7%, transparent) 1px,
@@ -2211,7 +2196,6 @@ input[type='range']:disabled {
     padding: 0;
   }
 }
-/* el raíl no centra la navegación: va pegada a la marca, como una lista */
 .sidebar .main-nav {
   position: static;
   transform: none;
@@ -2221,9 +2205,6 @@ input[type='range']:disabled {
 .chat-open .sidebar .main-nav {
   margin-top: 0;
 }
-/* con el margen derecho en su sitio, el aviso de conexión no puede taparlo */
-/* en el chat el aviso no puede tapar la fila de acciones del encabezado:
-   baja hasta debajo del título, que es donde ya empieza la conversación */
 .chat-open .connection-notice {
   top: 92px;
   right: calc(var(--margin-width) + 24px);
@@ -2234,7 +2215,6 @@ input[type='range']:disabled {
     right: 24px;
   }
 }
-/* «Habilidades» no cabe en una línea de raíl: se parte, no se corta */
 .sidebar .nav-link .nav-label {
   white-space: normal;
   line-height: 1.1;
@@ -2243,10 +2223,6 @@ input[type='range']:disabled {
   text-align: center;
 }
 
-/* ---------------------------------------------------------------------------
-   conversaciones en pantalla estrecha: la columna se va, el botón la trae.
-   sin esto, en un móvil no habría forma de cambiar de conversación.
---------------------------------------------------------------------------- */
 .chats-toggle {
   display: none;
 }
@@ -2277,7 +2253,6 @@ input[type='range']:disabled {
     color: var(--accent);
     border-color: var(--accent-border);
   }
-  /* el botón ocupa el sitio del estado: la cabecera se empuja a su derecha */
   .chat-head {
     padding-top: 46px;
   }
@@ -2326,11 +2301,6 @@ input[type='range']:disabled {
   }
 }
 
-/* ---------------------------------------------------------------------------
-   tipografía: lo que se titula va en Fraunces, lo que se usa en Geist.
-   sin esta regla el serif solo aparecería en el chat y la app parecería dos
-   productos distintos según la pantalla.
---------------------------------------------------------------------------- */
 .page-heading h1,
 .content-page > h1,
 .dialog-title,
@@ -2351,13 +2321,10 @@ h1.page-title {
   font-weight: 600;
   letter-spacing: -0.015em;
 }
-/* la puerta de entrada ya es la primera pantalla de la app: el saludo va en
-   serif, igual que el resto de títulos, para que no parezca otro producto */
 .server-access-header h1 {
   font-size: calc(var(--text-title) * 0.9);
   line-height: 1.1;
 }
-/* la pantalla de bienvenida: el saludo es un título, va en serif */
 .welcome h2 {
   font-family: var(--font-serif);
   font-weight: 600;

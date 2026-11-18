@@ -1,8 +1,3 @@
-// el bucle del agente, sin red y sin tokens.
-//
-// un modelo falso devuelve respuestas preparadas; asi se comprueba el bucle
-// de verdad: cuantas vueltas da, que anota, y que pasa cuando una herramienta
-// falla.
 package servicios
 
 import (
@@ -17,22 +12,16 @@ import (
 	"ros/backend/interno/repositorios"
 )
 
-// --- dobles de prueba ---
-
-// Coste permite probar el tope de gasto con el modelo falso.
 func (l *llmFalso) Coste(r RespuestaLLM) float64 {
 	return float64(r.TokensEntrada+r.TokensSalida) / 1_000_000 * l.PrecioPorMillon
 }
 
 type llmFalso struct {
-	// PrecioPorMillon sirve para que el tope de gasto tenga algo que medir
 	PrecioPorMillon float64
-	// respuestas se entregan en orden, una por vuelta
-	respuestas []RespuestaLLM
-	vuelta     int
-	// mensajesRecibidos guarda lo que se le mando, para inspeccionar
-	mensajes [][]MensajeLLM
-	err      error
+	respuestas      []RespuestaLLM
+	vuelta          int
+	mensajes        [][]MensajeLLM
+	err             error
 }
 
 func (l *llmFalso) Completar(_ context.Context, mensajes []MensajeLLM, _ []DefinicionHerramienta) (RespuestaLLM, error) {
@@ -110,9 +99,6 @@ func (transporteNulo) DescargarMedia(context.Context, string, string) ([]byte, e
 }
 func (transporteNulo) Reaccionar(context.Context, string, string, string) error { return nil }
 
-// --- pruebas ---
-
-// sin herramientas pedidas el turno termina en una vuelta y no hay bucle.
 func TestAgenteUnaVueltaSinHerramientas(t *testing.T) {
 	llm := &llmFalso{respuestas: []RespuestaLLM{
 		{Texto: "listo", TokensEntrada: 10, TokensSalida: 5},
@@ -137,7 +123,6 @@ func TestAgenteUnaVueltaSinHerramientas(t *testing.T) {
 	}
 }
 
-// si el modelo pide una herramienta, se ejecuta y se le devuelve el resultado.
 func TestAgenteEjecutaHerramientaYPideOtraVuelta(t *testing.T) {
 	llm := &llmFalso{respuestas: []RespuestaLLM{
 		{
@@ -165,7 +150,6 @@ func TestAgenteEjecutaHerramientaYPideOtraVuelta(t *testing.T) {
 		t.Errorf("llamadas=%v", ej.llamadas)
 	}
 
-	// el segundo mensaje al modelo debe incluir el resultado como rol tool
 	ultimo := llm.mensajes[len(llm.mensajes)-1]
 	var hayTool bool
 	for _, m := range ultimo {
@@ -178,7 +162,6 @@ func TestAgenteEjecutaHerramientaYPideOtraVuelta(t *testing.T) {
 	}
 }
 
-// una herramienta que falla no rompe el turno: se le cuenta al modelo.
 func TestAgenteHerramientaQueFallaNoRompeTurno(t *testing.T) {
 	llm := &llmFalso{respuestas: []RespuestaLLM{
 		{Llamadas: []LlamadaHerramienta{{ID: "c1", Nombre: "rota"}}},
@@ -198,7 +181,6 @@ func TestAgenteHerramientaQueFallaNoRompeTurno(t *testing.T) {
 		t.Errorf("respuesta=%q", res.Respuesta)
 	}
 
-	// el error se anota como evento, para poder depurarlo despues
 	var anotado bool
 	for _, e := range a.Repo.(*repoFalso).eventos {
 		if e.Herramienta == "rota" && strings.Contains(e.Contenido, "se rompio") {
@@ -210,7 +192,6 @@ func TestAgenteHerramientaQueFallaNoRompeTurno(t *testing.T) {
 	}
 }
 
-// un modelo que insiste no puede girar para siempre.
 func TestAgenteCortaPorLimiteDeVueltas(t *testing.T) {
 	loops := make([]RespuestaLLM, 0, 20)
 	for i := 0; i < 20; i++ {
@@ -235,7 +216,6 @@ func TestAgenteCortaPorLimiteDeVueltas(t *testing.T) {
 	}
 }
 
-// un fallo del modelo se devuelve como error y se anota.
 func TestAgenteModeloQueFalla(t *testing.T) {
 	llm := &llmFalso{err: errors.New("sin red")}
 	repo := &repoFalso{}
@@ -249,7 +229,6 @@ func TestAgenteModeloQueFalla(t *testing.T) {
 	}
 }
 
-// sin modelo configurado el turno falla claro, no se queda mudo.
 func TestAgenteSinModelo(t *testing.T) {
 	a := &Agente{}
 	if _, err := a.Ejecutar(context.Background(), EntradaAgente{ChatJID: "j"}, transporteNulo{}); err == nil {
@@ -257,7 +236,6 @@ func TestAgenteSinModelo(t *testing.T) {
 	}
 }
 
-// el prompt que se manda incluye el contexto del turno.
 func TestAgenteMandaContextoEnElPrompt(t *testing.T) {
 	llm := &llmFalso{respuestas: []RespuestaLLM{{Texto: "ok"}}}
 	a := &Agente{
@@ -279,9 +257,6 @@ func TestAgenteMandaContextoEnElPrompt(t *testing.T) {
 	}
 }
 
-// en produccion el registro se arma por turno y a.Herramientas es nil. el
-// catalogo tiene que salir del ejecutor del turno, no de a.Herramientas: si no,
-// el prompt se queda sin mencionar ninguna habilidad y el agente nunca las lee.
 func TestAgenteTomaElCatalogoDelEjecutorDelTurno(t *testing.T) {
 	llm := &llmFalso{respuestas: []RespuestaLLM{{Texto: "ok"}}}
 	ej := &ejecutorFalso{
@@ -290,7 +265,7 @@ func TestAgenteTomaElCatalogoDelEjecutorDelTurno(t *testing.T) {
 	a := &Agente{
 		LLM:          llm,
 		Repo:         &repoFalso{},
-		Herramientas: nil, // como en produccion
+		Herramientas: nil,
 		Registrar: func(ContextoHerramientas) EjecutorHerramientas {
 			return ej
 		},
@@ -306,7 +281,6 @@ func TestAgenteTomaElCatalogoDelEjecutorDelTurno(t *testing.T) {
 	}
 }
 
-// el historial del chat entra como contexto y respeta quien hablo.
 func TestAgenteIncluyeHistorial(t *testing.T) {
 	llm := &llmFalso{respuestas: []RespuestaLLM{{Texto: "ok"}}}
 	a := &Agente{
@@ -332,7 +306,7 @@ func TestAgenteIncluyeHistorial(t *testing.T) {
 			asistentes++
 		}
 	}
-	if usuarios != 2 { // "oye" + la instruccion nueva
+	if usuarios != 2 {
 		t.Errorf("usuarios=%d, queria 2", usuarios)
 	}
 	if asistentes != 1 {
@@ -340,8 +314,6 @@ func TestAgenteIncluyeHistorial(t *testing.T) {
 	}
 }
 
-// el tope por turno corta de verdad. antes CosteUSD nunca se llenaba y el
-// limite no podia saltar nunca.
 func TestTopeDeGastoPorTurnoCorta(t *testing.T) {
 	llm := &llmFalso{PrecioPorMillon: 1, respuestas: []RespuestaLLM{
 		{Texto: "", TokensEntrada: 1_000_000, TokensSalida: 1_000_000,
@@ -350,7 +322,7 @@ func TestTopeDeGastoPorTurnoCorta(t *testing.T) {
 	}}
 	a := &Agente{
 		LLM: llm, Repo: &repoFalso{}, Herramientas: &ejecutorFalso{},
-		LimiteVueltas: 8, GastoMaximoUSD: 0.001, // tope bajisimo a proposito
+		LimiteVueltas: 8, GastoMaximoUSD: 0.001,
 	}
 
 	res, err := a.Ejecutar(context.Background(), EntradaAgente{
@@ -362,13 +334,11 @@ func TestTopeDeGastoPorTurnoCorta(t *testing.T) {
 	if res.Vueltas != 1 {
 		t.Errorf("vueltas=%d: el tope no corto", res.Vueltas)
 	}
-	// no se pidio una segunda respuesta al modelo
 	if len(llm.mensajes) != 1 {
 		t.Errorf("llamo al modelo %d veces", len(llm.mensajes))
 	}
 }
 
-// sin precios el gasto es cero, pero el turno sigue funcionando.
 func TestSinPreciosElTurnoSigue(t *testing.T) {
 	llm := &llmFalso{respuestas: []RespuestaLLM{{Texto: "listo", TokensEntrada: 10, TokensSalida: 5}}}
 	a := &Agente{LLM: llm, Repo: &repoFalso{}, Herramientas: &ejecutorFalso{}}
@@ -384,10 +354,6 @@ func TestSinPreciosElTurnoSigue(t *testing.T) {
 	}
 }
 
-// TestAgenteCierraElTurnoCuandoSeAcabanLasVueltas: en produccion (turno 103) el
-// agente creo la hoja, corrigio la pestaña, la escribio... y se quedo sin
-// vueltas justo antes de entregar. el dueño no vio nada y el trabajo estaba
-// hecho. ahora el turno siempre termina con una respuesta.
 func TestAgenteCierraElTurnoCuandoSeAcabanLasVueltas(t *testing.T) {
 	llm := &llmFalso{respuestas: []RespuestaLLM{
 		{Llamadas: []LlamadaHerramienta{{ID: "c1", Nombre: "rota"}}},
@@ -410,15 +376,12 @@ func TestAgenteCierraElTurnoCuandoSeAcabanLasVueltas(t *testing.T) {
 	if res.Vueltas != 2 {
 		t.Errorf("vueltas=%d, queria 2", res.Vueltas)
 	}
-	// la ultima llamada va SIN herramientas: solo puede contestar
 	ultima := llm.mensajes[len(llm.mensajes)-1]
 	if !strings.Contains(ultima[len(ultima)-1].Contenido, "Se acabó el presupuesto") {
 		t.Errorf("la vuelta de cierre no pide la respuesta: %q", ultima[len(ultima)-1].Contenido)
 	}
 }
 
-// TestElPromptDiceQueAppsHayConectadas: sin esto el modelo gasta una vuelta
-// llamando a `apps` antes de cada accion, que es lo que hacia lento el turno.
 func TestElPromptDiceQueAppsHayConectadas(t *testing.T) {
 	llm := &llmFalso{respuestas: []RespuestaLLM{{Texto: "listo"}}}
 	a := &Agente{
@@ -441,7 +404,6 @@ func TestElPromptDiceQueAppsHayConectadas(t *testing.T) {
 	}
 }
 
-// appsDelTurnoFalsas es una app conectada con una accion.
 type appsDelTurnoFalsas struct{}
 
 func (appsDelTurnoFalsas) ListarApps(context.Context, string) ([]modelos.AppDelTurno, error) {
@@ -458,12 +420,6 @@ func (appsDelTurnoFalsas) LlamarApp(context.Context, string, string, string, map
 	return "ok", nil
 }
 
-// TestElPromptNoAnunciaComoHerramientaUnaAppEnorme.
-//
-// una app con 63 acciones se queda detras de `app_tool` (solo caben 24). el
-// prompt la nombraba igual, con 24 acciones que NO son herramientas: el modelo
-// las llamaba, no existian y el turno se gastaba en adivinar. medido en el
-// turno 114 con Gmail de composio.
 func TestElPromptNoAnunciaComoHerramientaUnaAppEnorme(t *testing.T) {
 	llm := &llmFalso{respuestas: []RespuestaLLM{{Texto: "listo"}}}
 	a := &Agente{
@@ -492,7 +448,6 @@ func TestElPromptNoAnunciaComoHerramientaUnaAppEnorme(t *testing.T) {
 	}
 }
 
-// appsEnormes es una app con más acciones de las que caben como herramientas.
 type appsEnormes struct{}
 
 func (appsEnormes) ListarApps(context.Context, string) ([]modelos.AppDelTurno, error) {
@@ -511,11 +466,6 @@ func (appsEnormes) LlamarApp(context.Context, string, string, string, map[string
 	return "ok", nil
 }
 
-// TestUnBuscadorGrandeSeQuedaDetrasDeAppTool.
-//
-// el buscador de composio son 22 acciones (caben por número) pero sus esquemas
-// suman 42.000 caracteres: once mil tokens en cada turno. se quedan detrás de
-// `app_tool` por tamaño, y el prompt tiene que decirlo igual que el registro.
 func TestUnBuscadorGrandeSeQuedaDetrasDeAppTool(t *testing.T) {
 	llm := &llmFalso{respuestas: []RespuestaLLM{{Texto: "listo"}}}
 	a := &Agente{
@@ -538,7 +488,6 @@ func TestUnBuscadorGrandeSeQuedaDetrasDeAppTool(t *testing.T) {
 	}
 }
 
-// appsGrandesPorTamano: pocas acciones, esquemas enormes.
 type appsGrandesPorTamano struct{}
 
 func (appsGrandesPorTamano) ListarApps(context.Context, string) ([]modelos.AppDelTurno, error) {
@@ -557,12 +506,6 @@ func (appsGrandesPorTamano) LlamarApp(context.Context, string, string, string, m
 	return "ok", nil
 }
 
-// Una vuelta vacia no es una respuesta: se le pide una vez mas, y si contesta,
-// el turno entrega eso.
-//
-// En produccion (turno 125) el modelo devolvio texto vacio y sin herramientas,
-// el turno cerro `done` con la respuesta en blanco y el dueño se quedo mirando
-// una pantalla quieta, sin mensaje y sin error.
 func TestUnaVueltaVaciaSeReintentaYNoCierraEnBlanco(t *testing.T) {
 	llm := &llmFalso{respuestas: []RespuestaLLM{
 		{Texto: ""},
@@ -581,7 +524,6 @@ func TestUnaVueltaVaciaSeReintentaYNoCierraEnBlanco(t *testing.T) {
 	if res.Vueltas != 2 {
 		t.Errorf("vueltas=%d, queria 2 (la vacia y la buena)", res.Vueltas)
 	}
-	// el empujon tiene que llegarle al modelo
 	ultimo := llm.mensajes[len(llm.mensajes)-1]
 	texto := ultimo[len(ultimo)-1].Contenido
 	if !strings.Contains(texto, "No escribiste nada") {
@@ -589,8 +531,6 @@ func TestUnaVueltaVaciaSeReintentaYNoCierraEnBlanco(t *testing.T) {
 	}
 }
 
-// Si se calla dos veces, el turno falla con un motivo. Un `done` vacio es peor:
-// el dueño no distingue "no hizo nada" de "está roto".
 func TestDosVueltasVaciasFallanElTurno(t *testing.T) {
 	llm := &llmFalso{respuestas: []RespuestaLLM{{Texto: ""}, {Texto: "   "}}}
 	a := &Agente{LLM: llm, Repo: &repoFalso{}, Herramientas: &ejecutorFalso{}}
@@ -604,11 +544,6 @@ func TestDosVueltasVaciasFallanElTurno(t *testing.T) {
 	}
 }
 
-// El cierre por limite de vueltas pide el resultado, no la lista de pendientes.
-//
-// El texto anterior ("lo que ya hiciste y lo que quedó pendiente") es lo que
-// devolvio el turno 126: «Pendiente: separar los estudiantes por carrera», es
-// decir, el parte de guerra en vez del trabajo.
 func TestElCierrePideElResultadoYNoLoQueFalta(t *testing.T) {
 	llm := &llmFalso{respuestas: []RespuestaLLM{
 		{Llamadas: []LlamadaHerramienta{{ID: "c1", Nombre: "skills", Argumentos: `{}`}}},

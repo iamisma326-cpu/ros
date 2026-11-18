@@ -1,6 +1,3 @@
-// preferencias: la interfaz las lee al arrancar y escribe la zona horaria sola
-// la primera vez. sin estos endpoints, cada carga intenta guardar y falla en
-// silencio, y las fechas se quedan sin zona.
 package controladores
 
 import (
@@ -21,8 +18,6 @@ func (c *ControladorPreferencias) Rutas(r chi.Router) {
 	r.Patch("/api/preferences", c.Guardar)
 }
 
-// preferenciasPorDefecto completa lo que falte. la interfaz exige el objeto
-// entero: un campo ausente deja los ajustes en blanco.
 func preferenciasPorDefecto(guardadas map[string]any) map[string]any {
 	salida := map[string]any{
 		"speechVoice":       nil,
@@ -36,7 +31,6 @@ func preferenciasPorDefecto(guardadas map[string]any) map[string]any {
 		"quietStart":        "22:00",
 		"quietEnd":          "08:00",
 		"proactivePaused":   false,
-		// que transporte de whatsapp usar; vacio = el de TRANSPORTE_WA
 		"whatsappTransport": nil,
 	}
 	for k, v := range guardadas {
@@ -60,7 +54,6 @@ func (c *ControladorPreferencias) Guardar(w http.ResponseWriter, r *http.Request
 		escribirError(w, http.StatusBadRequest, "cuerpo invalido")
 		return
 	}
-	// el id y la marca de tiempo no son preferencias: no se aceptan del cliente
 	delete(cambio, "id")
 	delete(cambio, "actualizado")
 	if len(cambio) == 0 {

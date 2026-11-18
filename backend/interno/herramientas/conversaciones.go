@@ -1,9 +1,3 @@
-// conversation_list: el indice de conversaciones del dueno.
-//
-// existe porque «¿cuantos chats tengo en Rous?» es una pregunta que el agente
-// puede contestar mirando, y contestaba «no tengo acceso a la bandeja del CRM»:
-// se inventaba un sistema que no existe en vez de decir que no sabia. contar
-// conversaciones es justo lo que si puede hacer.
 package herramientas
 
 import (
@@ -16,11 +10,8 @@ import (
 	"ros/backend/interno/repositorios"
 )
 
-// maximoConversacionesEnLaLista acota la respuesta: el indice entero puede
-// tener decenas y esto se lo come el modelo en cada vuelta
 const maximoConversacionesEnLaLista = 30
 
-// RegistrarConversaciones añade el indice de conversaciones del dueno.
 func RegistrarConversaciones(r *Registro, ctx *Contexto) {
 	r.Registrar(Herramienta{
 		Nombre: "conversation_list",
@@ -44,8 +35,6 @@ func RegistrarConversaciones(r *Registro, ctx *Contexto) {
 				Limite float64 `json:"limite"`
 			}
 			if len(args) > 0 && string(args) != "null" {
-				// un limite mal escrito no puede tumbar la herramienta: se
-				// contesta con el de por defecto
 				_ = json.Unmarshal(args, &pedido)
 			}
 			limite := int(pedido.Limite)
@@ -69,8 +58,6 @@ func RegistrarConversaciones(r *Registro, ctx *Contexto) {
 	})
 }
 
-// lineasConversaciones formatea el indice. la primera linea dice el total para
-// que contar no dependa de cuantas quepan en la respuesta.
 func lineasConversaciones(hilos []repositorios.HiloWeb, hiloActual int64, limite int, nota string) string {
 	if len(hilos) == 0 {
 		return "No hay ninguna conversación guardada en Rous todavía."
@@ -110,8 +97,6 @@ func pluralMensajes(n int) string {
 	return fmt.Sprintf("%d mensajes", n)
 }
 
-// fechaCorta dice el dia y la hora sin zona: el dueno lee en su hora, y la
-// zona ya viaja en el prompt del turno
 func fechaCorta(t time.Time) string {
 	if t.IsZero() {
 		return "sin fecha"

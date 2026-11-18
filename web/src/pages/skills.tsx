@@ -125,6 +125,4 @@ function SkillBody({ nombre }: { nombre: string }) {
   );
 }
 
-// el router de la app pide el componente por ruta; se exporta también el
-// nombre en inglés por consistencia con el resto de páginas del port
 export { Skills as SkillsPage };

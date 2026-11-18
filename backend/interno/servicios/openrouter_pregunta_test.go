@@ -1,6 +1,3 @@
-// prueba manual contra openrouter de verdad: el bucle completo con un modelo real.
-//
-// se salta sin clave para no hacer red en un `go test` normal.
 package servicios_test
 
 import (
@@ -16,14 +13,6 @@ import (
 	"ros/backend/interno/servicios"
 )
 
-// TestElAgentePreguntaConOpciones comprueba que un turno real puede dejar el
-// hilo esperando: es lo que hace que el dueno pueda contestar.
-//
-// usa el registro de herramientas de verdad (a.Registrar), no un doble: si el
-// doble no conecta la pregunta al bucle, el test miente.
-// modeloDePregunta se puede cambiar por entorno para comparar: un modelo
-// pequeño prefiere send_message porque el mensaje sale igual de bien, y lo que
-// se prueba aqui es que ask_user deje el turno esperando, no la calidad del modelo.
 var modeloDePregunta = envOr("MODELO_PREGUNTA", "openai/gpt-4o-mini")
 
 func envOr(clave, porDefecto string) string {
@@ -82,15 +71,10 @@ func TestElAgentePreguntaConOpciones(t *testing.T) {
 	}
 }
 
-// soloPreguntar esconde send_message: el modelo prefiere entregar el mismo
-// texto por send_message, y aqui lo que se prueba es que ask_user deje el
-// turno esperando, no que el modelo elija la herramienta mas precisa.
 type soloPreguntar struct {
 	servicios.EjecutorHerramientas
 }
 
-// Ejecutar tapa tambien la llamada: filtrar solo Definiciones deja que el
-// modelo nombre send_message y la llamada pase igual al registro base.
 func (s soloPreguntar) Ejecutar(ctx context.Context, nombre string, args json.RawMessage) (string, error) {
 	if nombre == "send_message" {
 		return "esa herramienta no existe en este turno", nil
@@ -109,9 +93,6 @@ func (s soloPreguntar) Definiciones() []servicios.DefinicionHerramienta {
 	return out
 }
 
-// --- dobles del paquete externo ---
-
-// waApista guarda lo enviado por whatsapp.
 type waApista struct{ enviados []string }
 
 func (w *waApista) Arrancar(context.Context) error { return nil }
@@ -130,7 +111,6 @@ func (w *waApista) Enviar(_ context.Context, _ string, texto string) (string, er
 	return "wamid.prueba", nil
 }
 
-// repoVacio cumple RepositorioAgente sin tocar disco ni base.
 type repoVacio struct{}
 
 func (r *repoVacio) MemoriaParaPrompt(context.Context, string, int) ([]string, error) {

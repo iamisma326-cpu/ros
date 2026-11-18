@@ -1,5 +1,3 @@
-// las preferencias se leen al arrancar: si falta una clave, los ajustes
-// aparecen en blanco aunque el resto este bien.
 package controladores
 
 import "testing"
@@ -28,7 +26,6 @@ func TestLoGuardadoGanaAlDefecto(t *testing.T) {
 	if p["proactivePaused"] != true {
 		t.Fatalf("proactivePaused %v", p["proactivePaused"])
 	}
-	// y lo que no se guardo sigue con defecto
 	if p["hourCycle"] != "auto" {
 		t.Fatalf("hourCycle %v", p["hourCycle"])
 	}

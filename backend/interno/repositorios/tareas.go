@@ -1,9 +1,3 @@
-// repositorio de tareas y de observaciones de una programacion (fase 6.9).
-//
-// dos cosas que parecen la misma tabla pero no lo son: una tarea es trabajo
-// que queda por hacer, y una observacion es un valor que se vio en un
-// momento. mezclarlas llenaria la lista de tareas de datos que nadie va a
-// cerrar nunca.
 package repositorios
 
 import (
@@ -17,8 +11,6 @@ import (
 	"ros/backend/interno/modelos"
 )
 
-// columnasTarea es una sola lista para que el select y el returning no se
-// desincronicen, que es el fallo clasico al añadir una columna.
 const columnasTarea = `id, owner_id, titulo, detalle, estado, origen,
 	vence, cerrada, creada, actualizada`
 
@@ -31,7 +23,6 @@ func escanearTarea(fila interface {
 	return t, err
 }
 
-// CrearTarea apunta trabajo pendiente.
 func (r *RepoAgente) CrearTarea(ctx context.Context, t modelos.Tarea) (modelos.Tarea, error) {
 	fila := r.pool.QueryRow(ctx, `
 		insert into tareas (owner_id, titulo, detalle, estado, origen, vence)
@@ -41,17 +32,11 @@ func (r *RepoAgente) CrearTarea(ctx context.Context, t modelos.Tarea) (modelos.T
 	return escanearTarea(fila)
 }
 
-// ListarTareas devuelve las tareas de un dueño, con filtros opcionales.
-//
-// abiertas es lo que de verdad se consulta: una lista que incluye lo ya hecho
-// crece hasta que nadie la lee.
 func (r *RepoAgente) ListarTareas(ctx context.Context, ownerID, estado string, soloAbiertas bool, limite int) ([]modelos.Tarea, error) {
 	if limite <= 0 || limite > 100 {
 		limite = 20
 	}
 
-	// status y abiertas son excluyentes: pedir "hecha" y "solo abiertas" a la
-	// vez no devuelve nada, y el modelo lo leeria como "no hay nada"
 	sql := `select ` + columnasTarea + `
 		from tareas
 		where owner_id = $1
@@ -77,13 +62,7 @@ func (r *RepoAgente) ListarTareas(ctx context.Context, ownerID, estado string, s
 	return salida, filas.Err()
 }
 
-// CambiarEstadoTarea mueve una tarea de estado.
-//
-// devuelve la tarea resultante para que el agente confirme leyendo lo que de
-// verdad quedo guardado, no lo que creyo mandar.
 func (r *RepoAgente) CambiarEstadoTarea(ctx context.Context, ownerID string, id int64, estado string) (modelos.Tarea, error) {
-	// cerrada solo se rellena al terminar: una tarea que vuelve a pendiente
-	// no puede arrastrar la fecha de cierre
 	fila := r.pool.QueryRow(ctx, `
 		update tareas
 		set estado = $3,
@@ -95,7 +74,6 @@ func (r *RepoAgente) CambiarEstadoTarea(ctx context.Context, ownerID string, id 
 	return escanearTarea(fila)
 }
 
-// TareaPorID lee una tarea concreta del dueño.
 func (r *RepoAgente) TareaPorID(ctx context.Context, ownerID string, id int64) (modelos.Tarea, error) {
 	fila := r.pool.QueryRow(ctx,
 		`select `+columnasTarea+` from tareas where id = $2 and owner_id = $1`,
@@ -103,7 +81,6 @@ func (r *RepoAgente) TareaPorID(ctx context.Context, ownerID string, id int64) (
 	return escanearTarea(fila)
 }
 
-// GuardarObservacion apunta lo que una programacion acaba de ver.
 func (r *RepoAgente) GuardarObservacion(ctx context.Context, o modelos.ObservacionProgramacion) (int64, error) {
 	observada := o.Observada
 	if observada.IsZero() {
@@ -118,10 +95,6 @@ func (r *RepoAgente) GuardarObservacion(ctx context.Context, o modelos.Observaci
 	return id, err
 }
 
-// UltimaObservacion devuelve el valor anterior de una clave.
-//
-// "no hay" no es un error: la primera ejecucion de una vigilancia no tiene con
-// que comparar, y eso no es un fallo.
 func (r *RepoAgente) UltimaObservacion(ctx context.Context, programacionID int64, clave string) (modelos.ObservacionProgramacion, bool, error) {
 	var o modelos.ObservacionProgramacion
 	err := r.pool.QueryRow(ctx, `
@@ -141,8 +114,6 @@ func (r *RepoAgente) UltimaObservacion(ctx context.Context, programacionID int64
 	return o, true, nil
 }
 
-// ObservacionesDeProgramacion devuelve la ultima de cada clave, para que una
-// ejecucion sepa en una sola consulta como estaban todas sus referencias.
 func (r *RepoAgente) ObservacionesDeProgramacion(ctx context.Context, programacionID int64) ([]modelos.ObservacionProgramacion, error) {
 	filas, err := r.pool.Query(ctx, `
 		select distinct on (clave) id, programacion_id, clave, valor, nota, observada, creada

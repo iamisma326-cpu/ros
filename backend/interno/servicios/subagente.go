@@ -1,13 +1,3 @@
-// subagentes: repartir un turno en frentes independientes.
-//
-// el bucle del turno es uno: una conversación, un presupuesto de vueltas. si el
-// dueño pide tres cosas independientes («mira estas tres tiendas»), hacerlas de
-// una en una gasta tres vueltas del mismo presupuesto y llena el contexto de
-// datos que solo hacían falta para comparar al final.
-//
-// un subagente es un turno propio y aislado —su conversación, sus vueltas— que
-// devuelve solo su respuesta final. no habla con el dueño, no pregunta, no
-// reparte más encargos y no puede cambiar la respuesta del turno padre.
 package servicios
 
 import (
@@ -22,12 +12,8 @@ import (
 	"ros/backend/interno/modelos"
 )
 
-// vueltasDeUnEncargo acota lo que puede dar de sí un subagente. es más corto
-// que el turno padre a propósito: si el encargo era demasiado grande, es mejor
-// que vuelva y lo cuente que gastar el presupuesto de todos.
 const vueltasDeUnEncargo = 6
 
-// correrSubagente corre un encargo y devuelve su respuesta final.
 func (a *Agente) correrSubagente(
 	ctx context.Context,
 	wa canal.Transporte,
@@ -39,12 +25,9 @@ func (a *Agente) correrSubagente(
 		return "", errors.New("no hay modelo para el encargo")
 	}
 
-	// el subagente tiene sus propias variables de entrega: si compartiera las
-	// del padre, su `estado` (o una respuesta a medias) se colaría en el turno
 	var respuesta, estado string
 	sub := in
 	sub.EsSubagente = true
-	// sin pregunta: un encargo no deja el turno esperando al dueño
 	ejecutor, err := a.ejecutorDeTurno(wa, sub, &respuesta, &estado, nil, apps)
 	if err != nil {
 		return "", err
@@ -61,9 +44,6 @@ func (a *Agente) correrSubagente(
 		{Rol: "user", Contenido: encargoDeSubagente(encargo)},
 	}
 
-	// lo último que dijo el modelo y lo último que devolvió una herramienta:
-	// si se acaba el tiempo sin respuesta final, se entrega esto en vez de
-	// nada. quien lo encargó prefiere un dato a un silencio
 	var ultimoTexto, ultimaSalida string
 
 	for vuelta := 0; vuelta < vueltasDeUnEncargo; vuelta++ {
@@ -108,7 +88,6 @@ func (a *Agente) correrSubagente(
 		}
 	}
 
-	// se acabaron las vueltas: se le pide lo que tenga, sin herramientas
 	mensajes = append(mensajes, MensajeLLM{
 		Rol:       "user",
 		Contenido: "Se acabó el tiempo del encargo. Contesta ya con lo que hayas averiguado, sin llamar a nada más.",
@@ -127,7 +106,6 @@ func (a *Agente) correrSubagente(
 	return "", fmt.Errorf("el encargo no terminó en %d vueltas", vueltasDeUnEncargo)
 }
 
-// encargoDeSubagente envuelve el encargo para que el modelo sepa qué es.
 func encargoDeSubagente(encargo string) string {
 	return "Trabajas como subagente de Rous ✨. Este es tu encargo, completo:\n\n" +
 		encargo + "\n\n" +
@@ -136,8 +114,6 @@ func encargoDeSubagente(encargo string) string {
 		"hayas conseguido, sin adornos. Si algo falló, dilo en una línea."
 }
 
-// promptParaEncargo arma el prompt del subagente: el mismo del turno (para que
-// sepa qué es el dueño, qué apps hay y qué puede hacer) y una nota de alcance.
 func (a *Agente) promptParaEncargo(ejecutor EjecutorHerramientas, in EntradaAgente) string {
 	ctx := ContextoPrompt{
 		NombreDueno: a.NombreDueno,
@@ -154,11 +130,6 @@ func (a *Agente) promptParaEncargo(ejecutor EjecutorHerramientas, in EntradaAgen
 		"y contesta al final con el resultado."
 }
 
-// ejecutarLlamadas corre las llamadas de una vuelta.
-//
-// si todas son `subagente`, van a la vez: para eso se reparte un turno. los
-// demás casos van en orden, porque dos escrituras simultáneas sobre los mismos
-// datos del dueño son un lío y nadie las pidió.
 func (a *Agente) ejecutarLlamadas(
 	ctx context.Context,
 	ejecutor EjecutorHerramientas,

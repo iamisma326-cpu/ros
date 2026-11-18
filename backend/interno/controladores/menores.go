@@ -1,9 +1,3 @@
-// rutas menores de la interfaz: las que faltaban para que ninguna pantalla
-// choque con un 404.
-//
-// la regla aquí es la misma que en el resto: si ros puede hacerlo, se hace; si
-// no puede, se dice por qué con el código correcto. nada de devolver 200 con
-// datos inventados para que la pantalla se vea contenta.
 package controladores
 
 import (
@@ -17,11 +11,9 @@ import (
 	"ros/backend/interno/repositorios"
 )
 
-// ControladorMenores sirve lo que no tiene pantalla propia.
 type ControladorMenores struct {
-	Prefs   *repositorios.RepoPreferencias
-	OwnerID string
-	// LLMListo y Proveedor/Modelo alimentan /api/account/prepare
+	Prefs     *repositorios.RepoPreferencias
+	OwnerID   string
 	LLMListo  bool
 	Proveedor string
 	Modelo    string
@@ -39,30 +31,18 @@ func (c *ControladorMenores) Rutas(r chi.Router) {
 	r.Delete("/api/channel-settings/telegram/{kind}", c.SinTelegram)
 }
 
-// EnlaceAbierto registra que el dueño abrió una vista previa de enlace. ros no
-// guarda esas vistas: se acepta para no dejar un error en la consola y no se
-// responde nada que el cliente use.
 func (c *ControladorMenores) EnlaceAbierto(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// CarpetasProtegidas sirve GET /api/local-files/keep-out.
-//
-// ros no lee archivos del disco: no hay carpeta que proteger. se responde
-// `available:false` y la pantalla no pinta la sección, en vez de mostrar una
-// lista vacía que promete una protección que no existe.
 func (c *ControladorMenores) CarpetasProtegidas(w http.ResponseWriter, _ *http.Request) {
 	escribirJSON(w, http.StatusOK, map[string]any{"available": false, "paths": []any{}})
 }
 
-// SacarCarpeta existe para que el botón no dé 404 si alguna vez se pintara.
 func (c *ControladorMenores) SacarCarpeta(w http.ResponseWriter, _ *http.Request) {
 	escribirJSON(w, http.StatusOK, map[string]any{"available": false, "paths": []any{}})
 }
 
-// PrepararCuenta sirve POST /api/account/prepare: el último paso de la primera
-// vez. Aquí sí hay algo que comprobar de verdad —que el modelo responde y que
-// la base contesta—, así que se comprueba.
 func (c *ControladorMenores) PrepararCuenta(w http.ResponseWriter, r *http.Request) {
 	if !c.LLMListo {
 		escribirError(w, http.StatusServiceUnavailable,
@@ -78,11 +58,6 @@ func (c *ControladorMenores) PrepararCuenta(w http.ResponseWriter, r *http.Reque
 	})
 }
 
-// ModeloYaConfigurado sirve POST /api/account/model-setup.
-//
-// la pantalla de primera vez lo llama para marcar que el modelo está listo. el
-// modelo no se configura desde ahí (va por entorno), así que se acepta y se
-// dice cómo está.
 func (c *ControladorMenores) ModeloYaConfigurado(w http.ResponseWriter, _ *http.Request) {
 	if !c.LLMListo {
 		escribirError(w, http.StatusServiceUnavailable,
@@ -96,18 +71,11 @@ func (c *ControladorMenores) ModeloYaConfigurado(w http.ResponseWriter, _ *http.
 	})
 }
 
-// SinTelegram: ros solo habla WhatsApp y web. se dice con 409 en vez de un 404
-// que parecería un error de la interfaz.
 func (c *ControladorMenores) SinTelegram(w http.ResponseWriter, _ *http.Request) {
 	escribirError(w, http.StatusConflict,
 		"Rous ✨ no tiene canal de telegram: los canales son whatsapp y la web")
 }
 
-// --- feedback ---
-
-// ControladorComentarios guarda lo que el dueño escribe en el botón de
-// comentarios. En nod eso viaja al equipo de nod; aquí no hay a quién mandarlo,
-// así que se guarda en la base y se dice que quedó guardado, no "enviado".
 type ControladorComentarios struct {
 	Prefs *repositorios.RepoPreferencias
 }
@@ -120,7 +88,6 @@ func (c *ControladorComentarios) Rutas(r chi.Router) {
 	r.Post("/api/feedback/{id}/retry", c.Leer)
 }
 
-// Contexto dice si el botón de comentarios tiene sentido y a dónde iría.
 func (c *ControladorComentarios) Contexto(w http.ResponseWriter, _ *http.Request) {
 	escribirJSON(w, http.StatusOK, map[string]any{
 		"enabled":     true,
@@ -134,8 +101,6 @@ func (c *ControladorComentarios) Contexto(w http.ResponseWriter, _ *http.Request
 	})
 }
 
-// Informe devuelve el texto que se guardaría, para que el dueño lo vea antes de
-// mandarlo. no se envía a ninguna parte.
 func (c *ControladorComentarios) Informe(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Activity any `json:"activity"`
@@ -149,9 +114,6 @@ func (c *ControladorComentarios) Informe(w http.ResponseWriter, r *http.Request)
 	})
 }
 
-// Guardar recibe el comentario. La respuesta dice `submitted` porque quedó
-// guardado en la base del dueño; el `message` aclara que no viajó a nadie para
-// que no se lea como "enviado al equipo".
 func (c *ControladorComentarios) Guardar(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		SubmissionID string `json:"submissionId"`
@@ -176,7 +138,6 @@ func (c *ControladorComentarios) Guardar(w http.ResponseWriter, r *http.Request)
 	})
 }
 
-// Leer devuelve el recibo de un comentario ya guardado.
 func (c *ControladorComentarios) Leer(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, map[string]any{
 		"submissionId": chi.URLParam(r, "id"),
@@ -185,8 +146,6 @@ func (c *ControladorComentarios) Leer(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// guardar deja el comentario en las preferencias: no hay tabla propia y una
-// migración para algo que se lee una vez no se paga.
 func (c *ControladorComentarios) guardar(ctx context.Context, id, categoria, texto string) error {
 	if c.Prefs == nil {
 		return nil
@@ -199,7 +158,6 @@ func (c *ControladorComentarios) guardar(ctx context.Context, id, categoria, tex
 	comentarios = append(comentarios, map[string]any{
 		"id": id, "categoria": categoria, "texto": texto,
 	})
-	// solo los últimos 20: esto es un buzón local, no un archivo
 	if len(comentarios) > 20 {
 		comentarios = comentarios[len(comentarios)-20:]
 	}

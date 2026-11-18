@@ -215,7 +215,7 @@ export function withoutSchemaPatterns(value: unknown): unknown {
     const existing = (resource as { $defs?: unknown }).$defs;
     let key = local.get(target);
     if (!key) {
-      do key = `__nod_ref_${next++}`;
+      do key = `__ros_ref_${next++}`;
       while (existing && typeof existing === 'object' && Object.hasOwn(existing, key));
       local.set(target, key);
     }

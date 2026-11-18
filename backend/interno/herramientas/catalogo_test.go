@@ -1,7 +1,3 @@
-// el catalogo de habilidades: las traducciones tienen que existir y leerse.
-//
-// sin esto el agente tendria la herramienta `skills` pero nada que ofrecer, y
-// nadie se enteraria: la lista vacia no es un error.
 package herramientas_test
 
 import (
@@ -15,7 +11,6 @@ import (
 	"ros/backend/interno/herramientas"
 )
 
-// las que ya estan traducidas. crece con cada una.
 var traducidas = []string{
 	"artifacts",
 	"business-finance",
@@ -55,13 +50,11 @@ func registroConCatalogo(t *testing.T) *herramientas.Registro {
 	if _, err := os.Stat(dir); err != nil {
 		t.Skipf("no hay catalogo en %s", dir)
 	}
-	// la herramienta `skills` lee el directorio del contexto del turno
 	r := herramientas.NuevoRegistro()
 	herramientas.RegistrarPrioritarias(r, &herramientas.Contexto{DirectorioHabilidades: dir})
 	return r.ConCatalogo(dir)
 }
 
-// cada skill traducida se lista y se puede leer entera.
 func TestLasHabilidadesTraducidasSeLeen(t *testing.T) {
 	r := registroConCatalogo(t)
 
@@ -87,19 +80,12 @@ func TestLasHabilidadesTraducidasSeLeen(t *testing.T) {
 	}
 }
 
-// una skill traducida no puede conservar el titulo en ingles.
-//
-// el check anterior miraba solo cuatro nombres ("# Research", "# Inbox"...)
-// porque solo habia cuatro skills. con veinte y dos, una sin traducir se
-// colaba sin que nada fallara. ahora se deriva del nombre de la carpeta: el
-// titulo tiene que ser distinto del nombre en ingles.
 func TestLasHabilidadesNoConservanElTituloEnIngles(t *testing.T) {
 	dir := "../../habilidades"
 	if _, err := os.Stat(dir); err != nil {
 		t.Skip("no hay catalogo")
 	}
 
-	// los titulos originales de nod-main, en ingles
 	titulosIngleses := map[string]string{
 		"business-finance":        "# Business finance",
 		"calendar":                "# Calendar",
@@ -133,8 +119,6 @@ func TestLasHabilidadesNoConservanElTituloEnIngles(t *testing.T) {
 		if err != nil {
 			continue
 		}
-		// se compara la linea entera, no una subcadena: "# Calendario" contiene
-		// "# Calendar" y eso no es un resto de ingles
 		for _, linea := range strings.Split(string(datos), "\n") {
 			if strings.TrimSpace(linea) == ingles {
 				t.Errorf("%q conserva el titulo en ingles: %q", nombre, ingles)
@@ -143,21 +127,12 @@ func TestLasHabilidadesNoConservanElTituloEnIngles(t *testing.T) {
 	}
 }
 
-// una skill no puede nombrar una herramienta que este CRM no tiene.
-//
-// esto no es hipotetico: al traducir `schedules-and-watches` la guia mencionaba
-// `schedule_record_observation`, una herramienta de nod-main que aqui no existe.
-// el agente la intentaria y fallaria en cada ejecucion.
-//
-// se extraen los nombres de herramienta del registro real y se buscan en cada
-// skill traducida con forma de nombre de herramienta (snake_case con guion bajo).
 func TestLasSkillsNoNombranHerramientasInexistentes(t *testing.T) {
 	dir := "../../habilidades"
 	if _, err := os.Stat(dir); err != nil {
 		t.Skip("no hay catalogo")
 	}
 
-	// el conjunto real de herramientas: el mismo que se registra por turno
 	reales := map[string]bool{}
 	r := herramientas.NuevoRegistro()
 	ctx := &herramientas.Contexto{DirectorioHabilidades: dir}
@@ -173,10 +148,8 @@ func TestLasSkillsNoNombranHerramientasInexistentes(t *testing.T) {
 		t.Fatal("no hay herramientas registradas: el test no comprobaria nada")
 	}
 
-	// patron de nombre de herramienta: snake_case, al menos un guion bajo
 	patron := regexp.MustCompile(`\b[a-z][a-z0-9]*(_[a-z0-9]+)+\b`)
 
-	// palabras que parecen nombres de herramienta pero son parametros o texto
 	excepciones := map[string]bool{
 		"n8n":            true,
 		"agent_ep":       true,
@@ -199,8 +172,6 @@ func TestLasSkillsNoNombranHerramientasInexistentes(t *testing.T) {
 	}
 }
 
-// el catalogo tiene que exponer la descripcion: es lo que dice al agente
-// cuando usar cada habilidad.
 func TestElCatalogoTraeLaDescripcion(t *testing.T) {
 	r := registroConCatalogo(t)
 
@@ -214,7 +185,6 @@ func TestElCatalogoTraeLaDescripcion(t *testing.T) {
 	}
 }
 
-// el frontmatter tiene que ser valido: sin `name`, el catalogo no lo lista.
 func TestElFrontmatterEsValido(t *testing.T) {
 	dir := "../../habilidades"
 	if _, err := os.Stat(dir); err != nil {

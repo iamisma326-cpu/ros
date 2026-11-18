@@ -11,7 +11,6 @@ import (
 	"ros/backend/interno/modelos"
 )
 
-// transporteQueApistaAvisos guarda lo enviado al chat de aviso.
 type transporteQueApistaAvisos struct {
 	mu       sync.Mutex
 	enviados []string
@@ -37,10 +36,6 @@ func (t *transporteQueApistaAvisos) Enviar(_ context.Context, chatJID, texto str
 	return "wamid.aviso", nil
 }
 
-// TestProgramacionRotaAvisaAlDueno: un cron invalido no puede morir en silencio.
-//
-// la programacion sigue en la lista, el dueno cree que la vigilancia funciona
-// y no se entera de que lleva dias sin ejecutarse.
 func TestProgramacionRotaAvisaAlDueno(t *testing.T) {
 	wa := &transporteQueApistaAvisos{}
 	s := &ServicioProgramaciones{
@@ -53,7 +48,6 @@ func TestProgramacionRotaAvisaAlDueno(t *testing.T) {
 		Zona: "America/Lima", Instruccion: "mira la bandeja",
 	}
 
-	// se llama al aviso directamente: Revisar necesita base de datos
 	s.avisarFallo(context.Background(), p, "su cron no es válido (campo de mas)")
 
 	if len(wa.enviados) != 1 {
@@ -71,10 +65,9 @@ func TestProgramacionRotaAvisaAlDueno(t *testing.T) {
 	}
 }
 
-// TestSinChatAvisoNoSeMandaNada: sin destino no hay a quien avisar.
 func TestSinChatAvisoNoSeMandaNada(t *testing.T) {
 	wa := &transporteQueApistaAvisos{}
-	s := &ServicioProgramaciones{WA: wa} // ChatAviso vacio
+	s := &ServicioProgramaciones{WA: wa}
 
 	s.avisarFallo(context.Background(), modelos.Programacion{ID: 1, Nombre: "x"}, "motivo")
 
@@ -83,29 +76,22 @@ func TestSinChatAvisoNoSeMandaNada(t *testing.T) {
 	}
 }
 
-// TestRecortarNoRompeUnicode: un nombre con acentos no puede partirse a la mitad.
 func TestRecortarNoRompeUnicode(t *testing.T) {
 	largo := strings.Repeat("ñ", 400)
 	corto := recortar(largo, 300)
 
-	if len([]rune(corto)) != 301 { // 300 + el caracter de puntos suspensivos
+	if len([]rune(corto)) != 301 {
 		t.Errorf("recorto a %d runas, esperaba 301", len([]rune(corto)))
 	}
 	if !strings.HasSuffix(corto, "…") {
 		t.Error("no marca que recorto")
 	}
 
-	// un texto corto pasa intacto
 	if recortar("hola", 300) != "hola" {
 		t.Error("cambio un texto que cabia")
 	}
 }
 
-// TestTurnoProgramadoFallidoAvisa: nadie mira ese chat a las 3 de la mañana.
-//
-// un turno que viene de una programacion y falla deja la vigilancia muda: el
-// dueno cree que sigue funcionando. el aviso va al chat de aviso, no al chat
-// que se queria vigilar (que puede ser justo el que fallo).
 func TestTurnoProgramadoFallidoAvisa(t *testing.T) {
 	wa := &transporteQueApistaAvisos{}
 	s := &ServicioTurnos{WA: wa, ChatAviso: "dueno@s.whatsapp.net"}
@@ -125,9 +111,6 @@ func TestTurnoProgramadoFallidoAvisa(t *testing.T) {
 	}
 }
 
-// TestNoSeAvisaAlMismoChatQueFallo: si el destino es el chat golpeado, se
-// calla. el dueno no necesita que le digan en el chat roto que el chat roto
-// esta roto.
 func TestNoSeAvisaAlMismoChatQueFallo(t *testing.T) {
 	wa := &transporteQueApistaAvisos{}
 	s := &ServicioTurnos{WA: wa, ChatAviso: "cliente@s.whatsapp.net"}

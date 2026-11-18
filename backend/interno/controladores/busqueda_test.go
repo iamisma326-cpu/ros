@@ -1,5 +1,3 @@
-// la busqueda de la interfaz (Ctrl+K) y la herramienta del agente hablan la
-// misma consulta si no, buscan cosas distintas y nadie sabe por que.
 package controladores
 
 import (

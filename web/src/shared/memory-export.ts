@@ -64,7 +64,7 @@ function note(entry: MemoryNote) {
 }
 
 export function memoryFileName(exported: Date) {
-  return `nod-memory-${day(exported.toISOString())}.md`;
+  return `ros-memory-${day(exported.toISOString())}.md`;
 }
 
 export function memoryMarkdown(view: MemoryView, exported: Date) {

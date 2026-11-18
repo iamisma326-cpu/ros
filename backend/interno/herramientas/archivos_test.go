@@ -1,5 +1,3 @@
-// share_file: lo que importa es que entregue el archivo por el transporte y
-// que no deje al modelo leer rutas del disco del servidor.
 package herramientas
 
 import (
@@ -11,7 +9,6 @@ import (
 	"ros/backend/interno/canal"
 )
 
-// transporteConArchivos simula whatsmeow: sabe mandar archivos.
 type transporteConArchivos struct {
 	envios []struct {
 		nombre, mime, pie string
@@ -126,7 +123,6 @@ func TestShareFileNoSeRegistraEnElChatWeb(t *testing.T) {
 }
 
 func TestShareFileSinTransporteConArchivosNoSeRegistra(t *testing.T) {
-	// un transporte que no implementa EnviadorDeArchivos (el doble comun)
 	ctx := &Contexto{
 		ChatJID: "51999@s.whatsapp.net", Canal: "whatsapp",
 		WA:        &envios{},

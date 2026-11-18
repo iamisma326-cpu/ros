@@ -16,8 +16,6 @@ func montarMenores(c *ControladorMenores) http.Handler {
 	return r
 }
 
-// preparar la cuenta comprueba algo de verdad: sin modelo no se puede decir
-// que sí.
 func TestPrepararCuentaSinModelo(t *testing.T) {
 	rec := httptest.NewRecorder()
 	montarMenores(&ControladorMenores{LLMListo: false}).ServeHTTP(rec,
@@ -39,8 +37,6 @@ func TestPrepararCuentaConModelo(t *testing.T) {
 	}
 }
 
-// ros no lee archivos del disco: la sección no debe pintarse prometiendo una
-// protección que no existe.
 func TestCarpetasProtegidasNoAplica(t *testing.T) {
 	rec := httptest.NewRecorder()
 	montarMenores(&ControladorMenores{}).ServeHTTP(rec,
@@ -54,7 +50,6 @@ func TestCarpetasProtegidasNoAplica(t *testing.T) {
 	}
 }
 
-// telegram no es un canal de ros: 409 con motivo, no 404.
 func TestSinTelegram(t *testing.T) {
 	rec := httptest.NewRecorder()
 	montarMenores(&ControladorMenores{}).ServeHTTP(rec,
@@ -64,10 +59,6 @@ func TestSinTelegram(t *testing.T) {
 	}
 }
 
-// Las pantallas de «pedir contraseña», «aprobar pago» y los avisos preparados
-// se fueron con la bóveda: prometían flujos que el backend nunca tuvo
-// (request_credential y pay no existen como herramientas). Las rutas ya no
-// están, y una petición vieja recibe un 404 de verdad, no un 404 con frase.
 func TestLasSolicitudesPrivadasYaNoEstan(t *testing.T) {
 	h := montarMenores(&ControladorMenores{})
 	for _, ruta := range []string{
@@ -88,7 +79,6 @@ func TestLasSolicitudesPrivadasYaNoEstan(t *testing.T) {
 	}
 }
 
-// el comentario se guarda y la respuesta aclara que no viajó a ningún servidor.
 func TestComentarioGuardadoLocal(t *testing.T) {
 	r := chi.NewRouter()
 	(&ControladorComentarios{}).Rutas(r)
@@ -104,7 +94,6 @@ func TestComentarioGuardadoLocal(t *testing.T) {
 	}
 }
 
-// el contexto del botón existe con la forma completa.
 func TestContextoDeComentarios(t *testing.T) {
 	r := chi.NewRouter()
 	(&ControladorComentarios{}).Rutas(r)

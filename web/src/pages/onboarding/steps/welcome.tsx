@@ -1,7 +1,7 @@
 import { useEffect, type CSSProperties } from 'react';
 import { DataSharing } from '../../../components/data-sharing';
 import { LockKeyhole, MousePointerClick, ShieldCheck, Sparkles } from '../../../components/icons';
-import { NodGlyph } from '../../../components/motion';
+import { RousGlyph } from '../../../components/motion';
 import { Button } from '../../../components/ui';
 import { desktopRuntimeAvailable } from '../../../lib/desktop';
 import type { StepProps } from '..';
@@ -55,7 +55,7 @@ export function Welcome({
     <section className="ob-step ob-welcome">
       <div className="ob-welcome-content">
         <h1 className="ob-welcome-wordmark" aria-label="Rous ✨">
-          <NodGlyph size={48} mode="bounce" className="ob-welcome-mark" />
+          <RousGlyph size={48} mode="bounce" className="ob-welcome-mark" />
           <span aria-hidden="true">Rous ✨</span>
         </h1>
         <p className="ob-welcome-copy">Un asistente que te quita trabajo de encima.</p>

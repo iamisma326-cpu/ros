@@ -64,9 +64,6 @@ export function profileAsksWhoFor(
 ) {
   return scope !== 'personal' && profileBusinessRoles.some((role) => roles.includes(role));
 }
-// no hay enlaces de comunidad ni legales: los que había eran de n8n (Discord, foro
-// de n8n Labs, n8n.io/legal). Rous ✨ no tiene foro, ni Discord, ni página legal
-// propia, y enlazar a los de otro producto era prometer algo que no existe.
 export const updatesEmailConsent = {
   version: 3,
   text: 'Acepto que Rous ✨ vincule mi correo con mis datos de uso y me escriba con novedades.',

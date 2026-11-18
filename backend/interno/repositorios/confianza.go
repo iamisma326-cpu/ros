@@ -1,7 +1,3 @@
-// repositorio de confianza: el registro de lo que hizo el agente y lo que costó.
-//
-// no es una tabla nueva: los turnos y sus eventos ya son ese registro. lo que
-// faltaba era leerlos con la forma que pide la pantalla de uso.
 package repositorios
 
 import (
@@ -11,7 +7,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// TurnoConCosto es un turno con lo necesario para pintar una entrada.
 type TurnoConCosto struct {
 	ID          int64
 	HiloID      int64
@@ -26,7 +21,6 @@ type TurnoConCosto struct {
 	Terminado   *time.Time
 }
 
-// EventoDeTurno es una línea del registro de un turno.
 type EventoDeTurno struct {
 	TurnoID     int64
 	Tipo        string
@@ -43,10 +37,6 @@ func NuevoRepoConfianza(pool *pgxpool.Pool) *RepoConfianza {
 	return &RepoConfianza{pool: pool}
 }
 
-// Turnos devuelve los turnos del dueño, del más nuevo al más viejo.
-//
-// La paginación es por (creado, id) y no por offset: un turno nuevo mientras se
-// pagina no debe duplicar ni saltarse filas.
 func (r *RepoConfianza) Turnos(ctx context.Context, ownerID string, antesDe *time.Time, antesID int64, limite int) ([]TurnoConCosto, error) {
 	if ownerID == "" {
 		ownerID = "dueno"
@@ -80,7 +70,6 @@ func (r *RepoConfianza) Turnos(ctx context.Context, ownerID string, antesDe *tim
 	return lista, filas.Err()
 }
 
-// Eventos devuelve los eventos de varios turnos a la vez, en orden.
 func (r *RepoConfianza) Eventos(ctx context.Context, turnoIDs []int64) (map[int64][]EventoDeTurno, error) {
 	salida := map[int64][]EventoDeTurno{}
 	if len(turnoIDs) == 0 {
@@ -106,7 +95,6 @@ func (r *RepoConfianza) Eventos(ctx context.Context, turnoIDs []int64) (map[int6
 	return salida, filas.Err()
 }
 
-// GastoPorDia suma el coste de cada día desde una fecha.
 func (r *RepoConfianza) GastoPorDia(ctx context.Context, ownerID string, desde time.Time) (map[string]float64, error) {
 	if ownerID == "" {
 		ownerID = "dueno"
@@ -135,7 +123,6 @@ func (r *RepoConfianza) GastoPorDia(ctx context.Context, ownerID string, desde t
 	return salida, filas.Err()
 }
 
-// Resumen suma lo del periodo: turnos, acciones y dinero.
 func (r *RepoConfianza) Resumen(ctx context.Context, ownerID string, desde time.Time) (turnos, acciones int, coste float64, err error) {
 	if ownerID == "" {
 		ownerID = "dueno"

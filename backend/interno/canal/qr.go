@@ -1,5 +1,3 @@
-// buffer del QR en memoria. el frontend pide el codigo por JSON y lo dibuja;
-// no hace falta guardarlo en la base porque vive segundos.
 package canal
 
 import (
@@ -23,15 +21,11 @@ func (b *BufferQR) Guardar(codigo string) error {
 	return nil
 }
 
-// Obtener devuelve el codigo vigente y si sigue fresco.
 func (b *BufferQR) Obtener(vigencia time.Duration) (string, bool) {
 	codigo, _, listo := b.ObtenerDetalle(vigencia)
 	return codigo, listo
 }
 
-// ObtenerDetalle ademas dice cuando llego el codigo. la interfaz necesita
-// saber cuando caduca para esconder el QR en vez de dejar uno viejo en
-// pantalla.
 func (b *BufferQR) ObtenerDetalle(vigencia time.Duration) (string, time.Time, bool) {
 	b.mu.RLock()
 	defer b.mu.RUnlock()

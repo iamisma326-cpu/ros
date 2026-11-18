@@ -1,14 +1,3 @@
-// las cinco herramientas de memoria (fase 6.4).
-//
-// el agente no deberia volver a preguntar lo que ya sabe. estas herramientas
-// son lo que hace que recuerde entre conversaciones.
-//
-// dos reglas que no son obvias:
-//
-//   - aprender es upsert, no insert: el indice parcial memoria_activa impide
-//     duplicar, y un agente que duplica memoria se vuelve inutil en semanas
-//   - olvidar archiva, no borra: el dueno puede decir "olvida eso" y luego
-//     arrepentirse, y un borrado fisico no tiene vuelta
 package herramientas
 
 import (
@@ -24,11 +13,8 @@ import (
 	"ros/backend/interno/repositorios"
 )
 
-// slugValido es la misma regla que el check de la tabla. validar aqui da un
-// error util en vez de un 23514 de postgres, que el modelo no sabria arreglar.
 var slugValido = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
-// Memoria es lo que las herramientas de memoria necesitan.
 type Memoria interface {
 	GuardarMemoria(ctx context.Context, m modelos.Memoria) (int64, error)
 	BuscarMemoria(ctx context.Context, ownerID, consulta, area string, limite int) ([]modelos.Memoria, error)
@@ -36,7 +22,6 @@ type Memoria interface {
 	ContarMemoria(ctx context.Context, ownerID string) (map[string]int, error)
 }
 
-// RegistrarMemoria añade las cinco herramientas de la fase 6.4.
 func RegistrarMemoria(r *Registro, ctx *Contexto) {
 	r.Registrar(herramientaAprender(ctx))
 	r.Registrar(herramientaRecordar(ctx))
@@ -45,11 +30,6 @@ func RegistrarMemoria(r *Registro, ctx *Contexto) {
 	r.Registrar(herramientaLeerMemoria(ctx))
 }
 
-// tieneMemoria dice si hay almacen de verdad.
-//
-// comparar contra nil no basta: un puntero nil envuelto en la interfaz no es
-// nil, y llamar a un metodo suyo revienta. es el fallo clasico de go, y en
-// produccion seria un panico a media conversacion.
 func (c *Contexto) tieneMemoria() bool {
 	if c.Memoria == nil {
 		return false
@@ -58,7 +38,6 @@ func (c *Contexto) tieneMemoria() bool {
 	return v.Kind() != reflect.Ptr || !v.IsNil()
 }
 
-// owner devuelve de quien es la memoria, con defecto.
 func (c *Contexto) owner() string {
 	if c.OwnerID != "" {
 		return c.OwnerID
@@ -66,7 +45,6 @@ func (c *Contexto) owner() string {
 	return "dueno"
 }
 
-// validarNota comprueba area, slug y texto antes de tocar la base.
 func validarNota(area, slug, texto string) error {
 	if !modelos.AreaValida(area) {
 		return fmt.Errorf("area invalida: %q (validas: %s)", area, strings.Join(modelos.AreasMemoria, ", "))
@@ -82,8 +60,6 @@ func validarNota(area, slug, texto string) error {
 	}
 	return nil
 }
-
-// --- memory_learn ---
 
 func herramientaAprender(ctx *Contexto) Herramienta {
 	return Herramienta{
@@ -132,8 +108,6 @@ func herramientaAprender(ctx *Contexto) Herramienta {
 	}
 }
 
-// --- memory_find ---
-
 func herramientaRecordar(ctx *Contexto) Herramienta {
 	return Herramienta{
 		Nombre:      "memory_find",
@@ -179,8 +153,6 @@ func herramientaRecordar(ctx *Contexto) Herramienta {
 	}
 }
 
-// --- memory_forget ---
-
 func herramientaOlvidar(ctx *Contexto) Herramienta {
 	return Herramienta{
 		Nombre:      "memory_forget",
@@ -218,8 +190,6 @@ func herramientaOlvidar(ctx *Contexto) Herramienta {
 	}
 }
 
-// --- memory_control ---
-
 func herramientaControlMemoria(ctx *Contexto) Herramienta {
 	return Herramienta{
 		Nombre:      "memory_control",
@@ -254,8 +224,6 @@ func herramientaControlMemoria(ctx *Contexto) Herramienta {
 				return "", errors.New("no hay memoria configurada en este turno")
 			}
 
-			// se comprueba que exista antes de escribir: un upsert crearia una
-			// nota nueva y el modelo creeria que corrigio algo que no estaba
 			notas, err := ctx.Memoria.BuscarMemoria(c, ctx.owner(), in.Slug, in.Area, 5)
 			if err != nil {
 				return "", err
@@ -283,8 +251,6 @@ func herramientaControlMemoria(ctx *Contexto) Herramienta {
 	}
 }
 
-// --- memory_read ---
-
 func herramientaLeerMemoria(ctx *Contexto) Herramienta {
 	return Herramienta{
 		Nombre:      "memory_read",
@@ -306,7 +272,6 @@ func herramientaLeerMemoria(ctx *Contexto) Herramienta {
 				return "", fmt.Errorf("no entendi los argumentos: %w", err)
 			}
 
-			// con area y slug lee esa nota; sin nada, resume por area
 			if in.Area != "" && in.Slug != "" {
 				if !modelos.AreaValida(in.Area) {
 					return "", fmt.Errorf("area invalida: %q", in.Area)

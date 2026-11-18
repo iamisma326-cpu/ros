@@ -1,5 +1,3 @@
-// migraciones embebidas. se aplican en orden alfabetico y cada una queda
-// anotada, para que un arranque repetido no las vuelva a ejecutar.
 package repositorios
 
 import (
@@ -15,8 +13,6 @@ import (
 //go:embed migraciones/*.sql
 var migracionesFS embed.FS
 
-// Aplicar ejecuta las migraciones pendientes. Es idempotente: si el archivo
-// ya esta en la tabla de control, se salta.
 func Aplicar(ctx context.Context, pool *pgxpool.Pool) error {
 	if _, err := pool.Exec(ctx, `
 		create table if not exists schema_migrations (
@@ -48,7 +44,6 @@ func Aplicar(ctx context.Context, pool *pgxpool.Pool) error {
 			return err
 		}
 
-		// una migracion o entra entera o no entra
 		tx, err := pool.Begin(ctx)
 		if err != nil {
 			return err
@@ -69,12 +64,6 @@ func Aplicar(ctx context.Context, pool *pgxpool.Pool) error {
 	return nil
 }
 
-// AsegurarIndicesWhatsmeow crea los indices que la migracion 0002 no pudo
-// crear si la base estaba vacia.
-//
-// el orden real es: migraciones (antes de que existan las tablas de
-// whatsmeow) y despues sqlstore.Upgrade (que las crea). por eso se repite
-// aqui, despues de arrancar el transporte. es idempotente.
 func AsegurarIndicesWhatsmeow(ctx context.Context, pool *pgxpool.Pool) error {
 	if _, err := pool.Exec(ctx, `
 		do $$

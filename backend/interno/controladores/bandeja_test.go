@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// el jid viaja con %40 en la ruta; si no se decodifica la consulta no
-// encuentra nada y el hilo sale vacio sin error. paso de verdad en la fase 2.
 func TestJIDDecodificado(t *testing.T) {
 	casos := map[string]string{
 		"243735216566499%40lid":        "243735216566499@lid",
@@ -25,7 +23,6 @@ func TestJIDDecodificado(t *testing.T) {
 	}
 }
 
-// el doble decodificado tambien debe ser estable
 func TestJIDDobleDecodificadoNoRompe(t *testing.T) {
 	if _, err := url.PathUnescape("243735%2540lid"); err != nil {
 		t.Fatalf("no deberia fallar: %v", err)

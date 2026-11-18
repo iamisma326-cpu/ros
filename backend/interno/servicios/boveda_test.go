@@ -18,7 +18,6 @@ func claveDePrueba(t *testing.T) string {
 	return base64.StdEncoding.EncodeToString(c)
 }
 
-// TestLaBovedaGuardaYDevuelve: el camino bueno.
 func TestLaBovedaGuardaYDevuelve(t *testing.T) {
 	b, err := servicios.NuevaBoveda(claveDePrueba(t))
 	if err != nil {
@@ -34,7 +33,6 @@ func TestLaBovedaGuardaYDevuelve(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// lo cifrado no puede contener el secreto en claro: es todo el punto
 	if bytes.Contains(blob, []byte("ya29.secreto")) {
 		t.Fatal("el token viaja en claro dentro del blob")
 	}
@@ -48,7 +46,6 @@ func TestLaBovedaGuardaYDevuelve(t *testing.T) {
 	}
 }
 
-// TestDosSelladosSonDistintos: el nonce es aleatorio, no fijo.
 func TestDosSelladosSonDistintos(t *testing.T) {
 	b, _ := servicios.NuevaBoveda(claveDePrueba(t))
 
@@ -60,7 +57,6 @@ func TestDosSelladosSonDistintos(t *testing.T) {
 	}
 }
 
-// TestOtraClaveNoAbre: si la clave cambia, el gcm tiene que rechazar.
 func TestOtraClaveNoAbre(t *testing.T) {
 	origen, _ := servicios.NuevaBoveda(claveDePrueba(t))
 	blob, _ := origen.Sellar([]byte("secreto"))
@@ -71,7 +67,6 @@ func TestOtraClaveNoAbre(t *testing.T) {
 	}
 }
 
-// TestUnBlobAlteradoNoAbre: cambiar un byte se detecta.
 func TestUnBlobAlteradoNoAbre(t *testing.T) {
 	b, _ := servicios.NuevaBoveda(claveDePrueba(t))
 	blob, _ := b.Sellar([]byte("secreto"))
@@ -82,13 +77,11 @@ func TestUnBlobAlteradoNoAbre(t *testing.T) {
 	}
 }
 
-// TestSinClaveFallaRuidosa: sin clave no se puede sellar ni abrir.
 func TestSinClaveFallaRuidosa(t *testing.T) {
 	if _, err := servicios.NuevaBoveda(""); err == nil {
 		t.Fatal("una clave vacia deberia fallar")
 	}
 
-	// y una clave del tamanio equivocado tampoco vale
 	corta := base64.StdEncoding.EncodeToString([]byte("corta"))
 	if _, err := servicios.NuevaBoveda(corta); err == nil {
 		t.Fatal("una clave de 5 bytes deberia fallar")

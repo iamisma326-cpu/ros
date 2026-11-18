@@ -1,13 +1,3 @@
-// sonda de validacion de §13: comprueba que una sesion de whatsmeow
-// sobrevive a un reinicio guardando el estado en Neon.
-//
-// dos modos:
-//
-//	-vincular    imprime el QR para vincular un numero (una sola vez)
-//	-reconectar  arranca sin QR; si el estado persistio, conecta directo
-//
-// el objetivo no es un cliente completo: es demostrar que sqlstore aguanta
-// Neon con TLS, pooler y sentencias preparadas.
 package main
 
 import (
@@ -42,14 +32,11 @@ func main() {
 	ctx := context.Background()
 	log := waLog.Stdout("sonda", " INFO", true)
 
-	// pgx no necesita wrapper de arrays
-
 	if *esperar > 0 {
 		fmt.Printf("esperando %d s para que Neon se duerma...\n", *esperar)
 		time.Sleep(time.Duration(*esperar) * time.Second)
 	}
 
-	// sqlstore abre su propio pool y crea las tablas whatsmeow_* si no existen
 	inicio := time.Now()
 	almacen, err := sqlstore.New(ctx, "pgx", dbURL, log)
 	if err != nil {
@@ -77,16 +64,14 @@ func main() {
 
 	cliente := whatsmeow.NewClient(dispositivo, log)
 
-	// canal de eventos: aqui se ve si el socket conecta y si llegan mensajes
 	eventos := make(chan any, 64)
 	cliente.AddEventHandler(func(ev any) {
 		select {
 		case eventos <- ev:
-		default: // no bloquear si nadie lee
+		default:
 		}
 	})
 
-	// en modo vincular hay que conectar primero y luego pedir el canal de QR
 	if *vincular && !tieneSesion {
 		codigos, err := cliente.GetQRChannel(ctx)
 		if err != nil {
@@ -102,7 +87,6 @@ func main() {
 				switch item.Event {
 				case "code":
 					fmt.Printf("QR: %s\n", item.Code)
-					// guardar el QR como PNG para poder escanearlo con el telefono
 					if err := guardarQR(item.Code, "/tmp/sonda-wa/qr.png"); err != nil {
 						fmt.Printf("no pude guardar el QR: %v\n", err)
 					} else {
@@ -125,7 +109,6 @@ func main() {
 		fmt.Printf("OK Connect en %d ms (sin QR si el estado persistio)\n", time.Since(inicio).Milliseconds())
 	}
 
-	// escuchar y reportar
 	corte := time.After(time.Duration(*segundos) * time.Second)
 	senal := make(chan os.Signal, 1)
 	signal.Notify(senal, syscall.SIGINT, syscall.SIGTERM)
@@ -157,7 +140,6 @@ func main() {
 	}
 }
 
-// guardarQR dibuja el codigo con qrencode, para que el telefono lo pueda escanear
 func guardarQR(codigo, ruta string) error {
 	cmd := exec.Command("qrencode", "-o", ruta, "-s", "8", "-m", "2", codigo)
 	if salida, err := cmd.CombinedOutput(); err != nil {
@@ -166,5 +148,4 @@ func guardarQR(codigo, ruta string) error {
 	return nil
 }
 
-// registrar el driver pgx como "pgx" para database/sql
 var _ = stdlib.GetDefaultDriver

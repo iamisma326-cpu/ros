@@ -13,7 +13,6 @@ import (
 	"ros/backend/interno/repositorios"
 )
 
-// el titulo es la instruccion en una linea: el registro se lee de un vistazo.
 func TestTituloDeTurno(t *testing.T) {
 	if salida := tituloDeTurno("  hola\n\nmundo  "); salida != "hola mundo" {
 		t.Errorf("titulo=%q", salida)
@@ -26,8 +25,6 @@ func TestTituloDeTurno(t *testing.T) {
 	}
 }
 
-// una entrada lleva las acciones del turno, no una lista vacia: es lo que la
-// pantalla de uso muestra al desplegar.
 func TestEntradaDeConfianza(t *testing.T) {
 	terminado := time.Now()
 	entrada := entradaDeConfianza(repositorios.TurnoConCosto{
@@ -61,7 +58,6 @@ func TestEntradaDeConfianza(t *testing.T) {
 	}
 }
 
-// un turno fallido se ve como fallido, no como uno limpio.
 func TestEntradaConError(t *testing.T) {
 	entrada := entradaDeConfianza(repositorios.TurnoConCosto{
 		ID: 3, Canal: "web", Instruccion: "x", Error: "se cayo el modelo", Creado: time.Now(),
@@ -71,8 +67,6 @@ func TestEntradaConError(t *testing.T) {
 	}
 }
 
-// sin repositorio la pantalla recibe una lista vacía, no un error: es lo que
-// pasa en los tests y con la base caída.
 func TestRegistroSinBase(t *testing.T) {
 	r := chi.NewRouter()
 	c := &ControladorInterfaz{}
@@ -95,7 +89,6 @@ func TestRegistroSinBase(t *testing.T) {
 	}
 }
 
-// los comandos de terminal no existen en ros: 404 claro, no una salida vacía.
 func TestComandoNoExiste(t *testing.T) {
 	r := chi.NewRouter()
 	c := &ControladorInterfaz{}

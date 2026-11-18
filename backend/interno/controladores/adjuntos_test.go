@@ -16,7 +16,7 @@ func montarAdjuntos(repo bool) http.Handler {
 	r := chi.NewRouter()
 	c := &ControladorAdjuntos{}
 	if repo {
-		c.Repo = nil // el repositorio real necesita base; aquí se prueba el borde
+		c.Repo = nil
 	}
 	c.Rutas(r)
 	return r
@@ -33,7 +33,6 @@ func peticionConArchivo(nombre, contenido string) *http.Request {
 	return peticion
 }
 
-// sin repositorio se dice que no está configurado, en vez de un 500 opaco.
 func TestSubirSinRepositorio(t *testing.T) {
 	rec := httptest.NewRecorder()
 	montarAdjuntos(false).ServeHTTP(rec, peticionConArchivo("nota.txt", "hola"))
@@ -42,7 +41,6 @@ func TestSubirSinRepositorio(t *testing.T) {
 	}
 }
 
-// un nombre con barras o comillas no puede romper la cabecera al bajarlo.
 func TestNombreSeguro(t *testing.T) {
 	casos := map[string]string{
 		"../../etc/passwd":       "passwd",
@@ -58,8 +56,6 @@ func TestNombreSeguro(t *testing.T) {
 	}
 }
 
-// el html y el svg se sirven como texto: abrirlos en una pestaña no debe
-// ejecutar lo que traiga el archivo.
 func TestMimeSeguroDegradaHTML(t *testing.T) {
 	if mime := mimeSeguro("x.html", []byte("<html><script>alert(1)</script>"), "text/html"); !strings.HasPrefix(mime, "text/plain") {
 		t.Errorf("html servido como %q", mime)
@@ -72,7 +68,6 @@ func TestMimeSeguroDegradaHTML(t *testing.T) {
 	}
 }
 
-// un tamaño legible, no bytes crudos.
 func TestTamanoLegible(t *testing.T) {
 	casos := map[int64]string{
 		512:             "512 B",
@@ -86,8 +81,6 @@ func TestTamanoLegible(t *testing.T) {
 	}
 }
 
-// solo lo que es texto se pega en el prompt; una imagen se anuncia sin fingir
-// que se ve.
 func TestNotaDeAdjuntos(t *testing.T) {
 	c := &ControladorInterfaz{}
 	if c.notaDeAdjuntos(context.Background(), nil) != "" {

@@ -1,7 +1,3 @@
-// agente: ver como va.
-//
-// el estado se lee de la base, no de memoria: es lo que sobrevive a un
-// reinicio y lo que de verdad importa.
 package controladores
 
 import (
@@ -15,18 +11,13 @@ import (
 )
 
 type ControladorAgente struct {
-	Repo *repositorios.RepoAgente
-	// Activo dice si hay agente configurado, para no hacer creer que si
-	Activo bool
-	// TopeDiario es el presupuesto del dia, para mostrar cuanto queda
+	Repo       *repositorios.RepoAgente
+	Activo     bool
 	TopeDiario float64
-	// Zona decide cuando cambia el dia
-	Zona string
-	// OwnerID es el dueño del agente. vacio = "dueno"
-	OwnerID string
+	Zona       string
+	OwnerID    string
 }
 
-// dueno devuelve el dueño configurado.
 func (c *ControladorAgente) dueno() string {
 	if c.OwnerID != "" {
 		return c.OwnerID
@@ -34,7 +25,6 @@ func (c *ControladorAgente) dueno() string {
 	return "dueno"
 }
 
-// Gasto muestra lo gastado hoy y cuanto queda.
 func (c *ControladorAgente) Gasto(w http.ResponseWriter, r *http.Request) {
 	if c.Repo == nil {
 		escribirJSON(w, http.StatusOK, map[string]any{"disponible": false})
@@ -72,7 +62,6 @@ func (c *ControladorAgente) Gasto(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, salida)
 }
 
-// Programaciones lista las programaciones, opcionalmente por estado.
 func (c *ControladorAgente) Programaciones(w http.ResponseWriter, r *http.Request) {
 	if c.Repo == nil {
 		escribirJSON(w, http.StatusOK, []any{})
@@ -87,7 +76,6 @@ func (c *ControladorAgente) Programaciones(w http.ResponseWriter, r *http.Reques
 	escribirJSON(w, http.StatusOK, ps)
 }
 
-// Ejecuciones lista los despertares de una programacion.
 func (c *ControladorAgente) Ejecuciones(w http.ResponseWriter, r *http.Request) {
 	if c.Repo == nil {
 		escribirJSON(w, http.StatusOK, []any{})
@@ -115,8 +103,6 @@ func (c *ControladorAgente) Rutas(r chi.Router) {
 	r.Get("/api/agente/programaciones/{id}/ejecuciones", c.Ejecuciones)
 }
 
-// Estado resume el agente: si esta activo, cuantos turnos lleva y cuanto
-// gasto hoy.
 func (c *ControladorAgente) Estado(w http.ResponseWriter, r *http.Request) {
 	if c.Repo == nil {
 		escribirJSON(w, http.StatusOK, map[string]any{"activo": false})
@@ -139,7 +125,6 @@ func (c *ControladorAgente) Estado(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// TurnosRecientes lista los ultimos turnos con su estado y coste.
 func (c *ControladorAgente) TurnosRecientes(w http.ResponseWriter, r *http.Request) {
 	if c.Repo == nil {
 		escribirJSON(w, http.StatusOK, []any{})
@@ -161,7 +146,6 @@ func (c *ControladorAgente) TurnosRecientes(w http.ResponseWriter, r *http.Reque
 	escribirJSON(w, http.StatusOK, turnos)
 }
 
-// Memoria lista las notas activas del agente.
 func (c *ControladorAgente) Memoria(w http.ResponseWriter, r *http.Request) {
 	if c.Repo == nil {
 		escribirJSON(w, http.StatusOK, []any{})

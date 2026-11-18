@@ -1,21 +1,3 @@
-// modelos conectados desde la interfaz.
-//
-// ros nacio como despliegue de un solo dueno con el modelo en el entorno, y esa
-// decision dejo la pantalla de modelos de solo lectura: el dueno veia su modelo
-// y no podia cambiarlo. el caso normal es el contrario, tener la clave de
-// openrouter en la mano y pegarla.
-//
-// lo que se guarda y donde:
-//   - la clave, cifrada en la boveda (aes-256-gcm). nunca en claro, nunca en un
-//     log, nunca en la tabla.
-//   - la conexion, con su base_url ya resuelta. si manana cambia el mapa de
-//     proveedores, lo que funcionaba sigue apuntando a donde funcionaba.
-//   - el catalogo de modelos, cacheado. pedirlo en cada carga de la pantalla es
-//     una llamada de red por visita.
-//
-// todo habla el dialecto de openai (/chat/completions), que es lo que hablan
-// casi todos. los que no (bedrock, vertex, azure) no estan: prometerlos y
-// fallar al guardar es peor que no ofrecerlos.
 package servicios
 
 import (
@@ -36,18 +18,11 @@ import (
 	"ros/backend/interno/repositorios"
 )
 
-// Proveedor es una entrada del mapa de proveedores.
 type Proveedor struct {
-	Nombre string
-	// BaseURL es la raiz de la api compatible con openai
+	Nombre  string
 	BaseURL string
 }
 
-// Proveedores es lo que la interfaz puede ofrecer.
-//
-// solo entran los que hablan /chat/completions con `Authorization: Bearer`. un
-// proveedor que necesita firmar peticiones (bedrock) o un id de cuenta
-// (cloudflare) no cabe aqui, y fingir que si es como se pierde una tarde.
 var Proveedores = map[string]Proveedor{
 	"openai":             {Nombre: "OpenAI", BaseURL: "https://api.openai.com/v1"},
 	"openrouter":         {Nombre: "OpenRouter", BaseURL: "https://openrouter.ai/api/v1"},
@@ -72,20 +47,14 @@ var Proveedores = map[string]Proveedor{
 	"qwen-token-plan-cn": {Nombre: "Qwen Token Plan China", BaseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1"},
 }
 
-// ProveedorCompatible es la entrada para un endpoint propio.
 const ProveedorCompatible = "compatible"
 
-// Errores del servicio de modelos.
 var (
 	ErrProveedorDesconocido = errors.New("ese proveedor no está soportado todavía")
 	ErrClaveVacia           = errors.New("hace falta la clave del proveedor")
 	ErrSinSeleccion         = errors.New("no hay ningún modelo elegido")
 )
 
-// AlmacenModelos es lo que el servicio necesita de la base.
-//
-// es una interfaz para poder probar el guardado y la seleccion sin postgres,
-// igual que el resto de servicios de este paquete.
 type AlmacenModelos interface {
 	ConexionesDeModelo(ctx context.Context, ownerID string) ([]modelos.ConexionDeModelo, error)
 	ConexionDeModeloPorID(ctx context.Context, ownerID, id string) (modelos.ConexionDeModelo, error)
@@ -101,27 +70,16 @@ type AlmacenModelos interface {
 	BorrarBoveda(ctx context.Context, id string) error
 }
 
-// ServicioModelos guarda proveedores, claves y la seleccion del agente.
 type ServicioModelos struct {
-	Repo    AlmacenModelos
-	Boveda  *Boveda
-	OwnerID string
-	// HTTP permite sustituir el cliente en pruebas
-	HTTP *http.Client
-	// Entorno es lo que hay configurado por variables: se ofrece como una
-	// conexion mas, para que la pantalla no mienta cuando el agente si funciona
-	Entorno ConfigLLM
-	// MaxTokens y precios salen de la configuracion: el tope de gasto (§15.9)
-	// depende de ellos
-	MaxTokens        int
-	PrecioEntradaUSD float64
-	PrecioSalidaUSD  float64
-	// VerificarClave permite sustituir la comprobacion extra en pruebas. devuelve
-	// el modelo con el que se pudo comprobar ("" si no aplica): ese es el unico
-	// del que consta que la cuenta puede usar.
-	VerificarClave func(ctx context.Context, provider, baseURL, clave string, catalogo []map[string]any) (string, error)
-	// EsperaPorModelo y PresupuestoDePrueba acortan la comprobacion en pruebas.
-	// con cero valen los de siempre (12 s y 30 s)
+	Repo                AlmacenModelos
+	Boveda              *Boveda
+	OwnerID             string
+	HTTP                *http.Client
+	Entorno             ConfigLLM
+	MaxTokens           int
+	PrecioEntradaUSD    float64
+	PrecioSalidaUSD     float64
+	VerificarClave      func(ctx context.Context, provider, baseURL, clave string, catalogo []map[string]any) (string, error)
 	EsperaPorModelo     time.Duration
 	PresupuestoDePrueba time.Duration
 }
@@ -144,14 +102,11 @@ func (s *ServicioModelos) http() *http.Client {
 	if s.HTTP != nil {
 		return s.HTTP
 	}
-	// el tope real lo pone el contexto de cada peticion: el cliente solo impide
-	// que una conexion colgada sobreviva para siempre
 	return &http.Client{Timeout: 45 * time.Second}
 }
 
 func (s *ServicioModelos) ahora() time.Time { return time.Now() }
 
-// ProveedoresSoportados es lo que la interfaz puede pintar en la rejilla.
 func ProveedoresSoportados() []string {
 	salida := make([]string, 0, len(Proveedores)+1)
 	for slug := range Proveedores {
@@ -161,9 +116,6 @@ func ProveedoresSoportados() []string {
 	return append(salida, ProveedorCompatible)
 }
 
-// --- lectura ---
-
-// Listar devuelve las conexiones con su catalogo y la seleccion vigente.
 func (s *ServicioModelos) Listar(ctx context.Context) ([]map[string]any, map[string]any, error) {
 	filas, err := s.Repo.ConexionesDeModelo(ctx, s.OwnerID)
 	if err != nil {
@@ -174,8 +126,6 @@ func (s *ServicioModelos) Listar(ctx context.Context) ([]map[string]any, map[str
 		conexiones = append(conexiones, filaDeModelo(c, false))
 	}
 
-	// el modelo del entorno se ofrece como una conexion gestionada: si el
-	// agente ya funciona, esconderlo haria creer que no hay ninguno
 	if strings.TrimSpace(s.Entorno.Clave) != "" {
 		conexiones = append(conexiones, s.conexionDelEntorno())
 	}
@@ -190,8 +140,6 @@ func (s *ServicioModelos) Listar(ctx context.Context) ([]map[string]any, map[str
 			"effort":       esfuerzoGuardado(elegida.Esfuerzo),
 		}
 	case errors.Is(err, repositorios.ErrSinModelo), errors.Is(err, repositorios.ErrIDNoValido):
-		// nadie ha elegido nada: si hay entorno, se ofrece el suyo para que el
-		// chat arranque solo
 		if strings.TrimSpace(s.Entorno.Clave) != "" {
 			seleccion = map[string]any{
 				"connectionId": "entorno",
@@ -205,7 +153,6 @@ func (s *ServicioModelos) Listar(ctx context.Context) ([]map[string]any, map[str
 	return conexiones, seleccion, nil
 }
 
-// conexionDelEntorno describe el modelo configurado por variables.
 func (s *ServicioModelos) conexionDelEntorno() map[string]any {
 	modelo := s.Entorno.Modelo
 	if modelo == "" {
@@ -229,7 +176,6 @@ func (s *ServicioModelos) conexionDelEntorno() map[string]any {
 	}
 }
 
-// filaDeModelo traduce una fila al contrato de la interfaz.
 func filaDeModelo(c modelos.ConexionDeModelo, conCatalogo bool) map[string]any {
 	estado := "connected"
 	if c.UltimoError != "" {
@@ -269,7 +215,6 @@ func etiquetaDeModelo(c modelos.ConexionDeModelo) string {
 	return c.Provider
 }
 
-// modelosDeFila devuelve el catalogo cacheado como json crudo, o vacio.
 func modelosDeFila(datos []byte) any {
 	if len(datos) == 0 {
 		return []any{}
@@ -304,20 +249,12 @@ func proveedorDelEntorno(baseURL string) string {
 	return ProveedorCompatible
 }
 
-// --- escritura ---
-
-// PeticionDeClave es lo que manda la pantalla al guardar una clave.
 type PeticionDeClave struct {
 	Provider string `json:"provider"`
 	Key      string `json:"key"`
-	// URL solo vale para `compatible`
-	URL string `json:"url"`
+	URL      string `json:"url"`
 }
 
-// Conectar valida la clave contra el proveedor y la guarda cifrada.
-//
-// se valida ANTES de guardar: una clave que no sirve apuntada en la base es una
-// mentira que se descubre al dia siguiente, en mitad de un turno.
 func (s *ServicioModelos) Conectar(ctx context.Context, peticion PeticionDeClave) error {
 	provider := strings.TrimSpace(strings.ToLower(peticion.Provider))
 	clave := strings.TrimSpace(peticion.Key)
@@ -344,8 +281,6 @@ func (s *ServicioModelos) Conectar(ctx context.Context, peticion PeticionDeClave
 	if err != nil {
 		return err
 	}
-	// la comprobacion va despues: en los proveedores de catalogo publico hace
-	// falta un modelo real para probar la clave
 	modeloQueSirve, err := s.verificarClave(ctx, provider, baseURL, clave, catalogo)
 	if err != nil {
 		return err
@@ -375,17 +310,10 @@ func (s *ServicioModelos) Conectar(ctx context.Context, peticion PeticionDeClave
 		BovedaID:   bovedaID,
 	})
 	if err != nil {
-		// si la fila no se guardo, la clave cifrada es basura: dejarla es dejar
-		// un secreto guardado para nadie
 		_ = s.Repo.BorrarBoveda(ctx, bovedaID)
 		return err
 	}
 
-	// elegir uno deja el chat usable sin obligar a un paso mas. si la
-	// comprobacion encontro un modelo que respondio con esta clave, ese manda:
-	// es el unico del que consta que la cuenta puede usarlo. el primero del
-	// catalogo puede ser un modelo que la cuenta no tiene habilitado y el fallo
-	// apareceria en el primer mensaje, no al conectar
 	elegido := modeloQueSirve
 	if elegido == "" {
 		elegido = elegidoPorDefecto(catalogo, s.Entorno.Modelo)
@@ -400,11 +328,8 @@ func (s *ServicioModelos) Conectar(ctx context.Context, peticion PeticionDeClave
 	return nil
 }
 
-// Seleccionar apunta que modelo usa el agente.
 func (s *ServicioModelos) Seleccionar(ctx context.Context, sel modelos.SeleccionDeModelo) error {
 	if sel.ConexionID == "entorno" {
-		// volver al modelo de siempre: se borra la seleccion y el agente cae en
-		// el entorno
 		if strings.TrimSpace(s.Entorno.Clave) == "" {
 			return ErrSinSeleccion
 		}
@@ -422,9 +347,6 @@ func (s *ServicioModelos) Seleccionar(ctx context.Context, sel modelos.Seleccion
 	return s.Repo.GuardarSeleccionDeModelo(ctx, s.OwnerID, sel)
 }
 
-// Desconectar borra la conexion y su clave.
-//
-// es idempotente: desconectar algo que ya no esta es haberlo desconectado.
 func (s *ServicioModelos) Desconectar(ctx context.Context, id string) error {
 	bovedaID, err := s.Repo.RevocarConexionDeModelo(ctx, s.OwnerID, id)
 	if errors.Is(err, repositorios.ErrSinModelo) {
@@ -436,15 +358,12 @@ func (s *ServicioModelos) Desconectar(ctx context.Context, id string) error {
 	if bovedaID != "" {
 		_ = s.Repo.BorrarBoveda(ctx, bovedaID)
 	}
-	// si era la elegida, el agente vuelve al entorno en vez de quedarse
-	// apuntando a una conexion que ya no existe
 	if elegida, err := s.Repo.SeleccionDeModelo(ctx, s.OwnerID); err == nil && elegida.ConexionID == id {
 		_ = s.Repo.BorrarSeleccionDeModelo(ctx, s.OwnerID)
 	}
 	return nil
 }
 
-// Refrescar vuelve a pedir el catalogo al proveedor y lo cachea.
 func (s *ServicioModelos) Refrescar(ctx context.Context, id string) error {
 	conexion, err := s.Repo.ConexionDeModeloPorID(ctx, s.OwnerID, id)
 	if err != nil {
@@ -466,10 +385,6 @@ func (s *ServicioModelos) Refrescar(ctx context.Context, id string) error {
 	return s.Repo.ActualizarModelosDeConexion(ctx, s.OwnerID, conexion.ID, crudo)
 }
 
-// Config resuelve con que modelo y con que clave habla el agente.
-//
-// vacio = no hay nada elegido ni configurado; el llamador decide (el agente
-// queda apagado y la interfaz lo dice en vez de fallar en cada mensaje).
 func (s *ServicioModelos) Config(ctx context.Context) (ConfigLLM, error) {
 	base := ConfigLLM{
 		MaxTokens:        s.MaxTokens,
@@ -500,7 +415,6 @@ func (s *ServicioModelos) Config(ctx context.Context) (ConfigLLM, error) {
 	return base, nil
 }
 
-// claveDe abre el blob de la boveda.
 func (s *ServicioModelos) claveDe(ctx context.Context, conexion modelos.ConexionDeModelo) (string, error) {
 	if conexion.BovedaID == "" {
 		return "", fmt.Errorf("la conexión con %s no tiene clave guardada", etiquetaDeModelo(conexion))
@@ -517,11 +431,6 @@ func (s *ServicioModelos) claveDe(ctx context.Context, conexion modelos.Conexion
 	return string(claro), nil
 }
 
-// catalogoDe pregunta al proveedor que modelos tiene.
-//
-// se usa GET /models, que es lo que expone cualquier api compatible con openai.
-// si contesta 401 la clave no sirve: eso es un error del dueno y se le dice tal
-// cual, sin adornos.
 func (s *ServicioModelos) catalogoDe(ctx context.Context, baseURL, clave string) ([]map[string]any, error) {
 	peticion, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL+"/models", nil)
 	if err != nil {
@@ -558,18 +467,6 @@ func (s *ServicioModelos) catalogoDe(ctx context.Context, baseURL, clave string)
 	return catalogo, nil
 }
 
-// verificarClave comprueba de verdad la clave en los proveedores cuyo catalogo
-// es publico.
-//
-// la lista de /models de openrouter, nvidia y hugging face se puede pedir sin
-// credenciales y contesta 200 igual. ahi, aceptar la clave porque el catalogo
-// vino es no comprobar nada: una clave recortada al pegar se guarda, se elige el
-// primer modelo y el fallo aparece en el primer mensaje. cada uno tiene su
-// manera de preguntar quien eres.
-//
-// los demas proveedores ya se comprueban solos: su /models devuelve 401 sin una
-// clave buena (medido en openai, groq, deepseek, mistral, together, xai,
-// cerebras, fireworks, moonshot y minimax).
 func (s *ServicioModelos) verificarClave(ctx context.Context, provider, baseURL, clave string,
 	catalogo []map[string]any) (string, error) {
 	if s.VerificarClave != nil {
@@ -577,14 +474,11 @@ func (s *ServicioModelos) verificarClave(ctx context.Context, provider, baseURL,
 	}
 	switch provider {
 	case "openrouter":
-		// /key devuelve los limites de la clave; sin clave valida, 401
 		return "", s.preguntarSiLaClaveVale(ctx, provider, clave, "openrouter.ai/settings/keys",
 			http.MethodGet, baseURL+"/key", nil)
 	case "nvidia":
-		// /models es publico; /chat/completions no. un token basta para saberlo
 		return s.probarConUnToken(ctx, provider, baseURL, clave, catalogo, "build.nvidia.com")
 	case "inception":
-		// misma trampa: la lista de mercury se puede pedir sin clave
 		return s.probarConUnToken(ctx, provider, baseURL, clave, catalogo,
 			"platform.inceptionlabs.ai")
 	case "huggingface":
@@ -594,7 +488,6 @@ func (s *ServicioModelos) verificarClave(ctx context.Context, provider, baseURL,
 	return "", nil
 }
 
-// preguntarSiLaClaveVale hace una peticion autenticada y traduce el rechazo.
 func (s *ServicioModelos) preguntarSiLaClaveVale(ctx context.Context, provider, clave, donde,
 	metodo, url string, cuerpo []byte) error {
 
@@ -629,15 +522,6 @@ func (s *ServicioModelos) preguntarSiLaClaveVale(ctx context.Context, provider, 
 	return nil
 }
 
-// candidatosParaProbar arma la lista de modelos con los que preguntar quien
-// eres, en orden de catalogo y sin los que no conversan (embeddings, guardas,
-// detectores, audio).
-//
-// no hay lista fija de «modelos buenos»: NVIDIA publica 32 modelos hoy y retira
-// otros tantos cada mes (llama-3.1-8b murió en agosto de 2026 y su id sigue
-// escrito en media internet). Una lista fija envejece en silencio y convierte
-// una clave buena en un error. Lo que manda es el catalogo que acaba de
-// contestar.
 func candidatosParaProbar(_ string, catalogo []map[string]any) []string {
 	salida := make([]string, 0, maximoIntentosDeClave)
 	for _, m := range catalogo {
@@ -653,30 +537,8 @@ func candidatosParaProbar(_ string, catalogo []map[string]any) []string {
 	return salida
 }
 
-// maximoIntentosDeClave: probar mas modelos cuesta mas latencia al conectar y no
-// añade certeza.
-// maximoIntentosDeClave: cada intento es una peticion al proveedor con un token.
-// con 12 se cubre el catalogo de NVIDIA (32 modelos, la mitad sin habilitar) sin
-// que conectar tarde demasiado.
 const maximoIntentosDeClave = 12
 
-// probarConUnToken gasta un token para saber si la clave sirve.
-//
-// es lo unico que contesta en los proveedores de catalogo publico: la lista de
-// modelos se puede pedir sin credenciales y el resto de rutas no existe.
-//
-// lo importante son los codigos, porque significan cosas distintas:
-//   - 401/403: la clave no vale. se dice y se para.
-//   - 404 «Not found for account»: NVIDIA contesta esto cuando la cuenta no
-//     tiene habilitado ese modelo (Public API Endpoints), no cuando la clave
-//     esta mal. la peticion va autenticada y el catalogo vino con ella, asi que
-//     se sigue probando con otro modelo.
-//   - 410: el modelo se retiro. tampoco dice nada de la clave.
-//   - sin respuesta: el proveedor tarda o no contesta. eso no es culpa de la
-//     clave y no puede dejar al dueño esperando un minuto mirando la pantalla.
-//
-// Los modelos se prueban de tres en tres y con un presupuesto de tiempo: en
-// serie, doce modelos lentos son dos minutos de espera para decir «no sé».
 func (s *ServicioModelos) probarConUnToken(ctx context.Context, provider, baseURL, clave string,
 	catalogo []map[string]any, donde string) (string, error) {
 
@@ -694,8 +556,6 @@ func (s *ServicioModelos) probarConUnToken(ctx context.Context, provider, baseUR
 		detalle string
 		error   error
 	}
-	// con buffer del tamaño de la lista, ningun trabajador se queda colgado
-	// escribiendo cuando ya se encontro la respuesta
 	salida := make(chan intento, len(candidatos))
 	entrada := make(chan string)
 
@@ -730,7 +590,6 @@ func (s *ServicioModelos) probarConUnToken(ctx context.Context, provider, baseUR
 	for resultado := range salida {
 		probados++
 		if resultado.error != nil {
-			// corte de red o de tiempo a mitad: no dice nada de la clave
 			sinModelos = false
 			sinRespuesta++
 			ultimo = fmt.Errorf("%s no contestó a tiempo con %q: %w",
@@ -744,7 +603,6 @@ func (s *ServicioModelos) probarConUnToken(ctx context.Context, provider, baseUR
 			return "", fmt.Errorf("%s no reconoce esa clave (%d): cópiala otra vez entera desde %s",
 				provider, resultado.estado, donde)
 		case resultado.estado == http.StatusNotFound && esFuncionNoEncontrada(resultado.detalle):
-			// este modelo no esta habilitado en la cuenta; otro puede estarlo
 			ultimo = fmt.Errorf("%s contestó 404 al comprobar la clave: %s",
 				provider, recortarTexto(resultado.detalle, 200))
 		case resultado.estado == http.StatusGone:
@@ -771,8 +629,6 @@ func (s *ServicioModelos) probarConUnToken(ctx context.Context, provider, baseUR
 	return "", fmt.Errorf("%s no me dejó comprobar la clave con ningún modelo: %w", provider, ultimo)
 }
 
-// intentarUnModelo es una prueba suelta, con su propio tope de tiempo para que
-// un modelo colgado no se coma el presupuesto de los demás.
 func (s *ServicioModelos) intentarUnModelo(ctx context.Context, provider, baseURL, clave, modelo string) struct {
 	modelo  string
 	estado  int
@@ -802,27 +658,16 @@ func (s *ServicioModelos) intentarUnModelo(ctx context.Context, provider, baseUR
 	return salida
 }
 
-// presupuestoDePrueba es el tope de toda la comprobacion: pasado ese tiempo se
-// contesta «no se pudo comprobar» en vez de dejar la pantalla esperando.
 const presupuestoDePrueba = 20 * time.Second
 
-// esperaPorModelo: un modelo que no contesta en este tiempo se da por perdido.
-// gratis: se prueban otros en paralelo.
 const esperaPorModelo = 12 * time.Second
 
-// intentosALaVez: tres peticiones simultaneas. mas seria pedirle al proveedor
-// que nos limite por nuestra cuenta.
 const intentosALaVez = 3
 
-// esFuncionNoEncontrada reconoce la respuesta de NVIDIA cuando el modelo no
-// está habilitado para la cuenta: {"status":404,"title":"Not Found","detail":
-// "Function 'uuid': Not found for account 'cuenta'"}.
 func esFuncionNoEncontrada(detalle string) bool {
 	return strings.Contains(strings.ToLower(detalle), "not found for account")
 }
 
-// pedirUnToken hace el POST del chat y devuelve el código y el cuerpo, sin
-// decidir nada: quien llama sabe qué significa cada código.
 func (s *ServicioModelos) pedirUnToken(ctx context.Context, clave, url string,
 	cuerpo []byte) (int, string, error) {
 
@@ -843,8 +688,6 @@ func (s *ServicioModelos) pedirUnToken(ctx context.Context, clave, url string,
 	return respuesta.StatusCode, string(datos), nil
 }
 
-// leerCatalogoDeModelos acepta las dos formas que se ven por ahí: `data` (openai
-// y casi todos) y `models` (estilo ollama).
 func leerCatalogoDeModelos(datos []byte) []map[string]any {
 	var envoltorio struct {
 		Data []struct {
@@ -916,9 +759,6 @@ func leerCatalogoDeModelos(datos []byte) []map[string]any {
 			"pricing":       "variable",
 		})
 	}
-	// se respeta el orden del proveedor: es el suyo, y en openrouter y openai
-	// suele poner delante lo que recomienda. ordenar por id pondria primero un
-	// embedding
 	return salida
 }
 
@@ -931,11 +771,6 @@ func tieneImagenes(modalities []string, modalidad string) bool {
 	return strings.Contains(modalidad, "image")
 }
 
-// porMillon pasa el precio por token (como lo dan openrouter e inception) a
-// precio por millon, que es como lo cuenta el tope de gasto.
-//
-// el cero es un precio, no un dato que falte: inception cobra 0 la salida de
-// mercury-decide, y decir "precio variable" ahi seria mentir.
 func porMillon(valor string) (float64, bool) {
 	if valor == "" {
 		return 0, false
@@ -944,18 +779,9 @@ func porMillon(valor string) (float64, bool) {
 	if err != nil || n < 0 {
 		return 0, false
 	}
-	// el producto por millon arrastra ruido de coma flotante (0.1999999): se
-	// redondea a microdolares, que es la precision que tiene sentido enseñar
 	return math.Round(n*1_000_000*1e6) / 1e6, true
 }
 
-// elegidoPorDefecto decide con que modelo arranca el chat al conectar.
-//
-// el primero del alfabeto no vale: en un catalogo de trescientos, lo primero
-// suele ser un modelo de embeddings o un reranker, y elegirlo deja al agente
-// contestando con un modelo que no conversa. se respeta el del entorno -quien
-// pega su clave suele querer el modelo que ya usaba- y si no esta se salta lo
-// que claramente no es de chat.
 func elegidoPorDefecto(catalogo []map[string]any, modeloDelEntorno string) string {
 	if modeloDelEntorno != "" {
 		for _, m := range catalogo {
@@ -973,8 +799,6 @@ func elegidoPorDefecto(catalogo []map[string]any, modeloDelEntorno string) strin
 	return ""
 }
 
-// esModeloQueNoConversa descarta embeddings, rerankers y compania por el
-// nombre, que es lo unico que da el catalogo.
 func esModeloQueNoConversa(id string) bool {
 	minuscula := strings.ToLower(id)
 	for _, palabra := range []string{
@@ -1010,8 +834,6 @@ func estaEnCatalogo(catalogo []byte, modeloID string) bool {
 	return false
 }
 
-// NombreDeProveedor traduce la url al slug del proveedor, para el aviso del
-// chat: el dueno elige por nombre, no por url.
 func NombreDeProveedor(baseURL string) string {
 	return proveedorDelEntorno(baseURL)
 }

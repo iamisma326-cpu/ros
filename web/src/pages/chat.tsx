@@ -40,7 +40,7 @@ import {
   suggestedTaskStatus,
 } from '../lib/chat-messages';
 import { formatDayLabel, isSameDay, useDateFormat } from '../lib/date-format';
-import { NodGlyph, Rise, prefersReducedMotion } from '../components/motion';
+import { RousGlyph, Rise, prefersReducedMotion } from '../components/motion';
 import { LiveLine } from '../components/live-line';
 import { TaskDots } from '../components/task-dots';
 import { recordingSource } from '../lib/recording';
@@ -108,8 +108,6 @@ function atOrBefore(
   const difference = Date.parse(message.createdAt) - Date.parse(boundary.createdAt);
   return difference < 0 || (difference === 0 && message.id <= boundary.id);
 }
-// el hueco de una conversación que se está abriendo: las mismas burbujas
-// fantasma que el arranque, para que el cambio de chat no parpadee a otro sitio
 function ConversationSkeleton() {
   return (
     <div className="messages conversation-skeleton" aria-hidden="true">
@@ -173,7 +171,6 @@ function Working({
 }) {
   const found = writing ? undefined : items.find((item) => !item.background && !item.taskId);
   const chat = found?.doing === 'queued' ? undefined : found;
-  // mientras haya algo en marcha el aviso se queda: escribir no lo apaga
   const thinking = Boolean(found) || sending;
   const receipt = items.some((item) => !item.background && item.received)
     ? 'Recibido. Lo leo en cuanto termine este paso.'
@@ -181,7 +178,7 @@ function Working({
   if (!thinking && !label && !receipt) return null;
   return (
     <div className="thinking" role="status">
-      <NodGlyph size={28} mode="thinking" />
+      <RousGlyph size={28} mode="thinking" />
       <div className="working-details">
         <span className="working-text">
           {thinking ? <LiveLine item={chat} quiet={quiet} /> : (label ?? receipt)}
@@ -361,8 +358,6 @@ export function Chat({
   onFeedback?(): void;
   onDismissFeedbackDiscovery?(): void;
   onReturnToMemory?(): void;
-  // se está abriendo otra conversación y sus mensajes aún no llegaron: el
-  // hueco se pinta con esqueleto, no con la bienvenida ni con el chat anterior
   switchingThread?: boolean;
 }) {
   const dateFormat = useDateFormat();
@@ -402,10 +397,6 @@ export function Chat({
   );
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
-  // Espera local: el aviso de «trabajando» sale desde que se pulsa enviar y no
-  // se va hasta que llega una respuesta. Antes dependía de la actividad en vivo
-  // y de los turnos, y entre el POST y el primer evento quedaban segundos sin
-  // nada en pantalla. Esto no depende del SSE.
   const [esperaDesde, setEsperaDesde] = useState<number | null>(null);
   const esperaBase = useRef<string | null>(null);
   const [error, setError] = useState('');
@@ -771,11 +762,11 @@ export function Chat({
         ? {
             onOpen: () => {
               const opened = !window.dispatchEvent(
-                new CustomEvent('nod:open-task', { detail: { taskId: task.id }, cancelable: true }),
+                new CustomEvent('ros:open-task', { detail: { taskId: task.id }, cancelable: true }),
               );
               if (!opened)
                 window.dispatchEvent(
-                  new CustomEvent('nod:focus-message', {
+                  new CustomEvent('ros:focus-message', {
                     detail: { messageId: task.messageId, taskId: task.id },
                   }),
                 );
@@ -826,10 +817,6 @@ export function Chat({
       .catch((cause) => setError(errorMessage(cause)))
       .finally(() => setWelcoming(false));
   }, []);
-  // Un turno en marcha sin respuesta todavía: el agente está pensando o
-  // llamando herramientas y nadie lo dice en pantalla. Antes había un hueco de
-  // segundos entre el POST y la primera palabra (turno de 32 s en producción) y
-  // parecía que el chat no hacía nada.
   const turnosRespondidos = new Set(
     allMessages
       .filter((message) => message.role === 'assistant' && message.turnId)
@@ -840,7 +827,6 @@ export function Chat({
       (turn.source === 'user' || turn.source === 'resume') &&
       (turn.status === 'queued' || turn.status === 'running') &&
       !turnosRespondidos.has(turn.id) &&
-      // un turno colgado no puede dejar el aviso girando para siempre
       Date.now() - Date.parse(turn.createdAt) < 10 * 60_000,
   );
   const ultimaRespuesta = persistedMessages.findLast((item) => item.role === 'assistant')?.id ?? null;
@@ -848,7 +834,6 @@ export function Chat({
     if (esperaDesde === null) return;
     if (ultimaRespuesta !== esperaBase.current) setEsperaDesde(null);
   }, [ultimaRespuesta, esperaDesde]);
-  // un turno colgado no puede dejar el aviso girando para siempre
   const esperaViva = esperaDesde !== null && Date.now() - esperaDesde < 10 * 60_000;
   const persistedStreams = new Set(allMessages.map((message) => message.streamId).filter(Boolean));
   const streamEntries = Object.entries(streams).filter(
@@ -1103,8 +1088,8 @@ export function Chat({
   }, [connectionNotice]);
   useEffect(() => {
     const notice = (event: Event) => setError((event as CustomEvent<string>).detail);
-    window.addEventListener('nod:file-notice', notice);
-    return () => window.removeEventListener('nod:file-notice', notice);
+    window.addEventListener('ros:file-notice', notice);
+    return () => window.removeEventListener('ros:file-notice', notice);
   }, []);
   useEffect(() => {
     const focusMessage = (event: Event) => {
@@ -1159,8 +1144,8 @@ export function Chat({
           });
       }
     };
-    window.addEventListener('nod:focus-message', focusMessage);
-    return () => window.removeEventListener('nod:focus-message', focusMessage);
+    window.addEventListener('ros:focus-message', focusMessage);
+    return () => window.removeEventListener('ros:focus-message', focusMessage);
   }, []);
   useEffect(() => {
     const openTask = (event: Event) => {
@@ -1179,8 +1164,8 @@ export function Chat({
         behavior: prefersReducedMotion() ? 'auto' : 'smooth',
       });
     };
-    window.addEventListener('nod:open-task', openTask);
-    return () => window.removeEventListener('nod:open-task', openTask);
+    window.addEventListener('ros:open-task', openTask);
+    return () => window.removeEventListener('ros:open-task', openTask);
   }, []);
   useEffect(() => {
     if (!visible || !focusTarget || loadingHistory) return;
@@ -1211,7 +1196,7 @@ export function Chat({
         setFocusTarget(null);
         if (taskId)
           window.dispatchEvent(
-            new CustomEvent('nod:open-task', { detail: { taskId }, cancelable: true }),
+            new CustomEvent('ros:open-task', { detail: { taskId }, cancelable: true }),
           );
       });
       return;
@@ -1231,7 +1216,7 @@ export function Chat({
     source:
       | 'composer'
       | 'task_card'
-      | 'ask_nod'
+      | 'ask_ros'
       | 'task_reply'
       | 'answer_choice'
       | 'approval_card' = reply && reply.id === taskReply.current ? 'task_reply' : 'composer',
@@ -1674,7 +1659,7 @@ export function Chat({
       text: requestedMessage.text,
     };
     requestedSends.current.push(request);
-    void send(requestedMessage.text, [], null, 'ask_nod').then((result) => {
+    void send(requestedMessage.text, [], null, 'ask_ros').then((result) => {
       if (threadRef.current !== requestedThread) return;
       request.result = result;
       if (requestedSends.current.some((item) => !item.result)) return;
@@ -2128,13 +2113,8 @@ export function Chat({
       if (threadRef.current === stoppedThread) setStopping(false);
     }
   }
-  // el estado de la cabecera solo dice cosas comprobables: cuántos mensajes
-  // hay, con qué modelo se responde y si el flujo está vivo. nada de
-  // porcentajes de contexto que el servidor no manda
   const estadoDeLaConversacion = [
     state.configuration?.model,
-    // contando el cambio, «0 mensajes» sería mentira: la conversación puede
-    // tener cuarenta y todavía no haber llegado
     switchingThread
       ? 'abriendo'
       : `${state.messages.length} ${state.messages.length === 1 ? 'mensaje' : 'mensajes'}`,
@@ -2176,7 +2156,7 @@ export function Chat({
           onDragOver={(event) => {
             if (
               event.dataTransfer.types.includes('Files') ||
-              event.dataTransfer.types.includes('application/x-nod-artifact')
+              event.dataTransfer.types.includes('application/x-ros-artifact')
             ) {
               event.preventDefault();
               event.currentTarget.dataset.dropFiles = '';
@@ -2189,7 +2169,7 @@ export function Chat({
           onDrop={(event) => {
             delete event.currentTarget.dataset.dropFiles;
             if ((event.target as HTMLElement).closest('.browser-handoff')) return;
-            const artifact = event.dataTransfer.getData('application/x-nod-artifact');
+            const artifact = event.dataTransfer.getData('application/x-ros-artifact');
             if (artifact) {
               event.preventDefault();
               try {
@@ -2551,7 +2531,7 @@ export function Chat({
               key={`${ownerId}.${threadId}`}
               active={visible}
               ref={composer}
-              draftKey={`nod.chat-draft.${ownerId}.${threadId}`}
+              draftKey={`ros.chat-draft.${ownerId}.${threadId}`}
               privateReply={Boolean(state.verificationRequests?.length)}
               restoreReply={(saved) => {
                 if (!saved || !hiddenMessageIds.current.has(saved.id)) setReplyTo(saved);

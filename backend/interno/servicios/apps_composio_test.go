@@ -13,21 +13,14 @@ import (
 	"ros/backend/interno/servicios"
 )
 
-// composioFalso es la api de composio en miniatura: lo justo para que el
-// servicio recorra el camino real sin salir a internet.
 type composioFalso struct {
-	mu       sync.Mutex
-	llamadas []string
-	cuerpos  []map[string]any
-	// cuentas es lo que devuelve /connected_accounts
-	cuentas []map[string]any
-	// authConfigs es lo que devuelve /auth_configs
-	authConfigs []map[string]any
-	// errorDeClave hace que /toolkits conteste 401
-	claveMala bool
-	// ejecutar es la respuesta de /tools/execute
-	ejecutar string
-	// fallaEjecutar devuelve 400 con ese mensaje
+	mu            sync.Mutex
+	llamadas      []string
+	cuerpos       []map[string]any
+	cuentas       []map[string]any
+	authConfigs   []map[string]any
+	claveMala     bool
+	ejecutar      string
 	fallaEjecutar string
 }
 
@@ -42,7 +35,6 @@ func (c *composioFalso) servidor(t *testing.T) *httptest.Server {
 			_, _ = w.Write([]byte(`{"error":{"message":"Invalid API key"}}`))
 			return
 		}
-		// la api filtra poco: devuelve todos y el cliente comprueba el slug
 		_, _ = w.Write([]byte(`{"items":[
 			{"slug":"gmail","name":"Gmail","auth_schemes":["OAUTH2"]},
 			{"slug":"slack","name":"Slack","auth_schemes":["OAUTH2"]},
@@ -126,7 +118,6 @@ func (c *composioFalso) hizo(metodo, ruta string) bool {
 	return false
 }
 
-// servicioConComposio arma el servicio contra el composio falso.
 func servicioConComposio(t *testing.T, almacen *almacenEnMemoria, falso *composioFalso) *servicios.ServicioApps {
 	t.Helper()
 	s := servicioDePrueba(t, almacen)
@@ -134,7 +125,6 @@ func servicioConComposio(t *testing.T, almacen *almacenEnMemoria, falso *composi
 	return s
 }
 
-// cuentasDePrueba devuelve una cuenta activa de slack y una de gmail a medias.
 func cuentasDePrueba() []map[string]any {
 	return []map[string]any{
 		{"id": "ca_slack", "status": "ACTIVE", "user_id": "ros-dueno",
@@ -146,7 +136,6 @@ func cuentasDePrueba() []map[string]any {
 	}
 }
 
-// TestConectarComposioGuardaUnaAppPorCuentaActiva.
 func TestConectarComposioGuardaUnaAppPorCuentaActiva(t *testing.T) {
 	almacen := nuevoAlmacen()
 	falso := &composioFalso{cuentas: cuentasDePrueba()}
@@ -172,8 +161,6 @@ func TestConectarComposioGuardaUnaAppPorCuentaActiva(t *testing.T) {
 		t.Errorf("el correo es %q", conexiones[0].CuentaMail)
 	}
 
-	// las herramientas se guardan sin el prefijo del toolkit: el modelo ya sabe
-	// en que app esta
 	hs := almacen.tools[servicios.ClaveDeToolkit("slack")]
 	if len(hs) != 2 {
 		t.Fatalf("guardé %d herramientas, esperaba 2", len(hs))
@@ -189,7 +176,6 @@ func TestConectarComposioGuardaUnaAppPorCuentaActiva(t *testing.T) {
 	}
 }
 
-// TestConectarComposioGuardaLaClaveCifrada.
 func TestConectarComposioGuardaLaClaveCifrada(t *testing.T) {
 	almacen := nuevoAlmacen()
 	s := servicioConComposio(t, almacen, &composioFalso{cuentas: cuentasDePrueba()})
@@ -221,8 +207,6 @@ func TestConectarComposioGuardaLaClaveCifrada(t *testing.T) {
 	}
 }
 
-// TestConectarComposioRechazaLaClaveQueNoEsAka: una clave de consumer (ck_) da
-// 401 y el dueño acaba buscando el fallo en ros.
 func TestConectarComposioRechazaLaClaveQueNoEsAka(t *testing.T) {
 	s := servicioConComposio(t, nuevoAlmacen(), &composioFalso{})
 
@@ -235,12 +219,10 @@ func TestConectarComposioRechazaLaClaveQueNoEsAka(t *testing.T) {
 	}
 }
 
-// TestConectarComposioAvisaSiLaClaveNoVale.
 func TestConectarComposioAvisaSiLaClaveNoVale(t *testing.T) {
 	falso := &composioFalso{claveMala: true}
 	s := servicioConComposio(t, nuevoAlmacen(), falso)
 
-	// tiene forma de ak_ pero la api la rechaza
 	_, err := s.ConectarComposio(context.Background(), "dueno", "ak_mala", "")
 	if err == nil {
 		t.Fatal("guardé una clave que la api rechaza")
@@ -250,7 +232,6 @@ func TestConectarComposioAvisaSiLaClaveNoVale(t *testing.T) {
 	}
 }
 
-// TestEnlazarComposioDevuelveElEnlace.
 func TestEnlazarComposioDevuelveElEnlace(t *testing.T) {
 	falso := &composioFalso{}
 	s := servicioConComposio(t, nuevoAlmacen(), falso)
@@ -269,14 +250,12 @@ func TestEnlazarComposioDevuelveElEnlace(t *testing.T) {
 	if !falso.hizo(http.MethodPost, "/api/v3.1/connected_accounts/link") {
 		t.Error("no pidió el enlace")
 	}
-	// el enlace tiene que volver al panel, no dejar al dueño en composio
 	ultimo := falso.cuerpos[len(falso.cuerpos)-1]
 	if ultimo["callback_url"] != "https://ros-plum.vercel.app/apps" {
 		t.Errorf("la vuelta es %v", ultimo["callback_url"])
 	}
 }
 
-// TestEnlazarComposioReusaLaConfiguracionQueYaExiste.
 func TestEnlazarComposioReusaLaConfiguracionQueYaExiste(t *testing.T) {
 	falso := &composioFalso{authConfigs: []map[string]any{
 		{"id": "ac_de_antes", "toolkit": map[string]any{"slug": "slack"}},
@@ -295,7 +274,6 @@ func TestEnlazarComposioReusaLaConfiguracionQueYaExiste(t *testing.T) {
 	}
 }
 
-// TestEjecutarComposioRearmaElSlugYDevuelveLosDatos.
 func TestEjecutarComposioRearmaElSlugYDevuelveLosDatos(t *testing.T) {
 	falso := &composioFalso{ejecutar: `{"successful":true,"data":{"ts":"123.45"}}`}
 	s := servicioConComposio(t, nuevoAlmacen(), falso)
@@ -305,7 +283,6 @@ func TestEjecutarComposioRearmaElSlugYDevuelveLosDatos(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// el modelo ve `enviar_mensaje`; composio espera el slug completo
 	if !falso.hizo(http.MethodPost, "/api/v3.1/tools/execute/SLACK_ENVIAR_MENSAJE") {
 		t.Errorf("llamó a %v", falso.llamadas)
 	}
@@ -322,8 +299,6 @@ func TestEjecutarComposioRearmaElSlugYDevuelveLosDatos(t *testing.T) {
 	}
 }
 
-// TestEjecutarComposioCuentaElErrorDeLaApi: un fallo de composio tiene que
-// llegar con su motivo, no como un 500 mudo.
 func TestEjecutarComposioCuentaElErrorDeLaApi(t *testing.T) {
 	falso := &composioFalso{fallaEjecutar: "No connected account found"}
 	s := servicioConComposio(t, nuevoAlmacen(), falso)
@@ -338,7 +313,6 @@ func TestEjecutarComposioCuentaElErrorDeLaApi(t *testing.T) {
 	}
 }
 
-// TestLlamarAppDeComposioEjecutaPorSuApi.
 func TestLlamarAppDeComposioEjecutaPorSuApi(t *testing.T) {
 	almacen := nuevoAlmacen()
 	falso := &composioFalso{cuentas: cuentasDePrueba(), ejecutar: `{"successful":true,"data":{"ok":1}}`}
@@ -358,7 +332,6 @@ func TestLlamarAppDeComposioEjecutaPorSuApi(t *testing.T) {
 	}
 }
 
-// TestLlamarAppDeComposioNoEjecutaLoQueNoSeExpuso.
 func TestLlamarAppDeComposioNoEjecutaLoQueNoSeExpuso(t *testing.T) {
 	almacen := nuevoAlmacen()
 	falso := &composioFalso{cuentas: cuentasDePrueba()}
@@ -377,7 +350,6 @@ func TestLlamarAppDeComposioNoEjecutaLoQueNoSeExpuso(t *testing.T) {
 	}
 }
 
-// TestListarAppsDelTurnoMuestraLasAppsDeComposio.
 func TestListarAppsDelTurnoMuestraLasAppsDeComposio(t *testing.T) {
 	almacen := nuevoAlmacen()
 	s := servicioConComposio(t, almacen, &composioFalso{cuentas: cuentasDePrueba()})
@@ -396,8 +368,6 @@ func TestListarAppsDelTurnoMuestraLasAppsDeComposio(t *testing.T) {
 	if l[0].Slug != "composio-slack" {
 		t.Errorf("el slug es %q", l[0].Slug)
 	}
-	// el nombre es el del toolkit, no el del slug: "Composio-slack" le dice
-	// nada al dueño
 	if l[0].Nombre != "Slack" {
 		t.Errorf("el nombre es %q", l[0].Nombre)
 	}
@@ -409,8 +379,6 @@ func TestListarAppsDelTurnoMuestraLasAppsDeComposio(t *testing.T) {
 	}
 }
 
-// TestListarIncluyeLasAppsDeComposio: si no salen en el panel, el dueño no
-// puede desconectarlas.
 func TestListarIncluyeLasAppsDeComposio(t *testing.T) {
 	almacen := nuevoAlmacen()
 	s := servicioConComposio(t, almacen, &composioFalso{cuentas: cuentasDePrueba()})
@@ -439,8 +407,6 @@ func TestListarIncluyeLasAppsDeComposio(t *testing.T) {
 	}
 }
 
-// TestConectarComposioSinNadaAutorizadoNoEsUnFallo: la clave puede ser buena y
-// no haber apps todavia; eso se dice con una lista vacia, no con un error.
 func TestConectarComposioSinNadaAutorizadoNoEsUnFallo(t *testing.T) {
 	s := servicioConComposio(t, nuevoAlmacen(), &composioFalso{})
 
@@ -453,11 +419,6 @@ func TestConectarComposioSinNadaAutorizadoNoEsUnFallo(t *testing.T) {
 	}
 }
 
-// TestUnToolkitSinAuthSeConectaSinAutorizarNada.
-//
-// `composio_search` (21 acciones de búsqueda) no pide cuenta ni clave aparte:
-// es la forma de que el agente busque en internet sin registrar nada. el flujo
-// de autorizar no sirve aquí porque no hay nada que autorizar.
 func TestUnToolkitSinAuthSeConectaSinAutorizarNada(t *testing.T) {
 	almacen := nuevoAlmacen()
 	s := servicioConComposio(t, almacen, &composioFalso{})
@@ -476,7 +437,6 @@ func TestUnToolkitSinAuthSeConectaSinAutorizarNada(t *testing.T) {
 		t.Errorf("el proveedor es %q", conexion.Proveedor)
 	}
 
-	// las herramientas tienen que quedar guardadas bajo la clave del toolkit
 	guardadas, err := almacen.HerramientasDe(context.Background(), servicios.ClaveDeToolkit("composio_search"))
 	if err != nil {
 		t.Fatal(err)
@@ -488,7 +448,6 @@ func TestUnToolkitSinAuthSeConectaSinAutorizarNada(t *testing.T) {
 		t.Errorf("los nombres son %q y %q", guardadas[0].Nombre, guardadas[1].Nombre)
 	}
 
-	// y el turno la ve con su nombre bonito
 	adaptador := &servicios.AdaptadorApps{Servicio: s, Almacen: almacen}
 	apps, err := adaptador.ListarApps(context.Background(), "dueno")
 	if err != nil {
@@ -499,8 +458,6 @@ func TestUnToolkitSinAuthSeConectaSinAutorizarNada(t *testing.T) {
 	}
 }
 
-// TestUnToolkitConAuthNoSeConectaSinAutorizar: registrarlo daría un botón que
-// revienta al pulsarlo.
 func TestUnToolkitConAuthNoSeConectaSinAutorizar(t *testing.T) {
 	almacen := nuevoAlmacen()
 	s := servicioConComposio(t, almacen, &composioFalso{})
@@ -518,7 +475,6 @@ func TestUnToolkitConAuthNoSeConectaSinAutorizar(t *testing.T) {
 	}
 }
 
-// TestUnToolkitQueComposioNoConoceLoDice.
 func TestUnToolkitQueComposioNoConoceLoDice(t *testing.T) {
 	s := servicioConComposio(t, nuevoAlmacen(), &composioFalso{})
 

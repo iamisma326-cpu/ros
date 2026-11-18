@@ -6,9 +6,6 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-// montar el enrutador completo no debe entrar en panico por rutas repetidas:
-// chi hace panic al registrar dos veces el mismo patron, y eso solo se ve al
-// arrancar el servidor.
 func TestEnrutadorCompletoNoRepiteRutas(t *testing.T) {
 	r := chi.NewRouter()
 	apps := &ControladorApps{}

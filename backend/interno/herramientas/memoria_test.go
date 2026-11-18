@@ -1,8 +1,3 @@
-// las herramientas de memoria, contra un almacen de mentira.
-//
-// se comprueba el contrato que importa: que validen antes de escribir, que
-// aprender dos veces no duplique, y que corregir no cree una nota nueva por
-// error.
 package herramientas
 
 import (
@@ -15,12 +10,9 @@ import (
 	"ros/backend/interno/repositorios"
 )
 
-// almacenFalso imita al repositorio sin base.
 type almacenFalso struct {
-	notas    map[string]modelos.Memoria // clave area/slug
-	guardado []modelos.Memoria
-	// forzarUpsert hace que GuardarMemoria cree aunque no exista, como el
-	// upsert real
+	notas        map[string]modelos.Memoria
+	guardado     []modelos.Memoria
 	forzarUpsert bool
 }
 
@@ -74,8 +66,6 @@ func ctxMemoria(alm *almacenFalso) *Contexto {
 	}
 }
 
-// --- memory_learn ---
-
 func TestAprenderGuarda(t *testing.T) {
 	alm := nuevoAlmacen()
 	r := NuevoRegistro()
@@ -91,7 +81,6 @@ func TestAprenderGuarda(t *testing.T) {
 	if alm.guardado[0].Texto != "le gusta el cafe sin azucar" {
 		t.Errorf("texto=%q", alm.guardado[0].Texto)
 	}
-	// sin estado explicito se asume observado: el agente lo dedujo
 	if alm.guardado[0].Estado != modelos.MemoriaObservada {
 		t.Errorf("estado=%q", alm.guardado[0].Estado)
 	}
@@ -108,7 +97,6 @@ func TestAprenderDosVecesActualiza(t *testing.T) {
 			t.Fatalf("fallo: %v", err)
 		}
 	}
-	// una nota por (area, slug), no dos
 	if len(alm.notas) != 1 {
 		t.Errorf("hay %d notas, queria 1", len(alm.notas))
 	}
@@ -156,8 +144,6 @@ func TestAprenderRechazaTextoVacio(t *testing.T) {
 	}
 }
 
-// --- memory_find ---
-
 func TestBuscarSinNadaEsHonesto(t *testing.T) {
 	alm := nuevoAlmacen()
 	r := NuevoRegistro()
@@ -167,7 +153,6 @@ func TestBuscarSinNadaEsHonesto(t *testing.T) {
 	if err != nil {
 		t.Fatalf("fallo: %v", err)
 	}
-	// decir "no hay nada" es mejor que inventar
 	if !strings.Contains(salida, "no encontré") {
 		t.Errorf("salida=%q", salida)
 	}
@@ -193,8 +178,6 @@ func TestBuscarEncuentra(t *testing.T) {
 	}
 }
 
-// --- memory_control ---
-
 func TestCorregirNotaExistente(t *testing.T) {
 	alm := nuevoAlmacen()
 	alm.notas[clave("preferencias", "cafe")] = modelos.Memoria{
@@ -212,8 +195,6 @@ func TestCorregirNotaExistente(t *testing.T) {
 	}
 }
 
-// corregir algo que no existe NO debe crearlo en silencio: el modelo creeria
-// que corrigio y en realidad invento.
 func TestCorregirInexistenteNoCrea(t *testing.T) {
 	alm := nuevoAlmacen()
 	r := NuevoRegistro()
@@ -231,8 +212,6 @@ func TestCorregirInexistenteNoCrea(t *testing.T) {
 		t.Errorf("salida=%q", salida)
 	}
 }
-
-// --- memory_forget ---
 
 func TestOlvidarArchiva(t *testing.T) {
 	alm := nuevoAlmacen()
@@ -264,8 +243,6 @@ func TestOlvidarAlgoQueNoExisteNoFalla(t *testing.T) {
 	}
 }
 
-// --- memory_read ---
-
 func TestResumenPorArea(t *testing.T) {
 	alm := nuevoAlmacen()
 	alm.notas[clave("preferencias", "a")] = modelos.Memoria{Area: "preferencias"}
@@ -296,9 +273,6 @@ func TestResumenVacioEsHonesto(t *testing.T) {
 	}
 }
 
-// --- sin memoria configurada ---
-
-// un turno sin memoria no debe entrar en panico: devuelve un error claro.
 func TestSinMemoriaFallaClaro(t *testing.T) {
 	ctx := ctxMemoria(nil)
 	r := NuevoRegistro()
@@ -314,9 +288,6 @@ func TestSinMemoriaFallaClaro(t *testing.T) {
 	}
 }
 
-// --- el registro completo ---
-
-// las diez herramientas de 6.3 y 6.4 tienen que estar todas.
 func TestRegistroCompleto(t *testing.T) {
 	r := NuevoRegistro()
 	ctx := ctxMemoria(nuevoAlmacen())
@@ -337,7 +308,6 @@ func TestRegistroCompleto(t *testing.T) {
 		}
 	}
 
-	// toda herramienta declarada tiene que tener esquema usable por el modelo
 	for _, d := range r.Definiciones() {
 		if d.Esquema == nil {
 			t.Errorf("%s no tiene esquema", d.Nombre)
@@ -345,7 +315,6 @@ func TestRegistroCompleto(t *testing.T) {
 	}
 }
 
-// con area y slug, memory_read lee esa nota concreta.
 func TestLeerNotaConcreta(t *testing.T) {
 	alm := nuevoAlmacen()
 	alm.notas[clave("preferencias", "cafe")] = modelos.Memoria{
@@ -364,7 +333,6 @@ func TestLeerNotaConcreta(t *testing.T) {
 	}
 }
 
-// pedir una nota que no existe dice que no esta, no inventa.
 func TestLeerNotaInexistente(t *testing.T) {
 	alm := nuevoAlmacen()
 	r := NuevoRegistro()

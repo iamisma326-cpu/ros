@@ -1,8 +1,3 @@
-// repositorio de las conversaciones web (los hilos del chat de la interfaz).
-//
-// un hilo web no tiene chat real detras: su direccion es el uuid y su nombre
-// es el titulo. el chat_jid nulo es justo lo que lo distingue de un hilo de
-// whatsapp, que si tiene un jid unico por dueno.
 package repositorios
 
 import (
@@ -17,33 +12,21 @@ import (
 	"ros/backend/interno/modelos"
 )
 
-// HiloWeb es una fila de la lista de conversaciones: lo que la interfaz
-// necesita para pintar el indice sin abrir cada hilo.
 type HiloWeb struct {
 	ID          int64
 	UUID        uuid.UUID
 	Titulo      string
 	Creado      time.Time
 	Actualizado time.Time
-	// UltimoTexto y UltimoPapel son el ultimo mensaje del hilo, para la
-	// segunda linea de la lista. vacios si el hilo aun no tiene mensajes.
 	UltimoTexto string
 	UltimoPapel string
 	Mensajes    int
-	// SinLeer son las respuestas del agente posteriores a la ultima visita
-	// del dueno. no cuentan los mensajes del propio dueno: lo que el escribio
-	// ya lo sabe
-	SinLeer int
-	// Esperando dice si el agente dejo una pregunta sin responder en este
-	// hilo. la lista lo marca: es una conversacion que pide al dueno
-	Esperando bool
+	SinLeer     int
+	Esperando   bool
 }
 
-// tituloMaximo es lo que cabe en la lista sin cortar con puntos suspensivos
-// dos veces. el titulo se recorta al guardarlo, no al pintarlo
 const tituloMaximo = 80
 
-// HilosWeb devuelve las conversaciones web del dueno, la mas reciente primero.
 func (r *RepoAgente) HilosWeb(ctx context.Context, ownerID string, limite int) ([]HiloWeb, error) {
 	if limite <= 0 || limite > 200 {
 		limite = 60
@@ -96,10 +79,6 @@ func (r *RepoAgente) HilosWeb(ctx context.Context, ownerID string, limite int) (
 	return salida, filas.Err()
 }
 
-// ResumenConversaciones da dos datos que el agente necesita en cada turno:
-// cuantas conversaciones web tiene el dueno y como se llama la que esta
-// leyendo. van en la misma consulta porque una sin la otra no sirve: «tienes 3»
-// sin decir cual es deja al agente sin saber donde esta.
 func (r *RepoAgente) ResumenConversaciones(ctx context.Context, ownerID string, hiloID int64) (int, string, error) {
 	if ownerID == "" {
 		ownerID = "dueno"
@@ -116,7 +95,6 @@ func (r *RepoAgente) ResumenConversaciones(ctx context.Context, ownerID string, 
 	return total, titulo, nil
 }
 
-// HiloWebReciente devuelve el hilo web mas reciente del dueno, sin crearlo.
 func (r *RepoAgente) HiloWebReciente(ctx context.Context, ownerID string) (modelos.Hilo, bool, error) {
 	if ownerID == "" {
 		ownerID = "dueno"
@@ -136,8 +114,6 @@ func (r *RepoAgente) HiloWebReciente(ctx context.Context, ownerID string) (model
 	return h, true, nil
 }
 
-// HiloWebPorUUID resuelve el hilo que pide la interfaz. el uuid es lo unico
-// que se expone: el bigint es la clave interna.
 func (r *RepoAgente) HiloWebPorUUID(ctx context.Context, ownerID, id string) (modelos.Hilo, bool, error) {
 	if ownerID == "" {
 		ownerID = "dueno"
@@ -159,9 +135,6 @@ func (r *RepoAgente) HiloWebPorUUID(ctx context.Context, ownerID, id string) (mo
 	return h, true, nil
 }
 
-// AsegurarHiloWeb devuelve el hilo web mas reciente y, si no hay ninguno, lo
-// crea. es el punto de entrada de todo lo que no sabe de que conversacion
-// habla: la primera peticion del dia no puede quedarse sin hilo.
 func (r *RepoAgente) AsegurarHiloWeb(ctx context.Context, ownerID string) (modelos.Hilo, error) {
 	h, ok, err := r.HiloWebReciente(ctx, ownerID)
 	if err != nil {
@@ -173,8 +146,6 @@ func (r *RepoAgente) AsegurarHiloWeb(ctx context.Context, ownerID string) (model
 	return r.CrearHiloWeb(ctx, ownerID, "")
 }
 
-// CrearHiloWeb abre una conversacion nueva. nace sin titulo: lo pone el primer
-// mensaje del dueno, porque un "Conversacion 3" no dice nada en la lista.
 func (r *RepoAgente) CrearHiloWeb(ctx context.Context, ownerID, titulo string) (modelos.Hilo, error) {
 	if ownerID == "" {
 		ownerID = "dueno"
@@ -186,8 +157,6 @@ func (r *RepoAgente) CrearHiloWeb(ctx context.Context, ownerID, titulo string) (
 		ownerID, recortarTitulo(titulo)))
 }
 
-// TitularSiFalta pone el nombre de la conversacion a partir del primer mensaje
-// del dueno. si ya tiene titulo no lo pisa: renombrar a mano manda.
 func (r *RepoAgente) TitularSiFalta(ctx context.Context, hiloID int64, texto string) error {
 	titulo := recortarTitulo(texto)
 	if titulo == "" {
@@ -199,16 +168,11 @@ func (r *RepoAgente) TitularSiFalta(ctx context.Context, hiloID int64, texto str
 	return err
 }
 
-// TocarHilo sube el hilo al principio de la lista. se llama al escribir y al
-// responder: la lista ordena por lo ultimo que paso, no por lo ultimo que
-// escribio el dueno.
 func (r *RepoAgente) TocarHilo(ctx context.Context, hiloID int64) error {
 	_, err := r.pool.Exec(ctx, `update hilos set actualizado = now() where id = $1`, hiloID)
 	return err
 }
 
-// RenombrarHilo cambia el nombre de una conversacion. vacio no vale: una
-// conversacion sin nombre no se puede encontrar en la lista.
 func (r *RepoAgente) RenombrarHilo(ctx context.Context, ownerID, id, titulo string) (bool, error) {
 	titulo = recortarTitulo(titulo)
 	if titulo == "" {
@@ -227,8 +191,6 @@ func (r *RepoAgente) RenombrarHilo(ctx context.Context, ownerID, id, titulo stri
 	return etiqueta.RowsAffected() > 0, nil
 }
 
-// MarcarHiloLeido pone el cursor de lectura en ahora. lo que llegue despues
-// sera lo que la lista marque como sin leer.
 func (r *RepoAgente) MarcarHiloLeido(ctx context.Context, ownerID, id string) (bool, error) {
 	parseado, err := uuid.Parse(strings.TrimSpace(id))
 	if err != nil {
@@ -243,11 +205,6 @@ func (r *RepoAgente) MarcarHiloLeido(ctx context.Context, ownerID, id string) (b
 	return etiqueta.RowsAffected() > 0, nil
 }
 
-// BorrarHilo elimina una conversacion y todo lo que cuelga de ella.
-//
-// primero se cancelan los turnos pendientes: si se borra el hilo con un turno
-// en cola, el drenaje se queda con un turno huerfano. cancelar es lo honesto,
-// no dejar que el agente conteste a una conversacion que ya no existe.
 func (r *RepoAgente) BorrarHilo(ctx context.Context, ownerID, id string) (bool, error) {
 	hilo, ok, err := r.HiloWebPorUUID(ctx, ownerID, id)
 	if err != nil || !ok {
@@ -265,8 +222,6 @@ func (r *RepoAgente) BorrarHilo(ctx context.Context, ownerID, id string) (bool, 
 	return etiqueta.RowsAffected() > 0, nil
 }
 
-// scanHilo lee una fila de hilos en el modelo. el chat_jid va con coalesce en
-// las consultas: un hilo web lo tiene nulo y escanear null en un string rompe.
 func scanHilo(fila pgx.Row) (modelos.Hilo, error) {
 	var h modelos.Hilo
 	err := fila.Scan(&h.ID, &h.UUID, &h.OwnerID, &h.ChatJID, &h.Canal,
@@ -274,15 +229,12 @@ func scanHilo(fila pgx.Row) (modelos.Hilo, error) {
 	return h, err
 }
 
-// recortarTitulo deja el titulo en una linea: la lista no puede tener saltos
-// de linea ni un nombre de tres pantallas.
 func recortarTitulo(texto string) string {
 	linea := strings.Join(strings.Fields(texto), " ")
 	if len(linea) <= tituloMaximo {
 		return linea
 	}
 	corte := tituloMaximo
-	// no cortar una palabra por la mitad si hay un espacio cerca
 	if i := strings.LastIndex(linea[:corte], " "); i > corte-20 {
 		corte = i
 	}

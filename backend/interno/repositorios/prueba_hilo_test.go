@@ -8,8 +8,6 @@ import (
 	"ros/backend/interno/repositorios"
 )
 
-// TestHiloWebNoNecesitaWhatsApp: el chat de la interfaz abre hilo sin
-// ningun chat de whatsapp vinculado, y su turno se entrega por web.
 func TestHiloWebNoNecesitaWhatsApp(t *testing.T) {
 	pool := abrirPool(t)
 	ctx := context.Background()
@@ -45,7 +43,6 @@ func TestHiloWebNoNecesitaWhatsApp(t *testing.T) {
 	}
 }
 
-// TestHiloDeWhatsAppSigueSiendoCanal: un jid real no se confunde con web.
 func TestHiloDeWhatsAppSigueSiendoCanal(t *testing.T) {
 	if repositorios.CanalDeJID("51999@s.whatsapp.net") != modelos.CanalWhatsApp {
 		t.Error("un jid con @ debe ser whatsapp")

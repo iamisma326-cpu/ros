@@ -1,8 +1,3 @@
-// prueba de integracion contra la base real.
-//
-// se salta si no hay DATABASE_URL, asi que no rompe `go test ./...` en un
-// entorno sin base. cuando la hay, comprueba lo que un mock no puede: que el
-// SQL de la cola, el idempotente y el reclamo funcionan de verdad.
 package repositorios_test
 
 import (
@@ -17,12 +12,6 @@ import (
 	"ros/backend/interno/repositorios"
 )
 
-// duenoDePrueba es el dueño de los hilos que crea este archivo.
-//
-// NO puede ser "dueno": el servidor en produccion drena la cola cada 2
-// segundos y, si comparte dueño, reclama estos turnos, los ejecuta de verdad
-// contra el modelo y les sobrescribe el coste. el sintoma era un test que
-// media 0.0004 cuando habia insertado 0.25.
 const duenoDePrueba = "dueno-prueba"
 
 func abrirPool(t *testing.T) *pgxpool.Pool {
@@ -46,12 +35,10 @@ func abrirPool(t *testing.T) *pgxpool.Pool {
 	return pool
 }
 
-// el chat de prueba se borra al terminar, para no dejar basura en la base real.
 func limpiarChat(t *testing.T, pool *pgxpool.Pool, chatJID string) {
 	t.Helper()
 	ctx := context.Background()
 	t.Cleanup(func() {
-		// borrar el hilo arrastra turnos y eventos por las foreign keys
 		_, _ = pool.Exec(ctx, `delete from hilos where chat_jid = $1`, chatJID)
 	})
 }
@@ -69,7 +56,6 @@ func TestColaDeTurnosContraLaBase(t *testing.T) {
 		t.Fatalf("no pude crear el hilo: %v", err)
 	}
 
-	// 1. encolar
 	id, nuevo, err := repo.Encolar(ctx, modelos.Turno{
 		HiloID: hilo.ID, Origen: "mensaje", SourceID: "wamid.1", Instruccion: "hola",
 	})
@@ -80,7 +66,6 @@ func TestColaDeTurnosContraLaBase(t *testing.T) {
 		t.Fatalf("el turno no se creo: id=%d nuevo=%v", id, nuevo)
 	}
 
-	// 2. el mismo mensaje no crea otro turno (whatsapp reenvia al reconectar)
 	_, nuevo2, err := repo.Encolar(ctx, modelos.Turno{
 		HiloID: hilo.ID, Origen: "mensaje", SourceID: "wamid.1", Instruccion: "hola",
 	})
@@ -91,7 +76,6 @@ func TestColaDeTurnosContraLaBase(t *testing.T) {
 		t.Error("el mismo mensaje creo un turno duplicado")
 	}
 
-	// 3. reclamar
 	turnos, err := repo.Reclamar(ctx, hilo.ID)
 	if err != nil {
 		t.Fatalf("no pude reclamar: %v", err)
@@ -103,7 +87,6 @@ func TestColaDeTurnosContraLaBase(t *testing.T) {
 		t.Errorf("estado=%q, queria running", turnos[0].Estado)
 	}
 
-	// 4. reclamar otra vez no devuelve nada: ya esta corriendo
 	otra, err := repo.Reclamar(ctx, hilo.ID)
 	if err != nil {
 		t.Fatalf("el segundo reclamo fallo: %v", err)
@@ -112,7 +95,6 @@ func TestColaDeTurnosContraLaBase(t *testing.T) {
 		t.Errorf("reclame %d turnos de mas", len(otra))
 	}
 
-	// 5. cerrar
 	turnos[0].Estado = modelos.TurnoHecho
 	turnos[0].Respuesta = "listo"
 	turnos[0].TokensEntrada = 100
@@ -122,14 +104,12 @@ func TestColaDeTurnosContraLaBase(t *testing.T) {
 		t.Fatalf("no pude cerrar: %v", err)
 	}
 
-	// 6. el turno cerrado ya no esta en la cola
 	_, hay, err := repo.SiguientePendiente(ctx, duenoDePrueba)
 	if err != nil {
 		t.Fatalf("no pude mirar la cola: %v", err)
 	}
-	_ = hay // puede haber otros turnos reales; solo importa que este no falle
+	_ = hay
 
-	// 7. eventos
 	if err := repo.AnotarEvento(ctx, modelos.EventoTurno{
 		TurnoID: id, Tipo: modelos.EventoHerramienta, Herramienta: "send_message",
 		Contenido: "enviado",
@@ -138,12 +118,6 @@ func TestColaDeTurnosContraLaBase(t *testing.T) {
 	}
 }
 
-// la cola no puede tocar los turnos de otro dueño.
-//
-// sin este filtro, el servidor en produccion (que drena cada 2 segundos)
-// reclamaba los turnos que insertaban los tests de integracion, los ejecutaba
-// de verdad contra el modelo y les sobrescribia el coste. el sintoma era un
-// test que media 0.0004 cuando habia insertado 0.25.
 func TestLaColaNoTomaTurnosDeOtroDueno(t *testing.T) {
 	pool := abrirPool(t)
 	repo := repositorios.NuevoRepoAgente(pool)
@@ -163,7 +137,6 @@ func TestLaColaNoTomaTurnosDeOtroDueno(t *testing.T) {
 		t.Fatalf("no pude encolar: %v", err)
 	}
 
-	// el dueno real no debe ver ese turno
 	hiloID, hay, err := repo.SiguientePendiente(ctx, duenoDePrueba)
 	if err != nil {
 		t.Fatalf("no pude mirar la cola: %v", err)
@@ -172,7 +145,6 @@ func TestLaColaNoTomaTurnosDeOtroDueno(t *testing.T) {
 		t.Fatal("la cola devolvio un turno de otro dueño")
 	}
 
-	// el dueno correcto si lo ve
 	hiloA, hayA, err := repo.SiguientePendiente(ctx, dueno)
 	if err != nil {
 		t.Fatalf("no pude mirar la cola ajena: %v", err)
@@ -182,7 +154,6 @@ func TestLaColaNoTomaTurnosDeOtroDueno(t *testing.T) {
 	}
 }
 
-// el chat de un hilo se resuelve al ejecutar, no al encolar.
 func TestChatDeHilo(t *testing.T) {
 	pool := abrirPool(t)
 	repo := repositorios.NuevoRepoAgente(pool)
@@ -205,7 +176,6 @@ func TestChatDeHilo(t *testing.T) {
 	}
 }
 
-// la memoria se guarda, se lee y no duplica la nota activa.
 func TestMemoriaContraLaBase(t *testing.T) {
 	pool := abrirPool(t)
 	repo := repositorios.NuevoRepoAgente(pool)
@@ -224,7 +194,6 @@ func TestMemoriaContraLaBase(t *testing.T) {
 		t.Fatalf("no pude guardar: %v", err)
 	}
 
-	// la misma nota activa no se puede duplicar
 	_, err = pool.Exec(ctx, `
 		insert into memoria (owner_id, area, slug, texto)
 		values ($2, 'preferencias', $1, 'otra')`, slug, duenoDePrueba)
@@ -247,7 +216,6 @@ func TestMemoriaContraLaBase(t *testing.T) {
 	}
 }
 
-// un slug con forma invalida lo rechaza la base, no el codigo.
 func TestSlugInvalidoLoRechazaLaBase(t *testing.T) {
 	pool := abrirPool(t)
 	ctx := context.Background()
@@ -257,7 +225,6 @@ func TestSlugInvalidoLoRechazaLaBase(t *testing.T) {
 		values ($2, 'preferencias', 'Con Mayusculas', 'x')`, duenoDePrueba)
 	if err == nil {
 		t.Fatal("la base deberia rechazar el slug")
-		// limpiar por si acaso
 	}
 }
 

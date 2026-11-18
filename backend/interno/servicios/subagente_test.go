@@ -9,8 +9,6 @@ import (
 	"time"
 )
 
-// un encargo corre aparte: su propia conversación, sus herramientas, y devuelve
-// solo lo que averiguó.
 func TestUnEncargoCorreAparteYDevuelveSuRespuesta(t *testing.T) {
 	llm := &llmFalso{respuestas: []RespuestaLLM{
 		{Llamadas: []LlamadaHerramienta{{ID: "s1", Nombre: "buscar"}}},
@@ -43,11 +41,9 @@ func TestUnEncargoCorreAparteYDevuelveSuRespuesta(t *testing.T) {
 	if !visto.EsSubagente {
 		t.Error("el encargo se armo como turno normal")
 	}
-	// sus herramientas se ejecutaron de verdad, dentro del encargo
 	if len(ej.llamadas) != 1 || ej.llamadas[0] != "buscar" {
 		t.Errorf("el encargo no uso sus herramientas: %v", ej.llamadas)
 	}
-	// y el encargo queda en la traza del turno, para poder depurarlo
 	var anotado bool
 	for _, e := range a.Repo.(*repoFalso).eventos {
 		if e.Herramienta == "subagente" {
@@ -59,7 +55,6 @@ func TestUnEncargoCorreAparteYDevuelveSuRespuesta(t *testing.T) {
 	}
 }
 
-// el encargo no puede dejar el turno esperando al dueño ni entregarle nada.
 func TestElEncargoNoHablaConElDueno(t *testing.T) {
 	var visto ContextoHerramientas
 	a := &Agente{
@@ -83,7 +78,6 @@ func TestElEncargoNoHablaConElDueno(t *testing.T) {
 	}
 }
 
-// un encargo que se atasca contesta con lo que tenga, no se queda mudo.
 func TestUnEncargoAtascadoContestaIgual(t *testing.T) {
 	vueltas := make([]RespuestaLLM, 0, 20)
 	for i := 0; i < 20; i++ {
@@ -110,7 +104,6 @@ func TestUnEncargoAtascadoContestaIgual(t *testing.T) {
 	}
 }
 
-// los encargos de una misma vuelta van a la vez: es para lo que existen.
 func TestLosEncargosDeUnaVueltaVanALaVez(t *testing.T) {
 	var ahora, maximo int32
 	ej := &ejecutorFalsoConcurrencia{llamadas: func() {
@@ -141,8 +134,6 @@ func TestLosEncargosDeUnaVueltaVanALaVez(t *testing.T) {
 	}
 }
 
-// todo lo que no es un encargo va en orden: dos escrituras a la vez sobre los
-// mismos datos del dueño no las pidió nadie.
 func TestLoQueNoEsEncargoVaEnOrden(t *testing.T) {
 	var ahora, maximo int32
 	ej := &ejecutorFalsoConcurrencia{llamadas: func() {
@@ -167,7 +158,6 @@ func TestLoQueNoEsEncargoVaEnOrden(t *testing.T) {
 	}
 }
 
-// ejecutorFalsoConcurrencia avisa cuando se le llama y cuenta solapamientos.
 type ejecutorFalsoConcurrencia struct {
 	llamadas func()
 	mu       sync.Mutex

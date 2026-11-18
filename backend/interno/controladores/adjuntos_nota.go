@@ -1,9 +1,3 @@
-// la nota que ve el modelo cuando el dueno manda archivos.
-//
-// el modelo no abre archivos: lo que no va en el texto, no lo ve. asi que los
-// adjuntos se traducen a texto: los de tipo texto se pegan enteros (hasta un
-// tope) y del resto se dice nombre, tipo y tamano. las imagenes se anuncian sin
-// fingir que se ven: ros todavia no manda imagenes al modelo.
 package controladores
 
 import (
@@ -15,11 +9,8 @@ import (
 	"ros/backend/interno/repositorios"
 )
 
-// topeAdjuntoEnPrompt es lo maximo que se pega de un archivo de texto. mas que
-// eso no cabe en la ventana util y empuja fuera la conversacion.
 const topeAdjuntoEnPrompt = 20_000
 
-// esTexto dice si el archivo se puede pegar tal cual.
 func esTexto(mime string) bool {
 	return strings.HasPrefix(mime, "text/") ||
 		mime == "application/json" ||
@@ -28,7 +19,6 @@ func esTexto(mime string) bool {
 		mime == "application/csv"
 }
 
-// notaDeAdjuntos arma el bloque que se añade a la instruccion del turno.
 func (c *ControladorInterfaz) notaDeAdjuntos(ctx context.Context, adjuntos []repositorios.Adjunto) string {
 	if len(adjuntos) == 0 {
 		return ""
@@ -61,7 +51,6 @@ func (c *ControladorInterfaz) notaDeAdjuntos(ctx context.Context, adjuntos []rep
 	return b.String()
 }
 
-// tamanoLegible es el tamano como lo lee una persona, no en bytes.
 func tamanoLegible(bytes int64) string {
 	switch {
 	case bytes >= 1<<20:

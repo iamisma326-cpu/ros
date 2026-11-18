@@ -1,11 +1,3 @@
-// nombres: rellena contacts.nombre para que la bandeja no muestre jids.
-//
-// hay dos fuentes y el orden importa:
-//  1. whatsmeow_contacts, que whatsapp ya sincroniza y cuesta cero
-//  2. preguntar al servidor, que solo hace falta para grupos y canales
-//
-// el nombre se cachea en contacts porque preguntarlo en cada carga de la
-// bandeja seria una ida a whatsapp por cada fila.
 package servicios
 
 import (
@@ -22,8 +14,6 @@ type ServicioNombres struct {
 	Repo *repositorios.RepoNombres
 	WA   canal.Transporte
 
-	// evita repetir la pregunta cuando llegan varios mensajes seguidos del
-	// mismo grupo antes de que el primero termine
 	mu       sync.Mutex
 	pregunta map[string]bool
 }
@@ -32,28 +22,24 @@ func NuevoServicioNombres(repo *repositorios.RepoNombres, wa canal.Transporte) *
 	return &ServicioNombres{Repo: repo, WA: wa, pregunta: make(map[string]bool)}
 }
 
-// Asegurar intenta poner nombre a un chat. Nunca devuelve error al llamador
-// del mensaje: un chat sin nombre se pinta con su jid, que es feo pero no roto.
 func (s *ServicioNombres) Asegurar(ctx context.Context, jid string) {
 	if jid == "" || s.Repo == nil {
 		return
 	}
 	if s.Repo.NombreGuardado(ctx, jid) != "" {
-		return // ya tiene nombre
+		return
 	}
 
-	// primero lo gratis
 	if nombre := s.Repo.NombreDeWhatsmeow(ctx, jid); nombre != "" {
 		s.guardar(ctx, jid, nombre)
 		return
 	}
 
-	// solo grupos y canales llegan aqui
 	if !esGrupal(jid) {
 		return
 	}
 	if !s.reclamar(jid) {
-		return // otro ya lo esta preguntando
+		return
 	}
 	defer s.liberar(jid)
 
@@ -68,8 +54,6 @@ func (s *ServicioNombres) Asegurar(ctx context.Context, jid string) {
 	s.guardar(ctx, jid, nombre)
 }
 
-// Rellenar recorre los chats grupales sin nombre. Se llama al arrancar y
-// desde un endpoint, para no esperar a que llegue un mensaje nuevo.
 func (s *ServicioNombres) Rellenar(ctx context.Context) (int, error) {
 	pendientes, err := s.Repo.SinNombre(ctx, 200)
 	if err != nil {
@@ -115,8 +99,6 @@ func (s *ServicioNombres) liberar(jid string) {
 	delete(s.pregunta, jid)
 }
 
-// esGrupal distingue grupo y canal de persona. whatsmeow usa los mismos
-// sufijos que whatsapp web.
 func esGrupal(jid string) bool {
 	return strings.HasSuffix(jid, "@g.us") || strings.HasSuffix(jid, "@newsletter")
 }

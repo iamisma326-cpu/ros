@@ -1,16 +1,3 @@
-// subagente: repartir el trabajo en frentes independientes.
-//
-// por qué existe: un turno tiene un presupuesto de vueltas y una sola
-// conversación. si el dueño pide «mira estas tres tiendas y dime cuál conviene»,
-// las tres lecturas son independientes y hacerlas de una en una gasta tres
-// vueltas del mismo presupuesto y llena el contexto de cosas que solo hacían
-// falta para comparar al final.
-//
-// el modelo llama a esta herramienta varias veces en la misma vuelta; el bucle
-// las corre a la vez y le devuelve un resultado por encargo. es el `subagent` de
-// nod (src/runtime/tools.ts:288), sin navegador propio: aquí el subagente usa
-// las mismas herramientas y los mismos datos del dueño, pero su propia
-// conversación.
 package herramientas
 
 import (
@@ -22,21 +9,15 @@ import (
 	"sync"
 )
 
-// maximoSubagentes acota el reparto de un turno. cada uno es un turno propio,
-// así que pasarse de aquí es gastar sin que nadie lo haya pedido.
 const maximoSubagentes = 4
 
-// encargoPedido es un encargo dentro de una lista.
 type encargoPedido struct {
 	Encargo string `json:"encargo"`
 	Nombre  string `json:"nombre"`
 }
 
-// CorredorSubagente corre un encargo aislado y devuelve su respuesta final.
-// lo cumple servicios.Agente.
 type CorredorSubagente func(ctx context.Context, encargo string) (string, error)
 
-// contadorSubagentes cuenta los que lleva el turno, para no pasar del tope.
 type contadorSubagentes struct {
 	mu     sync.Mutex
 	hechos int
@@ -52,10 +33,6 @@ func (c *contadorSubagentes) llevar() error {
 	return nil
 }
 
-// RegistrarSubagente añade subagente.
-//
-// no se registra dentro de un subagente: un encargo no reparte encargos, o el
-// turno se vuelve un árbol sin fondo.
 func RegistrarSubagente(r *Registro, ctx *Contexto) {
 	if ctx.CorrerSubagente == nil || ctx.EsSubagente {
 		return
@@ -96,8 +73,6 @@ func herramientaSubagente(ctx *Contexto, contador *contadorSubagentes) Herramien
 				return "", fmt.Errorf("no entendi los argumentos: %w", err)
 			}
 
-			// una lista es la forma de repartir de verdad: un modelo que solo
-			// sabe mandar UNA llamada por vuelta también consigue paralelismo
 			if len(in.Encargos) > 0 {
 				return repartir(c, ctx, contador, in.Encargos)
 			}
@@ -124,7 +99,6 @@ func herramientaSubagente(ctx *Contexto, contador *contadorSubagentes) Herramien
 	}
 }
 
-// repartir corre varios encargos a la vez y los devuelve con su nombre.
 func repartir(c context.Context, ctx *Contexto, contador *contadorSubagentes, encargos []encargoPedido) (string, error) {
 	salidas := make([]string, len(encargos))
 	errores := make([]error, len(encargos))

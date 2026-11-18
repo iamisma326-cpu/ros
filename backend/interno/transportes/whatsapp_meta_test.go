@@ -1,5 +1,3 @@
-// transporte meta: envio y estado. se usa un graph falso para no salir a
-// internet ni necesitar credenciales reales.
 package transportes
 
 import (
@@ -14,7 +12,6 @@ import (
 	"ros/backend/interno/canal"
 )
 
-// graphFalso imita POST /{version}/{id}/messages y devuelve un wamid.
 func graphFalso(t *testing.T, codigo int, respuesta string, visto *map[string]any) *httptest.Server {
 	t.Helper()
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -49,7 +46,6 @@ func TestEnviarMandaTextoYDevuelveElID(t *testing.T) {
 		t.Fatalf("id=%q", id)
 	}
 
-	// la ruta tiene que ser la de graph, con la version y el id del numero
 	if ruta, _ := visto["__ruta"].(string); ruta != "/v21.0/1234/messages" {
 		t.Errorf("ruta=%q", ruta)
 	}
@@ -59,7 +55,6 @@ func TestEnviarMandaTextoYDevuelveElID(t *testing.T) {
 	if visto["messaging_product"] != "whatsapp" {
 		t.Errorf("messaging_product=%v", visto["messaging_product"])
 	}
-	// el destinatario va sin sufijo y sin "+"
 	if visto["to"] != "51934707514" {
 		t.Errorf("to=%v", visto["to"])
 	}
@@ -69,7 +64,6 @@ func TestEnviarMandaTextoYDevuelveElID(t *testing.T) {
 	}
 }
 
-// un error de graph debe traer el cuerpo: sin el, depurar es a ciegas.
 func TestEnviarErrorDeGraphTraeElMotivo(t *testing.T) {
 	srv := graphFalso(t, 400, `{"error":{"message":"numero invalido"}}`, nil)
 	defer srv.Close()
@@ -89,7 +83,6 @@ func TestEnviarErrorDeGraphTraeElMotivo(t *testing.T) {
 	}
 }
 
-// un jid sin digitos no se puede enviar: mejor error claro que una llamada.
 func TestEnviarJIDInvalido(t *testing.T) {
 	m := NuevoWhatsAppMeta(ConfigMeta{TokenAcceso: "T", IDNumero: "1"})
 	if _, err := m.Enviar(context.Background(), "algo@lid", "x"); err == nil {
@@ -100,7 +93,6 @@ func TestEnviarJIDInvalido(t *testing.T) {
 	}
 }
 
-// respuesta sin messages[0].id no es un exito silencioso.
 func TestEnviarRespuestaSinID(t *testing.T) {
 	srv := graphFalso(t, 200, `{"messages":[]}`, nil)
 	defer srv.Close()
@@ -111,7 +103,6 @@ func TestEnviarRespuestaSinID(t *testing.T) {
 	}
 }
 
-// arrancar sin credenciales falla al arrancar, no al primer mensaje.
 func TestArrancarSinCredenciales(t *testing.T) {
 	if err := NuevoWhatsAppMeta(ConfigMeta{}).Arrancar(context.Background()); err == nil {
 		t.Fatal("sin token deberia fallar")
@@ -122,7 +113,6 @@ func TestArrancarSinCredenciales(t *testing.T) {
 	}
 }
 
-// con credenciales queda vinculado y conectado: en meta no hay qr.
 func TestArrancarMarcaVinculado(t *testing.T) {
 	m := NuevoWhatsAppMeta(ConfigMeta{TokenAcceso: "T", IDNumero: "1"})
 	if err := m.Arrancar(context.Background()); err != nil {
@@ -134,7 +124,6 @@ func TestArrancarMarcaVinculado(t *testing.T) {
 	}
 }
 
-// Empujar entrega al canal y deja de hacerlo tras Detener.
 func TestEmpujarYDetener(t *testing.T) {
 	m := NuevoWhatsAppMeta(ConfigMeta{TokenAcceso: "T", IDNumero: "1"})
 	_ = m.Arrancar(context.Background())
@@ -159,7 +148,6 @@ func TestEmpujarTrasDetener(t *testing.T) {
 	}
 }
 
-// NombreChat no aplica en meta: devuelve "" para que la bandeja caiga al numero.
 func TestNombreChatMetaDevuelveVacio(t *testing.T) {
 	m := NuevoWhatsAppMeta(ConfigMeta{})
 	nombre, err := m.NombreChat(context.Background(), "120363410887782001@g.us")
@@ -171,7 +159,6 @@ func TestNombreChatMetaDevuelveVacio(t *testing.T) {
 	}
 }
 
-// canalEventoPrueba arma un evento minimo para los tests de Empujar.
 func canalEventoPrueba(jid string) canal.Evento {
 	return canal.Evento{
 		Tipo:      canal.EventoMensaje,

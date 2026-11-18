@@ -8,7 +8,6 @@ import (
 	"ros/backend/interno/servicios"
 )
 
-// TestElCatalogoEsValido: una entrada rota se ve aqui, no al pulsar conectar.
 func TestElCatalogoEsValido(t *testing.T) {
 	if len(servicios.Catalogo) == 0 {
 		t.Fatal("el catalogo esta vacio")
@@ -20,7 +19,6 @@ func TestElCatalogoEsValido(t *testing.T) {
 	}
 }
 
-// TestNoHaySlugsRepetidos: dos apps con el mismo slug se pisan.
 func TestNoHaySlugsRepetidos(t *testing.T) {
 	vistos := map[string]bool{}
 	for _, s := range servicios.SlugsDelCatalogo() {
@@ -31,7 +29,6 @@ func TestNoHaySlugsRepetidos(t *testing.T) {
 	}
 }
 
-// TestLosEndpointsSonHTTPS: los tokens no viajan en claro.
 func TestLosEndpointsSonHTTPS(t *testing.T) {
 	for _, a := range servicios.Catalogo {
 		for _, crudo := range []string{a.Endpoint, a.Autorizar, a.Token, a.Revocar} {
@@ -50,7 +47,6 @@ func TestLosEndpointsSonHTTPS(t *testing.T) {
 	}
 }
 
-// TestN8nYOutlookQuedanFuera: el plan los excluye de v1 y esto lo fija.
 func TestN8nYOutlookQuedanFuera(t *testing.T) {
 	for _, fuera := range []string{"n8n", "outlook"} {
 		if _, ok := servicios.AppPorSlug(fuera); ok {
@@ -59,7 +55,6 @@ func TestN8nYOutlookQuedanFuera(t *testing.T) {
 	}
 }
 
-// TestLasNueveDeNodEstan: cuatro mcp + cinco directas.
 func TestLasNueveDeNodEstan(t *testing.T) {
 	esperadas := []string{
 		"gmail", "googlecalendar", "googledrive", "notion",
@@ -75,11 +70,6 @@ func TestLasNueveDeNodEstan(t *testing.T) {
 	}
 }
 
-// TestGoogleDirectoPideOffline: sin access_type=offline no hay refresh_token y
-// la integracion muere a la hora. es el error numero uno con google.
-//
-// el catalogo no guarda ese parametro porque lo pone el cliente; lo que este
-// test fija es que las apps directas de google son las que lo necesitan.
 func TestGoogleDirectoPideOffline(t *testing.T) {
 	for _, a := range servicios.Catalogo {
 		if a.Transporte != servicios.TransporteDirecto {
@@ -88,14 +78,12 @@ func TestGoogleDirectoPideOffline(t *testing.T) {
 		if !strings.Contains(a.Autorizar, "accounts.google.com") {
 			continue
 		}
-		// estas son las que exigen el camino offline
 		if a.Token == "" {
 			t.Errorf("%s no tiene endpoint de canje", a.Slug)
 		}
 	}
 }
 
-// TestAppPorSlugNoDistingueMayusculas ni espacios.
 func TestAppPorSlugNoDistingueMayusculas(t *testing.T) {
 	if _, ok := servicios.AppPorSlug("  GMAIL  "); !ok {
 		t.Error("no se encontro gmail con mayusculas y espacios")

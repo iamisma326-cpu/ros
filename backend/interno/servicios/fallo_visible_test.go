@@ -1,5 +1,3 @@
-// un turno fallado tiene que dejar algo en el hilo: el dueño no ve la columna
-// `error` de la base, ve la conversación.
 package servicios
 
 import (
@@ -8,9 +6,6 @@ import (
 	"testing"
 )
 
-// TestElFalloSeCuentaEnCastellano: el motivo interno no se le enseña crudo.
-//
-// "el agente cerro el turno sin decir nada (turno 125)" en un chat es ruido.
 func TestElFalloSeCuentaEnCastellano(t *testing.T) {
 	casos := []struct {
 		motivo   string
@@ -37,7 +32,6 @@ func TestElFalloSeCuentaEnCastellano(t *testing.T) {
 	}
 }
 
-// TestUnFalloRaroLlevaElMotivoTecnico: sin el, no se puede rastrear despues.
 func TestUnFalloRaroLlevaElMotivoTecnico(t *testing.T) {
 	texto := textoDeFallo(errors.New("dial tcp 10.0.0.1:5432: connect: connection refused"))
 	if !strings.Contains(texto, "dial tcp") {
@@ -48,7 +42,6 @@ func TestUnFalloRaroLlevaElMotivoTecnico(t *testing.T) {
 	}
 }
 
-// TestUnFalloMuyLargoSeRecorta: el chat no es un log.
 func TestUnFalloMuyLargoSeRecorta(t *testing.T) {
 	texto := textoDeFallo(errors.New(strings.Repeat("ñ", 5000)))
 	if len([]rune(texto)) > 260 {
@@ -59,7 +52,6 @@ func TestUnFalloMuyLargoSeRecorta(t *testing.T) {
 	}
 }
 
-// TestSinErrorNoHayNadaQueContar: no inventar avisos en turnos buenos.
 func TestSinErrorNoHayNadaQueContar(t *testing.T) {
 	if texto := textoDeFallo(nil); texto != "" {
 		t.Errorf("con err nil devolvio %q", texto)

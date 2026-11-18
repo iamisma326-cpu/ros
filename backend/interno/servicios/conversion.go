@@ -1,5 +1,3 @@
-// conversion: traduce el evento del transporte al modelo guardable.
-// aqui se decide que se descarta (estados, recibos) y que entra en la base.
 package servicios
 
 import (
@@ -9,12 +7,6 @@ import (
 	"ros/backend/interno/modelos"
 )
 
-// AEntrada devuelve el mensaje listo para guardar y si merece guardarse.
-// escrituras, recibos y mensajes vacios no van a la base.
-//
-// desde que hay media, un mensaje sin texto **si** se guarda si trae adjunto:
-// una foto sin pie antes se perdia para siempre. lo que sigue descartandose es
-// un mensaje sin texto y sin adjunto, que no aporta nada.
 func AEntrada(ev canal.Evento) (modelos.Mensaje, bool) {
 	if ev.Tipo != canal.EventoMensaje {
 		return modelos.Mensaje{}, false
@@ -26,8 +18,6 @@ func AEntrada(ev canal.Evento) (modelos.Mensaje, bool) {
 		return modelos.Mensaje{}, false
 	}
 
-	// una foto con pie trae las dos cosas: el texto va a "texto" y la
-	// referencia al archivo a "caption", igual que hace el historial
 	tipo := "texto"
 	if ev.TieneMedia() {
 		tipo = string(ev.MediaTipo)
@@ -45,10 +35,6 @@ func AEntrada(ev canal.Evento) (modelos.Mensaje, bool) {
 	}, true
 }
 
-// AMedia construye la fila de wa_media de un evento, si trae adjunto.
-//
-// no descarga nada: solo guarda la metadata. los bytes se piden despues, cuando
-// alguien abre el archivo.
 func AMedia(ev canal.Evento) (modelos.Media, bool) {
 	if !ev.TieneMedia() {
 		return modelos.Media{}, false

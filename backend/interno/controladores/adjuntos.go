@@ -1,14 +1,3 @@
-// adjuntos: subir un archivo al chat y volver a bajarlo.
-//
-// reglas que no son obvias:
-//
-//   - el tope de 25 MB se comprueba antes de leer el cuerpo entero, con
-//     MaxBytesReader; un archivo de 2 GB no debe llegar a la base
-//   - el nombre se recorta a su base: un nombre con "../" no puede elegir
-//     dónde se guarda porque aquí no hay rutas, pero sí se muestra tal cual en
-//     la interfaz
-//   - el tipo lo decide el archivo, no el cliente: si dice text/html se sirve
-//     como text/plain, para que abrirlo en una pestaña no ejecute nada
 package controladores
 
 import (
@@ -26,16 +15,13 @@ import (
 	"ros/backend/interno/repositorios"
 )
 
-// topeAdjunto es el mismo límite que anuncia la interfaz al elegir el archivo.
 const topeAdjunto = 25 << 20
 
-// ControladorAdjuntos sirve /api/uploads y /api/artifacts.
 type ControladorAdjuntos struct {
 	Repo    *repositorios.RepoAdjuntos
 	OwnerID string
 }
 
-// Rutas registra los endpoints de adjuntos.
 func (c *ControladorAdjuntos) Rutas(r chi.Router) {
 	r.Post("/api/uploads", c.Subir)
 	r.Post("/api/uploads/renew", c.Renovar)
@@ -50,7 +36,6 @@ func (c *ControladorAdjuntos) dueno() string {
 	return c.OwnerID
 }
 
-// artefactoUI es el Artifact del contrato: lo que el chat pinta como tarjeta.
 func artefactoUI(a repositorios.Adjunto) map[string]any {
 	return map[string]any{
 		"id":       a.UUID,
@@ -61,7 +46,6 @@ func artefactoUI(a repositorios.Adjunto) map[string]any {
 	}
 }
 
-// Subir sirve POST /api/uploads (multipart, campo `file`).
 func (c *ControladorAdjuntos) Subir(w http.ResponseWriter, r *http.Request) {
 	if c.Repo == nil {
 		escribirError(w, http.StatusServiceUnavailable, "los adjuntos no estan configurados")
@@ -112,8 +96,6 @@ func (c *ControladorAdjuntos) Subir(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusCreated, artefactoUI(guardado))
 }
 
-// Renovar sirve POST /api/uploads/renew: la interfaz lo llama al reabrir un
-// borrador con adjuntos y espera de vuelta los que siguen existiendo.
 func (c *ControladorAdjuntos) Renovar(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		IDs []string `json:"ids"`
@@ -138,7 +120,6 @@ func (c *ControladorAdjuntos) Renovar(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, salida)
 }
 
-// Bajar sirve GET /api/artifacts/{id}: el archivo, con su tipo.
 func (c *ControladorAdjuntos) Bajar(w http.ResponseWriter, r *http.Request) {
 	if c.Repo == nil {
 		escribirError(w, http.StatusServiceUnavailable, "los adjuntos no estan configurados")
@@ -152,7 +133,6 @@ func (c *ControladorAdjuntos) Bajar(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", a.MIME)
 	w.Header().Set("Content-Disposition", "inline; filename=\""+a.Nombre+"\"")
-	// es del dueno y va por la cookie: nada de cache compartida
 	w.Header().Set("Cache-Control", "private, max-age=600")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Length", strconv.Itoa(len(datos)))
@@ -160,7 +140,6 @@ func (c *ControladorAdjuntos) Bajar(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(datos)
 }
 
-// Borrar quita un adjunto que el dueno ya no quiere.
 func (c *ControladorAdjuntos) Borrar(w http.ResponseWriter, r *http.Request) {
 	if c.Repo == nil {
 		escribirError(w, http.StatusServiceUnavailable, "los adjuntos no estan configurados")
@@ -178,8 +157,6 @@ func (c *ControladorAdjuntos) Borrar(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
-// nombreSeguro se queda con la base del nombre y le quita los caracteres que
-// romperian la cabecera Content-Disposition.
 func nombreSeguro(nombre string) string {
 	nombre = path.Base(strings.ReplaceAll(nombre, "\\", "/"))
 	nombre = strings.Map(func(r rune) rune {
@@ -199,9 +176,6 @@ func nombreSeguro(nombre string) string {
 	return nombre
 }
 
-// mimeSeguro usa el tipo que detecta el contenido y cae al que declaro el
-// cliente. html y svg se degradan a texto: abrirlos en una pestaña no debe
-// ejecutar nada que venga de un archivo subido.
 func mimeSeguro(nombre string, datos []byte, declarado string) string {
 	tipo := http.DetectContentType(datos)
 	if i := strings.Index(tipo, ";"); i > 0 {
@@ -220,8 +194,6 @@ func mimeSeguro(nombre string, datos []byte, declarado string) string {
 			tipo = base
 		}
 	}
-	// html y svg se degradan a texto: abrirlos en una pestaña no debe ejecutar
-	// nada que venga de un archivo subido
 	if tipo == "text/html" || tipo == "image/svg+xml" || tipo == "application/xhtml+xml" {
 		return "text/plain; charset=utf-8"
 	}

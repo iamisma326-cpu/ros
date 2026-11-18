@@ -1,14 +1,9 @@
-// avisos por preferences: lo minimo para no repetir un aviso cada dia.
 package repositorios
 
 import (
 	"context"
 )
 
-// AvisoTopeEnviado dice si ya se aviso hoy del tope de gasto.
-//
-// la fecha se guarda con el dia del dueño, no el del servidor: si se guardara
-// en GMT el aviso se repetiria o se perderia cada noche.
 func (r *RepoAgente) AvisoTopeEnviado(ctx context.Context, clave, zona string) (bool, error) {
 	var hoy string
 	err := r.pool.QueryRow(ctx,
@@ -17,18 +12,16 @@ func (r *RepoAgente) AvisoTopeEnviado(ctx context.Context, clave, zona string) (
 		return false, err
 	}
 
-	// valor es jsonb: se guarda la fecha como cadena json
 	var guardado string
 	err = r.pool.QueryRow(ctx,
 		`select trim(both '"' from valor::text) from preferences where clave = $1`,
 		clave).Scan(&guardado)
 	if err != nil {
-		return false, nil // sin aviso previo: no es un error
+		return false, nil
 	}
 	return guardado == hoy, nil
 }
 
-// MarcarAvisoTope apunta que hoy ya se aviso.
 func (r *RepoAgente) MarcarAvisoTope(ctx context.Context, clave, zona string) error {
 	_, err := r.pool.Exec(ctx, `
 		insert into preferences (clave, valor, actualizada)

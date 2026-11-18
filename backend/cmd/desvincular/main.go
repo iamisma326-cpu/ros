@@ -1,10 +1,3 @@
-// desvincula el numero de whatsapp.
-//
-// borra la sesion guardada en la base y pide a whatsapp que quite este
-// dispositivo de la lista de dispositivos vinculados. despues hay que
-// vincular de nuevo con el QR.
-//
-//	DATABASE_URL_NEON=... go run ./cmd/desvincular
 package main
 
 import (
@@ -20,7 +13,6 @@ import (
 	waLog "go.mau.fi/whatsmeow/util/log"
 )
 
-// registrar el driver pgx como "pgx" para database/sql
 var _ = stdlib.GetDefaultDriver
 
 func main() {
@@ -77,14 +69,12 @@ func main() {
 		cliente.Disconnect()
 	}
 
-	// borrar el estado local: sin esto, al arrancar volveria a conectar solo
 	if err := cliente.Store.Delete(ctx); err != nil {
 		fmt.Printf("no pude borrar el estado local: %v\n", err)
 		os.Exit(1)
 	}
 	fmt.Println("estado local borrado")
 
-	// comprobar que no queda ninguna sesion
 	otro, err := almacen.GetFirstDevice(ctx)
 	if err != nil {
 		fmt.Printf("FALLO GetFirstDevice final: %v\n", err)

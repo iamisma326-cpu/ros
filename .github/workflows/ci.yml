@@ -37,16 +37,12 @@ jobs:
         working-directory: backend
         run: go vet ./...
 
-      # las migraciones se aplican al arrancar el servidor, asi que se arranca
-      # un segundo y se corta: deja el esquema listo para los tests
       - name: Migrar
         working-directory: backend
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/ros_test?sslmode=disable
           TOKEN_CRM: token-de-prueba
         run: |
-          # whatsmeow crea sus tablas al conectar (sqlstore.New). En CI no hay
-          # sesion de WhatsApp, asi que se cargan desde el esquema versionado.
           psql "$DATABASE_URL" -q -f interno/repositorios/esquema-whatsmeow/whatsmeow.sql
           go run ./cmd/servidor &
           servidor=$!
@@ -61,7 +57,6 @@ jobs:
         working-directory: backend
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/ros_test?sslmode=disable
-        # -p 1 porque los tests comparten la base
         run: go test -p 1 ./...
 
   web:

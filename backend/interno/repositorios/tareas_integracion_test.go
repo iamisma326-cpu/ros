@@ -1,8 +1,3 @@
-// tareas y observaciones contra la base real (fase 6.9).
-//
-// lo que un mock no puede probar: que la migracion 0007 entre, que el check
-// de origen acepte los tres valores, y que "la ultima observacion" sea de
-// verdad la ultima cuando hay varias.
 package repositorios_test
 
 import (
@@ -14,7 +9,6 @@ import (
 	"ros/backend/interno/repositorios"
 )
 
-// TestLaTareaSeCreaYSeCierra comprueba el ciclo entero de una tarea.
 func TestLaTareaSeCreaYSeCierra(t *testing.T) {
 	pool := abrirPool(t)
 	repo := repositorios.NuevoRepoAgente(pool)
@@ -57,7 +51,6 @@ func TestLaTareaSeCreaYSeCierra(t *testing.T) {
 	if cerrada.Estado != modelos.TareaHecha {
 		t.Errorf("no quedo hecha: %q", cerrada.Estado)
 	}
-	// sin fecha de cierre, una tarea hecha no se distingue de una vieja
 	if cerrada.Cerrada == nil {
 		t.Error("cerrar deberia rellenar la fecha de cierre")
 	}
@@ -71,16 +64,11 @@ func TestLaTareaSeCreaYSeCierra(t *testing.T) {
 	}
 }
 
-// TestLaUltimaObservacionEsLaUltima comprueba que se lee la mas reciente.
-//
-// si el orden estuviera por id en vez de por fecha, una observacion vieja
-// guardada tarde se leeria como la actual y la vigilancia compararia mal.
 func TestLaUltimaObservacionEsLaUltima(t *testing.T) {
 	pool := abrirPool(t)
 	repo := repositorios.NuevoRepoAgente(pool)
 	ctx := context.Background()
 
-	// una programacion de verdad: la tabla tiene foreign key contra hilos
 	hilo, err := repo.HiloDeChat(ctx, duenoDePrueba, "observaciones@s.whatsapp.net")
 	if err != nil {
 		t.Fatalf("no pude asegurar el hilo: %v", err)
@@ -120,7 +108,6 @@ func TestLaUltimaObservacionEsLaUltima(t *testing.T) {
 		t.Errorf("valor inesperado: %q", anterior.Valor)
 	}
 
-	// una clave que nunca se observo no es un error: es la primera vez
 	_, hay, err = repo.UltimaObservacion(ctx, prog, "otra-clave")
 	if err != nil {
 		t.Fatalf("una clave nueva no deberia dar error: %v", err)

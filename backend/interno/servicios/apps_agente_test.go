@@ -13,14 +13,12 @@ import (
 	"ros/backend/interno/servicios"
 )
 
-// adaptadorDePrueba arma el adaptador con almacen en memoria.
 func adaptadorDePrueba(t *testing.T, almacen *almacenEnMemoria) (*servicios.AdaptadorApps, *servicios.ServicioApps) {
 	t.Helper()
 	s := servicioDePrueba(t, almacen)
 	return &servicios.AdaptadorApps{Servicio: s, Almacen: almacen}, s
 }
 
-// conectarDeja lista la conexión con sus tokens cifrados.
 func conectarDeja(t *testing.T, almacen *almacenEnMemoria, s *servicios.ServicioApps, slug string, tokens servicios.Tokens) modelos.Conexion {
 	t.Helper()
 	app, _ := servicios.AppPorSlug(slug)
@@ -38,14 +36,12 @@ func conectarDeja(t *testing.T, almacen *almacenEnMemoria, s *servicios.Servicio
 	}
 	almacen.conexiones = append(almacen.conexiones, c)
 
-	// las herramientas que el servidor expuso al conectar
 	almacen.tools[app.Endpoint] = []modelos.HerramientaDescubierta{
 		{RedirectURI: app.Endpoint, Nombre: "leer"},
 	}
 	return c
 }
 
-// TestListarAppsDelTurnoTraeLoConectado.
 func TestListarAppsDelTurnoTraeLoConectado(t *testing.T) {
 	almacen := nuevoAlmacen()
 	a, s := adaptadorDePrueba(t, almacen)
@@ -64,8 +60,6 @@ func TestListarAppsDelTurnoTraeLoConectado(t *testing.T) {
 	if l[0].Cuenta != "yo@ejemplo.com" {
 		t.Errorf("la cuenta es %q", l[0].Cuenta)
 	}
-	// una app directa no publica `tools/list`: sus acciones vienen del codigo,
-	// y tienen que llegar al agente igual que las de un mcp
 	if len(l[0].Herramientas) != 5 {
 		t.Fatalf("esperaba 5 acciones de sheets, hay %d", len(l[0].Herramientas))
 	}
@@ -83,7 +77,6 @@ func TestListarAppsDelTurnoTraeLoConectado(t *testing.T) {
 	}
 }
 
-// TestLlamarAppUsaElTokenDescifrado.
 func TestLlamarAppUsaElTokenDescifrado(t *testing.T) {
 	almacen := nuevoAlmacen()
 	a, s := adaptadorDePrueba(t, almacen)
@@ -95,10 +88,6 @@ func TestLlamarAppUsaElTokenDescifrado(t *testing.T) {
 	}}
 	mcp, endpoint := llamador.cliente(t)
 	a.MCP = mcp
-	// se redirige la app ANTES de conectarla: conectarDeja guarda sus
-	// herramientas bajo el endpoint que la app tenga en ese momento
-	// una app mcp: las directas de google no pasan por el cliente mcp, tienen
-	// sus acciones en el catalogo
 	sustituirEndpoint(t, "notion", endpoint)
 	conectarDeja(t, almacen, s, "notion", servicios.Tokens{AccessToken: "tk-bueno"})
 
@@ -110,8 +99,6 @@ func TestLlamarAppUsaElTokenDescifrado(t *testing.T) {
 	}
 }
 
-// TestLlamarAppRechazaUnaAccionQueElServidorNoExpuso es lo que impide que el
-// modelo invente acciones.
 func TestLlamarAppRechazaUnaAccionQueElServidorNoExpuso(t *testing.T) {
 	almacen := nuevoAlmacen()
 	a, s := adaptadorDePrueba(t, almacen)
@@ -134,7 +121,6 @@ func TestLlamarAppRechazaUnaAccionQueElServidorNoExpuso(t *testing.T) {
 	}
 }
 
-// TestLlamarUnaAppQueNoEstaConectada.
 func TestLlamarUnaAppQueNoEstaConectada(t *testing.T) {
 	a, _ := adaptadorDePrueba(t, nuevoAlmacen())
 
@@ -143,7 +129,6 @@ func TestLlamarUnaAppQueNoEstaConectada(t *testing.T) {
 	}
 }
 
-// TestLlamarUnaAppQueNoExisteEnElCatalogo.
 func TestLlamarUnaAppQueNoExisteEnElCatalogo(t *testing.T) {
 	a, _ := adaptadorDePrueba(t, nuevoAlmacen())
 
@@ -152,15 +137,10 @@ func TestLlamarUnaAppQueNoExisteEnElCatalogo(t *testing.T) {
 	}
 }
 
-// TestRenovarElTokenVencidoAntesDeLlamar.
-//
-// el access token de google dura una hora: sin renovar, la integracion
-// "deja de funcionar" y el dueño no entiende por que.
 func TestRenovarElTokenVencidoAntesDeLlamar(t *testing.T) {
 	almacen := nuevoAlmacen()
 	a, s := adaptadorDePrueba(t, almacen)
 
-	// un servidor que hace de proveedor oauth Y de servidor mcp
 	renovaciones := 0
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.Header.Get("Content-Type"), "application/x-www-form-urlencoded") {
@@ -173,7 +153,6 @@ func TestRenovarElTokenVencidoAntesDeLlamar(t *testing.T) {
 			_, _ = w.Write([]byte(`{"access_token":"tk-nuevo","expires_in":3600}`))
 			return
 		}
-		// json-rpc: la llamada a la herramienta
 		var peticion struct {
 			ID int64 `json:"id"`
 		}
@@ -187,7 +166,6 @@ func TestRenovarElTokenVencidoAntesDeLlamar(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	// el mismo cliente http para el canje y para mcp
 	s.HTTP = srv.Client()
 	s.PermitirEndpointPrivado = true
 	a.MCP = &servicios.ClienteMCP{HTTP: srv.Client(), PermitirEndpointPrivado: true}
@@ -199,7 +177,6 @@ func TestRenovarElTokenVencidoAntesDeLlamar(t *testing.T) {
 	}}, servicios.Catalogo...)
 	t.Cleanup(func() { servicios.Catalogo = original })
 
-	// vencido hace un rato, con refresh token
 	conectarDeja(t, almacen, s, "prueba", servicios.Tokens{
 		AccessToken:  "tk-viejo",
 		RefreshToken: "refresco",
@@ -218,7 +195,6 @@ func TestRenovarElTokenVencidoAntesDeLlamar(t *testing.T) {
 	}
 }
 
-// TestUnTokenVencidoSinRefreshPideReconectar.
 func TestUnTokenVencidoSinRefreshPideReconectar(t *testing.T) {
 	almacen := nuevoAlmacen()
 	a, s := adaptadorDePrueba(t, almacen)
@@ -239,12 +215,10 @@ func TestUnTokenVencidoSinRefreshPideReconectar(t *testing.T) {
 	}
 }
 
-// clienteDeMentira simula el servidor mcp.
 type clienteDeMentira struct {
 	fn func(token, nombre string) (string, error)
 }
 
-// cliente devuelve el cliente mcp y el endpoint del servidor simulado.
 func (c *clienteDeMentira) cliente(t *testing.T) (*servicios.ClienteMCP, string) {
 	t.Helper()
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -275,7 +249,6 @@ func (c *clienteDeMentira) cliente(t *testing.T) (*servicios.ClienteMCP, string)
 	return &servicios.ClienteMCP{HTTP: srv.Client(), PermitirEndpointPrivado: true}, srv.URL
 }
 
-// sustituirEndpoint apunta una app del catalogo al servidor simulado.
 func sustituirEndpoint(t *testing.T, slug, endpoint string) {
 	t.Helper()
 	original := servicios.Catalogo

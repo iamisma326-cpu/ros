@@ -1,5 +1,3 @@
-// la puerta de produccion: sin /api/access la interfaz se queda para siempre
-// en "unauthorized" porque /api/dev/entrar esta apagado fuera de desarrollo.
 package controladores
 
 import (
@@ -79,7 +77,6 @@ func TestAccesoNoExponeElTokenEnLaRespuesta(t *testing.T) {
 	}
 }
 
-// /api/dev/entrar reparte el token sin pedirlo: solo puede existir en desarrollo
 func TestEntradaSinTokenSoloEnModoDev(t *testing.T) {
 	produccion := httptest.NewRequest(http.MethodPost, "/api/dev/entrar", nil)
 	grabador := httptest.NewRecorder()

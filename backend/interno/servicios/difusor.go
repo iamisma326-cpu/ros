@@ -1,5 +1,3 @@
-// difusor: reparte eventos a los clientes SSE conectados.
-// el envio nunca bloquea: si un cliente no lee, se le cierra.
 package servicios
 
 import (
@@ -26,7 +24,6 @@ func NuevoDifusor() *Difusor {
 	return &Difusor{clientes: make(map[*clienteSSE]struct{})}
 }
 
-// Suscribir devuelve el canal por el que llegaran los eventos ya serializados.
 func (d *Difusor) Suscribir() (<-chan []byte, func()) {
 	c := &clienteSSE{enviar: make(chan []byte, 32)}
 
@@ -45,13 +42,6 @@ func (d *Difusor) Suscribir() (<-chan []byte, func()) {
 	return c.enviar, baja
 }
 
-// Publicar reparte un evento a los clientes SSE conectados.
-//
-// el cuerpo va plano, sin el sobre {tipo, dato}: el React portado escucha
-// `data.type`, y envolverlo dejaba el mensaje sin `type` en el nivel de
-// arriba, asi que ningun handler respondia y la conversacion no se refrescaba
-// hasta recargar. si el dato no trae `type`, se le pone el del sobre para no
-// perder el discriminador de los eventos que no son de la interfaz.
 func (d *Difusor) Publicar(dif Difusion) {
 	cuerpo, err := json.Marshal(dif.Dato)
 	if err != nil {
@@ -71,13 +61,11 @@ func (d *Difusor) Publicar(dif Difusion) {
 		select {
 		case c.enviar <- cuerpo:
 		default:
-			// cliente lento: mejor cortarlo que frenar a whatsapp
 			slog.Warn("cliente SSE lento, lo doy de baja")
 		}
 	}
 }
 
-// conTipo deja el cuerpo con un `type` de primer nivel si no lo trae.
 func conTipo(cuerpo []byte, tipo string) []byte {
 	if tipo == "" {
 		return cuerpo
@@ -101,7 +89,6 @@ func conTipo(cuerpo []byte, tipo string) []byte {
 	return conTipoJSON
 }
 
-// NumeroClientes sirve para /api/estado
 func (d *Difusor) NumeroClientes() int {
 	d.mu.RLock()
 	defer d.mu.RUnlock()

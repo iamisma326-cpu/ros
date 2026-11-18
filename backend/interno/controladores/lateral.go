@@ -1,11 +1,3 @@
-// lateral: las pantallas de la barra lateral (memoria, tareas, programaciones).
-//
-// el react portado de nod pide estas rutas al abrir cada pantalla. sin ellas la
-// app carga, el chat funciona, y al pulsar "Memory" o "Tasks" da 404: parece
-// una app rota aunque el producto este bien.
-//
-// aqui se traduce cada tabla de ros al contrato que la interfaz ya espera
-// (shared/contracts.ts). no es una api nueva: es el mismo json que nod servia.
 package controladores
 
 import (
@@ -25,8 +17,7 @@ import (
 )
 
 type ControladorLateral struct {
-	Repo *repositorios.RepoAgente
-	// OwnerID es de quien son la memoria, las tareas y las programaciones
+	Repo    *repositorios.RepoAgente
 	OwnerID string
 }
 
@@ -36,9 +27,6 @@ func (c *ControladorLateral) Rutas(r chi.Router) {
 	r.Get("/api/tasks/{id}/commands", c.TareaComandos)
 	r.Post("/api/tasks/{id}/stop", c.DetenerTarea)
 
-	// las de escritura viven en una tabla para que una prueba pueda comprobar
-	// que siguen registradas: ya se perdieron una vez y el sintoma fue un 404
-	// con el texto generico, sin pista de que estaba pasando
 	for _, ruta := range c.rutasDeAgenda() {
 		r.Method(ruta.metodo, ruta.patron, ruta.maneja)
 	}
@@ -49,9 +37,6 @@ func (c *ControladorLateral) Rutas(r chi.Router) {
 	r.Get("/api/memory", c.Memoria)
 	r.Patch("/api/memory", c.PreferenciasMemoria)
 	r.Post("/api/memory/notes", c.CrearNota)
-	// la ruta de una nota es area/slug, dos segmentos: chi no casa una barra
-	// dentro de un solo parametro, y pedirla codificada (%2F) no la matchea
-	// tampoco. se declaran los dos segmentos por separado
 	r.Patch("/api/memory/notes/{area}/{slug}", c.EditarNota)
 	r.Delete("/api/memory/notes/{area}/{slug}", c.BorrarNota)
 	r.Post("/api/memory/notes/{area}/{slug}/archive", c.ArchivarNota)
@@ -68,9 +53,6 @@ func (c *ControladorLateral) dueno() string {
 	return "dueno"
 }
 
-// --- tareas ---
-
-// tareaUI es una tarea como la pinta la pantalla de tareas.
 type tareaUI struct {
 	ID          string   `json:"id"`
 	Title       string   `json:"title"`
@@ -90,11 +72,6 @@ type tareaUI struct {
 	BrowserHand bool     `json:"browserHandoff,omitempty"`
 }
 
-// estadoTareaUI traduce el estado interno al vocabulario de la interfaz.
-//
-// la interfaz conoce open | working | done | failed | cancelled. los estados de
-// ros (pendiente | haciendo | hecha | abandonada) van en español y sin
-// traduccion la pantalla pintaria todas las tareas iguales.
 func estadoTareaUI(estado string) string {
 	switch estado {
 	case modelos.TareaHecha:
@@ -154,19 +131,13 @@ func (c *ControladorLateral) TareaDetalle(w http.ResponseWriter, r *http.Request
 	})
 }
 
-// TareaComandos: ros todavia no ejecuta comandos de workspace. se responde
-// lista vacia y no 404, para que la pantalla no se rompa al abrir el detalle.
 func (c *ControladorLateral) TareaComandos(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, map[string]any{"commands": []any{}})
 }
 
-// DetenerTarea: no hay nada que detener todavia (las tareas son registros, no
-// procesos). se responde ok para que el boton no de error.
 func (c *ControladorLateral) DetenerTarea(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, map[string]any{"stopped": false})
 }
-
-// --- programaciones ---
 
 type programacionUI struct {
 	ID                  string  `json:"id"`
@@ -195,8 +166,6 @@ func (c *ControladorLateral) Programaciones(w http.ResponseWriter, r *http.Reque
 
 	salida := make([]programacionUI, 0, len(filas))
 	for _, p := range filas {
-		// una ejecucion viva se marca en la lista para que la pantalla sepa
-		// que esa fila ya esta trabajando antes de que el dueno pulse otra vez
 		var activo *programacionActivaUI
 		if vivo, ok := activoDe(c, r, p.ID).(programacionActivaUI); ok {
 			activo = &vivo
@@ -218,7 +187,6 @@ type ejecucionUI struct {
 }
 
 func (c *ControladorLateral) Ejecuciones(w http.ResponseWriter, r *http.Request) {
-	// la pantalla pide /api/schedule-runs?scheduleId=7&limit=10
 	idTexto := strings.TrimSpace(r.URL.Query().Get("scheduleId"))
 	if idTexto == "" {
 		escribirJSON(w, http.StatusOK, []any{})
@@ -236,7 +204,6 @@ func (c *ControladorLateral) Ejecuciones(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	// el titulo se resuelve una vez, no por ejecucion
 	nombre := ""
 	if p, errP := c.Repo.ProgramacionPorID(r.Context(), id); errP == nil {
 		nombre = p.Nombre
@@ -280,11 +247,6 @@ func estadoEjecucionUI(resultado string) string {
 	}
 	return "queued"
 }
-
-// --- memoria ---
-//
-// la pantalla de memoria pide una sola foto con las cinco areas y sus notas.
-// no hay una ruta por area: se manda todo junto y la pantalla agrupa.
 
 type notaUI struct {
 	Path       string  `json:"path"`
@@ -333,14 +295,10 @@ func (c *ControladorLateral) Memoria(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// PreferenciasMemoria acepta los ajustes de la pantalla y los ignora.
-// cambiar el cuerpo no es un fallo: la interfaz manda el objeto entero y
-// espera 200.
 func (c *ControladorLateral) PreferenciasMemoria(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
-// CrearNota guarda una nota con area y titulo.
 func (c *ControladorLateral) CrearNota(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Area    string `json:"area"`
@@ -382,8 +340,6 @@ func (c *ControladorLateral) CrearNota(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// EditarNota: la ruta llega como /api/memory/notes/<area>/<slug>, que chi
-// entrega en {path}.
 func (c *ControladorLateral) EditarNota(w http.ResponseWriter, r *http.Request) {
 	area, slug, ok := c.areaYSlug(w, r)
 	if !ok {
@@ -399,8 +355,6 @@ func (c *ControladorLateral) EditarNota(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	// el titulo nuevo es el slug nuevo: se archiva la vieja y se guarda la
-	// nueva, porque el slug es la identidad de la nota
 	if in.Title != "" && slugDeTitulo(in.Title) != slug {
 		nuevoSlug := slugDeTitulo(in.Title)
 		if _, err := c.Repo.GuardarMemoria(r.Context(), modelos.Memoria{
@@ -447,7 +401,6 @@ func (c *ControladorLateral) ArchivarNota(w http.ResponseWriter, r *http.Request
 	c.BorrarNota(w, r)
 }
 
-// RestaurarNota devuelve una nota archivada a su area.
 func (c *ControladorLateral) RestaurarNota(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Paths []string `json:"paths"`
@@ -474,7 +427,6 @@ func (c *ControladorLateral) RestaurarNota(w http.ResponseWriter, r *http.Reques
 	escribirJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
-// OlvidarNota borra de verdad una nota archivada.
 func (c *ControladorLateral) OlvidarNota(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Paths []string `json:"paths"`
@@ -501,7 +453,6 @@ func (c *ControladorLateral) OlvidarNota(w http.ResponseWriter, r *http.Request)
 	escribirJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
-// ExportarMemoria devuelve un markdown con toda la memoria viva.
 func (c *ControladorLateral) ExportarMemoria(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	var b strings.Builder
@@ -527,7 +478,6 @@ func (c *ControladorLateral) ExportarMemoria(w http.ResponseWriter, r *http.Requ
 	_, _ = w.Write([]byte(b.String()))
 }
 
-// ImportarMemoria acepta la lista de notas que devuelve la exportacion.
 func (c *ControladorLateral) ImportarMemoria(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Notes []struct {
@@ -565,10 +515,6 @@ func (c *ControladorLateral) ImportarMemoria(w http.ResponseWriter, r *http.Requ
 	escribirJSON(w, http.StatusOK, map[string]any{"imported": guardadas})
 }
 
-// --- utilidades ---
-
-// areaYSlug lee /api/memory/notes/<area>/<slug>. van como dos segmentos
-// porque chi no casa una barra dentro de un solo parametro.
 func (c *ControladorLateral) areaYSlug(w http.ResponseWriter, r *http.Request) (string, string, bool) {
 	area := chi.URLParam(r, "area")
 	slug := chi.URLParam(r, "slug")
@@ -587,10 +533,6 @@ func partirRuta(ruta string) (string, string, bool) {
 	return partes[0], partes[1], true
 }
 
-// slugDeTitulo hace un slug estable: minusculas, sin acentos, con guiones.
-//
-// el slug es la identidad de la nota, asi que dos titulos que difieran solo en
-// mayusculas o tildes tienen que dar el mismo, o se duplicarian.
 func slugDeTitulo(titulo string) string {
 	sustituciones := map[rune]rune{
 		'á': 'a', 'é': 'e', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ü': 'u', 'ñ': 'n',
@@ -608,7 +550,6 @@ func slugDeTitulo(titulo string) string {
 			b.WriteRune(r)
 			guion = false
 		default:
-			// un solo guion seguido, y nunca al principio
 			if !guion && b.Len() > 0 {
 				b.WriteByte('-')
 				guion = true
@@ -635,14 +576,8 @@ func idDeTexto(s string) (int64, error) {
 	return id, nil
 }
 
-// silenciar context si algun dia sobra
 var _ = context.Background
 
-// VistaPreviaProgramacion sirve POST /api/schedules/{id}/preview.
-//
-// la pantalla de programaciones pregunta, antes de guardar, cuándo tocaría la
-// próxima vez. el cálculo es el mismo que usa el planificador (ProximaToca), así
-// que la vista previa no puede contradecir lo que va a pasar de verdad.
 func (c *ControladorLateral) VistaPreviaProgramacion(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Cron     string `json:"cron"`
@@ -663,7 +598,6 @@ func (c *ControladorLateral) VistaPreviaProgramacion(w http.ResponseWriter, r *h
 	}
 	ahora := time.Now().UTC()
 
-	// de una sola vez: la fecha que mandó la pantalla, si todavía no pasó
 	if strings.TrimSpace(in.RunAt) != "" {
 		momento, err := time.Parse(time.RFC3339, in.RunAt)
 		if err != nil {
@@ -695,10 +629,6 @@ func (c *ControladorLateral) VistaPreviaProgramacion(w http.ResponseWriter, r *h
 	escribirJSON(w, http.StatusOK, map[string]any{"nextRun": proxima.UTC().Format(time.RFC3339)})
 }
 
-// ---------------------------------------------------------------- agenda
-
-// rutaAgenda es una ruta de escritura de la agenda con su metodo, para que el
-// registro y la prueba miren la misma lista.
 type rutaAgenda struct {
 	metodo string
 	patron string
@@ -714,13 +644,6 @@ func (c *ControladorLateral) rutasDeAgenda() []rutaAgenda {
 	}
 }
 
-//
-// lo que sigue es lo que la pantalla pedia y nadie contestaba: crear, editar,
-// borrar y lanzar una programacion a mano. sin estas rutas la agenda se veia
-// pero no se podia tocar, y "Ejecutar ahora" daba 404 con el texto generico
-// "No se pudo completar la solicitud".
-
-// entradaProgramacion es lo que manda el editor. nil en el patch = no tocar.
 type entradaProgramacion struct {
 	Title            *string `json:"title"`
 	Prompt           *string `json:"prompt"`
@@ -732,10 +655,6 @@ type entradaProgramacion struct {
 	ExpectedRevision *int64  `json:"expectedRevision"`
 }
 
-// resolverTiempos valida la forma y devuelve tipo, cron, fecha y proxima.
-//
-// se valida aqui, al guardar, y no al ejecutar: un cron invalido debe verse en
-// la pantalla, no en un log de madrugada.
 func resolverTiempos(kind, cron, runAt, zona string, ahora time.Time) (tipo, cronLimpio string,
 	fecha *time.Time, proxima time.Time, mensaje string) {
 
@@ -786,7 +705,6 @@ func textoDe(valor *string) string {
 	return strings.TrimSpace(*valor)
 }
 
-// programacionAUI traduce una fila a lo que espera shared/contracts.ts.
 func programacionAUI(p modelos.Programacion, activo *programacionActivaUI) programacionUI {
 	tipo := "recurring"
 	var cron *string
@@ -821,7 +739,6 @@ type programacionActivaUI struct {
 	Status string `json:"status"`
 }
 
-// estadoDelTurno traduce un turno vivo a los tres estados de activeRun.
 func estadoDelTurno(estado string) (string, bool) {
 	switch estado {
 	case "queued", "running", "esperando":
@@ -830,10 +747,6 @@ func estadoDelTurno(estado string) (string, bool) {
 	return "", false
 }
 
-// estadoTurnoUI traduce cualquier estado de turno al vocabulario de la pantalla.
-//
-// hacian falta los finales: un turno terminado sin esto se quedaba en "En cola"
-// para siempre, porque la fila de la ejecucion solo guarda que se programo.
 func estadoTurnoUI(estado string) (string, bool) {
 	switch estado {
 	case "queued":
@@ -852,7 +765,6 @@ func estadoTurnoUI(estado string) (string, bool) {
 	return "", false
 }
 
-// CrearProgramacion sirve POST /api/schedules.
 func (c *ControladorLateral) CrearProgramacion(w http.ResponseWriter, r *http.Request) {
 	var in entradaProgramacion
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10)).Decode(&in); err != nil {
@@ -887,8 +799,6 @@ func (c *ControladorLateral) CrearProgramacion(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	// una programacion nueva se cuelga de la conversacion mas reciente: es
-	// donde el dueno la va a buscar cuando el agente la ejecute
 	hilo, err := c.Repo.AsegurarHiloWeb(r.Context(), c.dueno())
 	if err != nil {
 		escribirError(w, http.StatusInternalServerError, "no pude abrir el chat: "+err.Error())
@@ -920,7 +830,6 @@ func (c *ControladorLateral) CrearProgramacion(w http.ResponseWriter, r *http.Re
 	escribirJSON(w, http.StatusCreated, programacionAUI(guardada, nil))
 }
 
-// EditarProgramacion sirve PATCH /api/schedules/{id}.
 func (c *ControladorLateral) EditarProgramacion(w http.ResponseWriter, r *http.Request) {
 	id, err := idDeTexto(chi.URLParam(r, "id"))
 	if err != nil {
@@ -973,8 +882,6 @@ func (c *ControladorLateral) EditarProgramacion(w http.ResponseWriter, r *http.R
 		edicion.Zona = &zona
 	}
 
-	// el horario cambia si mandan kind, cron, runAt o zona: la proxima se
-	// recalcula entera, porque un cron nuevo con la proxima vieja dispara a destiempo
 	recalcular := in.Cron != nil || in.RunAt != nil || in.Kind != nil || in.TimeZone != nil
 	if recalcular {
 		kind := ""
@@ -1018,7 +925,6 @@ func (c *ControladorLateral) EditarProgramacion(w http.ResponseWriter, r *http.R
 		}
 		edicion.Estado = &estado
 		if *in.Enabled && actual.Estado == modelos.ProgramacionTerminada {
-			// reanimar una que ya termino: si su hora pasó, se replanifica
 			if actual.Tipo == modelos.TipoUnaVez && !actual.Proxima.After(time.Now().UTC()) {
 				escribirError(w, http.StatusBadRequest,
 					"esa programación ya se ejecutó; crea una nueva con otra fecha")
@@ -1044,7 +950,6 @@ func (c *ControladorLateral) EditarProgramacion(w http.ResponseWriter, r *http.R
 	escribirJSON(w, http.StatusOK, programacionAUI(guardada, nil))
 }
 
-// BorrarProgramacion sirve DELETE /api/schedules/{id}.
 func (c *ControladorLateral) BorrarProgramacion(w http.ResponseWriter, r *http.Request) {
 	id, err := idDeTexto(chi.URLParam(r, "id"))
 	if err != nil {
@@ -1062,12 +967,6 @@ func (c *ControladorLateral) BorrarProgramacion(w http.ResponseWriter, r *http.R
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// EjecutarProgramacion sirve POST /api/schedules/{id}/run.
-//
-// lanzar a mano NO es lo mismo que esperar al reloj: el turno se encola igual
-// (asi pasa por el tope de gasto y por las herramientas como cualquier otro),
-// pero la proxima no se mueve. si el dueno la tenia a las 10:00, sigue a las
-// 10:00 aunque la mire ahora.
 func (c *ControladorLateral) EjecutarProgramacion(w http.ResponseWriter, r *http.Request) {
 	id, err := idDeTexto(chi.URLParam(r, "id"))
 	if err != nil {
@@ -1098,8 +997,6 @@ func (c *ControladorLateral) EjecutarProgramacion(w http.ResponseWriter, r *http
 		return
 	}
 
-	// reintento tras un timeout: si este requestId ya lanzo un turno, se
-	// devuelve ese y no se crea otro
 	if previo, existe, err := c.Repo.EjecucionManualPrevia(r.Context(), id, requestID); err == nil && existe {
 		escribirJSON(w, http.StatusOK, map[string]any{
 			"turnId":    fmt.Sprintf("%d", previo),
@@ -1135,8 +1032,6 @@ func (c *ControladorLateral) EjecutarProgramacion(w http.ResponseWriter, r *http
 		return
 	}
 	if !nuevo {
-		// el turno ya estaba: se devuelve ese en vez de inventar un error.
-		// pasa si el proceso se cayo justo entre encolar y apuntar
 		previo, existe, err := c.Repo.TurnoPorOrigen(r.Context(), p.HiloID, "manual:"+requestID)
 		if err != nil || !existe {
 			escribirError(w, http.StatusConflict, "esa ejecución ya estaba en cola")
@@ -1157,7 +1052,6 @@ func (c *ControladorLateral) EjecutarProgramacion(w http.ResponseWriter, r *http
 		Toca:           ahora,
 	}, requestID)
 	if err != nil {
-		// el turno ya existe: se apunta el fallo pero no se miente al dueno
 		escribirError(w, http.StatusInternalServerError,
 			"la ejecución se encoló pero no pude registrarla: "+err.Error())
 		return
@@ -1169,7 +1063,6 @@ func (c *ControladorLateral) EjecutarProgramacion(w http.ResponseWriter, r *http
 	})
 }
 
-// activoDe devuelve la ejecución viva de una programacion, o nil.
 func activoDe(c *ControladorLateral, r *http.Request, id int64) any {
 	turnoID, estado, hay, err := c.Repo.TurnoActivoDe(r.Context(), id)
 	if err != nil || !hay {

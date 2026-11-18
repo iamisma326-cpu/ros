@@ -1,4 +1,3 @@
-// bandeja: lecturas del inbox. nada escribe aquí.
 package controladores
 
 import (
@@ -15,8 +14,7 @@ import (
 type ControladorBandeja struct {
 	Bandeja  *servicios.ServicioBandeja
 	Mensajes *repositorios.RepoMensajes
-	// Nombres opcional: sin el, el endpoint de relleno responde 501
-	Nombres *servicios.ServicioNombres
+	Nombres  *servicios.ServicioNombres
 }
 
 func (c *ControladorBandeja) Rutas(r chi.Router) {
@@ -25,8 +23,6 @@ func (c *ControladorBandeja) Rutas(r chi.Router) {
 	r.Post("/api/nombres/rellenar", c.RellenarNombres)
 }
 
-// RellenarNombres pone nombre a los grupos y canales que ya estan en la base.
-// el arranque ya lo intenta solo; esto es para no esperar al siguiente deploy.
 func (c *ControladorBandeja) RellenarNombres(w http.ResponseWriter, r *http.Request) {
 	if c.Nombres == nil {
 		escribirError(w, http.StatusNotImplemented, "sin servicio de nombres")
@@ -42,8 +38,6 @@ func (c *ControladorBandeja) RellenarNombres(w http.ResponseWriter, r *http.Requ
 }
 
 func (c *ControladorBandeja) DelDia(w http.ResponseWriter, r *http.Request) {
-	// la zona sale de preferences, no de la URL: pasar un jid aquí hace
-	// abortar a Postgres con "time zone not recognized"
 	zona := r.URL.Query().Get("zona")
 	if zona == "" {
 		zona = "UTC"
@@ -58,9 +52,6 @@ func (c *ControladorBandeja) DelDia(w http.ResponseWriter, r *http.Request) {
 }
 
 func (c *ControladorBandeja) Hilo(w http.ResponseWriter, r *http.Request) {
-	// el jid lleva @ y llega codificado como %40. chi lo entrega tal cual
-	// viene en la ruta, sin decodificar, asi que hay que decodificarlo aqui
-	// o la consulta busca "243735216566499%40lid" y no encuentra nada.
 	jid, err := url.PathUnescape(chi.URLParam(r, "jid"))
 	if err != nil || jid == "" {
 		escribirError(w, http.StatusBadRequest, "jid invalido")

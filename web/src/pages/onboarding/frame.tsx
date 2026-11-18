@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import { MessageSquare } from '../../components/icons';
 import { onboardingSteps, type OnboardingStep } from '../../shared/onboarding';
-import { NodGlyph } from '../../components/motion';
+import { RousGlyph } from '../../components/motion';
 import { Button } from '../../components/ui';
 
 const stepNames: Record<OnboardingStep, string> = {
@@ -36,7 +36,7 @@ export function OnboardingFrame({
       {!welcome && (
         <header className="ob-header">
           <div className="ob-brand">
-            <NodGlyph mode="still" />
+            <RousGlyph mode="still" />
             <span>Rous ✨</span>
           </div>
           <div

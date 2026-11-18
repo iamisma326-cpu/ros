@@ -1,9 +1,3 @@
-// web_search: buscar en internet con Tavily.
-//
-// sin esta herramienta el agente solo sabe lo que se dijo en el chat y lo que
-// viene en el prompt: no puede responder "¿cómo está el dólar hoy?".
-// Tavily da 1.000 consultas al mes gratis; la llamada es una POST con la
-// clave y devuelve snippets ya limpios.
 package herramientas
 
 import (
@@ -20,32 +14,25 @@ import (
 )
 
 var (
-	urlTavily     = "https://api.tavily.com/search" // var para que los tests la cambien
+	urlTavily     = "https://api.tavily.com/search"
 	timeoutTavily = 15 * time.Second
-	menteRespTav  = int64(1) << 16 // 64 KB: suficiente para 8 resultados
+	menteRespTav  = int64(1) << 16
 )
 
-// resultadoTavily es un resultado del buscador.
 type resultadoTavily struct {
 	Title   string `json:"title"`
 	URL     string `json:"url"`
 	Content string `json:"content"`
 }
 
-// WebSearch es lo que web_search necesita: correr la búsqueda.
 type WebSearch interface {
 	BuscarWeb(ctx context.Context, query string, days int) (string, error)
 }
 
-// ClaveWebSearch lee la clave por turno: si el dueno la agrega en railway, el
-// próximo turno ya funciona sin redesplegar.
 func ClaveWebSearch() string {
 	return strings.TrimSpace(os.Getenv("TAVILY_API_KEY"))
 }
 
-// RegistrarWebSearch añade web_search si hay clave. sin clave no se registra:
-// el modelo no debe ver un boton que solo sabe reventar, y Tavily cobra por
-// consulta, así que que las herramientas visibles digan la verdad.
 func RegistrarWebSearch(r *Registro, p WebSearch) {
 	if p == nil {
 		return
@@ -78,7 +65,6 @@ func RegistrarWebSearch(r *Registro, p WebSearch) {
 	})
 }
 
-// Tavily es el proveedor por defecto.
 type Tavily struct {
 	Clave   string
 	Cliente *http.Client
@@ -88,7 +74,6 @@ func NuevoTavily(clave string) *Tavily {
 	return &Tavily{Clave: clave, Cliente: &http.Client{Timeout: timeoutTavily}}
 }
 
-// BuscarWeb manda la consulta y arma un texto compacto para el modelo.
 func (t *Tavily) BuscarWeb(ctx context.Context, query string, days int) (string, error) {
 	if strings.TrimSpace(t.Clave) == "" {
 		return "", errors.New("la búsqueda web no está configurada: falta TAVILY_API_KEY")

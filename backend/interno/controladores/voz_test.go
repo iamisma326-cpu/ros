@@ -16,8 +16,6 @@ func montarVoz() http.Handler {
 	return r
 }
 
-// sin proveedor se dice en el estado, no con un 404: el micrófono se esconde y
-// no queda un error pintado en el chat.
 func TestEstadoDeVozSinProveedor(t *testing.T) {
 	rec := httptest.NewRecorder()
 	montarVoz().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/speech", nil))
@@ -50,7 +48,6 @@ func TestEstadoDeVozSinProveedor(t *testing.T) {
 	}
 }
 
-// preparar y escuchar la muestra explican que falta el proveedor.
 func TestAccionesDeVozNoDisponibles(t *testing.T) {
 	for _, ruta := range []string{"/api/speech/prepare", "/api/speech/preview"} {
 		rec := httptest.NewRecorder()
@@ -61,7 +58,6 @@ func TestAccionesDeVozNoDisponibles(t *testing.T) {
 	}
 }
 
-// refrescar la lista no es un error: vuelve vacía y con el motivo.
 func TestRefrescarVocesSinProveedor(t *testing.T) {
 	rec := httptest.NewRecorder()
 	montarVoz().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/speech/voices/refresh", nil))
@@ -73,7 +69,6 @@ func TestRefrescarVocesSinProveedor(t *testing.T) {
 	}
 }
 
-// un modo de voz que no existe se rechaza.
 func TestModoDeVozInvalido(t *testing.T) {
 	rec := httptest.NewRecorder()
 	montarVoz().ServeHTTP(rec, httptest.NewRequest(http.MethodPatch, "/api/speech", strings.NewReader(`{"speechReply":"gritando"}`)))

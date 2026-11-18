@@ -1,8 +1,3 @@
-// media: servir un adjunto al navegador.
-//
-// la primera vez baja el archivo de whatsapp y lo guarda; las siguientes lo
-// saca de la base. el navegador recibe el Content-Type real para poder pintar
-// la foto o el reproductor de audio sin adivinar.
 package controladores
 
 import (
@@ -28,7 +23,6 @@ func (c *ControladorMedia) Rutas(r chi.Router) {
 	r.Get("/api/media/estado/resumen", c.Resumen)
 }
 
-// Servir devuelve los bytes del adjunto.
 func (c *ControladorMedia) Servir(w http.ResponseWriter, r *http.Request) {
 	jid, err := url.PathUnescape(chi.URLParam(r, "jid"))
 	if err != nil || jid == "" {
@@ -53,8 +47,6 @@ func (c *ControladorMedia) Servir(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, pgx.ErrNoRows):
 			escribirError(w, http.StatusNotFound, "no hay adjunto para ese mensaje")
 		default:
-			// el motivo real ayuda: "ya no lo tengo en memoria" es distinto de
-			// "whatsapp no contesta", y el usuario debe poder distinguirlos
 			escribirError(w, http.StatusBadGateway, err.Error())
 		}
 		return
@@ -67,15 +59,11 @@ func (c *ControladorMedia) Servir(w http.ResponseWriter, r *http.Request) {
 
 	tipo := m.MIME
 	if tipo == "" {
-		// sin mime, el navegador se niega a pintar ciertas cosas. binario es
-		// lo honesto cuando no sabemos
 		tipo = "application/octet-stream"
 	}
 	w.Header().Set("Content-Type", tipo)
 	w.Header().Set("Content-Length", strconv.Itoa(len(m.Contenido)))
-	// cache: una foto de whatsapp no cambia nunca, asi que se puede guardar
 	w.Header().Set("Cache-Control", "private, max-age=86400, immutable")
-	// nunca ejecutar como html: un documento subido no debe correr scripts
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if m.Nombre != "" {
 		w.Header().Set("Content-Disposition", "inline; filename*=UTF-8''"+url.PathEscape(m.Nombre))
@@ -85,7 +73,6 @@ func (c *ControladorMedia) Servir(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(m.Contenido)
 }
 
-// DelChat lista los adjuntos de un chat, sin bytes.
 func (c *ControladorMedia) DelChat(w http.ResponseWriter, r *http.Request) {
 	jid, err := url.PathUnescape(chi.URLParam(r, "jid"))
 	if err != nil || jid == "" {
@@ -112,8 +99,6 @@ func (c *ControladorMedia) DelChat(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, lista)
 }
 
-// Resumen dice cuantos adjuntos hay y cuantos faltan por bajar. sirve para ver
-// si el almacenamiento se esta yendo de las manos.
 func (c *ControladorMedia) Resumen(w http.ResponseWriter, r *http.Request) {
 	if c.Media == nil {
 		escribirError(w, http.StatusNotImplemented, "sin servicio de media")

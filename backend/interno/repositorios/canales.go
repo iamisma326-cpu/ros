@@ -1,5 +1,3 @@
-// repositorio de la configuracion de canales. no guarda la sesion de
-// whatsapp: eso lo hace whatsmeow en sus propias tablas.
 package repositorios
 
 import (
@@ -22,8 +20,6 @@ type RepoCanales struct{ pool *pgxpool.Pool }
 
 func NuevoRepoCanales(pool *pgxpool.Pool) *RepoCanales { return &RepoCanales{pool: pool} }
 
-// Obtener devuelve la configuracion o una vacia. no tener fila no es un error:
-// es un canal que nunca se configuro.
 func (r *RepoCanales) Obtener(ctx context.Context, proveedor string) (Canal, error) {
 	var c Canal
 	err := r.pool.QueryRow(ctx, `

@@ -1,4 +1,3 @@
-// las cuatro herramientas de programacion, contra un almacen de mentira.
 package herramientas
 
 import (
@@ -129,7 +128,6 @@ func TestCrearConCronMaloFalla(t *testing.T) {
 	if err == nil {
 		t.Fatal("deberia rechazar el cron")
 	}
-	// y no debe haber guardado nada
 	if len(p.creadas) != 0 {
 		t.Error("guardo una programacion con cron invalido")
 	}
@@ -189,7 +187,6 @@ func TestListarMuestraRevision(t *testing.T) {
 	if err != nil {
 		t.Fatalf("fallo: %v", err)
 	}
-	// sin la revision el modelo no puede editar sin pisar
 	if !strings.Contains(salida, "rev 3") {
 		t.Errorf("la salida no trae la revision: %q", salida)
 	}
@@ -213,7 +210,6 @@ func TestEditarConRevisionCorrecta(t *testing.T) {
 	}
 }
 
-// con una revision vieja no se pisa el cambio de otro.
 func TestEditarConRevisionViejaNoPisa(t *testing.T) {
 	p := nuevoProg()
 	p.porID[1] = modelos.Programacion{
@@ -259,7 +255,6 @@ func TestPausarYReanudar(t *testing.T) {
 	}
 }
 
-// el id puede llegar como numero o como texto.
 func TestIdComoTexto(t *testing.T) {
 	p := nuevoProg()
 	p.porID[3] = modelos.Programacion{ID: 3, HiloID: 7, Estado: modelos.ProgramacionActiva}
@@ -275,8 +270,6 @@ func TestIdComoTexto(t *testing.T) {
 	}
 }
 
-// sin hilo no se puede programar: una programacion sin chat no tiene a quien
-// hablarle.
 func TestSinHiloNoPrograma(t *testing.T) {
 	p := nuevoProg()
 	ctx := ctxProg(p)
@@ -291,7 +284,6 @@ func TestSinHiloNoPrograma(t *testing.T) {
 	}
 }
 
-// el registro de fase 6 tiene las catorce herramientas.
 func TestRegistroFase6Completo(t *testing.T) {
 	r := NuevoRegistro()
 	ctx := ctxProg(nuevoProg())

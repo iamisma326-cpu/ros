@@ -1,7 +1,3 @@
-// ask_user: el turno espera y la respuesta del cliente lo reanuda.
-//
-// el bug que esto arregla: antes la pregunta cerraba el turno y la respuesta
-// llegaba como un turno nuevo con un "la 2" suelto, sin la pregunta a la vista.
 package servicios_test
 
 import (
@@ -14,7 +10,6 @@ import (
 	"ros/backend/interno/servicios"
 )
 
-// duenoDePrueba vive en e2e_integracion_test.go (mismo paquete).
 func prepararHilo(t *testing.T, chat string) (*repositorios.RepoAgente, int64) {
 	t.Helper()
 	pool := abrirPool(t)
@@ -22,7 +17,6 @@ func prepararHilo(t *testing.T, chat string) (*repositorios.RepoAgente, int64) {
 
 	t.Cleanup(func() {
 		c := context.Background()
-		// dejar turnos 'running' bloquea el Reclamar de otros tests
 		_, _ = pool.Exec(c, `update turnos set estado='done' where estado='running'`)
 		_, _ = pool.Exec(c, `delete from turnos where hilo_id in (select id from hilos where chat_jid = $1)`, chat)
 		_, _ = pool.Exec(c, `delete from hilos where chat_jid = $1`, chat)
@@ -35,7 +29,6 @@ func prepararHilo(t *testing.T, chat string) (*repositorios.RepoAgente, int64) {
 	return repo, hilo.ID
 }
 
-// lo que pide el criterio §15.13: aguantar la respuesta sin cerrar el turno.
 func TestPreguntaDejaElTurnoEsperando(t *testing.T) {
 	chat := "test-espera-" + time.Now().Format("150405.000000") + "@s.whatsapp.net"
 	repo, hiloID := prepararHilo(t, chat)
@@ -47,7 +40,6 @@ func TestPreguntaDejaElTurnoEsperando(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// el turno se esta ejecutando cuando el modelo decide preguntar
 	if _, err := repo.Reclamar(ctx, hiloID); err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +52,6 @@ func TestPreguntaDejaElTurnoEsperando(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// el turno NO esta cerrado
 	viva, ok, err := repo.PreguntaViva(ctx, hiloID)
 	if err != nil {
 		t.Fatal(err)
@@ -82,7 +73,6 @@ func TestPreguntaDejaElTurnoEsperando(t *testing.T) {
 	}
 }
 
-// la respuesta del cliente reanuda el mismo turno, no crea otro.
 func TestRespuestaReanudaElMismoTurno(t *testing.T) {
 	chat := "test-reanuda-" + time.Now().Format("150405.000000") + "@s.whatsapp.net"
 	repo, hiloID := prepararHilo(t, chat)
@@ -103,7 +93,6 @@ func TestRespuestaReanudaElMismoTurno(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// el servicio recibe el mensaje del cliente
 	st := &servicios.ServicioTurnos{Repo: repo, OwnerID: duenoDePrueba}
 	nuevo, err := st.EncolarMensaje(ctx, chat, "wamid.resp", "la 2")
 	if err != nil {
@@ -113,7 +102,6 @@ func TestRespuestaReanudaElMismoTurno(t *testing.T) {
 		t.Error("no dijo que habia trabajo nuevo")
 	}
 
-	// el turno sigue siendo el mismo y esta corriendo otra vez
 	hubo, ok, err := repo.PreguntaViva(ctx, hiloID)
 	if err != nil {
 		t.Fatal(err)
@@ -131,7 +119,6 @@ func TestRespuestaReanudaElMismoTurno(t *testing.T) {
 	if estado != modelos.TurnoCorriendo {
 		t.Errorf("estado=%q, queria running", estado)
 	}
-	// la instruccion conserva lo de antes: el modelo sabe que estaba haciendo
 	if !contains(instruccion, "pide el catalogo") {
 		t.Errorf("se perdio la instruccion original: %q", instruccion)
 	}
@@ -139,7 +126,6 @@ func TestRespuestaReanudaElMismoTurno(t *testing.T) {
 		t.Errorf("no se añadio la respuesta: %q", instruccion)
 	}
 
-	// y no se creo un turno nuevo
 	var cuantos int
 	if err := repoQueryRow(t, ctx, repo,
 		`select count(*) from turnos where hilo_id = $1`, []any{hiloID}, &cuantos); err != nil {
@@ -150,7 +136,6 @@ func TestRespuestaReanudaElMismoTurno(t *testing.T) {
 	}
 }
 
-// una pregunta vieja no reanuda nada: se abandona y se abre turno nuevo.
 func TestPreguntaCaducadaNoReanuda(t *testing.T) {
 	chat := "test-caduca-" + time.Now().Format("150405.000000") + "@s.whatsapp.net"
 	repo, hiloID := prepararHilo(t, chat)
@@ -170,7 +155,6 @@ func TestPreguntaCaducadaNoReanuda(t *testing.T) {
 	}
 
 	pool := abrirPool(t)
-	// envejecer la pregunta: dos dias sin contestar
 	if _, err := pool.Exec(ctx, `
 		update turnos set esperando_desde = now() - interval '2 days' where id = $1`, id); err != nil {
 		t.Fatal(err)
@@ -183,7 +167,6 @@ func TestPreguntaCaducadaNoReanuda(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// la vieja se abandono
 	var estado string
 	if err := repoQueryRow(t, ctx, repo,
 		`select estado from turnos where id = $1`, []any{id}, &estado); err != nil {
@@ -193,7 +176,6 @@ func TestPreguntaCaducadaNoReanuda(t *testing.T) {
 		t.Errorf("estado de la vieja=%q, queria cancelled", estado)
 	}
 
-	// y el mensaje abrio un turno nuevo, como cualquier otro
 	var cuantos int
 	if err := repoQueryRow(t, ctx, repo,
 		`select count(*) from turnos where hilo_id = $1 and id <> $2`, []any{hiloID, id}, &cuantos); err != nil {
@@ -204,7 +186,6 @@ func TestPreguntaCaducadaNoReanuda(t *testing.T) {
 	}
 }
 
-// un hilo solo puede tener una pregunta viva: la nueva sustituye a la anterior.
 func TestSoloUnaPreguntaPorHilo(t *testing.T) {
 	chat := "test-una-" + time.Now().Format("150405.000000") + "@s.whatsapp.net"
 	repo, hiloID := prepararHilo(t, chat)
@@ -223,7 +204,6 @@ func TestSoloUnaPreguntaPorHilo(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// la pregunta caduca y entra un mensaje nuevo, que acaba preguntando otra cosa
 	pool := abrirPool(t)
 	if _, err := pool.Exec(ctx, `
 		update turnos set esperando_desde = now() - interval '2 days' where id = $1`, primera); err != nil {
@@ -246,7 +226,6 @@ func TestSoloUnaPreguntaPorHilo(t *testing.T) {
 	}
 }
 
-// repoQueryRow lee una fila suelta con el pool del test.
 func repoQueryRow(t *testing.T, ctx context.Context, _ *repositorios.RepoAgente, sql string, args []any, dst ...any) error {
 	t.Helper()
 	return abrirPool(t).QueryRow(ctx, sql, args...).Scan(dst...)
@@ -263,19 +242,12 @@ func contains(s, sub string) bool {
 	})()
 }
 
-// TestEncolarWebReanudaLaPregunta: la respuesta del dueno en el chat web tiene
-// que reanudar el turno que pregunto, no abrir uno nuevo.
-//
-// el bug que esto arregla: EncolarWeb no miraba la pregunta viva, asi que
-// pulsar una opcion creaba un turno nuevo con la palabra suelta ("Correo") y
-// el turno original se quedaba esperando para siempre.
 func TestEncolarWebReanudaLaPregunta(t *testing.T) {
 	ctx := context.Background()
 	repo, hiloID := prepararHilo(t, "web:reanudar@test")
 
 	st := &servicios.ServicioTurnos{Repo: repo, OwnerID: duenoDePrueba, EsperaMaxima: time.Hour}
 
-	// el turno que pregunta
 	idPregunta, _, err := repo.Encolar(ctx, modelos.Turno{
 		HiloID:      hiloID,
 		Origen:      "mensaje",
@@ -285,7 +257,6 @@ func TestEncolarWebReanudaLaPregunta(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// el turno tiene que estar corriendo para poder quedar esperando
 	if _, err := repo.Reclamar(ctx, hiloID); err != nil {
 		t.Fatal(err)
 	}
@@ -301,7 +272,6 @@ func TestEncolarWebReanudaLaPregunta(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// el dueno responde en la web
 	id, nuevo, err := st.EncolarWeb(ctx, hilo, "Correo", 0)
 	if err != nil {
 		t.Fatal(err)
@@ -313,8 +283,6 @@ func TestEncolarWebReanudaLaPregunta(t *testing.T) {
 		t.Errorf("se reanudo el turno %d, esperaba el %d", id, idPregunta)
 	}
 
-	// el turno tiene que estar corriendo otra vez, con la respuesta añadida,
-	// y no quedar ninguno esperando
 	var estado, instruccion string
 	if err := repoQueryRow(t, ctx, repo,
 		`select estado, instruccion from turnos where id = $1`,

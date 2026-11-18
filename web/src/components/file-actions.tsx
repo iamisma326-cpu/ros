@@ -19,7 +19,7 @@ export function reuseFile(
 ) {
   const artifact = artifactFromPreview(item);
   if (!ownedArtifactUrl(artifact.url)) return false;
-  window.dispatchEvent(new CustomEvent('nod:attach-artifact', { detail: artifact }));
+  window.dispatchEvent(new CustomEvent('ros:attach-artifact', { detail: artifact }));
   capture('artifact_action', {
     kind: attachmentKind(artifact.mimeType, artifact.name) ?? 'file',
     location,
@@ -31,13 +31,13 @@ export function reuseFile(
 export function fileDrag(event: React.DragEvent, item: ImagePreview) {
   const artifact = artifactFromPreview(item);
   if (!ownedArtifactUrl(artifact.url)) return;
-  event.dataTransfer.setData('application/x-nod-artifact', JSON.stringify(artifact));
+  event.dataTransfer.setData('application/x-ros-artifact', JSON.stringify(artifact));
   event.dataTransfer.setData('text/uri-list', new URL(artifact.url, location.origin).href);
   event.dataTransfer.effectAllowed = 'copy';
   if (desktopFilesAvailable()) {
     event.preventDefault();
     void desktopFileAction(artifact.id, 'drag').catch((cause) =>
-      window.dispatchEvent(new CustomEvent('nod:file-notice', { detail: errorMessage(cause) })),
+      window.dispatchEvent(new CustomEvent('ros:file-notice', { detail: errorMessage(cause) })),
     );
   }
 }

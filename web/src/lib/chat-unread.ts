@@ -128,7 +128,7 @@ export async function loadUnreadChatBoundary(
 }
 
 function chatReadStorageKey(ownerId: string, threadId: string) {
-  return `nod.chat-read.${JSON.stringify([ownerId, threadId])}`;
+  return `ros.chat-read.${JSON.stringify([ownerId, threadId])}`;
 }
 
 export async function readChatReadCursor(ownerId: string, threadId: string) {

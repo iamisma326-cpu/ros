@@ -11,9 +11,6 @@ import (
 	"ros/backend/interno/modelos"
 )
 
-// transporteQueFallaUnaVez deja pasar el segundo envio.
-//
-// simula el corte pasajero de red: el primero no llega, el segundo si.
 type transporteQueFallaUnaVez struct {
 	envios
 	veces *int
@@ -28,7 +25,6 @@ func (t *transporteQueFallaUnaVez) Enviar(_ context.Context, _ string, texto str
 	return "wamid.reintento", nil
 }
 
-// transporteQueSiempreFalla agota el reintento.
 type transporteQueSiempreFalla struct {
 	envios
 	veces *int
@@ -39,7 +35,6 @@ func (t *transporteQueSiempreFalla) Enviar(_ context.Context, _ string, _ string
 	return "", errors.New("sin red")
 }
 
-// conPreguntar arma el contexto con una pregunta apuntada y devuelve ask_user.
 func conPreguntar(t *testing.T, wa canal.Transporte) (Herramienta, *modelos.Pregunta) {
 	t.Helper()
 	var p modelos.Pregunta
@@ -57,10 +52,6 @@ func conPreguntar(t *testing.T, wa canal.Transporte) (Herramienta, *modelos.Preg
 	return h, &p
 }
 
-// TestAskUserReintentaUnaVez: un corte de red no puede costar la pregunta.
-//
-// sin el reintento el dueno se queda sin nada que responder y el turno muere
-// esperando una pregunta que nadie vio.
 func TestAskUserReintentaUnaVez(t *testing.T) {
 	veces := 0
 	wa := &transporteQueFallaUnaVez{veces: &veces}
@@ -95,7 +86,6 @@ func TestAskUserReintentaUnaVez(t *testing.T) {
 	}
 }
 
-// TestAskUserSoloReintentaUnaVez: dos intentos, no un bucle.
 func TestAskUserSoloReintentaUnaVez(t *testing.T) {
 	veces := 0
 	wa := &transporteQueSiempreFalla{veces: &veces}
@@ -113,8 +103,6 @@ func TestAskUserSoloReintentaUnaVez(t *testing.T) {
 	}
 }
 
-// TestAskUserNoDejaPreguntaSiNoLlego: si no se entrego, el turno no puede
-// quedarse esperando una respuesta que nadie ha visto.
 func TestAskUserNoDejaPreguntaSiNoLlego(t *testing.T) {
 	veces := 0
 	wa := &transporteQueSiempreFalla{veces: &veces}

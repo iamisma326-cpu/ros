@@ -21,13 +21,8 @@ import (
 	"ros/backend/interno/servicios"
 )
 
-// errNoEncontrado es el error del almacen falso.
 var errNoEncontrado = errors.New("no encontrado")
 
-// almacenEnMemoria cumple AlmacenApps sin base de datos.
-//
-// lo que importa aqui es la logica del servicio (state, cifrado, canje); la
-// persistencia real se prueba en repositorios/apps_integracion_test.go.
 type almacenEnMemoria struct {
 	mu         sync.Mutex
 	estados    map[string]modelos.EstadoOAuth
@@ -125,7 +120,6 @@ func (a *almacenEnMemoria) RevocarConexion(_ context.Context, _ string, slug str
 	return "", repositorios.ErrSinConexion
 }
 
-// GuardarConexionPropia imita la clave real: el endpoint, no la cuenta.
 func (a *almacenEnMemoria) GuardarConexionPropia(_ context.Context, c modelos.Conexion) (modelos.Conexion, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -137,15 +131,12 @@ func (a *almacenEnMemoria) GuardarConexionPropia(_ context.Context, c modelos.Co
 		}
 	}
 	a.orden++
-	// el id real es uuid: un falso con otro formato esconde justo los fallos
-	// de validacion que tiene que reproducir
 	c.ID = uuid.NewString()
 	a.conexiones = append(a.conexiones, c)
 	return c, nil
 }
 
 func (a *almacenEnMemoria) RevocarConexionPorID(_ context.Context, _ string, id string) (string, error) {
-	// el repositorio real valida el uuid antes de tocar la base
 	if _, err := uuid.Parse(id); err != nil {
 		return "", repositorios.ErrIDNoValido
 	}
@@ -185,29 +176,22 @@ func (a *almacenEnMemoria) ConsumirEstado(_ context.Context, state string) (mode
 	return e, nil
 }
 
-// sinRed es un *http.Client que no hace peticiones.
-//
-// un test unitario que sale a internet es fragil (falla sin conexion) y lento
-// (7 s esperando el timeout de un .well-known que no existe).
 func sinRed() *http.Client {
 	return &http.Client{Transport: transporteSinRed{}}
 }
 
-// transporteSinRed corta cualquier peticion.
 type transporteSinRed struct{}
 
 func (transporteSinRed) RoundTrip(*http.Request) (*http.Response, error) {
 	return nil, errors.New("sin red en las pruebas")
 }
 
-// credsFijas devuelve unas credenciales para cualquier app.
 type credsFijas struct{}
 
 func (credsFijas) CredencialesDe(string) (servicios.Credenciales, bool) {
 	return servicios.Credenciales{ClienteID: "id-de-prueba", ClienteSecreto: "secreto"}, true
 }
 
-// servicioDePrueba arma el servicio con boveda y almacen.
 func servicioDePrueba(t *testing.T, almacen *almacenEnMemoria) *servicios.ServicioApps {
 	t.Helper()
 	clave := make([]byte, 32)
@@ -223,14 +207,10 @@ func servicioDePrueba(t *testing.T, almacen *almacenEnMemoria) *servicios.Servic
 		Boveda:      bov,
 		Creds:       credsFijas{},
 		CallbackURL: "https://crm.ejemplo.com/api/apps/callback",
-		// sin red: un test unitario no puede pedir el .well-known de google
-		// (tarda segundos y falla sin internet). este cliente corta al instante
-		MCP: &servicios.ClienteMCP{HTTP: sinRed()},
-		// y con metadata propia para la app mcp del catalogo real
+		MCP:         &servicios.ClienteMCP{HTTP: sinRed()},
 	}
 }
 
-// TestLaURLDeAutorizacionLlevaPKCE: sin code_challenge no hay pkce.
 func TestLaURLDeAutorizacionLlevaPKCE(t *testing.T) {
 	almacen := nuevoAlmacen()
 	s := servicioDePrueba(t, almacen)
@@ -259,7 +239,6 @@ func TestLaURLDeAutorizacionLlevaPKCE(t *testing.T) {
 		t.Error("la url lleva el client_secret: no puede viajar en el navegador")
 	}
 
-	// google exige los dos: sin ellos no hay refresh_token
 	if q.Get("access_type") != "offline" {
 		t.Errorf("access_type es %q, google exige offline", q.Get("access_type"))
 	}
@@ -267,7 +246,6 @@ func TestLaURLDeAutorizacionLlevaPKCE(t *testing.T) {
 		t.Errorf("prompt es %q, google exige consent", q.Get("prompt"))
 	}
 
-	// y el state quedo guardado con su verificador
 	if len(almacen.estados) != 1 {
 		t.Fatalf("hay %d states guardados, esperaba 1", len(almacen.estados))
 	}
@@ -281,11 +259,9 @@ func TestLaURLDeAutorizacionLlevaPKCE(t *testing.T) {
 	}
 }
 
-// TestTwoAutorizacionesDanStatesDistintos: el state no se repite.
 func TestTwoAutorizacionesDanStatesDistintos(t *testing.T) {
 	almacen := nuevoAlmacen()
 	s := servicioDePrueba(t, almacen)
-	// gmail es mcp: sin descubrimiento hace falta metadata previa
 	almacen.meta["https://gmailmcp.googleapis.com/mcp/v1"] = modelos.MetadataOAuth{
 		AuthorizationEndpoint: "https://accounts.google.com/o/oauth2/v2/auth",
 		TokenEndpoint:         "https://oauth2.googleapis.com/token",
@@ -311,7 +287,6 @@ func TestTwoAutorizacionesDanStatesDistintos(t *testing.T) {
 	}
 }
 
-// TestUnaAppSinCredencialesNoAutoriza: sin client_id no hay nada que hacer.
 func TestUnaAppSinCredencialesNoAutoriza(t *testing.T) {
 	s := servicioDePrueba(t, nuevoAlmacen())
 	s.Creds = nil
@@ -321,7 +296,6 @@ func TestUnaAppSinCredencialesNoAutoriza(t *testing.T) {
 	}
 }
 
-// TestUnaAppQueNoExisteNoAutoriza.
 func TestUnaAppQueNoExisteNoAutoriza(t *testing.T) {
 	s := servicioDePrueba(t, nuevoAlmacen())
 
@@ -330,12 +304,10 @@ func TestUnaAppQueNoExisteNoAutoriza(t *testing.T) {
 	}
 }
 
-// TestElCallbackGuardaCifrado es el camino bueno de punta a punta.
 func TestElCallbackGuardaCifrado(t *testing.T) {
 	almacen := nuevoAlmacen()
 	s := servicioDePrueba(t, almacen)
 
-	// un proveedor de mentira que devuelve tokens
 	proveedor := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_ = r.ParseForm()
 		if r.Form.Get("code") != "codigo-bueno" {
@@ -349,11 +321,8 @@ func TestElCallbackGuardaCifrado(t *testing.T) {
 	defer proveedor.Close()
 
 	s.HTTP = proveedor.Client()
-	// el proveedor de prueba vive en 127.0.0.1, que el filtro ssrf bloquea a
-	// proposito. se abre solo aqui
 	s.PermitirEndpointPrivado = true
 
-	// apuntar la app directa al proveedor de prueba
 	appOriginal, _ := servicios.AppPorSlug("googlesheets")
 	servicios.Catalogo = []servicios.App{{
 		Slug: "prueba", Nombre: "Prueba", Transporte: servicios.TransporteDirecto,
@@ -362,7 +331,6 @@ func TestElCallbackGuardaCifrado(t *testing.T) {
 	}, appOriginal}
 	t.Cleanup(func() { servicios.Catalogo = []servicios.App{appOriginal} })
 
-	// un state valido
 	state := "state-bueno"
 	_ = almacen.CrearEstado(context.Background(), modelos.EstadoOAuth{
 		State: state, OwnerID: "dueno", Slug: "prueba",
@@ -381,13 +349,11 @@ func TestElCallbackGuardaCifrado(t *testing.T) {
 		t.Fatal("la conexion no apunta a la boveda")
 	}
 
-	// y el blob guardado no lleva el token en claro
 	blob, _ := almacen.LeerBoveda(context.Background(), *c.BovedaID)
 	if strings.Contains(string(blob), "ya29.secreto") {
 		t.Fatal("el token esta en claro en la boveda")
 	}
 
-	// pero se descifra
 	tokens, err := s.TokensDe(context.Background(), c)
 	if err != nil {
 		t.Fatalf("no pude leer los tokens: %v", err)
@@ -403,7 +369,6 @@ func TestElCallbackGuardaCifrado(t *testing.T) {
 	}
 }
 
-// TestElCallbackRechazaUnStateInvalido: es la unica proteccion del endpoint.
 func TestElCallbackRechazaUnStateInvalido(t *testing.T) {
 	s := servicioDePrueba(t, nuevoAlmacen())
 
@@ -412,7 +377,6 @@ func TestElCallbackRechazaUnStateInvalido(t *testing.T) {
 	}
 }
 
-// TestElCallbackRechazaUnStateYaUsado.
 func TestElCallbackRechazaUnStateYaUsado(t *testing.T) {
 	almacen := nuevoAlmacen()
 	s := servicioDePrueba(t, almacen)
@@ -421,7 +385,6 @@ func TestElCallbackRechazaUnStateYaUsado(t *testing.T) {
 		State: "state-usado", OwnerID: "dueno", Slug: "googlesheets",
 		RedirectURI: s.CallbackURL, ExpiraEn: time.Now().Add(time.Minute),
 	})
-	// gastarlo
 	_, _ = almacen.ConsumirEstado(context.Background(), "state-usado")
 
 	if _, err := s.Callback(context.Background(), "codigo", "state-usado"); err == nil {
@@ -429,7 +392,6 @@ func TestElCallbackRechazaUnStateYaUsado(t *testing.T) {
 	}
 }
 
-// TestElCallbackSinCodeFalla.
 func TestElCallbackSinCodeFalla(t *testing.T) {
 	s := servicioDePrueba(t, nuevoAlmacen())
 
@@ -438,7 +400,6 @@ func TestElCallbackSinCodeFalla(t *testing.T) {
 	}
 }
 
-// TestSinBovedaNoSePuedeConectar: mejor decir que no que guardar en claro.
 func TestSinBovedaNoSePuedeConectar(t *testing.T) {
 	s := servicioDePrueba(t, nuevoAlmacen())
 	s.Boveda = nil
@@ -448,7 +409,6 @@ func TestSinBovedaNoSePuedeConectar(t *testing.T) {
 	}
 }
 
-// TestElProveedorQueFallaNoGuardaNada.
 func TestElProveedorQueFallaNoGuardaNada(t *testing.T) {
 	almacen := nuevoAlmacen()
 	s := servicioDePrueba(t, almacen)
@@ -485,7 +445,6 @@ func TestElProveedorQueFallaNoGuardaNada(t *testing.T) {
 	}
 }
 
-// TestCancelarUnaAppBorraSusTokens.
 func TestCancelarUnaAppBorraSusTokens(t *testing.T) {
 	almacen := nuevoAlmacen()
 	s := servicioDePrueba(t, almacen)
@@ -504,7 +463,6 @@ func TestCancelarUnaAppBorraSusTokens(t *testing.T) {
 	}
 }
 
-// TestListarDiceQueEstaConectadaYQueLeFaltaConfigurar.
 func TestListarDiceQueEstaConectadaYQueLeFaltaConfigurar(t *testing.T) {
 	almacen := nuevoAlmacen()
 	s := servicioDePrueba(t, almacen)
@@ -538,12 +496,6 @@ func TestListarDiceQueEstaConectadaYQueLeFaltaConfigurar(t *testing.T) {
 	}
 }
 
-// TestElFiltroSSRFNoSeAbreSolo es el guardian del §16.4.
-//
-// PermitirEndpointPrivado existe para que los tests puedan usar 127.0.0.1. Si
-// alguien lo cablea a una variable de entorno, un catalogo manipulado alcanza
-// la metadata de la nube. Aqui se comprueba que por defecto esta apagado y que
-// el servicio de produccion no lo enciende.
 func TestElFiltroSSRFNoSeAbreSolo(t *testing.T) {
 	almacen := nuevoAlmacen()
 	s := servicioDePrueba(t, almacen)
@@ -572,7 +524,6 @@ func TestElFiltroSSRFNoSeAbreSolo(t *testing.T) {
 		RedirectURI: s.CallbackURL, ExpiraEn: time.Now().Add(time.Minute),
 	})
 
-	// sin PermitirEndpointPrivado, el canje tiene que rebotar antes de salir
 	if _, err := s.Callback(context.Background(), "codigo", "s"); err == nil {
 		t.Fatal("conecto con un endpoint privado sin permiso")
 	}
@@ -581,7 +532,6 @@ func TestElFiltroSSRFNoSeAbreSolo(t *testing.T) {
 	}
 }
 
-// GuardarMetadataOAuth guarda la metadata descubierta.
 func (a *almacenEnMemoria) GuardarMetadataOAuth(_ context.Context, endpoint string, m modelos.MetadataOAuth) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -589,7 +539,6 @@ func (a *almacenEnMemoria) GuardarMetadataOAuth(_ context.Context, endpoint stri
 	return nil
 }
 
-// MetadataOAuthDe lee la metadata guardada.
 func (a *almacenEnMemoria) MetadataOAuthDe(_ context.Context, endpoint string) (modelos.MetadataOAuth, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -600,7 +549,6 @@ func (a *almacenEnMemoria) MetadataOAuthDe(_ context.Context, endpoint string) (
 	return m, nil
 }
 
-// GuardarHerramientas reemplaza las herramientas de un servidor.
 func (a *almacenEnMemoria) GuardarHerramientas(_ context.Context, endpoint string, hs []modelos.HerramientaDescubierta) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -608,17 +556,12 @@ func (a *almacenEnMemoria) GuardarHerramientas(_ context.Context, endpoint strin
 	return nil
 }
 
-// HerramientasDe devuelve las herramientas de un servidor.
 func (a *almacenEnMemoria) HerramientasDe(_ context.Context, endpoint string) ([]modelos.HerramientaDescubierta, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return a.tools[endpoint], nil
 }
 
-// TestAutorizarUnaAppMCPDescubreSusEndpoints es el punto del §16.1.
-//
-// en la ruta mcp el catalogo NO tiene endpoints oauth: los publica el
-// servidor. si esto no funciona, toda la ruta A queda en humo.
 func TestAutorizarUnaAppMCPDescubreSusEndpoints(t *testing.T) {
 	almacen := nuevoAlmacen()
 	s := servicioDePrueba(t, almacen)
@@ -639,7 +582,6 @@ func TestAutorizarUnaAppMCPDescubreSusEndpoints(t *testing.T) {
 
 	s.MCP = &servicios.ClienteMCP{HTTP: proveedor.Client(), PermitirEndpointPrivado: true}
 
-	// una app mcp apuntando al proveedor de prueba
 	original := servicios.Catalogo
 	servicios.Catalogo = []servicios.App{{
 		Slug: "pruebamcp", Nombre: "Prueba MCP", Transporte: servicios.TransporteMCP,
@@ -660,16 +602,11 @@ func TestAutorizarUnaAppMCPDescubreSusEndpoints(t *testing.T) {
 		t.Errorf("los scopes son %q, esperaba los del .well-known", u.Query().Get("scope"))
 	}
 
-	// y quedo guardada la metadata
 	if len(almacen.meta) != 1 {
 		t.Errorf("no se guardo la metadata descubierta")
 	}
 }
 
-// TestUnaAppMCPUsaLaMetadataGuardadaSiElDescubrimientoFalla.
-//
-// un .well-known caido no puede dejar al dueño sin poder reconectar: para eso
-// se guarda.
 func TestUnaAppMCPUsaLaMetadataGuardadaSiElDescubrimientoFalla(t *testing.T) {
 	almacen := nuevoAlmacen()
 	s := servicioDePrueba(t, almacen)
@@ -681,7 +618,6 @@ func TestUnaAppMCPUsaLaMetadataGuardadaSiElDescubrimientoFalla(t *testing.T) {
 		ScopesSupported:       []string{"viejo:read"},
 	}
 
-	// el descubrimiento revienta: sin red no hay .well-known que pedir
 	s.MCP = &servicios.ClienteMCP{HTTP: sinRed()}
 
 	original := servicios.Catalogo
@@ -702,7 +638,6 @@ func TestUnaAppMCPUsaLaMetadataGuardadaSiElDescubrimientoFalla(t *testing.T) {
 	}
 }
 
-// TestTrasConectarSeDescubrenLasHerramientas.
 func TestTrasConectarSeDescubrenLasHerramientas(t *testing.T) {
 	almacen := nuevoAlmacen()
 	s := servicioDePrueba(t, almacen)
@@ -718,7 +653,6 @@ func TestTrasConectarSeDescubrenLasHerramientas(t *testing.T) {
 
 	s.HTTP = proveedor.Client()
 	s.PermitirEndpointPrivado = true
-	// el descubrimiento devuelve una herramienta
 	s.Herramientas = func(_ context.Context, endpoint, token string) ([]modelos.HerramientaDescubierta, error) {
 		if token != "tk" {
 			t.Errorf("el descubrimiento uso el token %q", token)
@@ -751,13 +685,6 @@ func TestTrasConectarSeDescubrenLasHerramientas(t *testing.T) {
 	}
 }
 
-// TestElCallbackDeUnaAppMCPCanjeaEnElEndpointDescubierto.
-//
-// bug real: `AutorizarURL` descubria los endpoints y los ponia en la copia
-// local de la app, pero `Callback` volvia a leerla del catalogo, donde el
-// endpoint de canje esta vacio para las apps mcp. el canje salia a "" y
-// reventaba con "unsupported protocol scheme". el test de autorizacion pasaba
-// porque solo miraba la url de ida.
 func TestElCallbackDeUnaAppMCPCanjeaEnElEndpointDescubierto(t *testing.T) {
 	almacen := nuevoAlmacen()
 	s := servicioDePrueba(t, almacen)
@@ -766,7 +693,6 @@ func TestElCallbackDeUnaAppMCPCanjeaEnElEndpointDescubierto(t *testing.T) {
 	var srv *httptest.Server
 	srv = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/.well-known/oauth-authorization-server" {
-			// los endpoints apuntan al propio servidor de prueba
 			fmt.Fprintf(w, `{"authorization_endpoint":"%s/authorize","token_endpoint":"%s/token"}`,
 				srv.URL, srv.URL)
 			return
@@ -783,7 +709,6 @@ func TestElCallbackDeUnaAppMCPCanjeaEnElEndpointDescubierto(t *testing.T) {
 	original := servicios.Catalogo
 	servicios.Catalogo = []servicios.App{{
 		Slug: "pruebamcp", Nombre: "MCP", Transporte: servicios.TransporteMCP,
-		// sin Autorizar ni Token: los publica el servidor
 		Endpoint: srv.URL + "/mcp",
 	}}
 	t.Cleanup(func() { servicios.Catalogo = original })

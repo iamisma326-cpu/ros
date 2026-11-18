@@ -22,8 +22,8 @@ export function guardNavigation(guard: NavigationGuard) {
 }
 
 function navigationIndex() {
-  return typeof window.history.state?.nodNavigationIndex === 'number'
-    ? (window.history.state.nodNavigationIndex as number)
+  return typeof window.history.state?.rosNavigationIndex === 'number'
+    ? (window.history.state.rosNavigationIndex as number)
     : 0;
 }
 
@@ -35,7 +35,7 @@ function observeHistory(listener: () => void) {
     const pushState = history.pushState;
     const replaceState = history.replaceState;
     const push: History['pushState'] = (state, unused, url) => {
-      pushState.call(history, { ...state, nodNavigationIndex: navigationIndex() + 1 }, unused, url);
+      pushState.call(history, { ...state, rosNavigationIndex: navigationIndex() + 1 }, unused, url);
       for (const observer of listeners) observer();
     };
     const replace: History['replaceState'] = (state, unused, url) => {
@@ -43,9 +43,9 @@ function observeHistory(listener: () => void) {
         history,
         {
           ...state,
-          nodNavigationIndex:
-            typeof state?.nodNavigationIndex === 'number'
-              ? state.nodNavigationIndex
+          rosNavigationIndex:
+            typeof state?.rosNavigationIndex === 'number'
+              ? state.rosNavigationIndex
               : navigationIndex(),
         },
         unused,
@@ -74,7 +74,7 @@ function observeHistory(listener: () => void) {
 
 export function replaceNavigation(path: string) {
   window.history.replaceState(
-    { ...window.history.state, nodNavigationIndex: navigationIndex() },
+    { ...window.history.state, rosNavigationIndex: navigationIndex() },
     '',
     path,
   );
@@ -88,7 +88,7 @@ export function subscribeNavigation(listener: () => void) {
   let restoring = false;
   let accepted = false;
   let current = window.location.pathname + window.location.search + window.location.hash;
-  window.history.replaceState({ ...window.history.state, nodNavigationIndex: index }, '');
+  window.history.replaceState({ ...window.history.state, rosNavigationIndex: index }, '');
   const stopObserving = observeHistory(() => {
     index = navigationIndex();
     current = window.location.pathname + window.location.search + window.location.hash;
@@ -113,7 +113,7 @@ export function subscribeNavigation(listener: () => void) {
           window.history.go(-distance);
         } else {
           window.history.replaceState(
-            { ...window.history.state, nodNavigationIndex: index },
+            { ...window.history.state, rosNavigationIndex: index },
             '',
             current,
           );
@@ -136,7 +136,7 @@ export function subscribeNavigation(listener: () => void) {
 export function navigate(path: string) {
   if (window.location.pathname + window.location.search + window.location.hash === path) return;
   const proceed = () => {
-    window.history.pushState({ nodNavigationIndex: navigationIndex() + 1 }, '', path);
+    window.history.pushState({ rosNavigationIndex: navigationIndex() + 1 }, '', path);
     committedNavigation = true;
     window.dispatchEvent(new PopStateEvent('popstate'));
     committedNavigation = false;

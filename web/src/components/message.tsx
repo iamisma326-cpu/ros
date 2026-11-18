@@ -120,7 +120,7 @@ export function MessageQuote({
         className="message-reply-quote"
         onClick={() =>
           window.dispatchEvent(
-            new CustomEvent('nod:focus-message', { detail: { messageId: message.id } }),
+            new CustomEvent('ros:focus-message', { detail: { messageId: message.id } }),
           )
         }
       >

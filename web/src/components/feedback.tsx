@@ -86,8 +86,8 @@ function FeedbackDraftDialog({
   screenshot,
   onDraftCleared,
 }: FeedbackDialogProps) {
-  const storageKey = `nod.feedback.pending.${ownerId}`;
-  const reportKey = `nod.feedback.report.${ownerId}` as const;
+  const storageKey = `ros.feedback.pending.${ownerId}`;
+  const reportKey = `ros.feedback.report.${ownerId}` as const;
   const [pendingId, setPendingId] = useState(() => readFeedbackPending(storageKey));
   const [kind, setKind] = useState<FeedbackSubmission['category']>('bug');
   const [feedback, setFeedback] = useState('');

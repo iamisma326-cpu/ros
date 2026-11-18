@@ -244,8 +244,6 @@ export function Apps({
     const outcome = url.searchParams.get("connection");
     if (!outcome) return;
     if (outcome === "connected") {
-      // volvemos del proveedor: la lista que hay en pantalla es la de antes
-      // de autorizar, así que hay que releerla
       setAnnouncement("App conectada.");
       void refresh();
       void refreshCatalog();
@@ -356,7 +354,7 @@ export function Apps({
     const channel =
       typeof BroadcastChannel === "undefined"
         ? null
-        : new BroadcastChannel("nod.apps");
+        : new BroadcastChannel("ros.apps");
     if (channel)
       channel.onmessage = (
         event: MessageEvent<{
@@ -410,7 +408,7 @@ export function Apps({
     const external = desktopLinksAvailable();
     const popup = external
       ? null
-      : window.open("", "nod-connect-app", "popup,width=520,height=720");
+      : window.open("", "ros-connect-app", "popup,width=520,height=720");
     try {
       if (popup) {
         popup.opener = null;
@@ -471,8 +469,6 @@ export function Apps({
         throw new DOMException("Cancelado.", "AbortError");
       const url = connectionUrl(result.url, window.location.origin);
       if (!result.attempt) {
-        // sin el intermediario de nod no hay `attempt`: se autoriza en la
-        // ventana entera y el proveedor devuelve al panel
         popup?.close();
         window.location.assign(url);
         return;
@@ -538,8 +534,6 @@ export function Apps({
         current ? removeConnection(current, connection.connectionId!) : current,
       );
       if (managed?.accounts.length === 1) setManageService(null);
-      // las dos listas: la de conexiones deja de mostrarla y el catalogo deja
-      // de decir que esta conectada. refrescar solo una deja la otra mintiendo
       void refresh();
       void refreshCatalog();
     } catch (cause) {
@@ -988,8 +982,6 @@ export function Apps({
             manualMcpAnalytics.current = null;
             dialogService.current = "";
             setManualMcp(false);
-            // el servidor ya respondió y quedó guardado: no hay nada más que
-            // descubrir, así que se refresca la lista y se avisa
             setAnnouncement("Servidor MCP conectado.");
             void refresh();
           }}

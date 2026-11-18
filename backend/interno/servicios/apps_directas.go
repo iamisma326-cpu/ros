@@ -1,13 +1,3 @@
-// acciones integradas para las apps que no tienen servidor mcp.
-//
-// sheets, docs, tasks, calendar y drive solo publican una api rest: no hay `tools/list` del que
-// descubrir nada. sus acciones se declaran aqui, en codigo, y viajan al agente
-// por el mismo camino que las de un mcp (`apps` las lista, `app_tool` las
-// ejecuta): asi el modelo no aprende una segunda forma de llamar a las cosas.
-//
-// lo que NO se hace aqui: construir hojas a base de formulas ni reescribir
-// documentos. cada accion es una peticion concreta a un endpoint concreto, y lo
-// que devuelve se resume en texto para el turno.
 package servicios
 
 import (
@@ -24,41 +14,25 @@ import (
 	"ros/backend/interno/modelos"
 )
 
-// largoMaximoRespuesta acota lo que se le mete al modelo en el turno.
 const largoMaximoRespuesta = 6000
 
-// HerramientaDirecta es una accion de una app sin mcp.
 type HerramientaDirecta struct {
 	Nombre      string
 	Descripcion string
 	Esquema     map[string]any
-	// Armar prepara la peticion a partir de lo que mando el modelo
-	Armar func(args map[string]any) (peticionDirecta, error)
+	Armar       func(args map[string]any) (peticionDirecta, error)
 }
 
-// peticionDirecta es una llamada ya resuelta a la api de la app.
 type peticionDirecta struct {
 	Metodo  string
 	Ruta    string
 	Cuerpo  any
 	Resumen func(datos []byte) string
-	// Despues arma el paso siguiente con lo que devolvio el anterior.
-	//
-	// existe porque crear una hoja y escribirle los datos tiene que ser UNA
-	// accion. cuando eran dos, el modelo creaba la hoja, contestaba con el
-	// enlace y se quedaba vacia: el dueño veia una hoja en blanco y tenia que
-	// pedirlo otra vez (turno 103 en produccion).
 	Despues func(datos []byte) (*peticionDirecta, error)
 }
 
-// pasosMaximos acota una accion compuesta. una cadena larga es una accion mal
-// pensada, no algo que haya que dejar correr.
 const pasosMaximos = 3
 
-// herramientasDe devuelve las acciones integradas de una app del catalogo.
-//
-// vacio para las apps mcp: esas traen las suyas al conectarse, y declararlas
-// aqui haria que el agente viera dos veces la misma accion.
 func herramientasDe(app App) []HerramientaDirecta {
 	if app.Transporte != TransporteDirecto {
 		return nil
@@ -78,8 +52,6 @@ func herramientasDe(app App) []HerramientaDirecta {
 	return nil
 }
 
-// DescubiertasDe traduce las acciones integradas al formato que consume el
-// agente, el mismo que el de las herramientas descubiertas de un mcp.
 func DescubiertasDe(app App) []modelos.HerramientaDescubierta {
 	out := make([]modelos.HerramientaDescubierta, 0, 4)
 	for _, h := range herramientasDe(app) {
@@ -97,7 +69,6 @@ func DescubiertasDe(app App) []modelos.HerramientaDescubierta {
 	return out
 }
 
-// TieneDirecta dice si la accion existe, sin ejecutarla.
 func TieneDirecta(app App, herramienta string) bool {
 	for _, h := range herramientasDe(app) {
 		if h.Nombre == herramienta {
@@ -107,10 +78,6 @@ func TieneDirecta(app App, herramienta string) bool {
 	return false
 }
 
-// EjecutarDirecta corre una accion integrada contra la api de la app.
-//
-// una accion puede tener varios pasos (crear una hoja y llenarla), y el
-// resultado que lee el modelo los resume todos juntos.
 func (s *ServicioApps) EjecutarDirecta(ctx context.Context, app App, token, herramienta string, args map[string]any) (string, error) {
 	for _, h := range herramientasDe(app) {
 		if h.Nombre != herramienta {
@@ -125,16 +92,11 @@ func (s *ServicioApps) EjecutarDirecta(ctx context.Context, app App, token, herr
 		for paso := 0; paso < pasosMaximos; paso++ {
 			datos, err := s.pedir(ctx, peticion.Metodo, app.Endpoint+peticion.Ruta, token, peticion.Cuerpo)
 			if err != nil {
-				// el nombre de la pestaña lo adivina el modelo, y google contesta
-				// «Unable to parse range: Sheet1!A1». se corrige con la pestaña
-				// real en vez de gastar una vuelta del turno en averiguarlo
 				if otra, corregido := s.corregirPestana(ctx, app, token, &peticion, err); corregido {
 					peticion = *otra
 					datos, err = s.pedir(ctx, peticion.Metodo, app.Endpoint+peticion.Ruta, token, peticion.Cuerpo)
 				}
 				if err != nil {
-					// si ya se hizo algo, se cuenta: la hoja existe y el dueño
-					// necesita su enlace aunque el segundo paso falle
 					if len(partes) > 0 {
 						return strings.Join(partes, " — ") + "; no pude escribir los datos: " + err.Error(), nil
 					}
@@ -169,13 +131,6 @@ func (s *ServicioApps) EjecutarDirecta(ctx context.Context, app App, token, herr
 	return "", fmt.Errorf("la aplicación %s no tiene la acción %q", app.Nombre, herramienta)
 }
 
-// corregirPestana rehace una peticion de sheets con la pestaña que de verdad
-// tiene la hoja.
-//
-// el modelo no puede saber si la primera pestaña se llama «Hoja 1» o «Sheet1»
-// (depende del idioma de la cuenta), y cuando la pone mal google contesta 400
-// «Unable to parse range». en vez de gastar una vuelta en listar_hojas, se
-// pregunta a la api y se reintenta la misma escritura una sola vez.
 func (s *ServicioApps) corregirPestana(ctx context.Context, app App, token string, p *peticionDirecta, err error) (*peticionDirecta, bool) {
 	if err == nil || app.Slug != "googlesheets" {
 		return nil, false
@@ -197,10 +152,6 @@ func (s *ServicioApps) corregirPestana(ctx context.Context, app App, token strin
 	return &copia, true
 }
 
-// partesDelRango separa id, rango y query de una ruta de values.
-//
-// devuelve ok solo si el rango trae pestaña delante («Hoja 1!A1»): sin
-// pestaña google ya usa la primera y no hay nada que corregir.
 func partesDelRango(ruta string) (id, rango, resto string, ok bool) {
 	despues, resto, _ := strings.Cut(ruta, "?")
 	if resto != "" {
@@ -223,7 +174,6 @@ func partesDelRango(ruta string) (id, rango, resto string, ok bool) {
 	return nombre, crudo[j+1:], resto, true
 }
 
-// pestanaDe dice como se llama la primera pestaña de una hoja.
 func (s *ServicioApps) pestanaDe(ctx context.Context, app App, token, id string) (string, error) {
 	datos, err := s.pedir(ctx, http.MethodGet,
 		app.Endpoint+"/spreadsheets/"+url.PathEscape(id)+"?fields=sheets.properties.title", token, nil)
@@ -243,12 +193,6 @@ func (s *ServicioApps) pestanaDe(ctx context.Context, app App, token, id string)
 	return salida.Sheets[0].Properties.Title, nil
 }
 
-// --- cliente http ---
-
-// pedir hace la llamada a la api con el token del dueno.
-//
-// el token viaja en la cabecera y nunca en la url: una url acaba en logs y en
-// el historial del navegador.
 func (s *ServicioApps) pedir(ctx context.Context, metodo, destino, token string, cuerpo any) ([]byte, error) {
 	var envio io.Reader
 	if cuerpo != nil {
@@ -280,8 +224,6 @@ func (s *ServicioApps) pedir(ctx context.Context, metodo, destino, token string,
 		return nil, err
 	}
 	if respuesta.StatusCode < 200 || respuesta.StatusCode > 299 {
-		// el cuerpo del error de google dice justo lo que falta (scope, api sin
-		// habilitar, id equivocado): tirarlo dejaria al dueno sin pista
 		return nil, fmt.Errorf("la api contestó %d: %s", respuesta.StatusCode, recortarTexto(string(datos), 300))
 	}
 	return datos, nil
@@ -295,11 +237,6 @@ func recortarTexto(s string, maximo int) string {
 	return s[:maximo] + "…"
 }
 
-// --- utilidades ---
-
-// idDeGoogle saca el id de una url de google o devuelve lo que le dieron.
-//
-// el dueno pega lo que tiene a mano, y casi siempre es la url del navegador.
 func idDeGoogle(valor string) string {
 	v := strings.TrimSpace(valor)
 	if v == "" {
@@ -320,16 +257,11 @@ func idDeGoogle(valor string) string {
 	return v
 }
 
-// textoDe pide un campo de texto.
 func textoDe(args map[string]any, campo string) string {
 	v, _ := args[campo].(string)
 	return strings.TrimSpace(v)
 }
 
-// valoresDe convierte lo que mando el modelo en filas de celdas.
-//
-// el modelo manda `["a","b"]` cuando la fila es una; sheets espera
-// `[["a","b"]]`. se acepta lo primero porque es el error mas facil de cometer.
 func valoresDe(args map[string]any) [][]any {
 	crudo, ok := args["valores"].([]any)
 	if !ok || len(crudo) == 0 {
@@ -347,8 +279,6 @@ func valoresDe(args map[string]any) [][]any {
 	return filas
 }
 
-// esquemaDe arma el json schema de una accion. repetirlo a mano en once
-// acciones es donde se cuelan los fallos.
 func esquemaDe(propiedades map[string]any, obligatorios ...string) map[string]any {
 	esquema := map[string]any{
 		"type":       "object",
@@ -371,8 +301,6 @@ func listaDeFilas(descripcion string) map[string]any {
 		"items":       map[string]any{"type": "array", "items": map[string]any{}},
 	}
 }
-
-// --- google sheets ---
 
 func herramientasDeSheets() []HerramientaDirecta {
 	return []HerramientaDirecta{
@@ -511,9 +439,6 @@ func herramientasDeSheets() []HerramientaDirecta {
 				if titulo == "" {
 					return peticionDirecta{}, fmt.Errorf("hace falta `titulo`")
 				}
-				// la pestaña la elige la accion, no el modelo: así el nombre que
-				// se le devuelve es el de verdad y la escritura siguiente no
-				// puede fallar por adivinar «Sheet1» cuando la cuenta dice «Hoja 1»
 				pestana := textoDe(args, "pestana")
 				if pestana == "" {
 					pestana = "Hoja 1"
@@ -541,8 +466,6 @@ func herramientasDeSheets() []HerramientaDirecta {
 					},
 					Despues: func(datos []byte) (*peticionDirecta, error) {
 						if len(filas) == 0 {
-							// sin datos no hay segundo paso a proposito: una hoja vacia
-							// solo se crea asi cuando el dueño la pidio vacia
 							return nil, nil
 						}
 						var salida struct {
@@ -567,10 +490,6 @@ func herramientasDeSheets() []HerramientaDirecta {
 }
 
 func resumenDeEscritura(datos []byte) string {
-	// `values.update` contesta plano (updatedRange arriba) y `values.append` lo
-	// mete dentro de `updates`. leer solo el anidado dejaba el resumen en
-	// «escrito», sin decir cuántas celdas: el modelo no podía comprobar nada y
-	// el dueño tampoco.
 	var salida struct {
 		UpdatedRange string `json:"updatedRange"`
 		UpdatedCells int    `json:"updatedCells"`
@@ -591,8 +510,6 @@ func resumenDeEscritura(datos []byte) string {
 	}
 	return fmt.Sprintf("escritas %d celdas en %s", celdas, rango)
 }
-
-// --- google docs ---
 
 func herramientasDeDocs() []HerramientaDirecta {
 	return []HerramientaDirecta{
@@ -689,8 +606,7 @@ func herramientasDeDocs() []HerramientaDirecta {
 					Ruta:   "/documents/" + url.PathEscape(id) + ":batchUpdate",
 					Cuerpo: map[string]any{"requests": []any{
 						map[string]any{"insertText": map[string]any{
-							"text": texto,
-							// sin ubicación, google lo pone al final del cuerpo
+							"text":                 texto,
 							"endOfSegmentLocation": map[string]any{"segmentId": ""},
 						}},
 					}},
@@ -700,8 +616,6 @@ func herramientasDeDocs() []HerramientaDirecta {
 		},
 	}
 }
-
-// --- google tasks ---
 
 func herramientasDeTasks() []HerramientaDirecta {
 	return []HerramientaDirecta{
@@ -798,11 +712,6 @@ func herramientasDeTasks() []HerramientaDirecta {
 	}
 }
 
-// herramientasDeCalendar trabaja sobre el calendario principal.
-//
-// no hay seleccion de calendario: el dueno tiene uno, y elegir entre quince
-// calendarios es una pregunta que el modelo no sabe contestar. `listar_calendarios`
-// esta para que pueda verlos si algun dia hace falta.
 func herramientasDeCalendar() []HerramientaDirecta {
 	return []HerramientaDirecta{
 		{
@@ -854,7 +763,6 @@ func herramientasDeCalendar() []HerramientaDirecta {
 							if e.Location != "" {
 								linea += " (" + e.Location + ")"
 							}
-							// el id va al final porque borrar_evento lo necesita
 							if e.Id != "" {
 								linea += " [id: " + e.Id + "]"
 							}
@@ -981,9 +889,6 @@ func herramientasDeCalendar() []HerramientaDirecta {
 	}
 }
 
-// herramientasDeDrive usa el scope drive.file: solo ve lo que rous crea o lo
-// que el dueno le abre. no es una limitacion del codigo, es lo que se puede
-// pedir sin auditoria de google.
 func herramientasDeDrive() []HerramientaDirecta {
 	const campos = "fields=files(id,name,mimeType,modifiedTime,webViewLink)"
 	return []HerramientaDirecta{
@@ -1093,7 +998,6 @@ func herramientasDeDrive() []HerramientaDirecta {
 	}
 }
 
-// resumenDeArchivos comparte el formato de listar y buscar.
 func resumenDeArchivos(datos []byte) string {
 	var salida struct {
 		Files []struct {
@@ -1119,7 +1023,6 @@ func resumenDeArchivos(datos []byte) string {
 	return strings.Join(lineas, "\n")
 }
 
-// tipoLegible traduce los mime de google a algo que se lea.
 func tipoLegible(mime string) string {
 	switch {
 	case strings.Contains(mime, "folder"):
@@ -1138,17 +1041,14 @@ func tipoLegible(mime string) string {
 	return mime
 }
 
-// escaparDeDrive escapa una comilla simple para la sintaxis `q` de drive.
 func escaparDeDrive(s string) string {
 	return strings.ReplaceAll(strings.ReplaceAll(s, `\`, `\\`), `'`, `\'`)
 }
 
-// todoElDia dice si el valor es una fecha sin hora.
 func todoElDia(valor string) bool {
 	return len(valor) == 10
 }
 
-// diaSiguiente suma un día a una fecha AAAA-MM-DD.
 func diaSiguiente(fecha string) string {
 	d, err := time.Parse("2006-01-02", fecha)
 	if err != nil {
@@ -1157,7 +1057,6 @@ func diaSiguiente(fecha string) string {
 	return d.AddDate(0, 0, 1).Format("2006-01-02")
 }
 
-// unaHoraDespues suma una hora a un RFC3339, conservando la zona.
 func unaHoraDespues(valor string) string {
 	t, err := time.Parse(time.RFC3339, valor)
 	if err != nil {
@@ -1166,12 +1065,10 @@ func unaHoraDespues(valor string) string {
 	return t.Add(time.Hour).Format(time.RFC3339)
 }
 
-// ahoraRFC3339 es el "desde" por defecto de listar_eventos.
 func ahoraRFC3339() string {
 	return time.Now().UTC().Format(time.RFC3339)
 }
 
-// cuantosDe lee el tamaño de página que pidió el modelo, con tope.
 func cuantosDe(args map[string]any, porDefecto int) string {
 	cuantos := porDefecto
 	switch v := args["cuantos"].(type) {

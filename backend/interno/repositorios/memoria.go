@@ -1,7 +1,3 @@
-// memoria: lo que el agente sabe del dueno y no quiere volver a preguntar.
-//
-// una nota es un par (area, slug) con un texto. el slug es la identidad: si
-// vuelve a aprender lo mismo con el mismo slug, actualiza en vez de duplicar.
 package repositorios
 
 import (
@@ -15,15 +11,8 @@ import (
 	"ros/backend/interno/modelos"
 )
 
-// ErrMemoriaNoExiste la devuelve Archivar cuando no habia nada que archivar.
 var ErrMemoriaNoExiste = errors.New("esa nota no existe")
 
-// GuardarMemoria escribe una nota: la crea, o actualiza la que ya esta activa
-// con el mismo (owner, area, slug).
-//
-// el upsert usa el indice parcial memoria_activa. asi "aprender lo mismo dos
-// veces" no llena la tabla de duplicados, que es el fallo tipico de un
-// agente que escribe memoria.
 func (r *RepoAgente) GuardarMemoria(ctx context.Context, m modelos.Memoria) (int64, error) {
 	if m.OwnerID == "" {
 		m.OwnerID = "dueno"
@@ -48,11 +37,6 @@ func (r *RepoAgente) GuardarMemoria(ctx context.Context, m modelos.Memoria) (int
 	return id, nil
 }
 
-// BuscarMemoria encuentra notas por texto, area o ambos.
-//
-// no es busqueda semantica: es ILIKE sobre texto y slug. con cientos de notas
-// es correcto y no necesita extensiones; cuando duela, se cambia a pgvector
-// sin tocar el contrato de la herramienta.
 func (r *RepoAgente) BuscarMemoria(ctx context.Context, ownerID, consulta, area string, limite int) ([]modelos.Memoria, error) {
 	if limite <= 0 || limite > 100 {
 		limite = 20
@@ -61,7 +45,6 @@ func (r *RepoAgente) BuscarMemoria(ctx context.Context, ownerID, consulta, area 
 		ownerID = "dueno"
 	}
 
-	// un solo SQL con filtros opcionales: evita cuatro variantes casi iguales
 	filas, err := r.pool.Query(ctx, `
 		select id, owner_id, area, slug, texto, estado, creada, actualizada
 		from memoria
@@ -88,8 +71,6 @@ func (r *RepoAgente) BuscarMemoria(ctx context.Context, ownerID, consulta, area 
 	return salida, filas.Err()
 }
 
-// ArchivarMemoria marca una nota como archivada. no la borra: el dueno puede
-// equivocarse al decir "olvida eso", y un borrado fisico no tiene vuelta.
 func (r *RepoAgente) ArchivarMemoria(ctx context.Context, ownerID, area, slug, motivo, por string) error {
 	if ownerID == "" {
 		ownerID = "dueno"
@@ -112,13 +93,10 @@ func (r *RepoAgente) ArchivarMemoria(ctx context.Context, ownerID, area, slug, m
 	return nil
 }
 
-// MemoriaDeArea lista todas las notas activas de un area.
 func (r *RepoAgente) MemoriaDeArea(ctx context.Context, ownerID, area string) ([]modelos.Memoria, error) {
 	return r.BuscarMemoria(ctx, ownerID, "", area, 100)
 }
 
-// ContarMemoria dice cuantas notas activas hay por area. sirve para que el
-// agente sepa si ya sabe algo de un tema antes de preguntar.
 func (r *RepoAgente) ContarMemoria(ctx context.Context, ownerID string) (map[string]int, error) {
 	if ownerID == "" {
 		ownerID = "dueno"
@@ -144,7 +122,6 @@ func (r *RepoAgente) ContarMemoria(ctx context.Context, ownerID string) (map[str
 	return porArea, filas.Err()
 }
 
-// MemoriaNota devuelve una nota concreta, o ErrMemoriaNoExiste.
 func (r *RepoAgente) MemoriaNota(ctx context.Context, ownerID, area, slug string) (modelos.Memoria, error) {
 	if ownerID == "" {
 		ownerID = "dueno"
@@ -162,10 +139,6 @@ func (r *RepoAgente) MemoriaNota(ctx context.Context, ownerID, area, slug string
 	return m, err
 }
 
-// RestaurarMemoria devuelve una nota archivada a la memoria viva.
-//
-// desarchivar y no insertar: el texto sigue en la fila y volver a escribirlo
-// perderia la fecha original, que es lo que dice cuanto hace que se sabe.
 func (r *RepoAgente) RestaurarMemoria(ctx context.Context, ownerID, area, slug string) error {
 	if ownerID == "" {
 		ownerID = "dueno"
@@ -185,9 +158,6 @@ func (r *RepoAgente) RestaurarMemoria(ctx context.Context, ownerID, area, slug s
 	return nil
 }
 
-// OlvidarMemoria borra la fila. Solo tiene sentido sobre una nota ya
-// archivada: olvidar algo vivo seria un borrado sin vuelta atras disfrazado de
-// limpieza.
 func (r *RepoAgente) OlvidarMemoria(ctx context.Context, ownerID, area, slug string) error {
 	if ownerID == "" {
 		ownerID = "dueno"

@@ -1,5 +1,3 @@
-// las herramientas prioritarias, probadas por su contrato: que esquema
-// declaran y que hacen cuando el modelo manda argumentos buenos y malos.
 package herramientas
 
 import (
@@ -14,7 +12,6 @@ import (
 	"ros/backend/interno/canal"
 )
 
-// envios registra lo que se mando por whatsapp.
 type envios struct {
 	textos     []string
 	reacciones []string
@@ -57,8 +54,6 @@ func nuevoCtx(wa canal.Transporte) (*Contexto, *string, *string) {
 	}, &resp, &estado
 }
 
-// --- send_message ---
-
 func TestEnviarMandaYDejaLaRespuesta(t *testing.T) {
 	wa := &envios{}
 	ctx, resp, _ := nuevoCtx(wa)
@@ -81,14 +76,11 @@ func TestEnviarMandaYDejaLaRespuesta(t *testing.T) {
 	}
 }
 
-// el bug de produccion: el turno del chat web llegaba con canal vacio y
-// send_message intentaba entregar por whatsapp, que estaba desconectado. la
-// respuesta se guardaba pero el dueno veia un error en el evento.
 func TestEnviarConCanalVacioEnChatWebNoUsaWhatsApp(t *testing.T) {
 	wa := &envios{}
 	resp, estado := "", ""
 	ctx := &Contexto{
-		ChatJID:   "web:dueno", // chat de la interfaz: sin @
+		ChatJID:   "web:dueno",
 		MsgID:     "m1",
 		WA:        wa,
 		Respuesta: &resp,
@@ -113,10 +105,9 @@ func TestEnviarConCanalVacioEnChatWebNoUsaWhatsApp(t *testing.T) {
 	}
 }
 
-// un jid de whatsapp con canal vacio si debe entregar por el transporte
 func TestEnviarConCanalVacioEnChatWhatsAppUsaTransporte(t *testing.T) {
 	wa := &envios{}
-	ctx, resp, _ := nuevoCtx(wa) // ChatJID termina en @s.whatsapp.net
+	ctx, resp, _ := nuevoCtx(wa)
 	r := NuevoRegistro()
 	RegistrarPrioritarias(r, ctx)
 
@@ -142,8 +133,6 @@ func TestEnviarRechazaVacio(t *testing.T) {
 		t.Fatal("deberia rechazar un mensaje vacio")
 	}
 }
-
-// --- ask_user ---
 
 func TestPreguntarNumeraLasOpciones(t *testing.T) {
 	wa := &envios{}
@@ -175,8 +164,6 @@ func TestPreguntarExigeDosOpciones(t *testing.T) {
 	}
 }
 
-// --- react_to_message ---
-
 func TestReaccionarUsaElMensajeDelTurno(t *testing.T) {
 	wa := &envios{}
 	ctx, _, _ := nuevoCtx(wa)
@@ -204,8 +191,6 @@ func TestReaccionarSinMensajeOrigen(t *testing.T) {
 	}
 }
 
-// --- set_status ---
-
 func TestEstadoSeAnotaSinEscribirEnWhatsapp(t *testing.T) {
 	wa := &envios{}
 	ctx, _, estado := nuevoCtx(wa)
@@ -219,13 +204,10 @@ func TestEstadoSeAnotaSinEscribirEnWhatsapp(t *testing.T) {
 	if *estado != "buscando" {
 		t.Errorf("estado=%q", *estado)
 	}
-	// el progreso no debe llenar el chat de mensajes
 	if len(wa.textos) != 0 {
 		t.Errorf("no deberia enviar nada: %v", wa.textos)
 	}
 }
-
-// --- skills ---
 
 func TestHabilidadesListaYLee(t *testing.T) {
 	base := t.TempDir()
@@ -236,7 +218,6 @@ func TestHabilidadesListaYLee(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(buena, "SKILL.md"), []byte("# guia"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	// una carpeta sin SKILL.md no es una habilidad
 	if err := os.MkdirAll(filepath.Join(base, "vacia"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -267,7 +248,6 @@ func TestHabilidadesListaYLee(t *testing.T) {
 	}
 }
 
-// el nombre viene del modelo: no puede escapar del directorio.
 func TestHabilidadesNoEscapaDelDirectorio(t *testing.T) {
 	base := t.TempDir()
 	ctx, _, _ := nuevoCtx(&envios{})
@@ -283,8 +263,6 @@ func TestHabilidadesNoEscapaDelDirectorio(t *testing.T) {
 	}
 }
 
-// --- registro ---
-
 func TestRegistroDeUnaHerramientaDesconocida(t *testing.T) {
 	r := NuevoRegistro()
 	if _, err := r.Ejecutar(context.Background(), "no-existe", nil); err == nil {
@@ -292,7 +270,6 @@ func TestRegistroDeUnaHerramientaDesconocida(t *testing.T) {
 	}
 }
 
-// las definiciones van ordenadas: dos turnos iguales mandan el mismo prompt.
 func TestDefinicionesOrdenadas(t *testing.T) {
 	r := NuevoRegistro()
 	for _, n := range []string{"zeta", "alfa", "media"} {
@@ -312,7 +289,6 @@ func TestDefinicionesOrdenadas(t *testing.T) {
 	}
 }
 
-// una herramienta que falla devuelve su error, no un panico.
 func TestHerramientaConError(t *testing.T) {
 	r := NuevoRegistro()
 	r.Registrar(Herramienta{

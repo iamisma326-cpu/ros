@@ -1,6 +1,3 @@
-// la pantalla de canales no tiene adaptador en el cliente: si el estado no se
-// llama exactamente como espera, el QR no aparece y el dialogo se queda en
-// "Connecting to WhatsApp" para siempre.
 package controladores
 
 import (
@@ -51,9 +48,6 @@ func TestEnlaceSinSesionNiQRSeQuedaConectando(t *testing.T) {
 	}
 }
 
-// el fallo que dejaba el QR invisible: durante la vinculacion whatsmeow
-// mantiene el socket abierto SIN sesion. si eso se traduce como "connected",
-// la pantalla dice que esta vinculado y nunca pinta el codigo.
 func TestEnlaceConSocketSinSesionNoSeCreeConectado(t *testing.T) {
 	s := traducirEnlace(canal.Estado{Conectado: true}, "2@abc", time.Now(), true)
 	if s["state"] != "awaiting_scan" {
@@ -65,8 +59,6 @@ func TestEnlaceConSocketSinSesionNoSeCreeConectado(t *testing.T) {
 	}
 }
 
-// sesion vinculada con el socket caido: no es "connected" ni "connecting"
-// eterno, es una reconexion, y la interfaz tiene que poder decirlo.
 func TestEnlaceVinculadoSinSocketSeVeDesconectado(t *testing.T) {
 	s := traducirEnlace(canal.Estado{Vinculado: true, Numero: "51987654321"}, "", time.Time{}, false)
 	if s["state"] != "disconnected" {
@@ -77,8 +69,6 @@ func TestEnlaceVinculadoSinSocketSeVeDesconectado(t *testing.T) {
 	}
 }
 
-// un QR viejo no tapa un error vivo: si la vinculacion fallo, la pantalla
-// tiene que ofrecer "empezar de nuevo", no un codigo muerto.
 func TestEnlaceConErrorNoPintaElQRViejo(t *testing.T) {
 	s := traducirEnlace(canal.Estado{UltimoError: "no se pudo vincular: rechazado"},
 		"2@abc", time.Now(), true)
@@ -111,8 +101,6 @@ func TestSoloDigitosLimpiaElNumero(t *testing.T) {
 	}
 }
 
-// --- selector de transporte (R3.1) ---
-
 type selectorFalso struct {
 	activo string
 	falla  error
@@ -132,8 +120,6 @@ func (s *selectorFalso) Disponibles() []transportes.TransporteDisponible {
 	}
 }
 
-// el que está en uso y el que existe pero no está configurado: sin el segundo,
-// el dueño no sabe que meta es una opción ni qué le falta.
 func TestVerTransporte(t *testing.T) {
 	c := &ControladorCanales{
 		Transportes:   &selectorFalso{activo: "whatsmeow"},
@@ -169,7 +155,6 @@ func TestVerTransporte(t *testing.T) {
 	}
 }
 
-// elegir meta sin credenciales no puede funcionar: 409 y el motivo.
 func TestCambiarTransporteAMetaSinCredenciales(t *testing.T) {
 	c := &ControladorCanales{
 		Transportes:   &selectorFalso{activo: "whatsmeow"},
@@ -187,7 +172,6 @@ func TestCambiarTransporteAMetaSinCredenciales(t *testing.T) {
 	}
 }
 
-// con credenciales sí cambia, y se guarda para el próximo arranque.
 func TestCambiarTransporteValido(t *testing.T) {
 	selector := &selectorFalso{activo: "whatsmeow"}
 	var guardado string

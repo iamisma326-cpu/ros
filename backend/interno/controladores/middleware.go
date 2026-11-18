@@ -1,5 +1,3 @@
-// middleware propio. el CORS lo escribo a mano porque el frontend vive en
-// otro dominio (vercel) y necesito control exacto de los origenes permitidos.
 package controladores
 
 import (
@@ -17,7 +15,6 @@ func cors(origenes []string) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			origen := r.Header.Get("Origin")
 
-			// sin origin no es un navegador: curl, railway, tests
 			if origen == "" || permitidos[origen] {
 				if origen != "" {
 					w.Header().Set("Access-Control-Allow-Origin", origen)

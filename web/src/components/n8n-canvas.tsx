@@ -116,8 +116,6 @@ const clip = (value: string, length: number) =>
   value.length > length ? `${value.slice(0, Math.max(1, length - 1))}…` : value;
 const segment = (type: string) => type.slice(type.lastIndexOf('.') + 1);
 
-// el tipo de nodo llega como `n8n-nodes-base.gmail`: al dueño se le enseña el
-// nombre del nodo, no el prefijo del producto del que viene el archivo.
 const visibleType = (type: string) =>
   type.replace(/^(?:n8n-nodes-base|@n8n\/n8n-nodes-langchain)\./, '');
 const port = (box: Box, index: number, count: number) =>

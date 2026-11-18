@@ -10,8 +10,6 @@ import (
 	"time"
 )
 
-// un servidor falso de Tavily: los tests no golpean la API real ni gastan
-// cupo. cada caso reescribe urlTavily y lo restaura con defer.
 func TestTavilyBuscarWebArmaSalida(t *testing.T) {
 	vieja := urlTavily
 	defer func() { urlTavily = vieja }()
@@ -49,9 +47,7 @@ func TestTavilyBuscarWebArmaSalida(t *testing.T) {
 			t.Errorf("falta %q en:\n%s", parte, out)
 		}
 	}
-	// los saltos dobles del contenido se limpian: el chat no es markdown
 	if strings.Contains(out, "\n\nFuente") || strings.Contains(strings.ReplaceAll(out, "Resumen", ""), "\n\n\n") {
-		// tolerado: los separadores entre resultados si llevan doble salto
 	}
 }
 
@@ -99,8 +95,7 @@ func TestTavilyNoRevientaSinResultados(t *testing.T) {
 }
 
 func TestWebSearchNoSeRegistraSinClave(t *testing.T) {
-	// sin clave la herramienta no existe: nadie puede invocarla
-	var p WebSearch // nil: RegistrarWebSearch debe ignorarlo
+	var p WebSearch
 	reg := NuevoRegistro()
 	RegistrarWebSearch(reg, p)
 	if len(reg.Definiciones()) != 0 {

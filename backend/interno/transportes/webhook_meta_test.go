@@ -1,12 +1,9 @@
-// webhook de meta: el parseo. si esto falla, los mensajes llegan a la base
-// con jid equivocado o no llegan, y no hay forma de saberlo mirando la app.
 package transportes
 
 import (
 	"testing"
 )
 
-// el payload minimo real de meta cuando alguien escribe.
 const textoEntrante = `{
   "object": "whatsapp_business_account",
   "entry": [{
@@ -48,8 +45,6 @@ func TestMensajesDelWebhookLeeUnTexto(t *testing.T) {
 	if ev.Texto != "hola desde meta" {
 		t.Errorf("texto=%q", ev.Texto)
 	}
-	// sin el sufijo, meta crearia conversaciones distintas de las mismas
-	// personas que ya estan guardadas por whatsmeow
 	if ev.ChatJID != "51963931779@s.whatsapp.net" {
 		t.Errorf("chatJID=%q, queria con sufijo", ev.ChatJID)
 	}
@@ -58,7 +53,6 @@ func TestMensajesDelWebhookLeeUnTexto(t *testing.T) {
 	}
 }
 
-// una imagen sin pie no trae texto: se descarta, pero se cuenta.
 func TestMensajesDelWebhookDescartaSinTexto(t *testing.T) {
 	cuerpo := `{"object":"whatsapp_business_account","entry":[{"changes":[{"field":"messages",
 	  "value":{"messages":[{"from":"51963931779","id":"wamid.X","timestamp":"1763200000","type":"image"}]}}]}]}`
@@ -75,7 +69,6 @@ func TestMensajesDelWebhookDescartaSinTexto(t *testing.T) {
 	}
 }
 
-// un acuse de entrega no es un mensaje: no debe crear eventos ni romper.
 func TestMensajesDelWebhookIgnoraStatuses(t *testing.T) {
 	cuerpo := `{"object":"whatsapp_business_account","entry":[{"changes":[{"field":"messages",
 	  "value":{"statuses":[{"id":"wamid.A","status":"delivered","recipient_id":"51963931779"}]}}]}]}`
@@ -92,8 +85,6 @@ func TestMensajesDelWebhookIgnoraStatuses(t *testing.T) {
 	}
 }
 
-// otros campos suscritos (p.ej. account) llegan al mismo endpoint y no son
-// un error: hay que ignorarlos en silencio.
 func TestMensajesDelWebhookIgnoraOtrosCampos(t *testing.T) {
 	cuerpo := `{"object":"whatsapp_business_account","entry":[{"changes":[
 	  {"field":"account_update","value":{"x":1}},
@@ -114,7 +105,6 @@ func TestMensajesDelWebhookJSONRoto(t *testing.T) {
 	}
 }
 
-// varios mensajes en un mismo webhook (meta puede agruparlos).
 func TestMensajesDelWebhookVarios(t *testing.T) {
 	cuerpo := `{"object":"whatsapp_business_account","entry":[{"changes":[{"field":"messages",
 	  "value":{"messages":[
@@ -134,15 +124,13 @@ func TestMensajesDelWebhookVarios(t *testing.T) {
 	}
 }
 
-// el jid de salida tiene que ser valido. un jid sin numero (grupo, lid) no se
-// puede mandar a la cloud api y no debe producir un envio roto.
 func TestJidAUsuarioMeta(t *testing.T) {
 	casos := map[string]string{
 		"51934707514@s.whatsapp.net": "51934707514",
 		"51934707514":                "51934707514",
 		"+51934707514":               "51934707514",
-		"120363410887782001@g.us":    "120363410887782001", // es un numero, se deja
-		"algo@lid":                   "",                   // no son digitos
+		"120363410887782001@g.us":    "120363410887782001",
+		"algo@lid":                   "",
 		"":                           "",
 	}
 	for jid, esperado := range casos {
@@ -156,7 +144,6 @@ func TestMomentoDeTimestamp(t *testing.T) {
 	if m := MomentoDeTimestamp("1763200000"); m.Year() == 1 {
 		t.Error("un timestamp valido deberia dar fecha")
 	}
-	// roto o vacio: se usa ahora, no se pierde el mensaje
 	if m := MomentoDeTimestamp(""); m.IsZero() {
 		t.Error("vacio deberia dar la hora actual")
 	}

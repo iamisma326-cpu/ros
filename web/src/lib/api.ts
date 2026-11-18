@@ -44,7 +44,7 @@ async function request<T>(
   const generation = accountGeneration;
   const controller = expectedAccount ? new AbortController() : null;
   if (expectedAccount) {
-    headers.set('X-nod-Account', expectedAccount);
+    headers.set('X-Ros-Account', expectedAccount);
     privateRequests.add(controller!);
   }
   const signal = controller
@@ -112,7 +112,7 @@ async function request<T>(
       generation === accountGeneration &&
       !options.signal?.aborted
     )
-      window.dispatchEvent(new Event('nod:unauthorized'));
+      window.dispatchEvent(new Event('ros:unauthorized'));
     const result = await consume(response, signal);
     if (
       controller?.signal.aborted ||
@@ -163,8 +163,6 @@ async function requireOk(response: Response, signal?: AbortSignal) {
 export function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   return request(path, options, async (response, signal) => {
     await requireOk(response, signal);
-    // un 204 no trae cuerpo: pedirle json lanzaba "Unexpected end of JSON
-    // input" y un borrado que si habia funcionado se veia como un fallo
     if (response.status === 204) return undefined as T;
     return response.json() as Promise<T>;
   });
@@ -228,10 +226,6 @@ export function post<T>(path: string, body: unknown = {}) {
 }
 
 export function errorMessage(error: unknown) {
-  // un `AbortSignal.timeout` que se cumple no es un mensaje: es un
-  // `DOMException` con texto en inglés ("signal timed out"), y llega a la
-  // pantalla tal cual. se traduce aquí para que ninguna acción corta muestre
-  // jerga del navegador.
   if (error instanceof DOMException && error.name === 'TimeoutError') {
     return 'Rous ✨ tardó demasiado en responder. Vuelve a intentarlo.';
   }

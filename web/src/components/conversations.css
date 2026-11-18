@@ -1,10 +1,3 @@
-/*
-  el índice de conversaciones. la columna de la izquierda del chat.
-  
-  la marca va aquí y no en el raíl: en el chat el raíl es solo navegación, y
-  el nombre de la app encabeza lo que de verdad se usa en esta pantalla.
-*/
-
 .conversations {
   display: flex;
   flex-direction: column;
@@ -18,7 +11,6 @@
   padding: 16px 12px 12px;
 }
 
-/* --- la marca: gato, «Rous ✦» y la onda dibujada a mano --- */
 .conv-brand {
   display: flex;
   align-items: flex-start;
@@ -40,8 +32,6 @@
   display: block;
 }
 .conv-brand-name {
-  /* la onda es fondo del nombre: mide siempre exactamente lo que mide el
-     texto, cambie el tamaño que cambie. con un svg absoluto se descuadraba */
   display: inline-block;
   width: max-content;
   padding-bottom: 8px;
@@ -87,7 +77,6 @@
   transform: none;
 }
 
-/* --- rótulo y buscador --- */
 .conv-label {
   display: flex;
   align-items: baseline;
@@ -147,14 +136,12 @@
   display: none;
 }
 
-/* --- la lista --- */
 .conv-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  /* el final se difumina: la lista no termina en un corte seco */
   mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent 100%);
   padding-bottom: 14px;
 }
@@ -281,7 +268,6 @@
   font-size: 9.5px;
   font-weight: 600;
 }
-/* Rous preguntó algo y espera: el mismo verde de lo que ya está resuelto */
 .conv-wait {
   display: inline-block;
   width: 6px;
@@ -300,7 +286,6 @@
   color: color-mix(in srgb, var(--accent) 76%, var(--foreground));
 }
 
-/* el menú de cada fila: renombrar y borrar */
 .conv-more {
   position: absolute;
   top: 6px;
@@ -385,7 +370,6 @@
 }
 
 @media (max-width: 960px) {
-  /* la columna se va; el panel móvil la reusa entera */
   .chat-route > .conversations {
     display: none;
   }

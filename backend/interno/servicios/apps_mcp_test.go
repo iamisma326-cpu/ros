@@ -11,7 +11,6 @@ import (
 	"ros/backend/interno/servicios"
 )
 
-// servidorMCP simula un servidor mcp remoto.
 type servidorMCP struct {
 	*httptest.Server
 	vistas []string
@@ -80,7 +79,6 @@ func clienteDePrueba(s *servidorMCP) *servicios.ClienteMCP {
 	}
 }
 
-// TestElClienteMCPListaHerramientas.
 func TestElClienteMCPListaHerramientas(t *testing.T) {
 	s := nuevoServidorMCP(t)
 	c := clienteDePrueba(s)
@@ -95,17 +93,14 @@ func TestElClienteMCPListaHerramientas(t *testing.T) {
 	if hs[0].Nombre != "leer_correo" {
 		t.Errorf("el nombre es %q", hs[0].Nombre)
 	}
-	// al que no trae esquema se le pone uno vacio valido
 	if string(hs[1].Esquema) != `{"type":"object","properties":{}}` {
 		t.Errorf("el esquema por defecto es %s", hs[1].Esquema)
 	}
-	// y el endpoint queda guardado para saber de donde vino
 	if hs[0].RedirectURI != s.URL {
 		t.Errorf("el origen es %q", hs[0].RedirectURI)
 	}
 }
 
-// TestElClienteMCPLlamaHerramientas.
 func TestElClienteMCPLlamaHerramientas(t *testing.T) {
 	s := nuevoServidorMCP(t)
 	c := clienteDePrueba(s)
@@ -120,8 +115,6 @@ func TestElClienteMCPLlamaHerramientas(t *testing.T) {
 	}
 }
 
-// TestElClienteMCPDescuelgaElToken: si el 401 no se distingue, el agente
-// reporta "integracion rota" cuando solo habia que reconectar.
 func TestElClienteMCPDetecta401(t *testing.T) {
 	s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusUnauthorized)
@@ -140,7 +133,6 @@ func TestElClienteMCPDetecta401(t *testing.T) {
 	}
 }
 
-// TestElClienteMCPEntiendeSSE: algunos servidores responden por stream.
 func TestElClienteMCPEntiendeSSE(t *testing.T) {
 	s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/event-stream")
@@ -160,7 +152,6 @@ func TestElClienteMCPEntiendeSSE(t *testing.T) {
 	}
 }
 
-// TestElClienteMCPDescubreElEndpointOAuth.
 func TestElClienteMCPDescubreElEndpointOAuth(t *testing.T) {
 	s := nuevoServidorMCP(t)
 	c := clienteDePrueba(s)
@@ -177,7 +168,6 @@ func TestElClienteMCPDescubreElEndpointOAuth(t *testing.T) {
 	}
 }
 
-// TestElClienteMCPIniciarDevuelveScopes.
 func TestElClienteMCPIniciarDevuelveScopes(t *testing.T) {
 	s := nuevoServidorMCP(t)
 	c := clienteDePrueba(s)
@@ -191,11 +181,9 @@ func TestElClienteMCPIniciarDevuelveScopes(t *testing.T) {
 	}
 }
 
-// TestElClienteMCPRespetaElFiltroSSRF: como el servicio de apps.
 func TestElClienteMCPRespetaElFiltroSSRF(t *testing.T) {
 	s := nuevoServidorMCP(t)
 
-	// sin PermitirEndpointPrivado, 127.0.0.1 tiene que rebotar
 	c := &servicios.ClienteMCP{HTTP: s.Client()}
 
 	if _, err := c.Herramientas(context.Background(), s.URL, "token"); err == nil {

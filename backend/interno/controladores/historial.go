@@ -1,5 +1,3 @@
-// historial: pedir al telefono los mensajes viejos de un chat.
-// sin esto, un servidor que arranca sin historial guardado se queda sin pasado.
 package controladores
 
 import (
@@ -17,9 +15,7 @@ import (
 type PedirHistorial func(chatJID, msgID string, desdeMi bool, momento time.Time, cuantos int) error
 
 type ControladorHistorial struct {
-	Pedir PedirHistorial
-	// Exportar opcional: si viene, se puede pedir el historial de todos
-	// los chats de una vez en vez de uno por uno
+	Pedir    PedirHistorial
 	Exportar *servicios.Exportador
 }
 
@@ -28,12 +24,6 @@ func (c *ControladorHistorial) Rutas(r chi.Router) {
 	r.Post("/api/historial/exportar", c.ExportarTodo)
 }
 
-// ExportarTodo pide un bloque viejo de cada chat de una vez.
-//
-// responde 202 y no espera: cada bloque llega despues como HistorySync. para
-// ir mas atras hay que volver a llamar, porque el ancla cambia cuando entra lo
-// que se acaba de pedir. no se puede dejar en bucle aqui: la respuesta tarda
-// minutos y la peticion HTTP no.
 func (c *ControladorHistorial) ExportarTodo(w http.ResponseWriter, r *http.Request) {
 	if c.Exportar == nil {
 		escribirError(w, http.StatusNotImplemented, "este transporte no permite exportar el historial")
@@ -52,8 +42,6 @@ func (c *ControladorHistorial) ExportarTodo(w http.ResponseWriter, r *http.Reque
 		}
 	}
 
-	// el contexto del cliente muere al responder; la exportacion tiene que
-	// seguir viva, asi que hereda valores pero no la cancelacion
 	ctx := context.WithoutCancel(r.Context())
 	go func() {
 		if _, err := c.Exportar.UnaPasada(ctx, cuantos); err != nil {
@@ -71,7 +59,7 @@ type peticionHistorial struct {
 	ChatJID string `json:"chatJid"`
 	MsgID   string `json:"msgId"`
 	DesdeMi bool   `json:"desdeMi"`
-	Momento string `json:"momento"` // RFC3339
+	Momento string `json:"momento"`
 	Cuantos int    `json:"cuantos"`
 }
 
@@ -97,7 +85,6 @@ func (c *ControladorHistorial) PedirHistorial(w http.ResponseWriter, r *http.Req
 		}
 	}
 
-	// se responde 202: el telefono contesta despues, por el gancho del SSE
 	if err := c.Pedir(p.ChatJID, p.MsgID, p.DesdeMi, momento, p.Cuantos); err != nil {
 		escribirError(w, http.StatusBadGateway, err.Error())
 		return

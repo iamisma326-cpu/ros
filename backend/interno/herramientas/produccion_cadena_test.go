@@ -1,6 +1,3 @@
-// la cadena de produccion tiene que exponer las herramientas nuevas cuando
-// hay datos. "se escribio la herramienta pero nunca se registro" es el fallo
-// que ya pasó con las programaciones y con ask_user.
 package herramientas
 
 import (
@@ -63,10 +60,6 @@ func TestCadenaDeProduccionSinHistorialNoExponeCodemode(t *testing.T) {
 	}
 }
 
-// TestLasAccionesDeLasAppsLleganAlTurnoDeProduccion: el registro se arma desde
-// ContextoHerramientas, así que si `AppsConectadas` no se copia ahí, las
-// acciones se quedan fuera del turno sin que nada falle. Es el mismo fallo que
-// ya pasó con las programaciones y con ask_user.
 func TestLasAccionesDeLasAppsLleganAlTurnoDeProduccion(t *testing.T) {
 	respuesta, estado := "", ""
 	var pregunta modelos.Pregunta
@@ -103,7 +96,6 @@ func TestLasAccionesDeLasAppsLleganAlTurnoDeProduccion(t *testing.T) {
 	}
 }
 
-// appsDelTurnoDePrueba cumple la interfaz Apps sin red.
 type appsDelTurnoDePrueba struct{}
 
 func (appsDelTurnoDePrueba) ListarApps(context.Context, string) ([]modelos.AppDelTurno, error) {
@@ -114,9 +106,6 @@ func (appsDelTurnoDePrueba) LlamarApp(context.Context, string, string, string, m
 	return "ok", nil
 }
 
-// TestElTurnoDeProduccionPuedeRepartirEncargos: el subagente solo se registra si
-// el contexto trae el corredor. Es otra vez el fallo de cableado de siempre
-// (ask_user, programaciones), así que se comprueba sobre el registro real.
 func TestElTurnoDeProduccionPuedeRepartirEncargos(t *testing.T) {
 	respuesta, estado := "", ""
 	r := RegistrarParaTurno("")(servicios.ContextoHerramientas{

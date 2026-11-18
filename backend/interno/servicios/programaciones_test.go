@@ -1,7 +1,3 @@
-// las programaciones, sin base: el cron, la zona y las herramientas.
-//
-// lo que importa aqui es que un cron malo falle al crear y no de madrugada
-// en un log, y que editar con una revision vieja no pise un cambio nuevo.
 package servicios_test
 
 import (
@@ -27,12 +23,12 @@ func TestValidarCronBuenos(t *testing.T) {
 
 func TestValidarCronMalos(t *testing.T) {
 	malos := []string{
-		"",            // vacio
-		"cada rato",   // no es cron
-		"* * *",       // faltan campos
-		"* * * * * *", // 6 campos: los segundos no se aceptan
-		"60 * * * *",  // minuto fuera de rango
-		"0 25 * * *",  // hora fuera de rango
+		"",
+		"cada rato",
+		"* * *",
+		"* * * * * *",
+		"60 * * * *",
+		"0 25 * * *",
 	}
 	for _, c := range malos {
 		if err := servicios.ValidarCron(c); err == nil {
@@ -52,9 +48,7 @@ func TestValidarZona(t *testing.T) {
 	}
 }
 
-// la proxima se calcula en la zona de la programacion, no en UTC.
 func TestProximaTocaRespetaZona(t *testing.T) {
-	// 2026-03-10 23:00 en Lima = 2026-03-11 04:00 UTC
 	desde := time.Date(2026, 3, 11, 4, 0, 0, 0, time.UTC)
 
 	proxima, err := servicios.ProximaToca("0 8 * * *", "America/Lima", desde)
@@ -67,7 +61,6 @@ func TestProximaTocaRespetaZona(t *testing.T) {
 	if enLima.Hour() != 8 || enLima.Minute() != 0 {
 		t.Errorf("proxima en lima = %s, queria las 8:00", enLima.Format("15:04"))
 	}
-	// y es el dia siguiente, porque las 8 de hoy ya pasaron
 	if enLima.Day() != 11 {
 		t.Errorf("dia=%d, queria 11", enLima.Day())
 	}
@@ -82,15 +75,12 @@ func TestProximaTocaCronRoto(t *testing.T) {
 	}
 }
 
-// una programacion que toco hace mucho no se ejecuta: se salta.
 func TestAtrasoMaximoEs10Minutos(t *testing.T) {
 	if servicios.AtrasoMaximo != 10*time.Minute {
 		t.Errorf("atraso maximo=%s, el plan pide 10m", servicios.AtrasoMaximo)
 	}
 }
 
-// cinco campos, no seis: el plan lo fija y un cambio silencioso romperia las
-// expresiones ya guardadas
 func TestCronEsDeCincoCampos(t *testing.T) {
 	if err := servicios.ValidarCron("0 0 8 * * *"); err == nil {
 		t.Error("se acepto un cron de 6 campos")

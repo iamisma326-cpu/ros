@@ -1,7 +1,3 @@
-// repositorio de los modelos elegidos desde la interfaz.
-//
-// las claves no pasan por aqui: el servicio cifra y guarda el blob en la
-// boveda; esto solo mueve filas.
 package repositorios
 
 import (
@@ -14,7 +10,6 @@ import (
 	"ros/backend/interno/modelos"
 )
 
-// ErrSinModelo se devuelve cuando no hay conexion viva de modelo.
 var ErrSinModelo = errors.New("ese proveedor de modelo no está conectado")
 
 const columnasModelo = `id, owner_id, provider, method, etiqueta, base_url,
@@ -27,7 +22,6 @@ func escanearModelo(fila pgx.Row) (modelos.ConexionDeModelo, error) {
 	return c, err
 }
 
-// ConexionesDeModelo lista los proveedores conectados, el mas nuevo primero.
 func (r *RepoAgente) ConexionesDeModelo(ctx context.Context, ownerID string) ([]modelos.ConexionDeModelo, error) {
 	filas, err := r.pool.Query(ctx, `select `+columnasModelo+`
 		from modelo_conexiones
@@ -49,7 +43,6 @@ func (r *RepoAgente) ConexionesDeModelo(ctx context.Context, ownerID string) ([]
 	return out, filas.Err()
 }
 
-// ConexionDeModeloPorID devuelve una conexion viva o ErrSinModelo.
 func (r *RepoAgente) ConexionDeModeloPorID(ctx context.Context, ownerID, id string) (modelos.ConexionDeModelo, error) {
 	if _, err := uuid.Parse(id); err != nil {
 		return modelos.ConexionDeModelo{}, ErrIDNoValido
@@ -64,11 +57,6 @@ func (r *RepoAgente) ConexionDeModeloPorID(ctx context.Context, ownerID, id stri
 	return c, err
 }
 
-// GuardarConexionDeModelo inserta o actualiza la conexion de un proveedor.
-//
-// reutiliza la fila viva del mismo (proveedor, url): volver a pegar la clave es
-// lo que hace todo el mundo cuando una clave caduca, y no puede acabar en dos
-// tarjetas.
 func (r *RepoAgente) GuardarConexionDeModelo(ctx context.Context, c modelos.ConexionDeModelo) (string, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -76,9 +64,6 @@ func (r *RepoAgente) GuardarConexionDeModelo(ctx context.Context, c modelos.Cone
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	// la clave anterior se borra al reemplazarla: reconectar crea un blob nuevo
-	// y, si nadie borra el viejo, cada clave vieja se queda cifrada en la boveda
-	// para siempre
 	var anterior *string
 	if err := tx.QueryRow(ctx, `
 		select boveda_id::text from modelo_conexiones
@@ -119,7 +104,6 @@ func (r *RepoAgente) GuardarConexionDeModelo(ctx context.Context, c modelos.Cone
 	return id, nil
 }
 
-// ActualizarModelosDeConexion reescribe el catalogo cacheado y limpia el error.
 func (r *RepoAgente) ActualizarModelosDeConexion(ctx context.Context, ownerID, id string, catalogo []byte) error {
 	if _, err := uuid.Parse(id); err != nil {
 		return ErrIDNoValido
@@ -138,17 +122,12 @@ func (r *RepoAgente) ActualizarModelosDeConexion(ctx context.Context, ownerID, i
 	return nil
 }
 
-// MarcarErrorDeModelo apunta por que fallo la ultima vez.
 func (r *RepoAgente) MarcarErrorDeModelo(ctx context.Context, id, motivo string) error {
 	_, err := r.pool.Exec(ctx, `update modelo_conexiones set ultimo_error = $2 where id = $1`,
 		id, motivo)
 	return err
 }
 
-// RevocarConexionDeModelo la saca de la lista sin borrar el historial.
-//
-// devuelve el id de la boveda para que el servicio borre el blob: una clave
-// huerfana es exactamente lo que no queremos dejar por ahi.
 func (r *RepoAgente) RevocarConexionDeModelo(ctx context.Context, ownerID, id string) (string, error) {
 	if _, err := uuid.Parse(id); err != nil {
 		return "", ErrIDNoValido
@@ -165,8 +144,6 @@ func (r *RepoAgente) RevocarConexionDeModelo(ctx context.Context, ownerID, id st
 	if err != nil {
 		return "", err
 	}
-	// el agente no puede quedarse apuntando a una conexion revocada: la
-	// seleccion se va con ella aunque la fila siga para el historial
 	if _, err := r.pool.Exec(ctx, `
 		delete from modelo_seleccion where owner_id = $1 and conexion_id = $2`,
 		ownerID, id); err != nil {
@@ -178,9 +155,6 @@ func (r *RepoAgente) RevocarConexionDeModelo(ctx context.Context, ownerID, id st
 	return *boveda, nil
 }
 
-// --- seleccion ---
-
-// SeleccionDeModelo devuelve la elegida, o ErrSinModelo.
 func (r *RepoAgente) SeleccionDeModelo(ctx context.Context, ownerID string) (modelos.SeleccionDeModelo, error) {
 	var s modelos.SeleccionDeModelo
 	err := r.pool.QueryRow(ctx, `
@@ -193,7 +167,6 @@ func (r *RepoAgente) SeleccionDeModelo(ctx context.Context, ownerID string) (mod
 	return s, err
 }
 
-// GuardarSeleccionDeModelo apunta que conexion y modelo usa el agente.
 func (r *RepoAgente) GuardarSeleccionDeModelo(ctx context.Context, ownerID string, s modelos.SeleccionDeModelo) error {
 	if _, err := uuid.Parse(s.ConexionID); err != nil {
 		return ErrIDNoValido
@@ -213,7 +186,6 @@ func (r *RepoAgente) GuardarSeleccionDeModelo(ctx context.Context, ownerID strin
 	return err
 }
 
-// BorrarSeleccionDeModelo deja al agente sin seleccion (vuelve al entorno).
 func (r *RepoAgente) BorrarSeleccionDeModelo(ctx context.Context, ownerID string) error {
 	_, err := r.pool.Exec(ctx, `delete from modelo_seleccion where owner_id = $1`, ownerID)
 	return err
@@ -226,11 +198,6 @@ func nullableUUID(valor string) any {
 	return valor
 }
 
-// jsonbDe pasa el catalogo a texto.
-//
-// un []byte en pgx viaja como bytea, y postgres lo rechaza en una columna jsonb
-// con "invalid input syntax for type json". se manda el json tal cual y que lo
-// valide la base.
 func jsonbDe(datos []byte) string {
 	if len(datos) == 0 {
 		return "[]"

@@ -4,7 +4,7 @@ const framePolicy =
   "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:";
 
 export const escapeForwarder =
-  "<script>addEventListener('keydown',function(e){if(e.key==='Escape')parent.postMessage('nod:close','*')},true)</script>";
+  "<script>addEventListener('keydown',function(e){if(e.key==='Escape')parent.postMessage('ros:close','*')},true)</script>";
 
 export function sandboxedDocument(content: string, head = '') {
   return `<!doctype html><meta http-equiv="Content-Security-Policy" content="${framePolicy}"><meta name="referrer" content="no-referrer"><base target="_blank">${head}${content}`;
@@ -25,14 +25,14 @@ export function SandboxedFrame({
   const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
     const leave = (event: MessageEvent) => {
-      if (event.source === frame.current?.contentWindow && event.data === 'nod:leave') onLeave();
+      if (event.source === frame.current?.contentWindow && event.data === 'ros:leave') onLeave();
     };
     window.addEventListener('message', leave);
     return () => window.removeEventListener('message', leave);
   }, [onLeave]);
   const permissions = scripts ? 'allow-scripts' : 'allow-popups allow-popups-to-escape-sandbox';
   const source = html.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
-  const page = `<!doctype html><meta http-equiv="Content-Security-Policy" content="${framePolicy}; frame-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><style>html,body{margin:0;width:100%;height:100%}iframe{display:block;width:100%;height:100%;border:0}</style><iframe title="File content" sandbox="${permissions}" referrerpolicy="no-referrer" srcdoc="${source}" onload="if(this.dataset.loaded)parent.postMessage('nod:leave','*');this.dataset.loaded='yes'"></iframe><script>addEventListener('securitypolicyviolation',function(e){if(e.effectiveDirective==='frame-src')parent.postMessage('nod:leave','*')});addEventListener('message',function(e){if(e.source===document.querySelector('iframe').contentWindow&&e.data==='nod:close')parent.postMessage(e.data,'*')})</script>`;
+  const page = `<!doctype html><meta http-equiv="Content-Security-Policy" content="${framePolicy}; frame-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><style>html,body{margin:0;width:100%;height:100%}iframe{display:block;width:100%;height:100%;border:0}</style><iframe title="File content" sandbox="${permissions}" referrerpolicy="no-referrer" srcdoc="${source}" onload="if(this.dataset.loaded)parent.postMessage('ros:leave','*');this.dataset.loaded='yes'"></iframe><script>addEventListener('securitypolicyviolation',function(e){if(e.effectiveDirective==='frame-src')parent.postMessage('ros:leave','*')});addEventListener('message',function(e){if(e.source===document.querySelector('iframe').contentWindow&&e.data==='ros:close')parent.postMessage(e.data,'*')})</script>`;
   return (
     <iframe
       ref={frame}

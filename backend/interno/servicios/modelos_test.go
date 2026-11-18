@@ -20,8 +20,6 @@ import (
 	"ros/backend/interno/servicios"
 )
 
-// almacenDeModelos es la base de datos de mentira: guarda lo justo para probar
-// el cifrado, la seleccion y la idempotencia.
 type almacenDeModelos struct {
 	mu          sync.Mutex
 	conexiones  map[string]modelos.ConexionDeModelo
@@ -156,7 +154,6 @@ func (a *almacenDeModelos) BorrarBoveda(_ context.Context, id string) error {
 	return nil
 }
 
-// proveedorDeMentira responde a GET /models con el catalogo que se le diga.
 func proveedorDeMentira(t *testing.T, codigo int, cuerpo string) *httptest.Server {
 	t.Helper()
 	servidor := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -194,8 +191,6 @@ func servicioDeModelos(t *testing.T, almacen *almacenDeModelos, servidor *httpte
 	return s
 }
 
-// el catalogo de mentira trae un modelo de embeddings primero a proposito: es
-// lo que pasa de verdad y lo que no puede acabar elegido para conversar.
 const catalogoDeEjemplo = `{"data":[
 	{"id":"openai/text-embedding-3-small","name":"Embedding","context_length":8191},
 	{"id":"openai/gpt-4o-mini","name":"GPT-4o mini","context_length":128000,
@@ -203,14 +198,11 @@ const catalogoDeEjemplo = `{"data":[
 	{"id":"meta/llama","name":"Llama","context_length":32000}
 ]}`
 
-// TestConectarGuardaLaClaveCifrada es el punto del asunto: la clave tiene que
-// servir para hablar con el proveedor y no puede quedar legible en ningun lado.
 func TestConectarGuardaLaClaveCifrada(t *testing.T) {
 	almacen := nuevoAlmacenDeModelos()
 	servidor := proveedorDeMentira(t, 200, catalogoDeEjemplo)
 	s := servicioDeModelos(t, almacen, servidor)
 
-	// el proveedor de mentira sustituye la url real: se usa compatible
 	err := s.Conectar(context.Background(), servicios.PeticionDeClave{
 		Provider: servicios.ProveedorCompatible,
 		Key:      "sk-or-clave-secreta-1234",
@@ -238,7 +230,6 @@ func TestConectarGuardaLaClaveCifrada(t *testing.T) {
 			t.Errorf("el blob %s tiene la clave en claro", id)
 		}
 	}
-	// y se puede volver a leer descifrada
 	clave, err := s.Config(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -254,8 +245,6 @@ func TestConectarGuardaLaClaveCifrada(t *testing.T) {
 	}
 }
 
-// TestUnaClaveRechazadaNoSeGuarda: validar antes de escribir es la diferencia
-// entre un error hoy y una conexion rota manana.
 func TestUnaClaveRechazadaNoSeGuarda(t *testing.T) {
 	almacen := nuevoAlmacenDeModelos()
 	servidor := proveedorDeMentira(t, 401, `{"error":{"message":"no autorizado"}}`)
@@ -280,7 +269,6 @@ func TestUnaClaveRechazadaNoSeGuarda(t *testing.T) {
 	}
 }
 
-// TestUnProveedorQueNoExisteSeRechazaConSuNombre.
 func TestUnProveedorQueNoExisteSeRechazaConSuNombre(t *testing.T) {
 	s := servicioDeModelos(t, nuevoAlmacenDeModelos(), nil)
 	err := s.Conectar(context.Background(), servicios.PeticionDeClave{
@@ -291,8 +279,6 @@ func TestUnProveedorQueNoExisteSeRechazaConSuNombre(t *testing.T) {
 	}
 }
 
-// TestSinNadaConectadoElEntornoSigueMandando: una instalacion que ya funciona
-// por variables no puede quedarse sin modelo al estrenar la pantalla.
 func TestSinNadaConectadoElEntornoSigueMandando(t *testing.T) {
 	almacen := nuevoAlmacenDeModelos()
 	s := servicioDeModelos(t, almacen, nil)
@@ -324,7 +310,6 @@ func TestSinNadaConectadoElEntornoSigueMandando(t *testing.T) {
 	}
 }
 
-// TestNoSeEligeUnModeloQueNoEsta: el modelo tiene que salir del catalogo real.
 func TestNoSeEligeUnModeloQueNoEsta(t *testing.T) {
 	almacen := nuevoAlmacenDeModelos()
 	servidor := proveedorDeMentira(t, 200, catalogoDeEjemplo)
@@ -348,7 +333,6 @@ func TestNoSeEligeUnModeloQueNoEsta(t *testing.T) {
 	}
 }
 
-// TestDesconectarUnModeloDosVecesNoEsUnError.
 func TestDesconectarUnModeloDosVecesNoEsUnError(t *testing.T) {
 	almacen := nuevoAlmacenDeModelos()
 	servidor := proveedorDeMentira(t, 200, catalogoDeEjemplo)
@@ -370,18 +354,14 @@ func TestDesconectarUnModeloDosVecesNoEsUnError(t *testing.T) {
 	if err := s.Desconectar(context.Background(), conexion.ID); err != nil {
 		t.Fatalf("la segunda vez fallo: %v", err)
 	}
-	// la clave no se queda huerfana en la boveda
 	if len(almacen.boveda) != 0 {
 		t.Errorf("quedaron %d claves en la boveda", len(almacen.boveda))
 	}
-	// y el agente no sigue apuntando a una conexion que ya no existe
 	if almacen.seleccion != nil {
 		t.Errorf("la seleccion sigue apuntando a %s", almacen.seleccion.ConexionID)
 	}
 }
 
-// TestLaConfigCaeAlEntornoSiLaConexionElegidaDesaparece: borrar un proveedor
-// no puede dejar al agente sin modelo por un puntero roto.
 func TestLaConfigCaeAlEntornoSiLaConexionElegidaDesaparece(t *testing.T) {
 	almacen := nuevoAlmacenDeModelos()
 	s := servicioDeModelos(t, almacen, nil)
@@ -398,7 +378,6 @@ func TestLaConfigCaeAlEntornoSiLaConexionElegidaDesaparece(t *testing.T) {
 	}
 }
 
-// TestElCatalogoEntiendeLosDosFormatos: openai manda `data`, ollama `models`.
 func TestElCatalogoEntiendeLosDosFormatos(t *testing.T) {
 	almacen := nuevoAlmacenDeModelos()
 	servidor := proveedorDeMentira(t, 200, `{"models":[{"name":"llama3"},{"name":"qwen"}]}`)
@@ -424,8 +403,6 @@ func TestElCatalogoEntiendeLosDosFormatos(t *testing.T) {
 	}
 }
 
-// TestLaComprobacionExtraVaAntesDeGuardar: en los proveedores con catalogo
-// publico la clave se comprueba aparte, y si falla no se guarda nada.
 func TestLaComprobacionExtraVaAntesDeGuardar(t *testing.T) {
 	almacen := nuevoAlmacenDeModelos()
 	servidor := proveedorDeMentira(t, 200, catalogoDeEjemplo)
@@ -454,8 +431,6 @@ func TestLaComprobacionExtraVaAntesDeGuardar(t *testing.T) {
 	}
 }
 
-// nvidiaDeMentira imita lo que hace nvidia de verdad: la lista de modelos es
-// publica y el chat no.
 func nvidiaDeMentira(t *testing.T, chat func(w http.ResponseWriter, modelo string)) *httptest.Server {
 	t.Helper()
 	servidor := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -477,7 +452,6 @@ func nvidiaDeMentira(t *testing.T, chat func(w http.ResponseWriter, modelo strin
 	return servidor
 }
 
-// conProveedorDeMentira sustituye la url de un proveedor durante la prueba.
 func conProveedorDeMentira(t *testing.T, slug, url string) {
 	t.Helper()
 	anterior := servicios.Proveedores[slug]
@@ -485,9 +459,6 @@ func conProveedorDeMentira(t *testing.T, slug, url string) {
 	t.Cleanup(func() { servicios.Proveedores[slug] = anterior })
 }
 
-// TestNvidiaNoAceptaUnaClaveQueNvidiaRechaza: el catalogo de nvidia se puede
-// pedir sin clave, asi que aceptarla por venir el catalogo es no comprobar
-// nada. el chat si la exige.
 func TestNvidiaNoAceptaUnaClaveQueNvidiaRechaza(t *testing.T) {
 	servidor := nvidiaDeMentira(t, func(w http.ResponseWriter, _ string) {
 		w.WriteHeader(http.StatusForbidden)
@@ -508,8 +479,6 @@ func TestNvidiaNoAceptaUnaClaveQueNvidiaRechaza(t *testing.T) {
 	}
 }
 
-// TestNvidiaAceptaLaClaveBuena: con el chat contestando, se guarda y se puede
-// hablar con ella.
 func TestNvidiaAceptaLaClaveBuena(t *testing.T) {
 	var modelosProbados []string
 	servidor := nvidiaDeMentira(t, func(w http.ResponseWriter, modelo string) {
@@ -529,9 +498,6 @@ func TestNvidiaAceptaLaClaveBuena(t *testing.T) {
 	if len(almacen.conexiones) != 1 {
 		t.Fatalf("guardo %d conexiones", len(almacen.conexiones))
 	}
-	// el modelo de embeddings del catalogo no se usa para probar, y la conexion
-	// se queda con alguno que si conversa (se prueban de tres en tres, asi que
-	// el orden ya no es fijo)
 	if len(modelosProbados) == 0 {
 		t.Fatal("no probo ningun modelo")
 	}
@@ -548,8 +514,6 @@ func TestNvidiaAceptaLaClaveBuena(t *testing.T) {
 	}
 }
 
-// TestNvidiaPruebaOtroModeloSiElPrimeroEstaRetirado: nvidia retira modelos y
-// contesta 410; eso no dice nada de la clave.
 func TestNvidiaPruebaOtroModeloSiElPrimeroEstaRetirado(t *testing.T) {
 	intentos := 0
 	servidor := nvidiaDeMentira(t, func(w http.ResponseWriter, modelo string) {
@@ -574,8 +538,6 @@ func TestNvidiaPruebaOtroModeloSiElPrimeroEstaRetirado(t *testing.T) {
 	}
 }
 
-// el catalogo real de inception, recortado a dos modelos: la lista de mercury se
-// puede pedir sin clave, asi que no prueba nada por si sola.
 const catalogoDeInception = `{"data":[
 	{"id":"mercury-2","name":"Inception: Mercury 2","context_length":128000,
 	 "max_output_length":50000,
@@ -606,8 +568,6 @@ func inceptionDeMentira(t *testing.T, rechaza bool) *httptest.Server {
 	return servidor
 }
 
-// TestInceptionNoAceptaUnaClaveQueInceptionRechaza: su catalogo es publico, el
-// chat no.
 func TestInceptionNoAceptaUnaClaveQueInceptionRechaza(t *testing.T) {
 	servidor := inceptionDeMentira(t, true)
 	conProveedorDeMentira(t, "inception", servidor.URL)
@@ -625,9 +585,6 @@ func TestInceptionNoAceptaUnaClaveQueInceptionRechaza(t *testing.T) {
 	}
 }
 
-// TestElCatalogoDeInceptionSeLeeConPrecioYContexto: lo que devuelve inception
-// tiene la misma forma que openai, y el precio por token se pasa a precio por
-// millon, que es como lo cuenta el tope de gasto.
 func TestElCatalogoDeInceptionSeLeeConPrecioYContexto(t *testing.T) {
 	servidor := inceptionDeMentira(t, false)
 	conProveedorDeMentira(t, "inception", servidor.URL)
@@ -664,7 +621,6 @@ func TestElCatalogoDeInceptionSeLeeConPrecioYContexto(t *testing.T) {
 	if catalogo[0].Pricing.Input != 0.25 || catalogo[0].Pricing.Output != 0.75 {
 		t.Errorf("el precio por millon es %+v", catalogo[0].Pricing)
 	}
-	// la salida gratis se lee como gratis (0), no como "precio variable"
 	if catalogo[1].Pricing.Output != 0 {
 		t.Errorf("mercury-decide tiene salida a %v", catalogo[1].Pricing.Output)
 	}
@@ -673,8 +629,6 @@ func TestElCatalogoDeInceptionSeLeeConPrecioYContexto(t *testing.T) {
 	}
 }
 
-// nvidiaConCatalogo permite elegir el catalogo: hace falta para probar que se
-// empieza por los modelos que suelen estar habilitados.
 func nvidiaConCatalogo(t *testing.T, catalogo string,
 	chat func(w http.ResponseWriter, modelo string)) *httptest.Server {
 	t.Helper()
@@ -697,8 +651,6 @@ func nvidiaConCatalogo(t *testing.T, catalogo string,
 	return servidor
 }
 
-// catalogoDeNvidia: los ids que de verdad devuelve nvidia, con los que suelen
-// estar habilitados al final a proposito, para ver si se busca bien.
 const catalogoDeNvidia = `{"data":[
 	{"id":"moonshotai/kimi-k2.6","name":"Kimi"},
 	{"id":"nvidia/nemotron-nano-3-30b","name":"Nemotron nano"},
@@ -706,11 +658,6 @@ const catalogoDeNvidia = `{"data":[
 	{"id":"openai/gpt-oss-20b","name":"GPT OSS"}
 ]}`
 
-// TestNvidiaNoCulpaALaClaveCuandoLaCuentaNoTieneModelos: el 404 «Not found for
-// account» de NVIDIA no dice nada de la clave —la peticion va autenticada y el
-// catalogo vino con ella—. Dice que la cuenta no tiene habilitado ese modelo.
-// Antes se leia como «no me dejó comprobar la clave» y el dueño se quedaba
-// mirando su clave, que estaba bien.
 func TestNvidiaNoCulpaALaClaveCuandoLaCuentaNoTieneModelos(t *testing.T) {
 	var probados []string
 	servidor := nvidiaConCatalogo(t, catalogoDeNvidia, func(w http.ResponseWriter, modelo string) {
@@ -739,7 +686,6 @@ func TestNvidiaNoCulpaALaClaveCuandoLaCuentaNoTieneModelos(t *testing.T) {
 	if !strings.Contains(err.Error(), "acepta la clave") {
 		t.Errorf("no aclara que la clave sí vale: %v", err)
 	}
-	// se probaron los cuatro del catalogo, no tres
 	if len(probados) != 4 {
 		t.Errorf("probo %d modelos: %v", len(probados), probados)
 	}
@@ -748,9 +694,6 @@ func TestNvidiaNoCulpaALaClaveCuandoLaCuentaNoTieneModelos(t *testing.T) {
 	}
 }
 
-// TestNvidiaAceptaSiAlgunModeloSirve: la cuenta tiene algunos habilitados y
-// otros no. Con tres intentos fijos se podía fallar por mala suerte del orden
-// del catalogo.
 func TestNvidiaAceptaSiAlgunModeloSirve(t *testing.T) {
 	var probados []string
 	servidor := nvidiaConCatalogo(t, catalogoDeNvidia, func(w http.ResponseWriter, modelo string) {
@@ -772,19 +715,14 @@ func TestNvidiaAceptaSiAlgunModeloSirve(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("no acepto una cuenta que si tiene un modelo: %v", err)
 	}
-	// el que sirve es el cuarto del catalogo: con tres intentos en serie se
-	// fallaba por orden, aunque la cuenta y la clave estuvieran bien
 	if len(probados) < 2 {
 		t.Errorf("no siguio probando hasta encontrar uno que sirve: %v", probados)
 	}
-	// y queda elegido ese, no el primero del catalogo (que devuelve 404)
 	if almacen.seleccion == nil || almacen.seleccion.ModeloID != "openai/gpt-oss-20b" {
 		t.Errorf("eligio %+v", almacen.seleccion)
 	}
 }
 
-// TestUnErrorRaroDelProveedorSigueDiciendoseTalCual: si el chat contesta 500, la
-// clave no se puede comprobar y se dice, en vez de inventar un motivo.
 func TestUnErrorRaroDelProveedorSigueDiciendoseTalCual(t *testing.T) {
 	servidor := nvidiaConCatalogo(t, catalogoDeNvidia, func(w http.ResponseWriter, _ string) {
 		w.WriteHeader(http.StatusInternalServerError)
@@ -807,9 +745,6 @@ func TestUnErrorRaroDelProveedorSigueDiciendoseTalCual(t *testing.T) {
 	}
 }
 
-// TestUnModeloRetiradoNoCuentaComoClaveMala: NVIDIA retira modelos cada mes y
-// contesta 410 «end of life». Eso no dice nada de la clave, así que se sigue con
-// el siguiente del catálogo en vez de rendirse.
 func TestUnModeloRetiradoNoCuentaComoClaveMala(t *testing.T) {
 	servidor := nvidiaConCatalogo(t, catalogoDeNvidia, func(w http.ResponseWriter, modelo string) {
 		if modelo == "moonshotai/kimi-k2.6" {
@@ -830,16 +765,11 @@ func TestUnModeloRetiradoNoCuentaComoClaveMala(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("se rindio con un modelo retirado: %v", err)
 	}
-	// y no se queda con el retirado
 	if almacen.seleccion == nil || almacen.seleccion.ModeloID == "moonshotai/kimi-k2.6" {
 		t.Errorf("eligio %+v", almacen.seleccion)
 	}
 }
 
-// TestUnModeloLentoNoDejaEsperandoAlDueno: el dueño veía «context deadline
-// exceeded (Client.Timeout…)» después de esperar, con la clave buena. Un modelo
-// colgado tiene que dejar pasar a los demás, no comerse la comprobación.
-// nvidiaMudo da catalogo pero en el chat no contesta dentro de ningun plazo.
 func nvidiaMudo(t *testing.T, catalogo string) *httptest.Server {
 	t.Helper()
 	servidor := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -848,9 +778,6 @@ func nvidiaMudo(t *testing.T, catalogo string) *httptest.Server {
 			_, _ = w.Write([]byte(catalogo))
 			return
 		}
-		// leer el cuerpo primero: si no, el servidor no se entera del corte. y
-		// dormir bastante mas que el plazo del cliente para que el corte llegue
-		// siempre antes que la respuesta, sin carreras
 		_, _ = io.Copy(io.Discard, r.Body)
 		time.Sleep(1200 * time.Millisecond)
 		w.WriteHeader(http.StatusGatewayTimeout)
@@ -862,7 +789,6 @@ func nvidiaMudo(t *testing.T, catalogo string) *httptest.Server {
 func TestUnModeloLentoNoDejaEsperandoAlDueno(t *testing.T) {
 	servidor := nvidiaConCatalogo(t, catalogoDeNvidia, func(w http.ResponseWriter, modelo string) {
 		if modelo == "moonshotai/kimi-k2.6" {
-			// no contesta dentro del plazo: el cliente lo corta y aquí se acaba
 			time.Sleep(2500 * time.Millisecond)
 			w.WriteHeader(http.StatusGatewayTimeout)
 			return
@@ -891,9 +817,6 @@ func TestUnModeloLentoNoDejaEsperandoAlDueno(t *testing.T) {
 	}
 }
 
-// TestSiNadieContestaSeDiceEsoYNoQueLaClaveEstaMal: cuando el proveedor se
-// cuelga entero, la clave no se pudo comprobar; decir «clave mala» manda al
-// dueño a mirar lo que está bien.
 func TestSiNadieContestaSeDiceEsoYNoQueLaClaveEstaMal(t *testing.T) {
 	servidor := nvidiaMudo(t, catalogoDeNvidia)
 	conProveedorDeMentira(t, "nvidia", servidor.URL)

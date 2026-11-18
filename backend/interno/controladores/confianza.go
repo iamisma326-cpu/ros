@@ -1,9 +1,3 @@
-// confianza: el registro de lo que hizo el agente y lo que costó.
-//
-// la pantalla de uso no pide una tabla nueva: los turnos y sus eventos ya son
-// ese registro. aquí se leen con la forma del contrato (shared/trust.ts):
-// una entrada por turno, una acción por herramienta usada, y el gasto del mes
-// contado desde turnos.coste_usd, que es dinero real y no una estimación.
 package controladores
 
 import (
@@ -18,10 +12,8 @@ import (
 	"ros/backend/interno/repositorios"
 )
 
-// Confianza sirve /api/trust y sus desplegables.
 type Confianza struct{}
 
-// entradaDeConfianza arma un TrustEntry a partir de un turno y sus eventos.
 func entradaDeConfianza(t repositorios.TurnoConCosto, eventos []repositorios.EventoDeTurno, modelo, proveedor string) map[string]any {
 	acciones := []any{}
 	for _, e := range eventos {
@@ -60,8 +52,6 @@ func entradaDeConfianza(t repositorios.TurnoConCosto, eventos []repositorios.Eve
 	return entrada
 }
 
-// tituloDeTurno es la instrucción en una línea: el registro se lee de un
-// vistazo, no abriendo cada fila.
 func tituloDeTurno(instruccion string) string {
 	texto := strings.Join(strings.Fields(instruccion), " ")
 	if texto == "" {
@@ -73,7 +63,6 @@ func tituloDeTurno(instruccion string) string {
 	return texto
 }
 
-// fuenteDeTurno traduce el origen al vocabulario del contrato.
 func fuenteDeTurno(t repositorios.TurnoConCosto) string {
 	switch t.Origen {
 	case "programado":
@@ -88,7 +77,6 @@ func fuenteDeTurno(t repositorios.TurnoConCosto) string {
 	}
 }
 
-// primeraLinea recorta el detalle de una acción.
 func primeraLinea(texto string, maximo int) string {
 	linea := strings.Join(strings.Fields(texto), " ")
 	if utf8.RuneCountInString(linea) > maximo {
@@ -97,7 +85,6 @@ func primeraLinea(texto string, maximo int) string {
 	return linea
 }
 
-// Registro sirve GET /api/trust con el resumen del mes y la primera página.
 func (c *ControladorInterfaz) Registro(w http.ResponseWriter, r *http.Request) {
 	ahora := time.Now().UTC()
 	inicioMes := time.Date(ahora.Year(), ahora.Month(), 1, 0, 0, 0, 0, time.UTC)
@@ -149,13 +136,11 @@ func (c *ControladorInterfaz) Registro(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// Entradas sirve GET /api/trust/entries (paginado por cursor).
 func (c *ControladorInterfaz) Entradas(w http.ResponseWriter, r *http.Request) {
 	entradas, siguiente := c.paginaDeConfianza(r, 50)
 	escribirJSON(w, http.StatusOK, map[string]any{"entries": entradas, "next": siguiente})
 }
 
-// paginaDeConfianza lee una página y calcula el cursor de la siguiente.
 func (c *ControladorInterfaz) paginaDeConfianza(r *http.Request, limite int) ([]any, any) {
 	entradas := []any{}
 	if c.Confianza == nil {
@@ -164,7 +149,6 @@ func (c *ControladorInterfaz) paginaDeConfianza(r *http.Request, limite int) ([]
 	var antesDe *time.Time
 	var antesID int64
 	if cursor := r.URL.Query().Get("cursor"); cursor != "" {
-		// el cursor es "<rfc3339>|<id>", opaco para el cliente
 		if corte := strings.LastIndex(cursor, "|"); corte > 0 {
 			if momento, err := time.Parse(time.RFC3339Nano, cursor[:corte]); err == nil {
 				antesDe = &momento
@@ -197,7 +181,6 @@ func (c *ControladorInterfaz) paginaDeConfianza(r *http.Request, limite int) ([]
 	return entradas, siguiente
 }
 
-// Pasos sirve GET /api/trust/entries/{id}/steps: el detalle de un turno.
 func (c *ControladorInterfaz) Pasos(w http.ResponseWriter, r *http.Request) {
 	pasos := []any{}
 	if c.Confianza == nil {
@@ -243,10 +226,6 @@ func (c *ControladorInterfaz) Pasos(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, pasos)
 }
 
-// Comando sirve GET /api/trust/commands/{id}. ros no ejecuta comandos de
-// shell, así que no hay ninguno que mostrar: se dice con un 404 claro en vez de
-// inventar una salida vacía que parezca un comando que corrió y no imprimió
-// nada.
 func (c *ControladorInterfaz) Comando(w http.ResponseWriter, r *http.Request) {
 	escribirError(w, http.StatusNotFound,
 		"Rous ✨ no ejecuta comandos de terminal: este paso no existe")

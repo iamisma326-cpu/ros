@@ -10,8 +10,8 @@ import { analyticsForCurrentSession } from './analytics';
 type Theme = 'light' | 'dark';
 type ThemePreference = Theme | 'system';
 
-const storageKey = 'nod.theme';
-const changeEvent = 'nod:theme';
+const storageKey = 'ros.theme';
+const changeEvent = 'ros:theme';
 let chosenTheme: Theme | undefined;
 let accountTheme: ThemePreference | undefined;
 let desktopTheme: Theme | undefined;

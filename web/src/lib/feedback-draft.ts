@@ -37,7 +37,7 @@ const writes = new Map<string, Promise<void>>();
 
 function database() {
   return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open('nod-feedback', 1);
+    const request = indexedDB.open('ros-feedback', 1);
     let settled = false;
     const fail = () => {
       settled = true;
@@ -187,8 +187,8 @@ function decode(value: unknown, ownerId: string): FeedbackDraft | null {
     .filter(
       (item) =>
         draft.reportChoice !== undefined ||
-        (item.file.name !== 'nod-screenshot.jpg' &&
-          item.image?.original.name !== 'nod-screenshot.jpg'),
+        (item.file.name !== 'ros-screenshot.jpg' &&
+          item.image?.original.name !== 'ros-screenshot.jpg'),
     );
   if (
     new Set(attachments.map((item) => item.id)).size !== attachments.length ||

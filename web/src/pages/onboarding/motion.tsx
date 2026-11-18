@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
-import { NodGlyph, prefersReducedMotion } from '../../components/motion';
+import { RousGlyph, prefersReducedMotion } from '../../components/motion';
 import { Button } from '../../components/ui';
 import { cn } from '../../lib/utils';
 
@@ -94,7 +94,7 @@ function Grow({ open, children }: { open: boolean; children: ReactNode }) {
   );
 }
 
-function NodRow({
+function RousRow({
   thinking = false,
   avatar,
   children,
@@ -109,7 +109,7 @@ function NodRow({
     <div className={cn('ob-row', className)}>
       {avatar ?? (
         <span className="ob-avatar">
-          <NodGlyph mode={thinking ? 'thinking' : 'idle'} />
+          <RousGlyph mode={thinking ? 'thinking' : 'idle'} />
         </span>
       )}
       <div className="ob-stack">{children}</div>
@@ -133,7 +133,7 @@ export function Messages({
   conversation?: boolean;
 }) {
   return (
-    <NodRow
+    <RousRow
       thinking={typing}
       avatar={avatar}
       className={cn(!conversation && 'ob-intro', className)}
@@ -164,7 +164,7 @@ export function Messages({
       ) : (
         typing && !items.length && <Typing />
       )}
-    </NodRow>
+    </RousRow>
   );
 }
 

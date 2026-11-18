@@ -9,14 +9,6 @@ import (
 	"ros/backend/interno/servicios"
 )
 
-// TestElTurnoRealLlevaLaPregunta es el hermano de
-// TestElTurnoRealLlevaLasHerramientas, para ask_user.
-//
-// RegistrarParaTurno no copiaba ContextoHerramientas.Pregunta al Contexto, asi
-// que ask_user mandaba la pregunta y el turno NO quedaba esperando: el dueno
-// contestaba y su respuesta abria un turno nuevo sin contexto. la pregunta
-// llegaba, la conversacion no. ningun test lo veia porque armaban el Contexto
-// a mano, igual que paso con las programaciones.
 func TestElTurnoRealLlevaLaPregunta(t *testing.T) {
 	wa := &envios{}
 	var resp, estado string
@@ -37,11 +29,9 @@ func TestElTurnoRealLlevaLaPregunta(t *testing.T) {
 		t.Fatalf("ask_user fallo: %v", err)
 	}
 
-	// la pregunta se mando
 	if len(wa.textos) == 0 {
 		t.Fatal("la pregunta no llego por whatsapp")
 	}
-	// y sobre todo: el turno queda esperando
 	if pregunta.Texto == "" {
 		t.Fatal("el turno no quedo esperando: la respuesta del dueno abriria un turno nuevo")
 	}
@@ -50,7 +40,6 @@ func TestElTurnoRealLlevaLaPregunta(t *testing.T) {
 	}
 }
 
-// TestElTurnoRealLlevaElEstado cubre set_status por la misma ruta.
 func TestElTurnoRealLlevaElEstado(t *testing.T) {
 	wa := &envios{}
 	var resp, estado string

@@ -1,6 +1,3 @@
-// prueba manual contra openrouter de verdad: el bucle completo con un modelo real.
-//
-// se salta sin clave para no hacer red en un `go test` normal.
 package servicios
 
 import (
@@ -61,13 +58,6 @@ func TestAgenteHablaConOpenRouter(t *testing.T) {
 	}
 }
 
-// prueba manual contra openrouter de verdad: el agente USA una skill.
-//
-// esta es la unica prueba que cierra el criterio 12.1 de verdad: que el modelo
-// lea una skill del catalogo con la herramienta `skills` y luego la aplique.
-// se salta sin clave, y sin el directorio de habilidades.
-//
-// OPENROUTER_API_KEY=... go test ./interno/servicios/ -run TestElAgenteUsaUnaSkill -v
 func TestElAgenteUsaUnaSkill(t *testing.T) {
 	clave := os.Getenv("OPENROUTER_API_KEY")
 	if clave == "" {
@@ -124,7 +114,6 @@ func TestElAgenteUsaUnaSkill(t *testing.T) {
 	}
 }
 
-// ejecutorConSkills expone `skills` (leer) y `send_message` (mandar).
 type ejecutorConSkills struct {
 	dir    string
 	wa     *transporteQueApista
@@ -187,7 +176,6 @@ func (e *ejecutorConSkills) Ejecutar(ctx context.Context, nombre string, args js
 
 func (e *ejecutorConSkills) Catalogo() []Habilidad { return leerCatalogo(e.dir) }
 
-// ejecutorDePrueba expone send_message y lo escribe en el transporte.
 type ejecutorDePrueba struct {
 	wa *transporteQueApista
 }
@@ -223,11 +211,6 @@ func (e *ejecutorDePrueba) Ejecutar(ctx context.Context, nombre string, args jso
 
 func (e *ejecutorDePrueba) Catalogo() []Habilidad { return nil }
 
-// TestElAgenteLeeSuPropioCodigo comprueba la herramienta read_source con un
-// modelo de verdad: que la llame, que lea algo real y que lo use al responder.
-//
-// es la prueba de fase 6.9: el agente tiene que poder contestar "como
-// funcionas" sin inventarse la respuesta.
 func TestElAgenteLeeSuPropioCodigo(t *testing.T) {
 	clave := os.Getenv("OPENROUTER_API_KEY")
 	if clave == "" {
@@ -284,7 +267,6 @@ func TestElAgenteLeeSuPropioCodigo(t *testing.T) {
 	}
 }
 
-// ejecutorConFuente expone read_source (leer el propio codigo) y send_message.
 type ejecutorConFuente struct {
 	dir    string
 	wa     *transporteQueApista

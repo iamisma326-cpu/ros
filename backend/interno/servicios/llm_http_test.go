@@ -1,7 +1,3 @@
-// el cliente real hablando por http: serializacion, tool_calls y coste.
-//
-// los demas tests usan llmFalso, que es un modelo de mentira en Go. este habla
-// el dialecto de verdad por un socket, que es donde se rompen las cosas.
 package servicios
 
 import (
@@ -61,12 +57,10 @@ func TestClienteLLMHablaHTTP(t *testing.T) {
 		t.Errorf("tokens=%d/%d", resp.TokensEntrada, resp.TokensSalida)
 	}
 
-	// 100 tokens a 1usd/millon + 50 a 2usd/millon = 0.0001 + 0.0001
 	if coste := c.Coste(resp); coste < 0.00019 || coste > 0.00021 {
 		t.Errorf("coste=%v, esperaba ~0.0002", coste)
 	}
 
-	// el modelo y el maximo viajaron de verdad
 	var cuerpo map[string]any
 	if err := json.Unmarshal(*pedido, &cuerpo); err != nil {
 		t.Fatalf("la peticion no era json: %v", err)
@@ -109,7 +103,6 @@ func TestClienteLLMToolCalls(t *testing.T) {
 		t.Errorf("motivo=%q", resp.Motivo)
 	}
 
-	// la herramienta viajo en el cuerpo
 	var cuerpo map[string]any
 	_ = json.Unmarshal(*pedido, &cuerpo)
 	if cuerpo["tools"] == nil {
@@ -137,18 +130,12 @@ func TestClienteLLMErrorDelServidor(t *testing.T) {
 	}
 }
 
-// el bucle completo por http: piensa, llama a send_message, habla de verdad.
-//
-// los tests del agente usan llmFalso, que es un modelo de mentira en Go.
-// este pasa por el cliente http de verdad, que es donde se rompen las cosas.
 func TestAgenteCompletoPorHTTP(t *testing.T) {
 	srv, _ := servidorFalso(t,
-		// vuelta 1: pide mandar un mensaje
 		`{"id":"1","choices":[{"index":0,"message":{"role":"assistant","content":"",
 			"tool_calls":[{"id":"c1","type":"function","function":{
 				"name":"send_message","arguments":"{\"texto\":\"Hola, ya te atiendo\"}"}}]},
 			"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":80,"completion_tokens":20}}`,
-		// vuelta 2: cierra
 		`{"id":"2","choices":[{"index":0,"message":{"role":"assistant",
 			"content":"ya saludé al cliente"},"finish_reason":"stop"}],
 			"usage":{"prompt_tokens":120,"completion_tokens":15}}`)
@@ -177,15 +164,12 @@ func TestAgenteCompletoPorHTTP(t *testing.T) {
 		t.Fatalf("el bucle fallo: %v", err)
 	}
 
-	// la herramienta se ejecuto
 	if len(ejec.llamadas) != 1 || ejec.llamadas[0] != "send_message" {
 		t.Fatalf("llamadas=%v", ejec.llamadas)
 	}
-	// el turno cerro con la respuesta final de la segunda vuelta
 	if res.Respuesta != "ya saludé al cliente" {
 		t.Errorf("respuesta=%q", res.Respuesta)
 	}
-	// hubo dos llamadas al modelo, con gasto contabilizado
 	if res.Vueltas != 2 {
 		t.Errorf("vueltas=%d, queria 2", res.Vueltas)
 	}
@@ -194,7 +178,6 @@ func TestAgenteCompletoPorHTTP(t *testing.T) {
 	}
 }
 
-// transporteQueApista apunta lo que se manda, sin red.
 type transporteQueApista struct {
 	transporteNulo
 	enviados []string
@@ -205,7 +188,6 @@ func (t *transporteQueApista) Enviar(_ context.Context, _, texto string) (string
 	return "wamid.1", nil
 }
 
-// al preguntar, el bucle se detiene: no sigue gastando vueltas.
 func TestAgenteSeDetieneAlPreguntar(t *testing.T) {
 	llamadas := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -220,8 +202,6 @@ func TestAgenteSeDetieneAlPreguntar(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// la herramienta se arma por turno, como en produccion: es la unica forma
-	// de que escriba en el mismo sitio que el bucle luego lee
 	ag := &Agente{
 		LLM: cliente, Repo: &repoFalso{}, LimiteVueltas: 8,
 		Registrar: func(hctx ContextoHerramientas) EjecutorHerramientas {
@@ -250,7 +230,6 @@ func TestAgenteSeDetieneAlPreguntar(t *testing.T) {
 	}
 }
 
-// ejecutorPreguntar simula ask_user: deja la pregunta donde el bucle la lee.
 type ejecutorPreguntar struct{ pregunta *modelos.Pregunta }
 
 func (e ejecutorPreguntar) Definiciones() []DefinicionHerramienta {
@@ -266,16 +245,11 @@ func (e ejecutorPreguntar) Ejecutar(_ context.Context, nombre string, _ json.Raw
 	return "pregunta enviada; el turno queda esperando la respuesta", nil
 }
 
-// respuestaPregunta es una vuelta del modelo que pide preguntar al cliente.
 const respuestaPregunta = `{"id":"1","choices":[{"index":0,"message":{"role":"assistant","content":"",
 	"tool_calls":[{"id":"c1","type":"function","function":{
 		"name":"ask_user","arguments":"{\"pregunta\":\"todo o nuevo\",\"opciones\":[\"todo\",\"nuevo\"]}"}}]},
 	"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":50,"completion_tokens":10}}`
 
-// TestUn503PasajeroNoCierraElTurno: NVIDIA contesta 503 «content safety
-// screening is temporarily unavailable» cuando su filtro de seguridad se cae un
-// rato. Al dueño le salía «algo se rompió al ejecutar tu encargo» por un fallo
-// de dos segundos del proveedor, con el turno entero perdido.
 func TestUn503PasajeroNoCierraElTurno(t *testing.T) {
 	tiradas := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -307,9 +281,6 @@ func TestUn503PasajeroNoCierraElTurno(t *testing.T) {
 	}
 }
 
-// TestSiElProveedorSigueCaidoSeDiceQueEsSuFallo: cuando no se recupera, el
-// mensaje tiene que decir que el fallo es del proveedor y que se puede volver a
-// intentar, no «algo se rompió».
 func TestSiElProveedorSigueCaidoSeDiceQueEsSuFallo(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusServiceUnavailable)
@@ -333,9 +304,6 @@ func TestSiElProveedorSigueCaidoSeDiceQueEsSuFallo(t *testing.T) {
 	}
 }
 
-// TestUnRechazoDeVerdadNoSeReintenta: si el proveedor dice «tu clave no vale» o
-// «ese modelo no existe», reintentar tres veces es perder el tiempo y gastar
-// cuota. solo se reintenta lo pasajero.
 func TestUnRechazoDeVerdadNoSeReintenta(t *testing.T) {
 	tiradas := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

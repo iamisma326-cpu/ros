@@ -1,14 +1,3 @@
-// codemode: deja que el modelo resuelva con un pedacito de javascript lo que
-// necesitaría veinte llamadas a herramientas.
-//
-// el caso típico: "de los últimos mensajes, ¿cuáles respondí yo?". con
-// history_search el modelo haría pedir, leer, pedir otra vez. con codemode
-// manda un programa que ya trae los datos y contesta en una llamada.
-//
-// límites, porque un sandbox que puede hacer cualquier cosa no es sandbox:
-//   - sin red, sin archivos, sin reloj real: solo las tres funciones host
-//   - tope de ejecución por tiempo (interrupt de goja)
-//   - tope de tamaño de salida
 package herramientas
 
 import (
@@ -25,14 +14,10 @@ import (
 )
 
 const (
-	// el javascript sencillo no llega nunca a esto; un bucle roto sí
-	segundosCodemode = 3
-	// tope de salida en caracteres: 15k es legible por el modelo entero
+	segundosCodemode  = 3
 	maxSalidaCodemode = 15000
 )
 
-// RegistrarCodemode añade codemode. solo si hay historial: un codemode sin
-// datos no sirve de nada y estorba en el prompt.
 func RegistrarCodemode(r *Registro, ctx *Contexto) {
 	if ctx.Busqueda == nil {
 		return
@@ -71,8 +56,6 @@ func herramientaCodemode(ctx *Contexto) Herramienta {
 			vm := goja.New()
 			armarSandbox(vm, ctx, c)
 
-			// interrupt: corta un while(true) al tope de tiempo. el lector
-			// de corte.C en un go cerrado con context.Done evita fugas
 			corte := time.NewTimer(segundosCodemode * time.Second)
 			defer corte.Stop()
 			go func() {
@@ -97,8 +80,6 @@ func herramientaCodemode(ctx *Contexto) Herramienta {
 	}
 }
 
-// armarSandbox conecta las tres funciones host. si una falla corta con un
-// error legible, no con un panic de goja.
 func armarSandbox(vm *goja.Runtime, ctx *Contexto, c context.Context) {
 	vm.Set("searchHistory", func(call goja.FunctionCall) goja.Value {
 		q := strings.TrimSpace(plano(call.Argument(0)))
@@ -127,8 +108,6 @@ func armarSandbox(vm *goja.Runtime, ctx *Contexto, c context.Context) {
 		if limite <= 0 || limite > 200 {
 			limite = 50
 		}
-		// el repositorio devuelve solo si el turno tiene hilo; si no, vacío
-		// es la respuesta honesta
 		if lector, ok := ctx.Busqueda.(historialCodemode); ok && ctx.HiloID > 0 {
 			lista, err := lector.MensajesDelHilo(c, ctx.HiloID, limite)
 			if err != nil {
@@ -174,7 +153,6 @@ func armarSandbox(vm *goja.Runtime, ctx *Contexto, c context.Context) {
 	})
 }
 
-// snippetOTexto prefiere el headline del match; si no lo hay, el texto entero.
 func snippetOTexto(snippet, texto string) string {
 	if strings.TrimSpace(snippet) != "" {
 		return strings.NewReplacer("<", "«", ">", "»").Replace(snippet)
@@ -182,8 +160,6 @@ func snippetOTexto(snippet, texto string) string {
 	return texto
 }
 
-// plano convierte el resultado en texto: strings tal cual, undefined vacío y
-// el resto como json para que sea legible.
 func plano(v goja.Value) string {
 	if v == nil || goja.IsUndefined(v) || goja.IsNull(v) {
 		return ""
@@ -192,7 +168,6 @@ func plano(v goja.Value) string {
 		return s.ToString().String()
 	}
 	str := v.ToString().String()
-	// los objetos/complejos salen en json; el modelo lo lee mejor
 	if str == "[object Object]" {
 		export := v.Export()
 		if datos, err := json.Marshal(export); err == nil {
@@ -203,7 +178,6 @@ func plano(v goja.Value) string {
 	return str
 }
 
-// asInt saca un entero de un argumento, defensivo.
 func asInt(v goja.Value) int {
 	if v == nil {
 		return 0
@@ -225,8 +199,6 @@ func asInt(v goja.Value) int {
 	return int(n)
 }
 
-// panicVM corta el sandbox con un error que dice qué falló (el panic de goja
-// lo convierte en error de RunString).
 func panicVM(vm *goja.Runtime, motivo string) {
 	panic(vm.NewGoError(errors.New(motivo)))
 }

@@ -109,7 +109,6 @@ export interface Connection {
   triggerStatus?: 'active' | 'pending' | 'unavailable' | 'disabled';
   triggersEnabled: boolean;
   description?: string;
-  /** por que una app apagada esta apagada; lo manda el catalogo */
   reason?: string;
   supportsTriggers?: boolean;
   accessPaths?: Array<{ id: string; kind: 'http' | 'mcp' | 'browser' | 'cli'; endpoint: string }>;
@@ -145,15 +144,12 @@ export interface ThreadSummary {
   createdAt: string;
   unread: number;
   messages: number;
-  /** Rous preguntó algo y sigue esperando respuesta en esta conversación */
   waiting?: boolean;
 }
 export interface AppState {
   tasks?: Task[];
   threadId: string;
-  /** nombre de la conversación abierta; lo pone el primer mensaje del dueño */
   threadTitle?: string;
-  /** lo que llegó mientras no se miraba; al abrir el hilo queda en cero */
   threadUnread?: number;
   hasEarlierMessages?: boolean;
   hiddenMessageCount?: number;

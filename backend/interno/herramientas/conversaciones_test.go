@@ -1,8 +1,3 @@
-// pruebas de conversation_list.
-//
-// la herramienta existe por una respuesta concreta del turno real: «no tengo
-// acceso a la bandeja del CRM para contar tus conversaciones». lo que se prueba
-// aqui es que el numero sale del indice y que el formateo no invente datos.
 package herramientas
 
 import (
@@ -18,7 +13,6 @@ import (
 	"ros/backend/interno/servicios"
 )
 
-// conversacionesFalsas es el indice que la herramienta ve en las pruebas.
 type conversacionesFalsas struct {
 	hilos   []repositorios.HiloWeb
 	pedidos []string
@@ -84,7 +78,6 @@ func TestConversationListCuentaYNoInventa(t *testing.T) {
 			t.Errorf("la salida no dice %q:\n%s", quiero, salida)
 		}
 	}
-	// la marca de «abierta» es solo de la 7
 	if strings.Count(salida, "está abierta ahora") != 1 {
 		t.Errorf("la marca de abierta se fue de madre:\n%s", salida)
 	}

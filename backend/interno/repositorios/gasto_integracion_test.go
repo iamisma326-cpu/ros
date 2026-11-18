@@ -1,7 +1,3 @@
-// el gasto se cuenta por el dia del dueño, no por el del servidor.
-//
-// la base corre en GMT. con `current_date` el tope se reiniciaba a las 7 de la
-// tarde en Lima, justo cuando mas se usa el CRM.
 package repositorios_test
 
 import (
@@ -18,8 +14,6 @@ func TestGastoDeHoyUsaLaZonaDelDueno(t *testing.T) {
 	ctx := context.Background()
 	repo := repositorios.NuevoRepoAgente(pool)
 
-	// el gasto se cuenta por owner: con uno propio, los turnos de otros tests
-	// no contaminan la medida
 	dueno := "dueno-gasto-" + time.Now().Format("150405.000000")
 
 	chat := "test-gasto-" + time.Now().Format("150405.000000") + "@s.whatsapp.net"
@@ -34,7 +28,6 @@ func TestGastoDeHoyUsaLaZonaDelDueno(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// un turno de hoy con coste
 	_, err = pool.Exec(ctx, `
 		insert into turnos (hilo_id, origen, source_id, instruccion, coste_usd)
 		values ($1, 'mensaje', 'g1', 'x', 0.25)`, hilo.ID)
@@ -50,7 +43,6 @@ func TestGastoDeHoyUsaLaZonaDelDueno(t *testing.T) {
 		t.Errorf("gasto en lima=%.4f, deberia incluir el turno de hoy", enLima)
 	}
 
-	// y el desglose cuadra
 	g, err := repo.GastoDesglosado(ctx, dueno, "America/Lima")
 	if err != nil {
 		t.Fatal(err)
@@ -63,7 +55,6 @@ func TestGastoDeHoyUsaLaZonaDelDueno(t *testing.T) {
 	}
 }
 
-// un turno de anteayer no cuenta para el tope de hoy.
 func TestGastoNoCuentaDiasViejos(t *testing.T) {
 	pool := abrirPool(t)
 	ctx := context.Background()
@@ -83,7 +74,6 @@ func TestGastoNoCuentaDiasViejos(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// anteayer a mediodia en Lima
 	_, err = pool.Exec(ctx, `
 		insert into turnos (hilo_id, origen, source_id, instruccion, coste_usd, creado)
 		values ($1, 'mensaje', 'v1', 'x', 9.99,
@@ -102,7 +92,6 @@ func TestGastoNoCuentaDiasViejos(t *testing.T) {
 	}
 }
 
-// el aviso de tope no se repite el mismo dia.
 func TestAvisoTopeUnaVezAlDia(t *testing.T) {
 	pool := abrirPool(t)
 	ctx := context.Background()
@@ -113,7 +102,6 @@ func TestAvisoTopeUnaVezAlDia(t *testing.T) {
 		_, _ = pool.Exec(context.Background(), `delete from preferences where clave = $1`, clave)
 	})
 
-	// la primera vez no hay aviso
 	ya, err := repo.AvisoTopeEnviado(ctx, clave, "America/Lima")
 	if err != nil {
 		t.Fatal(err)
@@ -134,13 +122,11 @@ func TestAvisoTopeUnaVezAlDia(t *testing.T) {
 		t.Error("no recordo el aviso del mismo dia")
 	}
 
-	// marcarlo otra vez no falla (es upsert)
 	if err := repo.MarcarAvisoTope(ctx, clave, "America/Lima"); err != nil {
 		t.Errorf("marcar dos veces fallo: %v", err)
 	}
 }
 
-// el desglose trae los fallidos aparte, para ver si el agente se cae.
 func TestGastoDesglosadoCuentaFallidos(t *testing.T) {
 	pool := abrirPool(t)
 	ctx := context.Background()
@@ -180,10 +166,6 @@ func TestGastoDesglosadoCuentaFallidos(t *testing.T) {
 	_ = modelos.TurnoFallido
 }
 
-// el turno que espera respuesta tiene que traer su pregunta a la vista.
-//
-// sin ella la interfaz muestra un turno "esperando" sin decir de que, que es
-// peor que no mostrarlo.
 func TestTurnosRecientesTraenLaPregunta(t *testing.T) {
 	pool := abrirPool(t)
 	ctx := context.Background()
@@ -193,7 +175,6 @@ func TestTurnosRecientesTraenLaPregunta(t *testing.T) {
 	chat := "test-pregunta-lista-" + time.Now().Format("150405.000000") + "@s.whatsapp.net"
 	t.Cleanup(func() {
 		c := context.Background()
-		// un turno 'running' abierto bloquea el Reclamar de otros tests
 		_, _ = pool.Exec(c, `update turnos set estado='done' where estado='running'`)
 		_, _ = pool.Exec(c, `delete from hilos where chat_jid = $1`, chat)
 	})

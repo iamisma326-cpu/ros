@@ -1,8 +1,3 @@
-// apps conectadas contra la base real (fase 7).
-//
-// lo que un mock no puede probar: que las 4 tablas entren, que el `on conflict`
-// de reconectar no duplique, y sobre todo que un state no se pueda canjear dos
-// veces — que es la unica proteccion del callback publico.
 package repositorios_test
 
 import (
@@ -26,7 +21,6 @@ func TestLaConexionSeGuardaYSeRevoca(t *testing.T) {
 		_, _ = pool.Exec(bg, `delete from boveda_entradas where owner_id = $1`, duenoDePrueba)
 	})
 
-	// el servicio guardaria aqui el blob cifrado; el repositorio solo mueve bytes
 	bovedaID, err := repo.GuardarEnBoveda(ctx, duenoDePrueba, "gmail:dueno", []byte{1, 2, 3, 4})
 	if err != nil {
 		t.Fatalf("no pude guardar en la boveda: %v", err)
@@ -50,7 +44,6 @@ func TestLaConexionSeGuardaYSeRevoca(t *testing.T) {
 		t.Errorf("el proveedor es %q, esperaba mcp", guardada.Proveedor)
 	}
 
-	// reconectar la misma cuenta NO duplica
 	otraVez, err := repo.GuardarConexion(ctx, modelos.Conexion{
 		OwnerID: duenoDePrueba, Slug: "gmail", CuentaID: "cuenta-1",
 		CuentaMail: "dueno@ejemplo.com", Proveedor: modelos.ConexionMCP,
@@ -74,7 +67,6 @@ func TestLaConexionSeGuardaYSeRevoca(t *testing.T) {
 		t.Errorf("los scopes no se actualizaron: %v", vivas[0].Scopes)
 	}
 
-	// revocar devuelve el boveda_id y deja la conexion fuera
 	idBoveda, err := repo.RevocarConexion(ctx, duenoDePrueba, "gmail")
 	if err != nil {
 		t.Fatalf("revocar fallo: %v", err)
@@ -88,17 +80,11 @@ func TestLaConexionSeGuardaYSeRevoca(t *testing.T) {
 		t.Errorf("tras revocar quedan %d conexiones vivas", len(vivas))
 	}
 
-	// revocar dos veces no puede decir que fue bien
 	if _, err := repo.RevocarConexion(ctx, duenoDePrueba, "gmail"); err == nil {
 		t.Error("revocar dos veces no devolvio error")
 	}
 }
 
-// TestDesconectarPorIDEsIdempotente cubre el boton de la pantalla.
-//
-// la segunda pulsacion llega con la fila ya revocada: el repositorio tiene que
-// decirlo con un error que el servicio sepa distinguir de un fallo de verdad, y
-// un id que no es uuid no puede llegar a la base como error de sintaxis.
 func TestDesconectarPorIDEsIdempotente(t *testing.T) {
 	pool := abrirPool(t)
 	repo := repositorios.NuevoRepoAgente(pool)
@@ -130,22 +116,15 @@ func TestDesconectarPorIDEsIdempotente(t *testing.T) {
 		t.Errorf("devolvio boveda %q, esperaba %q", idBoveda, bovedaID)
 	}
 
-	// la segunda: sin conexion viva, pero reconocible
 	if _, err := repo.RevocarConexionPorID(ctx, duenoDePrueba, guardada.ID); !errors.Is(err, repositorios.ErrSinConexion) {
 		t.Errorf("la segunda desconexion devolvio %v, esperaba ErrSinConexion", err)
 	}
 
-	// un id que no es uuid se rechaza sin preguntar a la base
 	if _, err := repo.RevocarConexionPorID(ctx, duenoDePrueba, "no-es-un-uuid"); !errors.Is(err, repositorios.ErrIDNoValido) {
 		t.Errorf("un id invalido devolvio %v, esperaba ErrIDNoValido", err)
 	}
 }
 
-// TestElStateSeGastaUnaSolaVez es el test que protege el callback publico.
-//
-// `GET /api/apps/callback` no lleva cookies: el state es toda la seguridad. si
-// se pudiera canjear dos veces, un atacante que vea la url puede conectar su
-// cuenta a la del dueno.
 func TestElStateSeGastaUnaSolaVez(t *testing.T) {
 	pool := abrirPool(t)
 	repo := repositorios.NuevoRepoAgente(pool)
@@ -167,7 +146,6 @@ func TestElStateSeGastaUnaSolaVez(t *testing.T) {
 		t.Fatalf("no pude crear el state: %v", err)
 	}
 
-	// el primero pasa
 	e, err := repo.ConsumirEstado(ctx, state)
 	if err != nil {
 		t.Fatalf("el state valido no se acepto: %v", err)
@@ -179,13 +157,11 @@ func TestElStateSeGastaUnaSolaVez(t *testing.T) {
 		t.Errorf("el slug es %q", e.Slug)
 	}
 
-	// el segundo tiene que fallar: un solo uso
 	if _, err := repo.ConsumirEstado(ctx, state); !errors.Is(err, repositorios.ErrStateInvalido) {
 		t.Errorf("el state se canjeo dos veces: %v", err)
 	}
 }
 
-// TestUnStateVencidoNoVale.
 func TestUnStateVencidoNoVale(t *testing.T) {
 	pool := abrirPool(t)
 	repo := repositorios.NuevoRepoAgente(pool)
@@ -200,8 +176,7 @@ func TestUnStateVencidoNoVale(t *testing.T) {
 	if err := repo.CrearEstado(ctx, modelos.EstadoOAuth{
 		State: state, OwnerID: duenoDePrueba, Slug: "gmail",
 		RedirectURI: "https://ejemplo.com/callback",
-		// ya vencido: la columna tiene default, pero aqui se fuerza el pasado
-		ExpiraEn: time.Now().Add(-time.Minute),
+		ExpiraEn:    time.Now().Add(-time.Minute),
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -211,7 +186,6 @@ func TestUnStateVencidoNoVale(t *testing.T) {
 	}
 }
 
-// TestUnStateQueNoExisteNoVale.
 func TestUnStateQueNoExisteNoVale(t *testing.T) {
 	repo := repositorios.NuevoRepoAgente(abrirPool(t))
 
@@ -221,7 +195,6 @@ func TestUnStateQueNoExisteNoVale(t *testing.T) {
 	}
 }
 
-// TestLasHerramientasSeReemplazan cubre el refresco del descubrimiento.
 func TestLasHerramientasSeReemplazan(t *testing.T) {
 	pool := abrirPool(t)
 	repo := repositorios.NuevoRepoAgente(pool)
@@ -249,7 +222,6 @@ func TestLasHerramientasSeReemplazan(t *testing.T) {
 		t.Fatalf("hay %d herramientas, esperaba 2", len(traidas))
 	}
 
-	// el servidor dejo de exponer "enviar": no puede quedarse en la base
 	segundas := []modelos.HerramientaDescubierta{
 		{RedirectURI: uri, Nombre: "buscar", Descripcion: "busca v2", Esquema: []byte(`{"type":"object"}`)},
 		{RedirectURI: uri, Nombre: "borrar", Descripcion: "borra", Esquema: []byte(`{"type":"object"}`)},
@@ -274,7 +246,6 @@ func TestLasHerramientasSeReemplazan(t *testing.T) {
 	}
 }
 
-// TestElEventoSeGuardaUnaVez: whatsapp y los webhooks reenvian.
 func TestElEventoSeGuardaUnaVez(t *testing.T) {
 	pool := abrirPool(t)
 	repo := repositorios.NuevoRepoAgente(pool)
@@ -314,7 +285,6 @@ func TestElEventoSeGuardaUnaVez(t *testing.T) {
 		t.Fatalf("hay %d eventos pendientes, esperaba 1", len(pendientes))
 	}
 
-	// tomarlo es exclusivo
 	if tomo, _ := repo.TomarEvento(ctx, "evento-1"); !tomo {
 		t.Error("el primero en tomarlo deberia poder")
 	}
@@ -323,10 +293,6 @@ func TestElEventoSeGuardaUnaVez(t *testing.T) {
 	}
 }
 
-// TestLaMetadataOAuthSeGuardaYSeRefresca.
-//
-// el `.well-known` de un proveedor cambia sin avisar; si guardar fuera un
-// "insert o nada", un endpoint viejo se quedaria para siempre.
 func TestLaMetadataOAuthSeGuardaYSeRefresca(t *testing.T) {
 	pool := abrirPool(t)
 	repo := repositorios.NuevoRepoAgente(pool)
@@ -358,7 +324,6 @@ func TestLaMetadataOAuthSeGuardaYSeRefresca(t *testing.T) {
 		t.Errorf("los scopes son %v", traida.ScopesSupported)
 	}
 
-	// el proveedor movio el endpoint: tiene que actualizarse, no duplicarse
 	segunda := modelos.MetadataOAuth{
 		AuthorizationEndpoint: "https://mcp.meta.test/v2/authorize",
 		TokenEndpoint:         "https://mcp.meta.test/v2/token",
@@ -379,7 +344,6 @@ func TestLaMetadataOAuthSeGuardaYSeRefresca(t *testing.T) {
 		t.Errorf("hay %d filas de metadata para el mismo endpoint", n)
 	}
 
-	// y una que no existe devuelve el error del repositorio
 	if _, err := repo.MetadataOAuthDe(ctx, "https://no.existe/mcp"); err == nil {
 		t.Error("una metadata inexistente no devolvio error")
 	}

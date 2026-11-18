@@ -24,7 +24,7 @@ interface Capture {
 
 const durationLimit = 5 * 60_000;
 const byteLimit = 20 * 1024 * 1024;
-const microphonePreference = 'nod.microphone';
+const microphonePreference = 'ros.microphone';
 
 function savedMicrophone() {
   try {
@@ -151,7 +151,7 @@ export function useVoiceRecorder(scope?: string, targetFormat?: 'wav', enabled =
       if (value) localStorage.setItem(microphonePreference, value);
       else localStorage.removeItem(microphonePreference);
     } catch {}
-    window.dispatchEvent(new CustomEvent('nod:microphone-change', { detail: value }));
+    window.dispatchEvent(new CustomEvent('ros:microphone-change', { detail: value }));
   }
 
   async function refreshMicrophones() {
@@ -507,13 +507,13 @@ export function useVoiceRecorder(scope?: string, targetFormat?: 'wav', enabled =
       setMicrophoneId(value);
     };
     navigator.mediaDevices?.addEventListener?.('devicechange', changed);
-    window.addEventListener('nod:microphone-change', preferenceChanged);
+    window.addEventListener('ros:microphone-change', preferenceChanged);
     window.addEventListener('storage', preferenceChanged);
     window.addEventListener('pagehide', leave);
     return () => {
       cancelMicrophoneDiscovery();
       navigator.mediaDevices?.removeEventListener?.('devicechange', changed);
-      window.removeEventListener('nod:microphone-change', preferenceChanged);
+      window.removeEventListener('ros:microphone-change', preferenceChanged);
       window.removeEventListener('storage', preferenceChanged);
       window.removeEventListener('pagehide', leave);
       release();

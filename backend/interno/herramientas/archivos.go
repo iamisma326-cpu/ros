@@ -1,12 +1,3 @@
-// share_file: mandar un archivo por WhatsApp.
-//
-// el caso de uso es concreto: el dueno pide "hazme un CSV de los gastos de la
-// semana" o "pásame el resumen en un .txt" y quiere el archivo, no veinte
-// líneas en el chat. El agente arma el contenido aquí y la herramienta lo
-// entrega por el canal.
-//
-// no lee rutas del disco: el modelo no debe poder exfiltrar un archivo del
-// servidor. Solo se manda lo que el propio agente escribe.
 package herramientas
 
 import (
@@ -21,15 +12,9 @@ import (
 )
 
 const (
-	// topeArchivo: 25 MB. whatsapp acepta más, pero un agente que manda un
-	// archivo enorme gasta cuota y el dueno no lo abre
 	topeArchivo = 25 << 20
-	// tipos que el dueno va a poder abrir: texto y datos, nada ejecutable
 )
 
-// RegistrarArchivos añade share_file si el turno tiene un transporte que sepa
-// mandar archivos. En el chat web no hay a donde entregarlo, así que no se
-// registra: el texto ya llega solo.
 func RegistrarArchivos(r *Registro, ctx *Contexto) {
 	if ctx.WA == nil {
 		return
@@ -67,8 +52,6 @@ func herramientaCompartir(ctx *Contexto) Herramienta {
 			if nombre == "" {
 				return "", errors.New("falta el nombre del archivo")
 			}
-			// el nombre viaja a la cabecera del documento de whatsapp: una
-			// barra o un .. no aportan nada y ensucian
 			if strings.ContainsAny(nombre, `/\`) || nombre == "." || nombre == ".." {
 				return "", errors.New("el nombre no puede llevar barras")
 			}
@@ -109,9 +92,6 @@ func herramientaCompartir(ctx *Contexto) Herramienta {
 	}
 }
 
-// mimeDeNombre deduce el tipo por la extensión. El modelo casi siempre lo
-// acierta, pero si lo omite el archivo sale como binario y WhatsApp no lo
-// abre con la app correcta.
 func mimeDeNombre(nombre string) string {
 	switch strings.ToLower(path.Ext(nombre)) {
 	case ".csv":

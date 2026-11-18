@@ -1,10 +1,3 @@
-// voz: transcripción y síntesis.
-//
-// ros todavía no tiene proveedor de voz: ni STT para dictar, ni TTS para
-// contestar hablando. en vez de un 404 (que deja el micrófono pintado y roto),
-// /api/speech dice la verdad —transcription:false, synthesis:false, sin
-// voces— y la interfaz esconde el micrófono sola. las rutas de acción explican
-// por qué no se puede, en vez de fingir que preparan algo.
 package controladores
 
 import (
@@ -16,17 +9,13 @@ import (
 	"ros/backend/interno/repositorios"
 )
 
-// ControladorVoz sirve /api/speech.
 type ControladorVoz struct {
-	// Prefs guarda la voz elegida y el modo de respuesta hablada, para que la
-	// pantalla no pierda lo que el dueño configuró cuando haya proveedor.
 	Prefs *repositorios.RepoPreferencias
 }
 
 const sinProveedor = "Rous ✨ todavía no tiene voz: falta un proveedor de transcripción " +
 	"(dictar) y uno de síntesis (contestar hablando). no es un fallo de la interfaz"
 
-// Rutas registra los endpoints de voz.
 func (c *ControladorVoz) Rutas(r chi.Router) {
 	r.Get("/api/speech", c.Estado)
 	r.Patch("/api/speech", c.Guardar)
@@ -35,8 +24,6 @@ func (c *ControladorVoz) Rutas(r chi.Router) {
 	r.Post("/api/speech/voices/refresh", c.SinVoces)
 }
 
-// Estado sirve GET /api/speech con la forma completa que espera el cliente: un
-// campo ausente deja el ajuste en blanco en vez de en su valor por defecto.
 func (c *ControladorVoz) Estado(w http.ResponseWriter, r *http.Request) {
 	modo := "never"
 	if c.Prefs != nil {
@@ -58,8 +45,6 @@ func (c *ControladorVoz) Estado(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// Guardar sirve PATCH /api/speech: acepta la voz y el modo aunque todavía no se
-// puedan usar, para no perder la elección cuando llegue el proveedor.
 func (c *ControladorVoz) Guardar(w http.ResponseWriter, r *http.Request) {
 	var cambio struct {
 		SpeechVoice *string `json:"speechVoice"`
@@ -91,13 +76,10 @@ func (c *ControladorVoz) Guardar(w http.ResponseWriter, r *http.Request) {
 	c.Estado(w, r)
 }
 
-// NoDisponible es prepare y preview: no hay nada que preparar sin proveedor.
 func (c *ControladorVoz) NoDisponible(w http.ResponseWriter, r *http.Request) {
 	escribirError(w, http.StatusServiceUnavailable, sinProveedor)
 }
 
-// SinVoces es voices/refresh: la lista sigue vacía, y se dice sin error para
-// que el botón de refrescar no deje un aviso rojo.
 func (c *ControladorVoz) SinVoces(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, map[string]any{"voices": []any{}, "voicesError": sinProveedor})
 }

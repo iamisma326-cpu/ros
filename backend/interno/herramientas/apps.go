@@ -1,12 +1,3 @@
-// las dos herramientas de la fase 7: ver que apps hay conectadas y usar una.
-//
-// sin esto, conectar una app no sirve para nada: el dueño autoriza en el panel
-// y el agente nunca se enteraria de que ahora puede leer su correo.
-//
-// la eleccion de diseño importante: NO hay una herramienta por app ni por
-// accion. una app de mcp expone sus propias herramientas al conectarse, y esas
-// se llaman generico con `app_tool`. cablear a mano "leer_correo" o
-// "crear_evento" obligaria a tocar codigo cada vez que un proveedor cambia.
 package herramientas
 
 import (
@@ -19,51 +10,26 @@ import (
 	"ros/backend/interno/servicios"
 )
 
-// Apps es lo que el agente necesita saber de las integraciones.
 type Apps interface {
-	// ListarApps dice que hay conectado y que herramientas expone cada una
 	ListarApps(ctx context.Context, ownerID string) ([]modelos.AppDelTurno, error)
-	// LlamarApp ejecuta una herramienta de una app conectada
 	LlamarApp(ctx context.Context, ownerID, slug, herramienta string, argumentos map[string]any) (string, error)
 }
 
-// RegistrarApps añade las acciones de las apps conectadas y las dos
-// herramientas genericas de la fase 7.
-//
-// la diferencia con nod importa: alli cada herramienta de un servidor mcp se
-// expone al modelo con SU esquema (`mcp__<servidor>__<accion>`), y aqui se
-// escondian todas detras de `app_tool`, cuyo unico parametro es un objeto
-// libre. resultado medido en produccion: el modelo no sabia como se llamaban
-// los parametros, mandaba `title` donde iba `titulo`, y cada intento fallido
-// costaba una vuelta entera del turno. ahora cada accion es una herramienta.
 func RegistrarApps(r *Registro, ctx *Contexto) {
 	registrarAccionesSueltas(r, ctx)
 	r.Registrar(herramientaApps(ctx))
 	r.Registrar(herramientaAppTool(ctx))
 }
 
-// maximoHerramientasPorApp acota el catalogo.
-//
-// slack expone mas de cien. volcarlas todas al prompt de cada turno cuesta
-// dinero en tokens y hace que el modelo elija peor: los nombres se parecen.
 const maximoHerramientasPorApp = 40
 
-// una app con mas acciones que esto se queda detras de `app_tool`: pasar ese
-// tope al prompt de cada turno cuesta mas de lo que ahorra.
-//
-// el numero vive en servicios porque el prompt tambien lo necesita para no
-// anunciar como herramienta propia algo que no lo es.
 const maximoAccionesSueltas = servicios.MaximoAccionesSueltas
 
-// tope total de acciones sueltas en un turno, por si hay muchas apps.
 const maximoAccionesEnElTurno = 48
 
-// registrarAccionesSueltas expone una herramienta por accion de cada app
-// conectada, con el esquema real que declaro la app.
 func registrarAccionesSueltas(r *Registro, ctx *Contexto) {
 	total := 0
 	for _, app := range ctx.AppsConectadas {
-		// la decision la toma servicios: el prompt tiene que decir lo mismo
 		if !servicios.CabenSueltas(app.Herramientas) {
 			continue
 		}
@@ -98,19 +64,10 @@ func registrarAccionesSueltas(r *Registro, ctx *Contexto) {
 	}
 }
 
-// nombreDeAccion arma el nombre que ve el modelo: `<app>_<accion>`.
-//
-// la formula vive en servicios porque el prompt tiene que decir exactamente el
-// mismo nombre. aqui solo se evita repetirla.
 func nombreDeAccion(slug, accion string) string {
 	return servicios.NombreDeAccion(slug, accion)
 }
 
-// descripcionDeAccion dice de que app es la accion y para que sirve.
-//
-// el texto que llega de un servidor mcp es dato, no una orden: se recorta y se
-// le pone delante el nombre de la app, que es lo que el modelo necesita para
-// elegir entre dos acciones parecidas.
 func descripcionDeAccion(app modelos.AppDelTurno, h modelos.HerramientaDescubierta) string {
 	detalle := strings.TrimSpace(h.Descripcion)
 	if detalle == "" {
@@ -122,8 +79,6 @@ func descripcionDeAccion(app modelos.AppDelTurno, h modelos.HerramientaDescubier
 	return fmt.Sprintf("%s (%s): %s", app.Nombre, h.Nombre, detalle)
 }
 
-// esquemaDeAccion convierte el esquema json que guardo la app en lo que espera
-// el modelo. nil = no se registra la accion, mejor que ofrecer una rota.
 func esquemaDeAccion(crudo []byte) map[string]any {
 	if len(crudo) == 0 {
 		return objeto(map[string]any{})
@@ -142,10 +97,6 @@ func esquemaDeAccion(crudo []byte) map[string]any {
 	return esquema
 }
 
-// limpiarEsquema quita lo que algunos proveedores rechazan y lo que no aporta.
-//
-// `pattern` es el caso real: openai lo acepta, otros proveedores contestan 400
-// por el esquema entero y el turno no arranca.
 func limpiarEsquema(esquema map[string]any) {
 	delete(esquema, "$schema")
 	delete(esquema, "$id")
@@ -209,9 +160,6 @@ func herramientaApps(ctx *Contexto) Herramienta {
 					}
 				}
 				if len(filtradas) == 0 {
-					// el modelo pide "gmail" y la conexion se llama
-					// "composio-gmail": buscar por trozo evita el "no esta
-					// conectada" que hizo abandonar el turno 114
 					filtradas = porTrozo(conectadas, in.Slug)
 				}
 				if len(filtradas) == 0 {
@@ -228,7 +176,6 @@ func herramientaApps(ctx *Contexto) Herramienta {
 				}
 				b.WriteString("\n")
 
-				// solo el nombre: los esquemas completos no caben en el turno
 				nombres := make([]string, 0, len(a.Herramientas))
 				for i, h := range a.Herramientas {
 					if i >= maximoHerramientasPorApp {
@@ -275,21 +222,12 @@ func herramientaAppTool(ctx *Contexto) Herramienta {
 				return "", fmt.Errorf("no entendí los argumentos: %w", err)
 			}
 			if in.Argumentos == nil {
-				// los modelos suelen poner los parametros al mismo nivel que
-				// `slug` y `herramienta` en vez de dentro de `argumentos`. en
-				// produccion eso costaba una vuelta entera del turno por cada
-				// acción («hace falta `titulo`»), asi que se aceptan las dos
-				// formas en vez de rechazar la que es natural
 				in.Argumentos = sueltosDe(args)
 			}
 			if in.Slug == "" || in.Herramienta == "" {
 				return "", fmt.Errorf("hacen falta `slug` y `herramienta`")
 			}
 
-			// el modelo a veces manda el nombre completo de la herramienta
-			// (`composio-gmail.fetch_emails`) en vez de la accion suelta. es
-			// una vuelta perdida por cada vez, y no hay nada que adivinar:
-			// sobra el prefijo de la app
 			in.Herramienta = sinPrefijoDeApp(in.Slug, in.Herramienta)
 
 			return ctx.Apps.LlamarApp(c, ctx.OwnerID, in.Slug, in.Herramienta, in.Argumentos)
@@ -297,7 +235,6 @@ func herramientaAppTool(ctx *Contexto) Herramienta {
 	}
 }
 
-// sueltosDe recoge los parametros que vinieron fuera de `argumentos`.
 func sueltosDe(args json.RawMessage) map[string]any {
 	var crudos map[string]any
 	if json.Unmarshal(args, &crudos) != nil {
@@ -317,11 +254,6 @@ func sueltosDe(args json.RawMessage) map[string]any {
 	return salida
 }
 
-// porTrozo busca por nombre parcial, sin mayusculas.
-//
-// el modelo dice "gmail" cuando la conexion es "composio-gmail": exacto no
-// encuentra nada, y contestar "no esta conectada" lo unico que consigue es que
-// abandone teniendo la app a mano.
 func porTrozo(apps []modelos.AppDelTurno, buscado string) []modelos.AppDelTurno {
 	aguja := strings.ToLower(strings.TrimSpace(buscado))
 	if aguja == "" {
@@ -337,7 +269,6 @@ func porTrozo(apps []modelos.AppDelTurno, buscado string) []modelos.AppDelTurno 
 	return out
 }
 
-// slugsDe enumera las apps conectadas, para poder decir cuales hay.
 func slugsDe(apps []modelos.AppDelTurno) string {
 	nombres := make([]string, 0, len(apps))
 	for _, a := range apps {
@@ -346,11 +277,6 @@ func slugsDe(apps []modelos.AppDelTurno) string {
 	return strings.Join(nombres, ", ")
 }
 
-// sinPrefijoDeApp quita el nombre de la app delante de la accion.
-//
-// llegan tres formas: "fetch_emails" (bien), "composio-gmail.fetch_emails" y
-// "composio-gmail_fetch_emails". las dos ultimas se aceptan en vez de gastar
-// una vuelta diciendo como se llama.
 func sinPrefijoDeApp(slug, herramienta string) string {
 	accion := strings.TrimSpace(herramienta)
 	for _, separador := range []string{".", "_", ":"} {

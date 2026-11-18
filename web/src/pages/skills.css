@@ -1,5 +1,3 @@
-/* la página de habilidades: lista agrupada por categoría, cada guía se
-   despliega en el sitio. el estilo sigue el de las otras secundarias */
 .skills-page {
   display: flex;
   flex-direction: column;

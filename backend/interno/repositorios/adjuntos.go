@@ -1,8 +1,3 @@
-// repositorio de adjuntos: los bytes que el dueno sube al chat.
-//
-// la fila guarda el archivo entero. no hay disco ni bucket: railway no tiene
-// volumen persistente y la base ya es la unica pieza que sobrevive a un
-// redespliegue. el tope de tamano se aplica en el controlador, no aqui.
 package repositorios
 
 import (
@@ -12,7 +7,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Adjunto es un archivo subido por el dueno, sin los bytes.
 type Adjunto struct {
 	UUID    string
 	OwnerID string
@@ -30,7 +24,6 @@ func NuevoRepoAdjuntos(pool *pgxpool.Pool) *RepoAdjuntos {
 	return &RepoAdjuntos{pool: pool}
 }
 
-// Crear guarda los bytes y devuelve la fila sin volver a leerlos.
 func (r *RepoAdjuntos) Crear(ctx context.Context, ownerID, nombre, mime string, datos []byte) (Adjunto, error) {
 	if ownerID == "" {
 		ownerID = "dueno"
@@ -45,7 +38,6 @@ func (r *RepoAdjuntos) Crear(ctx context.Context, ownerID, nombre, mime string, 
 	return a, err
 }
 
-// PorUUID devuelve los metadatos de un adjunto del dueno.
 func (r *RepoAdjuntos) PorUUID(ctx context.Context, ownerID, uuid string) (Adjunto, error) {
 	if ownerID == "" {
 		ownerID = "dueno"
@@ -59,8 +51,6 @@ func (r *RepoAdjuntos) PorUUID(ctx context.Context, ownerID, uuid string) (Adjun
 	return a, err
 }
 
-// Datos baja los bytes. Se llama al abrir el archivo, no al listar: una foto
-// que nadie mira no debe viajar en cada carga del historial.
 func (r *RepoAdjuntos) Datos(ctx context.Context, ownerID, uuid string) (Adjunto, []byte, error) {
 	if ownerID == "" {
 		ownerID = "dueno"
@@ -75,9 +65,6 @@ func (r *RepoAdjuntos) Datos(ctx context.Context, ownerID, uuid string) (Adjunto
 	return a, datos, err
 }
 
-// Varios devuelve los metadatos de una lista, en el orden pedido y saltando los
-// que ya no existen. Es lo que usa /api/uploads/renew: la interfaz lo llama al
-// reabrir un borrador y necesita saber cuales sobrevivieron.
 func (r *RepoAdjuntos) Varios(ctx context.Context, ownerID string, uuids []string) ([]Adjunto, error) {
 	if ownerID == "" {
 		ownerID = "dueno"
@@ -107,8 +94,6 @@ func (r *RepoAdjuntos) Varios(ctx context.Context, ownerID string, uuids []strin
 		return nil, err
 	}
 
-	// el orden lo manda el cliente: el mensaje muestra los adjuntos en el orden
-	// en que los eligio, no en el que los devolvio la base
 	salida := make([]Adjunto, 0, len(porUUID))
 	for _, id := range uuids {
 		if a, ok := porUUID[id]; ok {
@@ -118,9 +103,6 @@ func (r *RepoAdjuntos) Varios(ctx context.Context, ownerID string, uuids []strin
 	return salida, nil
 }
 
-// EnlazarDeja enlaza adjuntos a un mensaje del hilo. Solo se enlazan los que
-// son del dueno y solo si el mensaje es suyo: un adjunto de otro mensaje no se
-// cuelga de este.
 func (r *RepoAdjuntos) Enlazar(ctx context.Context, ownerID string, mensajeID int64, uuids []string) error {
 	if ownerID == "" {
 		ownerID = "dueno"
@@ -136,8 +118,6 @@ func (r *RepoAdjuntos) Enlazar(ctx context.Context, ownerID string, mensajeID in
 	return err
 }
 
-// DeMensajes devuelve los adjuntos de varios mensajes a la vez, para no hacer
-// una consulta por globo al pintar el hilo.
 func (r *RepoAdjuntos) DeMensajes(ctx context.Context, ownerID string, mensajeIDs []int64) (map[int64][]Adjunto, error) {
 	if ownerID == "" {
 		ownerID = "dueno"
@@ -169,7 +149,6 @@ func (r *RepoAdjuntos) DeMensajes(ctx context.Context, ownerID string, mensajeID
 	return salida, filas.Err()
 }
 
-// Borrar quita un adjunto del dueno.
 func (r *RepoAdjuntos) Borrar(ctx context.Context, ownerID, uuid string) (bool, error) {
 	if ownerID == "" {
 		ownerID = "dueno"

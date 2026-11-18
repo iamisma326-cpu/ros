@@ -1,4 +1,3 @@
-// repositorio de adjuntos. solo habla con wa_media.
 package repositorios
 
 import (
@@ -20,11 +19,6 @@ func NuevoRepoMedia(pool *pgxpool.Pool) *RepoMedia {
 	return &RepoMedia{pool: pool}
 }
 
-// Guardar apunta la metadata. el on conflict evita duplicar cuando el mismo
-// mensaje llega dos veces (historial y luego en vivo).
-//
-// no toca "contenido": si ya se habia descargado, se conserva. sobrescribirlo
-// con null obligaria a bajar otra vez la misma foto.
 func (r *RepoMedia) Guardar(ctx context.Context, m modelos.Media) error {
 	_, err := r.pool.Exec(ctx, `
 		insert into wa_media (msg_id, chat_jid, kind, mime, nombre, tamano)
@@ -40,7 +34,6 @@ func (r *RepoMedia) Guardar(ctx context.Context, m modelos.Media) error {
 	return err
 }
 
-// De devuelve el adjunto de un mensaje, con o sin bytes.
 func (r *RepoMedia) De(ctx context.Context, chatJID, msgID string) (modelos.Media, error) {
 	var m modelos.Media
 	err := r.pool.QueryRow(ctx, `
@@ -55,8 +48,6 @@ func (r *RepoMedia) De(ctx context.Context, chatJID, msgID string) (modelos.Medi
 	return m, nil
 }
 
-// DeSinBytes devuelve solo la metadata: no arrastra el archivo cuando la
-// interfaz solo necesita saber si hay adjunto y de que tipo.
 func (r *RepoMedia) DeSinBytes(ctx context.Context, chatJID, msgID string) (modelos.Media, error) {
 	var m modelos.Media
 	err := r.pool.QueryRow(ctx, `
@@ -70,7 +61,6 @@ func (r *RepoMedia) DeSinBytes(ctx context.Context, chatJID, msgID string) (mode
 	return m, nil
 }
 
-// Existe dice si hay adjunto para un mensaje, sin traer nada.
 func (r *RepoMedia) Existe(ctx context.Context, chatJID, msgID string) (bool, error) {
 	var hay bool
 	err := r.pool.QueryRow(ctx, `
@@ -79,7 +69,6 @@ func (r *RepoMedia) Existe(ctx context.Context, chatJID, msgID string) (bool, er
 	return hay, err
 }
 
-// GuardarBytes deja el archivo en la base y marca la fecha de descarga.
 func (r *RepoMedia) GuardarBytes(ctx context.Context, chatJID, msgID string, datos []byte) error {
 	if len(datos) == 0 {
 		return errors.New("no hay nada que guardar")
@@ -93,7 +82,6 @@ func (r *RepoMedia) GuardarBytes(ctx context.Context, chatJID, msgID string, dat
 	return err
 }
 
-// DelChat lista los adjuntos de un chat, sin bytes.
 func (r *RepoMedia) DelChat(ctx context.Context, chatJID string, limite int) ([]modelos.Media, error) {
 	if limite <= 0 || limite > 200 {
 		limite = 50
@@ -121,8 +109,6 @@ func (r *RepoMedia) DelChat(ctx context.Context, chatJID string, limite int) ([]
 	return salida, filas.Err()
 }
 
-// Pendientes lista los adjuntos sin bytes que no sean demasiado grandes. lo
-// usa el precargador para bajar lo reciente antes de que alguien lo abra.
 func (r *RepoMedia) Pendientes(ctx context.Context, limite int, tamanoMaximo int64) ([]modelos.Media, error) {
 	if limite <= 0 || limite > 200 {
 		limite = 50
@@ -151,8 +137,6 @@ func (r *RepoMedia) Pendientes(ctx context.Context, limite int, tamanoMaximo int
 	return salida, filas.Err()
 }
 
-// Estadisticas devuelve cuantos adjuntos hay y cuanto ocupan, para poder ver
-// si el almacenamiento se esta yendo de las manos.
 type EstadisticasMedia struct {
 	Total       int64
 	Descargados int64
@@ -169,12 +153,8 @@ func (r *RepoMedia) Estadisticas(ctx context.Context) (EstadisticasMedia, error)
 	return e, err
 }
 
-// AsegurarTabla existe para el arranque en frio: si la migracion 0003 no se
-// aplico (base vieja), esto evita un "relation does not exist" en el primer
-// mensaje con foto.
 var ErrSinTabla = errors.New("wa_media no existe")
 
-// EsNoExiste dice si el error es de tabla ausente.
 func EsNoExiste(err error) bool {
 	return err != nil && (errors.Is(err, pgx.ErrNoRows) || tieneCodigo(err, "42P01"))
 }
@@ -188,5 +168,4 @@ func tieneCodigo(err error, codigo string) bool {
 	return false
 }
 
-// momentoDe ahora vive en un solo sitio para que los tests puedan fijarlo.
 var momentoDe = func() time.Time { return time.Now().UTC() }

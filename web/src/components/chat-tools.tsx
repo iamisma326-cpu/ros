@@ -168,7 +168,7 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
         label: `Go to ${task.title}`,
         action: () =>
           window.dispatchEvent(
-            new CustomEvent('nod:focus-message', { detail: { messageId: task.messageId } }),
+            new CustomEvent('ros:focus-message', { detail: { messageId: task.messageId } }),
           ),
       })),
   ]
@@ -181,7 +181,7 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
           message,
           action: () =>
             window.dispatchEvent(
-              new CustomEvent('nod:focus-message', {
+              new CustomEvent('ros:focus-message', {
                 detail: { messageId: message.id },
               }),
             ),

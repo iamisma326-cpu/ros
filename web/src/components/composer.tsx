@@ -297,8 +297,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       void renewAttachments([artifact.id]);
       focus();
     };
-    window.addEventListener('nod:attach-artifact', receive);
-    return () => window.removeEventListener('nod:attach-artifact', receive);
+    window.addEventListener('ros:attach-artifact', receive);
+    return () => window.removeEventListener('ros:attach-artifact', receive);
   }, [editor]);
   useEffect(() => {
     mounted.current = true;
@@ -954,7 +954,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           if (event.dataTransfer.types.includes('Files')) event.preventDefault();
         }}
         onDropCapture={(event) => {
-          const internal = event.dataTransfer.getData('application/x-nod-artifact');
+          const internal = event.dataTransfer.getData('application/x-ros-artifact');
           if (internal) {
             event.preventDefault();
             event.stopPropagation();

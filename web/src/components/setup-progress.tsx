@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { NodGlyph } from './motion';
+import { RousGlyph } from './motion';
 import { desktopRuntimeAvailable } from '../lib/desktop';
 
 function useUnchanged(value: number | undefined, milliseconds: number) {
@@ -61,7 +61,7 @@ export function SetupProgress({
   return (
     <main className="setup-progress" ref={panel} tabIndex={-1} aria-label={title}>
       <div className="setup-progress-content">
-        <NodGlyph
+        <RousGlyph
           size={112}
           mode={error ? 'still' : 'bounce'}
           progress={fraction}

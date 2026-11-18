@@ -1,5 +1,3 @@
-// media en la capa de servicios: lo que se puede probar sin base ni whatsapp
-// es la conversion y el candado de descargas simultaneas.
 package servicios
 
 import (
@@ -11,7 +9,6 @@ import (
 	"ros/backend/interno/modelos"
 )
 
-// una foto sin pie antes se perdia. ahora tiene que guardarse.
 func TestAEntradaAceptaMediaSinTexto(t *testing.T) {
 	ev := canal.Evento{
 		Tipo:        canal.EventoMensaje,
@@ -33,7 +30,6 @@ func TestAEntradaAceptaMediaSinTexto(t *testing.T) {
 	}
 }
 
-// sin texto y sin adjunto no hay nada que guardar: sigue descartandose.
 func TestAEntradaSigueDescartandoElVacio(t *testing.T) {
 	ev := canal.Evento{
 		Tipo:      canal.EventoMensaje,
@@ -45,7 +41,6 @@ func TestAEntradaSigueDescartandoElVacio(t *testing.T) {
 	}
 }
 
-// una foto con pie trae las dos cosas.
 func TestAEntradaMediaConTexto(t *testing.T) {
 	ev := canal.Evento{
 		Tipo:      canal.EventoMensaje,
@@ -67,7 +62,6 @@ func TestAEntradaMediaConTexto(t *testing.T) {
 	}
 }
 
-// AMedia arma la fila de wa_media solo si hay adjunto.
 func TestAMedia(t *testing.T) {
 	ev := canal.Evento{
 		MensajeID:   "wamid.DOC",
@@ -85,7 +79,6 @@ func TestAMedia(t *testing.T) {
 	if m.Tipo != "documento" || m.Nombre != "contrato.pdf" || m.Tamano != 12345 {
 		t.Errorf("media mal: %+v", m)
 	}
-	// no se descarga nada al apuntar
 	if m.Contenido != nil {
 		t.Error("no debe traer bytes")
 	}
@@ -97,7 +90,6 @@ func TestAMediaSinAdjunto(t *testing.T) {
 	}
 }
 
-// dos peticiones simultaneas de la misma foto no deben bajar dos veces.
 func TestAbrirNoDescargaDosVecesALaVez(t *testing.T) {
 	s := &ServicioMedia{descargando: make(map[string]bool)}
 
@@ -118,7 +110,6 @@ func TestAbrirNoDescargaDosVecesALaVez(t *testing.T) {
 	}
 }
 
-// sin repositorio no debe romper la ingesta: el mensaje vale igual.
 func TestGuardarSinRepoNoRompe(t *testing.T) {
 	s := &ServicioMedia{}
 	m := modelos.Media{MsgID: "x", ChatJID: "j", Tipo: "imagen"}
@@ -127,7 +118,6 @@ func TestGuardarSinRepoNoRompe(t *testing.T) {
 	}
 }
 
-// Precargar sin transporte no hace nada y no falla.
 func TestPrecargarSinTransporte(t *testing.T) {
 	n, err := (&ServicioMedia{}).Precargar(context.Background(), 10)
 	if err != nil {
@@ -138,11 +128,8 @@ func TestPrecargarSinTransporte(t *testing.T) {
 	}
 }
 
-// un transporte que no sabe bajar adjuntos da ErrSinMedia, no un panico.
 func TestAbrirConTransporteSinMedia(t *testing.T) {
 	s := &ServicioMedia{descargando: make(map[string]bool), WA: &transporteSinMedia{}}
-	// sin repo, Abrir falla antes de llamar al transporte; se prueba el
-	// camino directo del candado y que DescargarMedia devuelve el error
 	if _, err := s.WA.DescargarMedia(context.Background(), "j", "m"); !errors.Is(err, canal.ErrSinMedia) {
 		t.Fatalf("esperaba ErrSinMedia, dio %v", err)
 	}

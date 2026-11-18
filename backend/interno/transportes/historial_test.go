@@ -7,8 +7,6 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// el historial trae el texto en sitios distintos segun el tipo de mensaje.
-// si esto falla, se importan mensajes vacios o se pierden las fotos con pie.
 func TestTextoDeProto(t *testing.T) {
 	casos := []struct {
 		nombre   string

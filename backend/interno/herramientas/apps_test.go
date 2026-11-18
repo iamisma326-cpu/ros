@@ -1,4 +1,3 @@
-// las dos herramientas de la fase 7: ver apps y usarlas.
 package herramientas
 
 import (
@@ -11,13 +10,12 @@ import (
 	"ros/backend/interno/modelos"
 )
 
-// appsFalsas es un doble de la interfaz Apps.
 type appsFalsas struct {
 	lista      []modelos.AppDelTurno
 	errListar  error
 	salida     string
 	errLlamar  error
-	llamadas   []string // "slug/herramienta"
+	llamadas   []string
 	argumentos []map[string]any
 }
 
@@ -34,7 +32,6 @@ func (a *appsFalsas) LlamarApp(_ context.Context, _, slug, herramienta string, a
 	return a.salida, a.errLlamar
 }
 
-// invocar corre una herramienta con sus argumentos.
 func invocar(t *testing.T, r *Registro, nombre string, args map[string]any) (string, error) {
 	t.Helper()
 	crudo, err := json.Marshal(args)
@@ -48,7 +45,6 @@ func invocar(t *testing.T, r *Registro, nombre string, args map[string]any) (str
 	return h.Ejecutar(context.Background(), crudo)
 }
 
-// TestLasDosHerramientasDeAppsExisten.
 func TestLasDosHerramientasDeAppsExisten(t *testing.T) {
 	r := NuevoRegistro()
 	RegistrarApps(r, &Contexto{OwnerID: "dueno", Apps: &appsFalsas{}})
@@ -60,10 +56,9 @@ func TestLasDosHerramientasDeAppsExisten(t *testing.T) {
 	}
 }
 
-// TestSinAppsElAgenteLoDice: no inventar que puede o no puede.
 func TestSinAppsElAgenteLoDice(t *testing.T) {
 	r := NuevoRegistro()
-	RegistrarApps(r, &Contexto{OwnerID: "dueno"}) // sin Apps
+	RegistrarApps(r, &Contexto{OwnerID: "dueno"})
 
 	texto, err := invocar(t, r, "apps", map[string]any{})
 	if err != nil {
@@ -74,7 +69,6 @@ func TestSinAppsElAgenteLoDice(t *testing.T) {
 	}
 }
 
-// TestLasAppsConectadasSeListanConSusAcciones.
 func TestLasAppsConectadasSeListanConSusAcciones(t *testing.T) {
 	falsas := &appsFalsas{lista: []modelos.AppDelTurno{{
 		Slug: "gmail", Nombre: "Gmail", Cuenta: "yo@ejemplo.com",
@@ -96,10 +90,6 @@ func TestLasAppsConectadasSeListanConSusAcciones(t *testing.T) {
 	}
 }
 
-// TestListarUnaAppQueNoEstaConectadaLoDice.
-//
-// el modelo tiende a inventar que la app esta puesta; decirle "no esta
-// conectada" le ahorra una llamada que iba a fallar.
 func TestListarUnaAppQueNoEstaConectadaLoDice(t *testing.T) {
 	falsas := &appsFalsas{lista: []modelos.AppDelTurno{{Slug: "gmail", Nombre: "Gmail"}}}
 	r := NuevoRegistro()
@@ -111,7 +101,6 @@ func TestListarUnaAppQueNoEstaConectadaLoDice(t *testing.T) {
 	}
 }
 
-// TestListarUnaAppConcretaSoloMuestraEsa.
 func TestListarUnaAppConcretaSoloMuestraEsa(t *testing.T) {
 	falsas := &appsFalsas{lista: []modelos.AppDelTurno{
 		{Slug: "gmail", Nombre: "Gmail"},
@@ -129,7 +118,6 @@ func TestListarUnaAppConcretaSoloMuestraEsa(t *testing.T) {
 	}
 }
 
-// TestAppToolPasaLosArgumentos.
 func TestAppToolPasaLosArgumentos(t *testing.T) {
 	falsas := &appsFalsas{salida: "el correo dice hola"}
 	r := NuevoRegistro()
@@ -153,7 +141,6 @@ func TestAppToolPasaLosArgumentos(t *testing.T) {
 	}
 }
 
-// TestAppToolSinSlugNoLlama: una llamada sin destino es un error del modelo.
 func TestAppToolSinSlugNoLlama(t *testing.T) {
 	falsas := &appsFalsas{}
 	r := NuevoRegistro()
@@ -167,7 +154,6 @@ func TestAppToolSinSlugNoLlama(t *testing.T) {
 	}
 }
 
-// TestAppToolPropagaElErrorDeLaApp: el modelo tiene que saber que fallo.
 func TestAppToolPropagaElErrorDeLaApp(t *testing.T) {
 	falsas := &appsFalsas{errLlamar: errors.New("la conexión caducó")}
 	r := NuevoRegistro()
@@ -182,7 +168,6 @@ func TestAppToolPropagaElErrorDeLaApp(t *testing.T) {
 	}
 }
 
-// TestElListadoNoVuelcaCienAcciones: slack expone muchas.
 func TestElListadoNoVuelcaCienAcciones(t *testing.T) {
 	var muchas []modelos.HerramientaDescubierta
 	for i := 0; i < 100; i++ {
@@ -203,7 +188,6 @@ func TestElListadoNoVuelcaCienAcciones(t *testing.T) {
 	}
 }
 
-// appConAcciones arma el doble con una app directa y su esquema real.
 func appConAcciones() []modelos.AppDelTurno {
 	esquema, _ := json.Marshal(map[string]any{
 		"type": "object",
@@ -224,9 +208,6 @@ func appConAcciones() []modelos.AppDelTurno {
 	}}
 }
 
-// TestCadaAccionDeUnaAppEsSuPropiaHerramienta es lo que faltaba respecto de
-// nod: con la acción escondida detrás de `app_tool`, el modelo no veía el
-// esquema, adivinaba los parámetros y cada error costaba una vuelta del turno.
 func TestCadaAccionDeUnaAppEsSuPropiaHerramienta(t *testing.T) {
 	falsas := &appsFalsas{lista: appConAcciones(), salida: "ok"}
 	r := NuevoRegistro()
@@ -255,14 +236,11 @@ func TestCadaAccionDeUnaAppEsSuPropiaHerramienta(t *testing.T) {
 	if len(falsas.llamadas) != 1 || falsas.llamadas[0] != "googlesheets/crear_hoja" {
 		t.Errorf("llamó a %v", falsas.llamadas)
 	}
-	// los argumentos llegan tal cual, sin pasar por el sobre `argumentos`
 	if falsas.argumentos[0]["titulo"] != "Pokemon" {
 		t.Errorf("los argumentos son %v", falsas.argumentos[0])
 	}
 }
 
-// TestUnaAppEnormeSeQuedaDetrasDeAppTool: slack expone más de cien acciones y
-// volcarlas al prompt de cada turno cuesta más de lo que ahorra.
 func TestUnaAppEnormeSeQuedaDetrasDeAppTool(t *testing.T) {
 	var muchas []modelos.HerramientaDescubierta
 	for i := 0; i < 120; i++ {
@@ -279,9 +257,6 @@ func TestUnaAppEnormeSeQuedaDetrasDeAppTool(t *testing.T) {
 	}
 }
 
-// TestAppToolAceptaParametrosSueltos: los modelos ponen los parámetros al mismo
-// nivel que `slug` en vez de dentro de `argumentos`. rechazarlo es perder una
-// vuelta entera del turno por cada acción.
 func TestAppToolAceptaParametrosSueltos(t *testing.T) {
 	falsas := &appsFalsas{}
 	r := NuevoRegistro()
@@ -300,7 +275,6 @@ func TestAppToolAceptaParametrosSueltos(t *testing.T) {
 	}
 }
 
-// TestAppToolSigueAceptandoElSobre: la forma documentada no se rompe.
 func TestAppToolSigueAceptandoElSobre(t *testing.T) {
 	falsas := &appsFalsas{}
 	r := NuevoRegistro()
@@ -319,8 +293,6 @@ func TestAppToolSigueAceptandoElSobre(t *testing.T) {
 	}
 }
 
-// TestElEsquemaDeLaAccionPierdeLoQueAlgunosProveedoresRechazan: un `pattern`
-// en el esquema hace que el proveedor conteste 400 y el turno no arranque.
 func TestElEsquemaDeLaAccionPierdeLoQueAlgunosProveedoresRechazan(t *testing.T) {
 	esquema, _ := json.Marshal(map[string]any{
 		"type": "object",
@@ -348,11 +320,6 @@ func TestElEsquemaDeLaAccionPierdeLoQueAlgunosProveedoresRechazan(t *testing.T) 
 	}
 }
 
-// TestListarGmailEncuentraLaConexionDeComposio.
-//
-// en el turno 114 el modelo pidió "gmail", la conexión se llama
-// "composio-gmail", y la respuesta fue "no está conectada": con eso abandonó
-// teniendo la app a mano. el nombre del catálogo no es el de la conexión.
 func TestListarGmailEncuentraLaConexionDeComposio(t *testing.T) {
 	falsas := &appsFalsas{lista: []modelos.AppDelTurno{
 		{Slug: "composio-gmail", Nombre: "Gmail", Herramientas: []modelos.HerramientaDescubierta{
@@ -371,8 +338,6 @@ func TestListarGmailEncuentraLaConexionDeComposio(t *testing.T) {
 	}
 }
 
-// TestListarSinNadaDiceCualesHay: un "no está conectada" seco deja al modelo sin
-// salida; decir qué sí hay le permite corregir el nombre.
 func TestListarSinNadaDiceCualesHay(t *testing.T) {
 	falsas := &appsFalsas{lista: []modelos.AppDelTurno{
 		{Slug: "composio-gmail", Nombre: "Gmail"},
@@ -387,10 +352,6 @@ func TestListarSinNadaDiceCualesHay(t *testing.T) {
 	}
 }
 
-// TestAppToolAceptaElNombreCompletoDeLaHerramienta.
-//
-// en el turno 116 el modelo mandó "composio-gmail.fetch_emails" donde iba
-// "fetch_emails", y eso costó una vuelta entera antes de encontrar la buena.
 func TestAppToolAceptaElNombreCompletoDeLaHerramienta(t *testing.T) {
 	falsas := &appsFalsas{salida: "ok"}
 	r := NuevoRegistro()

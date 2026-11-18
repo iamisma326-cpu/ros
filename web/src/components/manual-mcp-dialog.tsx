@@ -23,8 +23,6 @@ export function ManualMcpDialog({
 }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  // un servidor propio no puede autenticarse por oauth: harían falta
-  // credenciales del proveedor y no hay registro dinámico de clientes
   const [auth, setAuth] = useState("bearer");
   const request = useRef<AbortController | null>(null);
   const continuing = useRef(false);
@@ -46,8 +44,6 @@ export function ManualMcpDialog({
       });
       if (controller.signal.aborted) return;
       continuing.current = true;
-      // el servidor devuelve la conexión ya comprobada: no queda nada por
-      // descubrir, así que no se abre el diálogo de emparejamiento
       void result;
       onCreated();
     } catch (cause) {
@@ -81,8 +77,7 @@ export function ManualMcpDialog({
           </div>
         </div>
         <form onSubmit={(event) => void submit(event)} autoComplete="off">
-          {/* el token se comprueba contra el servidor antes de guardar nada:
-              el botón dice qué está pasando mientras tanto */}
+
           <Field label="Nombre">
             <Input
               name="name"

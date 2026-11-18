@@ -1,5 +1,3 @@
-// los tests del sandbox: lo que importa es que un programa honesto saca
-// datos, y que uno malicioso (bucle infinito) no tumba el turno.
 package herramientas
 
 import (
@@ -12,7 +10,6 @@ import (
 	"ros/backend/interno/repositorios"
 )
 
-// historialFalso: las tres funciones que el sandbox tiene.
 type historialFalso struct {
 	busquedas     []repositorios.ResultadoBusqueda
 	mensajes      []repositorios.MensajeDeHilo
@@ -75,8 +72,6 @@ func TestCodemodeSearchHistoryJson(t *testing.T) {
 }
 
 func TestCodemodeBucleInfinitoSeCorta(t *testing.T) {
-	// el interrupt tarda 3s: el test usa el mismo tope y no puede correrse
-	// mas de ~5s o el suite entero se hace lento
 	reg, _ := nuevoRegistroCodemode(&historialFalso{}, 0)
 
 	inicio := time.Now()
@@ -113,7 +108,7 @@ func TestCodemodeSalidaSeRecorta(t *testing.T) {
 }
 
 func TestCodemodeNoSeRegistraSinHistorial(t *testing.T) {
-	ctx := &Contexto{} // Busqueda nil
+	ctx := &Contexto{}
 	reg := NuevoRegistro()
 	RegistrarCodemode(reg, ctx)
 	if len(reg.Definiciones()) != 0 {

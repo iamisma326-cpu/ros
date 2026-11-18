@@ -46,7 +46,6 @@ func TestListaDeHabilidadesLeeFrontmatter(t *testing.T) {
 	if lista[0].Nombre != "calendar" || lista[0].Descripcion != "Planifica tu día." {
 		t.Errorf("primera=%+v", lista[0])
 	}
-	// la categoria se deduce del prefijo
 	if lista[1].Categoria != "data-and-spreadsheets" {
 		t.Errorf("categoria=%q", lista[1].Categoria)
 	}
@@ -80,7 +79,6 @@ func TestDetalleRechazaRutas(t *testing.T) {
 	r := chi.NewRouter()
 	c.Rutas(r)
 
-	// chi no deja pasar ".." en un segmento, pero un nombre con barra sí
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/skills/..%2F..%2Fetc", nil))
 	if w.Code == http.StatusOK {

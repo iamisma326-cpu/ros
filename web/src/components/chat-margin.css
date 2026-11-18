@@ -1,8 +1,3 @@
-/*
-  el margen derecho del chat: agenda de hoy, apps conectadas y la última nota
-  de memoria. es la primera pieza que se va al encoger — el chat aguanta solo.
-*/
-
 .chat-margin {
   display: flex;
   flex-direction: column;
@@ -14,7 +9,6 @@
   scrollbar-width: thin;
 }
 
-/* --- Hoy: la nota de papel --- */
 .margin-note {
   background: var(--sticky);
   border: 1px solid var(--sticky-border);
@@ -60,7 +54,6 @@
   -webkit-box-orient: vertical;
 }
 
-/* --- bloques de texto --- */
 .margin-block {
   display: grid;
   gap: 8px;
@@ -117,7 +110,6 @@
   color: var(--muted-foreground);
 }
 
-/* --- la última nota de memoria --- */
 .margin-mini {
   padding: 9px 10px;
   border-radius: 12px;

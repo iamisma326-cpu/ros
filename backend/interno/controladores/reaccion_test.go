@@ -2,8 +2,6 @@ package controladores
 
 import "testing"
 
-// la lista tiene que ser la misma que web/src/lib/reactions.ts. si alguien
-// añade un emoji en la interfaz y no aquí, el clic da 400.
 func TestReaccionesPermitidas(t *testing.T) {
 	for _, ok := range []string{"👍", "👎", "❤️", "😂", "🎉", "😮", "🙏"} {
 		if !reaccionPermitida(ok) {

@@ -1,8 +1,3 @@
-// las cuatro herramientas de programacion (fase 6.6).
-//
-// una programacion es una instruccion que el agente recibe cada cierto tiempo.
-// el plan (§15.11) pide: cron de 5 campos, zona obligatoria, una-vez o
-// repetida, y revision optimista para que dos ediciones no se pisen.
 package herramientas
 
 import (
@@ -18,7 +13,6 @@ import (
 	"ros/backend/interno/servicios"
 )
 
-// Programaciones es lo que las herramientas necesitan del almacen.
 type Programaciones interface {
 	CrearProgramacion(ctx context.Context, p modelos.Programacion) (int64, error)
 	ProgramacionesDeHilo(ctx context.Context, ownerID string, hiloID int64) ([]modelos.Programacion, error)
@@ -27,7 +21,6 @@ type Programaciones interface {
 	PausarProgramacion(ctx context.Context, id int64, pausar bool) error
 }
 
-// RegistrarProgramaciones añade las cuatro herramientas de la fase 6.6.
 func RegistrarProgramaciones(r *Registro, ctx *Contexto) {
 	r.Registrar(herramientaListarProgramaciones(ctx))
 	r.Registrar(herramientaCrearProgramacion(ctx))
@@ -35,8 +28,6 @@ func RegistrarProgramaciones(r *Registro, ctx *Contexto) {
 	r.Registrar(herramientaPausarProgramacion(ctx))
 }
 
-// parsearID acepta el id como numero o como texto: los modelos menores mandan
-// strings donde se espera un entero.
 func parsearID(v any) (int64, error) {
 	switch x := v.(type) {
 	case float64:
@@ -54,7 +45,6 @@ func parsearID(v any) (int64, error) {
 	return 0, errors.New("falta el id")
 }
 
-// lineaProgramacion formatea una programacion para que la lea el modelo.
 func lineaProgramacion(p modelos.Programacion) string {
 	estado := p.Estado
 	if p.Estado == modelos.ProgramacionActiva {
@@ -63,8 +53,6 @@ func lineaProgramacion(p modelos.Programacion) string {
 	return fmt.Sprintf("#%d [%s] %q · cron %q (%s) · rev %d · %s",
 		p.ID, p.Tipo, p.Nombre, p.Cron, p.Zona, p.Revision, estado)
 }
-
-// --- schedule_list ---
 
 func herramientaListarProgramaciones(ctx *Contexto) Herramienta {
 	return Herramienta{
@@ -97,8 +85,6 @@ func herramientaListarProgramaciones(ctx *Contexto) Herramienta {
 	}
 }
 
-// --- schedule_create ---
-
 func herramientaCrearProgramacion(ctx *Contexto) Herramienta {
 	return Herramienta{
 		Nombre: "schedule_create",
@@ -128,8 +114,6 @@ func herramientaCrearProgramacion(ctx *Contexto) Herramienta {
 			if strings.TrimSpace(in.Instruccion) == "" {
 				return "", errors.New("falta la instrucción")
 			}
-			// se valida antes de guardar: el error se ve aquí, no en un log
-			// de madrugada
 			if err := servicios.ValidarCron(in.Cron); err != nil {
 				return "", err
 			}
@@ -167,8 +151,6 @@ func herramientaCrearProgramacion(ctx *Contexto) Herramienta {
 		},
 	}
 }
-
-// --- schedule_update ---
 
 func herramientaEditarProgramacion(ctx *Contexto) Herramienta {
 	return Herramienta{
@@ -211,7 +193,6 @@ func herramientaEditarProgramacion(ctx *Contexto) Herramienta {
 				return "", errors.New("no hay programaciones configuradas en este turno")
 			}
 
-			// la proxima solo se recalcula si cambia el cron o la zona
 			var proxima time.Time
 			if in.Cron != "" {
 				p, err := ctx.Programaciones.ProgramacionPorID(c, id)
@@ -243,8 +224,6 @@ func herramientaEditarProgramacion(ctx *Contexto) Herramienta {
 		},
 	}
 }
-
-// --- schedule_pause ---
 
 func herramientaPausarProgramacion(ctx *Contexto) Herramienta {
 	return Herramienta{

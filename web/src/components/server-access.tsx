@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { apiResponse } from '../lib/api';
-import { NodGlyph } from './motion';
+import { RousGlyph } from './motion';
 import { Button, Field, Input, Notice } from './ui';
 
 export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> }) {
@@ -42,7 +42,7 @@ export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> 
         onSubmit={(event) => void connect(event)}
       >
         <header className="server-access-header">
-          <NodGlyph size={72} mode="still" />
+          <RousGlyph size={72} mode="still" />
           <h1 id="server-access-title">Conecta con Rous ✨</h1>
           <p>Escribe tu token de acceso para abrir tu asistente.</p>
         </header>

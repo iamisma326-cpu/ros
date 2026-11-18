@@ -14,7 +14,6 @@ import (
 	"ros/backend/interno/servicios"
 )
 
-// apiDeMentira monta una api rest que apunta lo que le llega.
 type apiDeMentira struct {
 	servidor *httptest.Server
 	metodos  []string
@@ -42,7 +41,6 @@ func nuevaAPI(t *testing.T, respuesta string, codigo int) *apiDeMentira {
 	return api
 }
 
-// servicioConAPI arma el servicio apuntando a la api de mentira.
 func servicioConAPI(t *testing.T, api *apiDeMentira) *servicios.ServicioApps {
 	t.Helper()
 	almacen := nuevoAlmacen()
@@ -58,7 +56,6 @@ func appDirecta(slug, base string) servicios.App {
 	return app
 }
 
-// TestLeerRangoPideLasCeldasYLasDevuelveEnFilas.
 func TestLeerRangoPideLasCeldasYLasDevuelveEnFilas(t *testing.T) {
 	api := nuevaAPI(t, `{"range":"Hoja 1!A1:B2","values":[["a","b"],["1","2"]]}`, 200)
 	s := servicioConAPI(t, api)
@@ -78,7 +75,6 @@ func TestLeerRangoPideLasCeldasYLasDevuelveEnFilas(t *testing.T) {
 	if api.rutas[0] != "/v4/spreadsheets/abc123/values/Hoja 1!A1:B2?" {
 		t.Errorf("la ruta es %q", api.rutas[0])
 	}
-	// el token va en la cabecera, nunca en la url
 	if api.tokens[0] != "Bearer tk-secreto" {
 		t.Errorf("la cabecera de autorizacion es %q", api.tokens[0])
 	}
@@ -87,7 +83,6 @@ func TestLeerRangoPideLasCeldasYLasDevuelveEnFilas(t *testing.T) {
 	}
 }
 
-// TestLeerRangoAceptaLaURLEntrada.
 func TestLeerRangoAceptaLaURLEntrada(t *testing.T) {
 	api := nuevaAPI(t, `{"values":[["x"]]}`, 200)
 	s := servicioConAPI(t, api)
@@ -103,10 +98,7 @@ func TestLeerRangoAceptaLaURLEntrada(t *testing.T) {
 	}
 }
 
-// TestEscribirRangoMandaLasFilasAnidadas: el modelo manda una sola fila plana y
-// sheets espera una lista de filas.
 func TestEscribirRangoMandaLasFilasAnidadas(t *testing.T) {
-	// values.update contesta plano: asi lo hace google de verdad
 	api := nuevaAPI(t, `{"spreadsheetId":"abc","updatedRange":"Hoja 1!A1:B1","updatedCells":2}`, 200)
 	s := servicioConAPI(t, api)
 
@@ -134,7 +126,6 @@ func TestEscribirRangoMandaLasFilasAnidadas(t *testing.T) {
 	}
 }
 
-// TestAnadirFilasUsaElVerboDeAppend.
 func TestAnadirFilasUsaElVerboDeAppend(t *testing.T) {
 	api := nuevaAPI(t, `{"updates":{"updatedRange":"Hoja 1!A5","updatedCells":1}}`, 200)
 	s := servicioConAPI(t, api)
@@ -150,7 +141,6 @@ func TestAnadirFilasUsaElVerboDeAppend(t *testing.T) {
 	}
 }
 
-// TestLeerDocumentoSacaElTexto.
 func TestLeerDocumentoSacaElTexto(t *testing.T) {
 	api := nuevaAPI(t, `{"title":"Acta","body":{"content":[
 		{"paragraph":{"elements":[{"textRun":{"content":"primera linea\n"}}]}},
@@ -171,7 +161,6 @@ func TestLeerDocumentoSacaElTexto(t *testing.T) {
 	}
 }
 
-// TestTareasSeListanYSeCrean.
 func TestTareasSeListanYSeCrean(t *testing.T) {
 	api := nuevaAPI(t, `{"items":[{"title":"pagar la luz","status":"needsAction","due":"2026-12-01T00:00:00.000Z"}]}`, 200)
 	s := servicioConAPI(t, api)
@@ -198,9 +187,6 @@ func TestTareasSeListanYSeCrean(t *testing.T) {
 	}
 }
 
-// TestElCalendarioListaYCreaEventos: listar pide el calendario principal y
-// crear manda inicio/fin como google los quiere (date para todo el dia,
-// dateTime para una hora concreta).
 func TestElCalendarioListaYCreaEventos(t *testing.T) {
 	api := nuevaAPI(t, `{"items":[{"id":"ev1","summary":"Dentista","start":{"dateTime":"2026-12-03T15:00:00-05:00"},"location":"Clínica"}]}`, 200)
 	s := servicioConAPI(t, api)
@@ -214,7 +200,6 @@ func TestElCalendarioListaYCreaEventos(t *testing.T) {
 	if !strings.Contains(salida, "Dentista") || !strings.Contains(salida, "Clínica") {
 		t.Errorf("la salida es %q", salida)
 	}
-	// el id viaja en el resumen: borrar_evento lo necesita y no hay otro sitio
 	if !strings.Contains(salida, "[id: ev1]") {
 		t.Errorf("la salida no trae el id: %q", salida)
 	}
@@ -234,13 +219,11 @@ func TestElCalendarioListaYCreaEventos(t *testing.T) {
 	if inicio["dateTime"] != "2026-12-24T20:00:00-05:00" {
 		t.Errorf("el inicio es %v", inicio)
 	}
-	// sin fin, una hora despues: un evento de duracion cero no se ve en la agenda
 	fin := api.cuerpos[1]["end"].(map[string]any)
 	if fin["dateTime"] != "2026-12-24T21:00:00-05:00" {
 		t.Errorf("el fin por defecto es %v", fin)
 	}
 
-	// solo fecha -> todo el dia, y el fin es el dia siguiente (fin exclusivo)
 	_, err = s.EjecutarDirecta(context.Background(), app, "tk", "crear_evento",
 		map[string]any{"titulo": "Vacaciones", "inicio": "2026-12-31"})
 	if err != nil {
@@ -254,8 +237,6 @@ func TestElCalendarioListaYCreaEventos(t *testing.T) {
 	}
 }
 
-// TestDriveListaBuscaYCreaCarpetas: el scope es drive.file, asi que la busqueda
-// tiene que decir `trashed=false` y escapar la comilla del nombre.
 func TestDriveListaBuscaYCreaCarpetas(t *testing.T) {
 	api := nuevaAPI(t, `{"files":[{"id":"f1","name":"notas.md","mimeType":"text/markdown","modifiedTime":"2026-11-02T10:00:00Z"}]}`, 200)
 	s := servicioConAPI(t, api)
@@ -291,7 +272,6 @@ func TestDriveListaBuscaYCreaCarpetas(t *testing.T) {
 	}
 }
 
-// TestLaAccionInventadaSeRechaza.
 func TestLaAccionInventadaSeRechaza(t *testing.T) {
 	api := nuevaAPI(t, `{}`, 200)
 	s := servicioConAPI(t, api)
@@ -305,8 +285,6 @@ func TestLaAccionInventadaSeRechaza(t *testing.T) {
 	}
 }
 
-// TestElErrorDeLaAPILlegaConSuMotivo: sin el cuerpo del error, "403" no dice
-// que falta ni que api habilitar.
 func TestElErrorDeLaAPILlegaConSuMotivo(t *testing.T) {
 	api := nuevaAPI(t, `{"error":{"message":"Google Sheets API has not been used in project 421024065591"}}`, 403)
 	s := servicioConAPI(t, api)
@@ -322,9 +300,6 @@ func TestElErrorDeLaAPILlegaConSuMotivo(t *testing.T) {
 	}
 }
 
-// TestLlamarAppMandaUnaAppDirectaALaAPI comprueba el camino completo: el agente
-// pide accion por `app_tool` y la conexion directa acaba en una peticion rest,
-// sin pasar por el cliente mcp.
 func TestLlamarAppMandaUnaAppDirectaALaAPI(t *testing.T) {
 	api := nuevaAPI(t, `{"values":[["hola"]]}`, 200)
 
@@ -354,8 +329,6 @@ func TestLlamarAppMandaUnaAppDirectaALaAPI(t *testing.T) {
 	}
 }
 
-// TestLaAccionDeUnaAppDirectaQueNoTocaEsaApp: pedirle a docs una accion de
-// sheets no puede acabar en la api equivocada.
 func TestLaAccionDeUnaAppDirectaQueNoTocaEsaApp(t *testing.T) {
 	api := nuevaAPI(t, `{}`, 200)
 
@@ -380,8 +353,6 @@ func TestLaAccionDeUnaAppDirectaQueNoTocaEsaApp(t *testing.T) {
 	}
 }
 
-// apiQueCambia responde distinto segun el metodo y la ruta, y apunta lo que
-// llega. hace falta para las acciones de varios pasos: crear y luego escribir.
 type llamada struct {
 	metodo string
 	ruta   string
@@ -389,9 +360,8 @@ type llamada struct {
 }
 
 type apiQueCambia struct {
-	servidor *httptest.Server
-	llamadas []llamada
-	// responder decide que contesta cada llamada; si devuelve codigo 0 se usa 200
+	servidor  *httptest.Server
+	llamadas  []llamada
 	responder func(l llamada, numero int) (int, string)
 }
 
@@ -424,10 +394,6 @@ func servicioConAPIQueCambia(t *testing.T, api *apiQueCambia) *servicios.Servici
 	return s
 }
 
-// TestCrearHojaLaLlenaEnLaMismaAccion es el fallo del turno 103: la hoja se
-// creaba, el modelo contestaba el enlace y los cinco pokemon no estaban. ahora
-// crear y escribir es una sola acción, así el turno no puede entregar un enlace
-// a una hoja vacía.
 func TestCrearHojaLaLlenaEnLaMismaAccion(t *testing.T) {
 	api := nuevaAPIQueCambia(t, func(l llamada, _ int) (int, string) {
 		if l.metodo == http.MethodPost {
@@ -453,8 +419,6 @@ func TestCrearHojaLaLlenaEnLaMismaAccion(t *testing.T) {
 	if api.llamadas[0].metodo != http.MethodPost {
 		t.Errorf("el primer paso es %s", api.llamadas[0].metodo)
 	}
-	// la pestaña la pone la acción: así el nombre que se le cuenta al modelo es
-	// el de verdad y no puede fallar escribiendo en «Sheet1»
 	pestanas, _ := api.llamadas[0].cuerpo["sheets"].([]any)
 	if len(pestanas) != 1 {
 		t.Fatalf("el cuerpo no crea la pestaña: %v", api.llamadas[0].cuerpo)
@@ -486,8 +450,6 @@ func TestCrearHojaLaLlenaEnLaMismaAccion(t *testing.T) {
 	}
 }
 
-// TestCrearHojaSinValoresNoEscribe: una hoja vacía solo se crea vacía cuando
-// no se pidieron datos.
 func TestCrearHojaSinValoresNoEscribe(t *testing.T) {
 	api := nuevaAPIQueCambia(t, func(llamada, int) (int, string) {
 		return 200, `{"spreadsheetId":"hoja-2","spreadsheetUrl":"https://docs.google.com/spreadsheets/d/hoja-2/edit"}`
@@ -505,8 +467,6 @@ func TestCrearHojaSinValoresNoEscribe(t *testing.T) {
 	}
 }
 
-// TestCrearHojaCuentaSiSeCreoPeroNoSePudoEscribir: perder el enlace de una hoja
-// que ya existe obliga al dueño a buscarla a mano.
 func TestCrearHojaCuentaSiSeCreoPeroNoSePudoEscribir(t *testing.T) {
 	api := nuevaAPIQueCambia(t, func(l llamada, _ int) (int, string) {
 		if l.metodo == http.MethodPost {
@@ -530,9 +490,6 @@ func TestCrearHojaCuentaSiSeCreoPeroNoSePudoEscribir(t *testing.T) {
 	}
 }
 
-// TestEscribirRangoCorrigeLaPestanaInventada: el modelo pone «Sheet1» porque no
-// sabe el idioma de la cuenta, y google contesta «Unable to parse range». antes
-// eso costaba una vuelta entera del turno en listar_hojas.
 func TestEscribirRangoCorrigeLaPestanaInventada(t *testing.T) {
 	api := nuevaAPIQueCambia(t, func(l llamada, numero int) (int, string) {
 		if l.metodo == http.MethodGet {
@@ -554,8 +511,6 @@ func TestEscribirRangoCorrigeLaPestanaInventada(t *testing.T) {
 	if len(api.llamadas) != 3 {
 		t.Fatalf("esperaba fallo, consulta y reintento; hubo %v", api.llamadas)
 	}
-	// el reintento va a la pestaña de verdad (la ruta la escapa el cliente, así
-	// que se compara sobre la versión decodificada)
 	real, _ := url.PathUnescape(api.llamadas[2].ruta)
 	if !strings.Contains(real, "Hoja 1!A1") {
 		t.Errorf("el reintento no usa la pestaña real: %s", real)
@@ -565,8 +520,6 @@ func TestEscribirRangoCorrigeLaPestanaInventada(t *testing.T) {
 	}
 }
 
-// TestEscribirRangoNoReintentaSiElRangoEstaBien: un 500 no es un nombre mal
-// puesto, y reintentarlo sería escribir dos veces.
 func TestEscribirRangoNoReintentaSiElRangoEstaBien(t *testing.T) {
 	api := nuevaAPIQueCambia(t, func(llamada, int) (int, string) {
 		return 500, `{"error":{"message":"backend error"}}`
@@ -584,9 +537,6 @@ func TestEscribirRangoNoReintentaSiElRangoEstaBien(t *testing.T) {
 	}
 }
 
-// TestElResumenDeEscrituraEntiendeLasDosFormas: values.update contesta plano y
-// values.append lo anida en `updates`. leer solo una dejaba el resumen en
-// «escrito», sin confirmar que los datos llegaron.
 func TestElResumenDeEscrituraEntiendeLasDosFormas(t *testing.T) {
 	casos := map[string]string{
 		`{"updatedRange":"Hoja 1!A1:C6","updatedCells":18}`:            "escritas 18 celdas en Hoja 1!A1:C6",

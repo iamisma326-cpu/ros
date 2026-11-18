@@ -1,7 +1,3 @@
-// prompt: arma el system prompt del turno.
-//
-// los bloques de texto viven en prompt/*.md y no como strings de Go: se leen y
-// se corrigen sin tocar codigo, y un diff de texto se revisa de verdad.
 package servicios
 
 import (
@@ -18,9 +14,6 @@ import (
 //go:embed prompt/*.md
 var bloquesPrompt embed.FS
 
-// ordenDeBloques fija en que orden se concatenan. el orden importa: la
-// identidad va primero y las herramientas al final, que es lo mas cercano a la
-// pregunta del usuario.
 var ordenDeBloques = []string{
 	"identidad.md",
 	"honestidad.md",
@@ -29,51 +22,22 @@ var ordenDeBloques = []string{
 	"contexto.md",
 }
 
-// Habilidad es una guia del catalogo.
-//
-// la descripcion no es adorno: es lo que dice cuando usar esa guia. sin ella
-// el agente sabe que las habilidades existen pero no para que sirven, y no
-// las lee nunca.
 type Habilidad struct {
 	Nombre      string
 	Descripcion string
 }
 
-// AppDelPrompt es una app conectada, resumida para el prompt.
-//
-// existe para que el agente no tenga que gastar una vuelta del turno llamando
-// a `apps` antes de cada accion: los nombres ya estan aqui.
 type AppDelPrompt struct {
-	Slug   string
-	Nombre string
-	Cuenta string
-	// Acciones solo se rellena cuando cada accion es una herramienta propia.
-	// si la app tiene demasiadas, se queda detras de `app_tool` y nombrarlas
-	// aqui seria mentir: el modelo las llamaria y no existirian.
+	Slug     string
+	Nombre   string
+	Cuenta   string
 	Acciones []string
-	// Total es cuantas acciones tiene la app, para decirlo aunque no quepan
-	Total int
-	// Suelta dice si sus acciones son herramientas propias de este turno
-	Suelta bool
+	Total    int
+	Suelta   bool
 }
 
-// MaximoAccionesSueltas es el tope de acciones que se exponen una por una.
-//
-// vive aqui porque lo necesitan los dos lados: el registro para decidir que
-// herramienta se crea, y el prompt para no anunciar como herramienta algo que
-// se quedo detras de `app_tool`.
 const MaximoAccionesSueltas = 24
 
-// CabenSueltas dice si las acciones de una app se exponen una por una.
-//
-// dos topes, y el segundo importa mas de lo que parece: el buscador de composio
-// tiene 22 acciones pero sus esquemas suman 42.000 caracteres, once mil tokens
-// en CADA turno, el doble de lo que ya viaja. por debajo del tope de caracteres
-// se van detras de `app_tool` y se llega a ellas con `buscar_herramientas`.
-//
-// vive en servicios porque el prompt y el registro tienen que contestar lo
-// mismo: si el prompt las anuncia como herramientas y el registro no las crea,
-// el modelo llama a algo que no existe.
 func CabenSueltas(hs []modelos.HerramientaDescubierta) bool {
 	if len(hs) == 0 || len(hs) > MaximoAccionesSueltas {
 		return false
@@ -85,36 +49,22 @@ func CabenSueltas(hs []modelos.HerramientaDescubierta) bool {
 	return total <= maximoCaracteresSueltos
 }
 
-// maximoCaracteresSueltos es el gasto del turno en definiciones de acciones.
 const maximoCaracteresSueltos = 12000
 
-// maximoAccionesEnElPrompt acota la lista que se le mete al prompt.
 const maximoAccionesEnElPrompt = 24
 
-// ContextoPrompt es lo que cambia de un turno a otro.
 type ContextoPrompt struct {
-	// nombre con el que el dueño se refiere a si mismo, si se sabe
-	NombreDueno string
-	Ahora       time.Time
-	Zona        string
-	// notas de memoria relevantes, ya formateadas
-	Memoria []string
-	// habilidades disponibles, para que sepa que existen y cuando usarlas
-	Habilidades []Habilidad
-	// Apps son las integraciones conectadas con sus acciones
-	Apps []AppDelPrompt
-	// Canal es por donde el dueno esta leyendo: web o whatsapp.
-	Canal string
-	// Conversaciones es cuantas conversaciones tiene en Rous, y Conversacion
-	// como se llama la que esta leyendo. cero = no se pudo consultar
+	NombreDueno    string
+	Ahora          time.Time
+	Zona           string
+	Memoria        []string
+	Habilidades    []Habilidad
+	Apps           []AppDelPrompt
+	Canal          string
 	Conversaciones int
 	Conversacion   string
 }
 
-// ArmarSystemPrompt junta los bloques y añade el contexto variable.
-//
-// si falta un bloque no falla: un prompt sin el bloque de memoria sigue
-// sirviendo. fallar el turno entero por un archivo ausente seria peor.
 func ArmarSystemPrompt(ctx ContextoPrompt) string {
 	partes := make([]string, 0, len(ordenDeBloques)+3)
 
@@ -136,15 +86,11 @@ func ArmarSystemPrompt(ctx ContextoPrompt) string {
 	return strings.Join(partes, "\n\n")
 }
 
-// bloqueVariables es la parte que cambia en cada turno.
 func bloqueVariables(ctx ContextoPrompt) string {
 	var b strings.Builder
 
 	b.WriteString("## Contexto de este turno\n\n")
 
-	// sin esto el modelo asume whatsapp y contesta "no puedo enviar el
-	// mensaje, whatsapp no esta conectado" aunque el dueno este escribiendo
-	// en el chat web, donde send_message siempre funciona
 	if ctx.Canal == modelos.CanalWeb {
 		b.WriteString("El dueño te está leyendo en el chat web de Rous ✨. send_message entrega el mensaje en ese mismo chat: no hace falta WhatsApp y no debes pedirlo.\n")
 	}
@@ -153,9 +99,6 @@ func bloqueVariables(ctx ContextoPrompt) string {
 		fmt.Fprintf(&b, "Le hablas a %s.\n", ctx.NombreDueno)
 	}
 
-	// el dato va servido para que «¿cuantos chats tengo?» no gaste una vuelta
-	// ni acabe en «no tengo acceso». si no se pudo leer, se calla: es peor
-	// decir un numero inventado que no decir ninguno
 	if ctx.Conversaciones > 0 {
 		if ctx.Conversacion != "" {
 			fmt.Fprintf(&b, "En Rous ✨ tienes %d conversaciones guardadas; esta es «%s».\n",
@@ -221,8 +164,6 @@ func bloqueVariables(ctx ContextoPrompt) string {
 				fmt.Fprintf(&b, " — %s", a.Cuenta)
 			}
 			if !a.Suelta {
-				// una app con muchas acciones no cabe como herramientas: decirlo
-				// para que el modelo no invente nombres que no existen
 				fmt.Fprintf(&b, " — %d acciones, demasiadas para tenerlas una por una: "+
 					"búscalas con `buscar_herramientas` y ejecútalas con `app_tool` "+
 					"(slug `%s`)\n", a.Total, a.Slug)
@@ -240,8 +181,6 @@ func bloqueVariables(ctx ContextoPrompt) string {
 	return strings.TrimSpace(b.String())
 }
 
-// BloquesDisponibles lista los .md que hay, para poder detectar que falta uno.
-// existe para el test que compara contra el golden.
 func BloquesDisponibles() []string {
 	entradas, err := fs.ReadDir(bloquesPrompt, "prompt")
 	if err != nil {

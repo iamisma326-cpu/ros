@@ -1,5 +1,3 @@
-// configuracion: lee el entorno una sola vez y valida lo que es obligatorio.
-// fallar al arrancar es mejor que fallar al primer mensaje.
 package configuracion
 
 import (
@@ -9,16 +7,11 @@ import (
 	"strings"
 )
 
-// MetaListo dice si estan las cuatro variables de la cloud api. la pantalla de
-// canales usa esto para decir por que el transporte meta no aparece.
 func (c *Configuracion) MetaListo() bool {
 	return c.MetaTokenAcceso != "" && c.MetaSecretoApp != "" &&
 		c.MetaIDNumero != "" && c.MetaTokenWebhook != ""
 }
 
-// MetaFaltantes lista lo que falta para poder usar meta, con el nombre real de
-// la variable. se dice tal cual en la interfaz: "WHATSAPP_ACCESS_TOKEN" es más
-// útil que "faltan credenciales".
 func (c *Configuracion) MetaFaltantes() []string {
 	faltan := []string{}
 	if c.MetaTokenAcceso == "" {
@@ -46,53 +39,30 @@ type Configuracion struct {
 	NombreDispositivo  string
 	Puerto             string
 
-	// meta cloud api. solo se exigen cuando TRANSPORTE_WA=meta: un despliegue
-	// con whatsmeow no debe romper por no tener credenciales de meta
 	MetaTokenAcceso  string
 	MetaSecretoApp   string
 	MetaIDNumero     string
 	MetaTokenWebhook string
 	MetaVersionGraph string
 
-	// el agente es opcional: sin clave del modelo el CRM sigue siendo una
-	// bandeja de texto. por eso estas variables no se exigen nunca
-	AgenteActivo     bool
-	LLMClave         string
-	LLMBaseURL       string
-	LLMModelo        string
-	LLMMaxTokens     int
-	LLMPrecioEntrada float64
-	LLMPrecioSalida  float64
-	AgenteTopeDiario float64
-	// AgenteZona es la zona del dueño: decide cuando cambia el dia para el
-	// tope de gasto y como se lee la fecha en el prompt
-	AgenteZona string
-	// AgenteAvisoChat es a donde va el aviso de tope de gasto. vacio = solo log
-	AgenteAvisoChat string
-	// AgenteDueno es el dueño real. los tests de integracion usan otro para
-	// que el servidor en produccion no reclame sus turnos.
-	AgenteDueno string
-	// AgenteEsperaHoras es cuanto vale una pregunta de ask_user sin respuesta.
-	// mas alla se abandona: reanudar un turno viejo con un "ok" confunde
-	AgenteEsperaHoras int
-	// DirectorioHabilidades es donde viven los SKILL.md
+	AgenteActivo          bool
+	LLMClave              string
+	LLMBaseURL            string
+	LLMModelo             string
+	LLMMaxTokens          int
+	LLMPrecioEntrada      float64
+	LLMPrecioSalida       float64
+	AgenteTopeDiario      float64
+	AgenteZona            string
+	AgenteAvisoChat       string
+	AgenteDueno           string
+	AgenteEsperaHoras     int
 	DirectorioHabilidades string
-	// DirectorioFuente es la raiz del codigo que el agente puede leer con
-	// read_source. vacio = la herramienta se niega, que es lo correcto cuando
-	// el binario va solo en una imagen de produccion
-	DirectorioFuente string
-	// BovedaClave cifra los tokens de las apps conectadas (base64 de 32
-	// bytes). vacia = no se pueden conectar apps, y se dice en vez de
-	// fallar a medias. si se pierde, todas las integraciones se reconectan:
-	// no hay recuperacion
-	BovedaClave string
-	// AppsCallback es la url publica a la que vuelve el proveedor tras
-	// autorizar. tiene que coincidir con la registrada en el proveedor
-	AppsCallback string
+	DirectorioFuente      string
+	BovedaClave           string
+	AppsCallback          string
 }
 
-// Cargar lee el entorno. Devuelve error en vez de entrar en panico para que
-// el arranque pueda imprimir que falta exactamente.
 func Cargar() (*Configuracion, error) {
 	c := &Configuracion{
 		URLBaseDatos:       os.Getenv("DATABASE_URL"),
@@ -110,23 +80,16 @@ func Cargar() (*Configuracion, error) {
 		MetaTokenWebhook: os.Getenv("WHATSAPP_VERIFY_TOKEN"),
 		MetaVersionGraph: valorDefecto("WHATSAPP_GRAPH_VERSION", "v21.0"),
 
-		// el agente. AGENTE_ACTIVO apagado por defecto: encender un agente que
-		// responde solo por whatsapp debe ser una decision, no un efecto de
-		// desplegar
-		AgenteActivo:     os.Getenv("AGENTE_ACTIVO") == "true",
-		LLMClave:         primeraNoVacia("LLM_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY", "NVIDIA_API_KEY"),
-		LLMBaseURL:       baseURLProveedor(),
-		LLMModelo:        valorDefecto("LLM_MODELO", modeloDefecto()),
-		LLMMaxTokens:     valorEntero("LLM_MAX_TOKENS", 2048),
-		LLMPrecioEntrada: valorDecimal("LLM_PRECIO_ENTRADA", 0.15),
-		LLMPrecioSalida:  valorDecimal("LLM_PRECIO_SALIDA", 0.60),
-		AgenteTopeDiario: valorDecimal("AGENTE_TOPE_DIARIO_USD", 2),
-		AgenteZona:       valorDefecto("AGENTE_ZONA", "America/Lima"),
-		AgenteAvisoChat:  os.Getenv("AGENTE_AVISO_CHAT"),
-		// AGENTE_DUENO separa al dueño real de los dueños de prueba. sin
-		// esto, el servidor en produccion y los tests de integracion comparten
-		// el mismo "dueno" y se roban los turnos: el servidor ejecuta los
-		// turnos de los tests y les pisa el coste.
+		AgenteActivo:          os.Getenv("AGENTE_ACTIVO") == "true",
+		LLMClave:              primeraNoVacia("LLM_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY", "NVIDIA_API_KEY"),
+		LLMBaseURL:            baseURLProveedor(),
+		LLMModelo:             valorDefecto("LLM_MODELO", modeloDefecto()),
+		LLMMaxTokens:          valorEntero("LLM_MAX_TOKENS", 2048),
+		LLMPrecioEntrada:      valorDecimal("LLM_PRECIO_ENTRADA", 0.15),
+		LLMPrecioSalida:       valorDecimal("LLM_PRECIO_SALIDA", 0.60),
+		AgenteTopeDiario:      valorDecimal("AGENTE_TOPE_DIARIO_USD", 2),
+		AgenteZona:            valorDefecto("AGENTE_ZONA", "America/Lima"),
+		AgenteAvisoChat:       os.Getenv("AGENTE_AVISO_CHAT"),
 		AgenteDueno:           valorDefecto("AGENTE_DUENO", "dueno"),
 		AgenteEsperaHoras:     valorEntero("AGENTE_ESPERA_HORAS", 12),
 		DirectorioHabilidades: valorDefecto("HABILIDADES_DIR", directorioHabilidades()),
@@ -148,8 +111,6 @@ func Cargar() (*Configuracion, error) {
 		return nil, fmt.Errorf("TRANSPORTE_WA invalido: %q (whatsmeow|meta)", c.TransporteWA)
 	}
 
-	// solo se valida meta cuando se va a usar. asi el despliegue actual, que
-	// va con whatsmeow, sigue arrancando sin ninguna credencial de meta
 	if c.TransporteWA == "meta" {
 		faltan := []string{}
 		if c.MetaTokenAcceso == "" {
@@ -179,32 +140,19 @@ func valorDefecto(clave, defecto string) string {
 	return defecto
 }
 
-// PuertoNumerico es lo que necesita http.Server.
 func (c *Configuracion) PuertoNumerico() (int, error) {
 	return strconv.Atoi(c.Puerto)
 }
 
-// primeraNoVacia devuelve la primera variable de entorno con contenido. el
-// agente habla el dialecto de openai, asi que acepta las claves con los
-// nombres que la gente ya tiene puestas.
-// proveedores con los que se puede hablar. todos entienden /chat/completions,
-// asi que lo unico que cambia es la url base y el modelo.
-//
-// se deduce de la clave presente, para que pegar `NVIDIA_API_KEY` en railway
-// baste sin recordar ademas poner LLM_BASE_URL.
 var proveedores = []struct {
 	Variable string
 	BaseURL  string
 	Modelo   string
 }{
-	// openrouter va antes que nvidia a proposito: una clave de nvidia puede
-	// estar puesta y aun asi dar 403 por un permiso que solo ellos dan. si
-	// hay una clave que si funciona, debe ganar
 	{"OPENROUTER_API_KEY", "https://openrouter.ai/api/v1", "openai/gpt-4o-mini"},
 	{"NVIDIA_API_KEY", "https://integrate.api.nvidia.com/v1", "nvidia/llama-3.1-nemotron-70b-instruct"},
 }
 
-// baseURLProveedor respeta LLM_BASE_URL si esta puesto; si no, la deduce.
 func baseURLProveedor() string {
 	if url := strings.TrimSpace(os.Getenv("LLM_BASE_URL")); url != "" {
 		return url
@@ -217,13 +165,12 @@ func baseURLProveedor() string {
 	return ""
 }
 
-// modeloDefecto deduce el modelo del proveedor si no se fijo LLM_MODELO.
 func modeloDefecto() string {
 	if strings.TrimSpace(os.Getenv("LLM_MODELO")) != "" {
 		return os.Getenv("LLM_MODELO")
 	}
 	if strings.TrimSpace(os.Getenv("LLM_API_KEY")) != "" {
-		return "gpt-4o-mini" // clave generica: se asume openai
+		return "gpt-4o-mini"
 	}
 	for _, p := range proveedores {
 		if strings.TrimSpace(os.Getenv(p.Variable)) != "" {
@@ -242,7 +189,6 @@ func primeraNoVacia(nombres ...string) string {
 	return ""
 }
 
-// valorEntero lee un entero del entorno, con defecto si no es valido.
 func valorEntero(nombre string, defecto int) int {
 	v := os.Getenv(nombre)
 	if v == "" {
@@ -255,7 +201,6 @@ func valorEntero(nombre string, defecto int) int {
 	return n
 }
 
-// valorDecimal lee un decimal del entorno, con defecto si no es valido.
 func valorDecimal(nombre string, defecto float64) float64 {
 	v := os.Getenv(nombre)
 	if v == "" {
@@ -268,8 +213,6 @@ func valorDecimal(nombre string, defecto float64) float64 {
 	return f
 }
 
-// directorioHabilidades busca las habilidades donde pueden estar: junto al
-// binario en el contenedor, o en el arbol del repo en desarrollo.
 func directorioHabilidades() string {
 	candidatos := []string{
 		os.Getenv("HABILIDADES_DIR"),

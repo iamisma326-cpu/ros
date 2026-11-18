@@ -108,12 +108,8 @@ function Workspace({
   settings: ReactNode;
   onReturnToMemory?(): void;
 }) {
-  // la conversación abierta. null = la más reciente, que es lo que el
-  // servidor devuelve sin decirle nada, y lo correcto al arrancar
   const [selectedThread, setSelectedThread] = useState<string | null>(
-    // al recargar se vuelve a la última conversación abierta y no a la más
-    // reciente: si estabas en una de hace un mes, sigues donde estabas
-    () => readUiPreference('nod.thread') || null,
+    () => readUiPreference('ros.thread') || null,
   );
   const [chatsOpen, setChatsOpen] = useState(false);
   const chatsSheet = useRef<HTMLDivElement>(null);
@@ -123,8 +119,6 @@ function Workspace({
       if (event.key === 'Escape') setChatsOpen(false);
     };
     window.addEventListener('keydown', cerrar);
-    // el foco entra en el panel: si se queda detrás, el teclado navega por
-    // el chat que hay debajo y el diálogo es solo decorativo
     const frame = window.requestAnimationFrame(() =>
       chatsSheet.current?.querySelector<HTMLElement>('.conv-open, .conv-new')?.focus(),
     );
@@ -134,10 +128,8 @@ function Workspace({
     };
   }, [chatsOpen]);
   useEffect(() => {
-    if (selectedThread) writeUiPreference('nod.thread', selectedThread);
+    if (selectedThread) writeUiPreference('ros.thread', selectedThread);
   }, [selectedThread]);
-  // los títulos del índice, para poder enseñar el de la conversación elegida
-  // mientras llega su contenido: el encabezado no puede quedarse en el anterior
   const titulosDeHilos = useRef(new Map<string, string>());
   const {
     state,
@@ -157,14 +149,12 @@ function Workspace({
     state?.messages.length ?? 0,
   );
   for (const hilo of threads.threads) titulosDeHilos.current.set(hilo.id, hilo.title);
-  // el contador del raíl suma lo que hay sin leer en todas las conversaciones,
-  // no solo en la que está abierta: si no, cerrar el chat esconde el aviso
   const unreadTotal = threads.threads.reduce((total, thread) => total + (thread.unread ?? 0), 0);
   const unread = useChatUnread(session.user!.id, state);
   useBrowserNotifications(session.user!.id, state);
   useSavedDateFormat();
   useBrowserTimeZone();
-  const [collapsed, setCollapsed] = useState(() => readUiPreference('nod.sidebar') !== 'expanded');
+  const [collapsed, setCollapsed] = useState(() => readUiPreference('ros.sidebar') !== 'expanded');
   const [toolbarActions, setToolbarActions] = useState<HTMLDivElement | null>(null);
   const [mobileActions, setMobileActions] = useState<HTMLDivElement | null>(null);
   const [mobileHeader, setMobileHeader] = useState(
@@ -197,7 +187,7 @@ function Workspace({
     navigate('/');
     if (notificationTarget)
       window.dispatchEvent(
-        new CustomEvent('nod:focus-message', {
+        new CustomEvent('ros:focus-message', {
           detail: { messageId: notificationTarget.messageId },
         }),
       );
@@ -210,13 +200,13 @@ function Workspace({
         navigate('/');
       }
     };
-    window.addEventListener('nod:focus-message', focusMessage);
-    return () => window.removeEventListener('nod:focus-message', focusMessage);
+    window.addEventListener('ros:focus-message', focusMessage);
+    return () => window.removeEventListener('ros:focus-message', focusMessage);
   }, [state]);
   const hasMessages = state ? state.messages.length > 0 : null;
   useEffect(() => {
     if (hasMessages !== null)
-      writeUiPreference('nod.chat-layout', hasMessages ? 'conversation' : 'welcome');
+      writeUiPreference('ros.chat-layout', hasMessages ? 'conversation' : 'welcome');
   }, [hasMessages]);
   const [entering, setEntering] = useState(true);
   useEffect(() => {
@@ -235,7 +225,7 @@ function Workspace({
     ]);
   }, []);
   useEffect(() => {
-    writeUiPreference('nod.sidebar', collapsed ? 'collapsed' : 'expanded');
+    writeUiPreference('ros.sidebar', collapsed ? 'collapsed' : 'expanded');
   }, [collapsed]);
   function toggleSidebar() {
     setCollapsed((value) => !value);
@@ -284,8 +274,6 @@ function Workspace({
               </button>
               <Conversations
                 threads={threads.threads}
-                /* el que manda es el servidor: si el recordado ya no existe,
-                   el estado vuelve con otro y la lista no puede mentir */
                 activeId={state?.threadId}
                 loading={threads.loading}
                 error={threads.error}
@@ -450,8 +438,8 @@ function BrowserNotificationWindow({
         navigate('/');
       }
     };
-    window.addEventListener('nod:focus-message', focusMessage);
-    return () => window.removeEventListener('nod:focus-message', focusMessage);
+    window.addEventListener('ros:focus-message', focusMessage);
+    return () => window.removeEventListener('ros:focus-message', focusMessage);
   }, [onFocusMessage]);
   return null;
 }
@@ -471,7 +459,7 @@ function AuthenticatedApp({
   feedbackRequest: number;
   onFeedbackHandled(): void;
 }) {
-  const feedbackDiscoveryKey = `nod.feedback.discovery.${session.user!.id}` as const;
+  const feedbackDiscoveryKey = `ros.feedback.discovery.${session.user!.id}` as const;
   const [feedbackDiscovery, setFeedbackDiscovery] = useState(
     () => readUiPreference(feedbackDiscoveryKey) === 'pending',
   );
@@ -527,8 +515,8 @@ function AuthenticatedApp({
       const detail = (event as CustomEvent<{ source?: unknown }>).detail;
       if (detail?.source !== 'memory') setMemorySource(false);
     };
-    window.addEventListener('nod:focus-message', focus);
-    return () => window.removeEventListener('nod:focus-message', focus);
+    window.addEventListener('ros:focus-message', focus);
+    return () => window.removeEventListener('ros:focus-message', focus);
   }, []);
   const [finishingOnboarding, setFinishingOnboarding] = useState(false);
   const onboarding =
@@ -710,7 +698,7 @@ function AuthenticatedApp({
                 onOpenSource={(messageId) => {
                   setMemorySource(true);
                   window.dispatchEvent(
-                    new CustomEvent('nod:focus-message', {
+                    new CustomEvent('ros:focus-message', {
                       detail: { messageId, source: 'memory' },
                     }),
                   );

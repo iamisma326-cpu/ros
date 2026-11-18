@@ -21,11 +21,11 @@ export function TaskDots({ tasks }: { tasks: Task[] }) {
             style={{ '--dot-delay': `${index * -0.6}s` } as CSSProperties}
             onClick={() => {
               const cardOpened = !window.dispatchEvent(
-                new CustomEvent('nod:open-task', { detail: { taskId: task.id }, cancelable: true }),
+                new CustomEvent('ros:open-task', { detail: { taskId: task.id }, cancelable: true }),
               );
               if (!cardOpened)
                 window.dispatchEvent(
-                  new CustomEvent('nod:focus-message', {
+                  new CustomEvent('ros:focus-message', {
                     detail: { messageId: task.messageId, taskId: task.id },
                   }),
                 );

@@ -1,8 +1,3 @@
-// adjuntos: detectarlos al llegar y bajarlos cuando alguien los abre.
-//
-// whatsapp cifra cada adjunto con una clave que viene en el propio mensaje, y
-// no vuelve a mandar ese mensaje nunca. por eso hay que guardarse el proto si
-// se quiere poder descargar despues: sin el, la foto es irrecuperable.
 package transportes
 
 import (
@@ -14,13 +9,8 @@ import (
 	"ros/backend/interno/canal"
 )
 
-// limiteProtos es cuantos mensajes con media se recuerdan a la vez. 500 cubre
-// de sobra lo que alguien mira en una sesion; el resto se pide abriendo el
-// chat, y si ya no esta, la interfaz lo dice en vez de fallar en silencio.
 const limiteProtos = 500
 
-// guardarProto apunta el proto para poder descargarlo luego. si se pasa del
-// limite, se tira el mas viejo (FIFO): lo reciente es lo que se va a abrir.
 func (w *WhatsAppWhatsmeow) guardarProto(msgID string, m *waE2E.Message) {
 	if m == nil || msgID == "" {
 		return
@@ -41,7 +31,6 @@ func (w *WhatsAppWhatsmeow) guardarProto(msgID string, m *waE2E.Message) {
 	}
 }
 
-// protoDe saca el proto guardado.
 func (w *WhatsAppWhatsmeow) protoDe(msgID string) (*waE2E.Message, bool) {
 	w.mu.RLock()
 	defer w.mu.RUnlock()
@@ -49,10 +38,6 @@ func (w *WhatsAppWhatsmeow) protoDe(msgID string) (*waE2E.Message, bool) {
 	return m, ok
 }
 
-// mediaDe mira que adjunto trae el mensaje y saca sus datos basicos.
-//
-// devuelve MediaNinguno si es un mensaje de solo texto. el mime y el tamano
-// vienen en el proto, asi que se conocen sin descargar nada.
 func mediaDe(m *waE2E.Message) (canal.TipoMedia, string, string, int64) {
 	if m == nil {
 		return canal.MediaNinguno, "", "", 0
@@ -76,8 +61,6 @@ func mediaDe(m *waE2E.Message) (canal.TipoMedia, string, string, int64) {
 	return canal.MediaNinguno, "", "", 0
 }
 
-// parteDescargable devuelve el trozo del mensaje que sabe bajar. whatsmeow
-// descarga la sub-mensaje concreta, no el mensaje entero.
 func parteDescargable(m *waE2E.Message) whatsmeow.DownloadableMessage {
 	if m == nil {
 		return nil
@@ -100,11 +83,6 @@ func parteDescargable(m *waE2E.Message) whatsmeow.DownloadableMessage {
 	return nil
 }
 
-// DescargarMedia baja los bytes de un adjunto.
-//
-// necesita el cliente vivo y el proto del mensaje. si el proto ya se salio de
-// la cache, devuelve ErrSinMedia: es preferible decir "ya no esta" a devolver
-// ceros y que la interfaz muestre una imagen rota.
 func (w *WhatsAppWhatsmeow) DescargarMedia(ctx context.Context, chatJID, msgID string) ([]byte, error) {
 	w.mu.RLock()
 	cli := w.cliente

@@ -15,7 +15,7 @@ const orbitRadius = Math.hypot(9, 10);
 const orbitStart = (Math.atan2(-10, 9) * 180) / Math.PI;
 const orbitLength = 2 * Math.PI * orbitRadius;
 
-export function NodGlyph({
+export function RousGlyph({
   size = 32,
   mode = 'idle',
   reaction,

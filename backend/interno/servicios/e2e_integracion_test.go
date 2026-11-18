@@ -1,8 +1,3 @@
-// el recorrido completo contra la base real: un mensaje encola un turno, el
-// agente lo reclama, piensa con un modelo falso y responde.
-//
-// es la prueba que importa: cada pieza por separado puede pasar y el conjunto
-// no funcionar.
 package servicios_test
 
 import (
@@ -21,18 +16,12 @@ import (
 	"ros/backend/interno/servicios"
 )
 
-// --- dobles ---
-
-// llmGuionizado responde con lo que le digan, en orden.
 type llmGuionizado struct {
-	mu         sync.Mutex
-	respuestas []servicios.RespuestaLLM
-	vuelta     int
-	prompts    []string
-	// mensajes es lo que vio el modelo en cada vuelta: sirve para mirar el
-	// resultado de una herramienta sin depender de la traza del turno
-	mensajes [][]servicios.MensajeLLM
-	// definiciones es la lista de herramientas que se le ofrecieron
+	mu           sync.Mutex
+	respuestas   []servicios.RespuestaLLM
+	vuelta       int
+	prompts      []string
+	mensajes     [][]servicios.MensajeLLM
 	definiciones []servicios.DefinicionHerramienta
 }
 
@@ -44,7 +33,6 @@ func (l *llmGuionizado) Completar(_ context.Context, mensajes []servicios.Mensaj
 		l.definiciones = definiciones
 	}
 
-	// el primer mensaje es el system prompt
 	if len(mensajes) > 0 && mensajes[0].Rol == "system" {
 		l.prompts = append(l.prompts, mensajes[0].Contenido)
 	}
@@ -56,7 +44,6 @@ func (l *llmGuionizado) Completar(_ context.Context, mensajes []servicios.Mensaj
 	return r, nil
 }
 
-// waFalso apunta lo que se envia.
 type waFalso struct {
 	mu     sync.Mutex
 	textos []string
@@ -85,11 +72,6 @@ func (w *waFalso) enviados() []string {
 	return append([]string(nil), w.textos...)
 }
 
-// duenoDePrueba es el dueño de los hilos que crea este archivo.
-//
-// NO puede ser duenoDePrueba: el servidor en produccion drena la cola cada 2
-// segundos y, si comparte dueño, reclama estos turnos, los ejecuta de verdad
-// contra el modelo y les sobrescribe el coste.
 const duenoDePrueba = "dueno-prueba"
 
 func abrirPool(t *testing.T) *pgxpool.Pool {
@@ -113,8 +95,6 @@ func abrirPool(t *testing.T) *pgxpool.Pool {
 	return pool
 }
 
-// TestTurnoDePuntaAPunta es el recorrido real: encolar, reclamar, pensar,
-// ejecutar send_message y cerrar.
 func TestTurnoDePuntaAPunta(t *testing.T) {
 	pool := abrirPool(t)
 	ctx := context.Background()
@@ -126,7 +106,6 @@ func TestTurnoDePuntaAPunta(t *testing.T) {
 
 	repo := repositorios.NuevoRepoAgente(pool)
 
-	// el modelo: primera vuelta pide send_message, segunda se calla
 	llm := &llmGuionizado{respuestas: []servicios.RespuestaLLM{
 		{
 			Llamadas: []servicios.LlamadaHerramienta{{
@@ -155,7 +134,6 @@ func TestTurnoDePuntaAPunta(t *testing.T) {
 		},
 	}
 
-	// 1. encolar
 	nuevo, err := turnos.EncolarMensaje(ctx, chat, "wamid.e2e", "hola agente")
 	if err != nil {
 		t.Fatalf("no pude encolar: %v", err)
@@ -164,7 +142,6 @@ func TestTurnoDePuntaAPunta(t *testing.T) {
 		t.Fatal("el turno no se creo")
 	}
 
-	// 2. reclamar y ejecutar, como hace drenar
 	hiloID, hay, err := repo.SiguientePendiente(ctx, duenoDePrueba)
 	if err != nil || !hay {
 		t.Fatalf("no hay nada en la cola: %v", err)
@@ -187,7 +164,6 @@ func TestTurnoDePuntaAPunta(t *testing.T) {
 		t.Fatalf("el turno fallo: %v", err)
 	}
 
-	// 3. el mensaje salio por whatsapp
 	enviados := wa.enviados()
 	if len(enviados) != 1 || enviados[0] != "hola desde el agente" {
 		t.Fatalf("enviados=%v", enviados)
@@ -199,7 +175,6 @@ func TestTurnoDePuntaAPunta(t *testing.T) {
 		t.Errorf("vueltas=%d, queria 2", res.Vueltas)
 	}
 
-	// 4. cerrar y comprobar que quedo guardado
 	reclamados[0].Estado = "done"
 	reclamados[0].Respuesta = res.Respuesta
 	reclamados[0].TokensEntrada = res.TokensEntrada
@@ -208,7 +183,6 @@ func TestTurnoDePuntaAPunta(t *testing.T) {
 		t.Fatalf("no pude cerrar: %v", err)
 	}
 
-	// 5. la traza quedo: hubo una llamada a send_message
 	var eventos int
 	if err := pool.QueryRow(ctx, `
 		select count(*) from eventos_turno
@@ -220,13 +194,11 @@ func TestTurnoDePuntaAPunta(t *testing.T) {
 		t.Error("no quedo la traza de la herramienta")
 	}
 
-	// 6. el prompt llevaba el system prompt
 	if len(llm.prompts) == 0 || llm.prompts[0] == "" {
 		t.Error("no se armo el system prompt")
 	}
 }
 
-// dos mensajes seguidos: el segundo espera, no se cuela.
 func TestSegundoTurnoEsperaAlPrimero(t *testing.T) {
 	pool := abrirPool(t)
 	ctx := context.Background()
@@ -234,8 +206,6 @@ func TestSegundoTurnoEsperaAlPrimero(t *testing.T) {
 	chat := "test-serial-" + time.Now().Format("150405.000000") + "@s.whatsapp.net"
 	t.Cleanup(func() {
 		c := context.Background()
-		// SiguientePendiente toma cualquier hilo: lo que dejen otros tests
-		// en 'running' o 'queued' hace que este reclame el turno ajeno
 		_, _ = pool.Exec(c, `update turnos set estado='done' where estado in ('running','queued')`)
 		_, _ = pool.Exec(c, `delete from hilos where chat_jid = $1`, chat)
 	})
@@ -249,9 +219,6 @@ func TestSegundoTurnoEsperaAlPrimero(t *testing.T) {
 		}
 	}
 
-	// reclamar el primero lo pone en running. se resuelve el hilo por el chat
-	// de este test, no con SiguientePendiente: ese toma cualquier hilo de la
-	// base y otro test podria ganarle la carrera
 	hilo, errHilo := repo.HiloDeChat(ctx, duenoDePrueba, chat)
 	if errHilo != nil {
 		t.Fatal(errHilo)
@@ -261,8 +228,6 @@ func TestSegundoTurnoEsperaAlPrimero(t *testing.T) {
 		t.Fatalf("reclame %d", len(primeros))
 	}
 
-	// mientras corre, el que estaba en cola NO se reclama. el primer turno se
-	// encolo junto al segundo, asi que hay uno pendiente
 	segundos, err := repo.Reclamar(ctx, hilo.ID)
 	if err != nil {
 		t.Fatalf("fallo: %v", err)
@@ -272,7 +237,6 @@ func TestSegundoTurnoEsperaAlPrimero(t *testing.T) {
 	}
 }
 
-// el id de la herramienta que no existe no rompe nada: se le cuenta al modelo.
 func TestHerramientaDesconocidaNoRompe(t *testing.T) {
 	pool := abrirPool(t)
 	ctx := context.Background()
@@ -306,10 +270,6 @@ func TestHerramientaDesconocidaNoRompe(t *testing.T) {
 	}
 }
 
-// la memoria llega al prompt y el agente puede escribir en ella.
-//
-// es el recorrido de 6.4: el modelo llama memory_learn, se guarda, y en el
-// turno siguiente el prompt ya lo lleva.
 func TestMemoriaLlegaAlPromptYAprende(t *testing.T) {
 	pool := abrirPool(t)
 	ctx := context.Background()
@@ -323,7 +283,6 @@ func TestMemoriaLlegaAlPromptYAprende(t *testing.T) {
 
 	repo := repositorios.NuevoRepoAgente(pool)
 
-	// vuelta 1: aprende. vuelta 2: termina
 	llm := &llmGuionizado{respuestas: []servicios.RespuestaLLM{
 		{
 			Llamadas: []servicios.LlamadaHerramienta{{
@@ -353,7 +312,6 @@ func TestMemoriaLlegaAlPromptYAprende(t *testing.T) {
 		t.Errorf("respuesta=%q", res.Respuesta)
 	}
 
-	// se guardo de verdad
 	nota, err := repo.MemoriaNota(ctx, duenoDePrueba, "preferencias", slug)
 	if err != nil {
 		t.Fatalf("no se guardo la nota: %v", err)
@@ -362,7 +320,6 @@ func TestMemoriaLlegaAlPromptYAprende(t *testing.T) {
 		t.Errorf("texto=%q", nota.Texto)
 	}
 
-	// y en un turno nuevo el prompt ya la lleva
 	llm2 := &llmGuionizado{respuestas: []servicios.RespuestaLLM{{Texto: "ya lo se"}}}
 	agente2 := &servicios.Agente{
 		LLM: llm2, Repo: repo, Memoria: repo,
@@ -383,7 +340,6 @@ func TestMemoriaLlegaAlPromptYAprende(t *testing.T) {
 	}
 }
 
-// el agente puede consultarse a si mismo lo que sabe.
 func TestOverviewDeMemoriaEnElTurno(t *testing.T) {
 	pool := abrirPool(t)
 	ctx := context.Background()
@@ -411,12 +367,6 @@ func TestOverviewDeMemoriaEnElTurno(t *testing.T) {
 	}
 }
 
-// el agente contesta cuantos chats hay: el dato llega por el prompt y, si
-// quiere los nombres, por la herramienta.
-//
-// es la prueba de la pregunta real «cuantos chats tengo en mi rous», que
-// acabo en «no tengo acceso a la bandeja del CRM para contar tus
-// conversaciones». cada pieza por separado pasaba; el recorrido no.
 func TestElAgenteSabeCuantasConversacionesHay(t *testing.T) {
 	pool := abrirPool(t)
 	ctx := context.Background()
@@ -435,7 +385,6 @@ func TestElAgenteSabeCuantasConversacionesHay(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// vuelta 1: el modelo quiere el indice. vuelta 2: contesta lo que leyo
 	llm := &llmGuionizado{respuestas: []servicios.RespuestaLLM{
 		{
 			Llamadas: []servicios.LlamadaHerramienta{{
@@ -454,8 +403,6 @@ func TestElAgenteSabeCuantasConversacionesHay(t *testing.T) {
 		LimiteVueltas:  5,
 	}
 
-	// un turno de verdad en la base: la traza de herramientas necesita un
-	// turno al que apuntar, y sin el la prueba ensuciaria los logs
 	var turnoID int64
 	if err := pool.QueryRow(ctx, `
 		insert into turnos (hilo_id, origen, instruccion, estado, canal)
@@ -476,17 +423,13 @@ func TestElAgenteSabeCuantasConversacionesHay(t *testing.T) {
 		t.Errorf("respuesta=%q", res.Respuesta)
 	}
 
-	// el prompt del turno ya lleva el numero: no hace falta ni la herramienta
 	if len(llm.prompts) == 0 || !strings.Contains(llm.prompts[0], "tienes 2 conversaciones") {
 		t.Fatalf("el prompt no dice cuantas conversaciones hay: %v", llm.prompts)
 	}
-	// y nombra la que esta abierta
 	if !strings.Contains(llm.prompts[0], "El 503 y la cuenta") {
 		t.Error("el prompt no dice en cual conversacion esta")
 	}
 
-	// la herramienta existio en la caja y devolvio el indice real: se mira el
-	// mensaje de rol tool que recibio el modelo en la vuelta siguiente
 	ofrecida := false
 	for _, definicion := range llm.definiciones {
 		if definicion.Nombre == "conversation_list" {

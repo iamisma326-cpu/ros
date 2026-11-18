@@ -1,12 +1,3 @@
-// history_search: buscar en la conversación propia.
-//
-// el dueno pregunta "qué te dije la semana pasada sobre X" o "en qué quedamos
-// con Juan". sin esta herramienta, el agente solo ve el mensaje actual y los
-// últimos del hilo: no puede acertar a recuperar algo concreto.
-//
-// dos consumidores comparten la misma búsqueda:
-//   - el agente (history_search, aquí)
-//   - la interfaz (/api/messages/search, el Ctrl+K del chat)
 package herramientas
 
 import (
@@ -20,13 +11,10 @@ import (
 	"ros/backend/interno/repositorios"
 )
 
-// Buscador es lo que history_search necesita: buscar mensajes del dueno.
-// lo cumple repositorios.RepoAgente.
 type Buscador interface {
 	BuscarMensajes(ctx context.Context, ownerID, consulta string, limite int) ([]repositorios.ResultadoBusqueda, error)
 }
 
-// RegistrarBusqueda añade history_search.
 func RegistrarBusqueda(r *Registro, ctx *Contexto) {
 	r.Registrar(herramientaHistorial(ctx))
 }
@@ -61,8 +49,6 @@ func herramientaHistorial(ctx *Contexto) Herramienta {
 				return "No encontré mensajes que coincidan. Prueba otra palabra.", nil
 			}
 
-			// formato compacto y legible por el modelo: fecha, quien dijo y
-			// el fragmento con la coincidencia marcada
 			var b strings.Builder
 			dia := ""
 			for _, r := range res {
@@ -76,7 +62,6 @@ func herramientaHistorial(ctx *Contexto) Herramienta {
 					b.WriteString("[yo]")
 				}
 				b.WriteString(" ")
-				// el headline trae el contexto del match marcado con < >
 				if r.Snippet != "" {
 					b.WriteString(strings.NewReplacer("<", "«", ">", "»").Replace(r.Snippet))
 				} else {

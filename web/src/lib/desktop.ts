@@ -60,7 +60,7 @@ type DesktopAppOpening = {
 };
 
 type DesktopWindow = Window & {
-  nodDesktop?: {
+  rosDesktop?: {
     remote?: boolean;
     ready?(): Promise<void>;
     getSettings(): Promise<DesktopSettings>;
@@ -97,24 +97,24 @@ type DesktopWindow = Window & {
 };
 
 export function desktopRendererReady() {
-  void (window as DesktopWindow).nodDesktop?.ready?.();
+  void (window as DesktopWindow).rosDesktop?.ready?.();
 }
 
 export function desktopRuntimeAvailable() {
-  return desktopSettingsAvailable() && !(window as DesktopWindow).nodDesktop?.remote;
+  return desktopSettingsAvailable() && !(window as DesktopWindow).rosDesktop?.remote;
 }
 
 export function desktopSettingsAvailable() {
-  return typeof (window as DesktopWindow).nodDesktop?.getSettings === 'function';
+  return typeof (window as DesktopWindow).rosDesktop?.getSettings === 'function';
 }
 
 export function desktopZoomAvailable() {
-  const bridge = (window as DesktopWindow).nodDesktop;
+  const bridge = (window as DesktopWindow).rosDesktop;
   return typeof bridge?.getZoomFactor === 'function' && typeof bridge.setZoomFactor === 'function';
 }
 
 export function subscribeDesktopNavigation(listener: (path: string) => void) {
-  return (window as DesktopWindow).nodDesktop?.onNavigate?.(listener);
+  return (window as DesktopWindow).rosDesktop?.onNavigate?.(listener);
 }
 
 export function subscribeDesktopSettings(listener: (section: DesktopSettingsSection) => void) {
@@ -123,16 +123,16 @@ export function subscribeDesktopSettings(listener: (section: DesktopSettingsSect
     if (section === 'general' || section === 'models' || section === 'preferences')
       listener(section);
   };
-  window.addEventListener('nod:open-settings', receive);
-  const unsubscribe = (window as DesktopWindow).nodDesktop?.onOpenSettings(listener);
+  window.addEventListener('ros:open-settings', receive);
+  const unsubscribe = (window as DesktopWindow).rosDesktop?.onOpenSettings(listener);
   return () => {
-    window.removeEventListener('nod:open-settings', receive);
+    window.removeEventListener('ros:open-settings', receive);
     unsubscribe?.();
   };
 }
 
 function settingsBridge() {
-  const bridge = (window as DesktopWindow).nodDesktop;
+  const bridge = (window as DesktopWindow).rosDesktop;
   if (!bridge) throw new Error('Los ajustes de escritorio no están disponibles.');
   return bridge;
 }
@@ -162,25 +162,25 @@ export function removeDesktopData() {
 }
 
 export function desktopPreferences() {
-  return (window as DesktopWindow).nodDesktop?.getPreferences();
+  return (window as DesktopWindow).rosDesktop?.getPreferences();
 }
 
 export function setDesktopTheme(theme: DesktopPreferences['theme']) {
-  return (window as DesktopWindow).nodDesktop?.setTheme(theme);
+  return (window as DesktopWindow).rosDesktop?.setTheme(theme);
 }
 
 export function subscribeDesktopPreferences(listener: (preferences: DesktopPreferences) => void) {
-  return (window as DesktopWindow).nodDesktop?.onPreferences(listener) ?? (() => {});
+  return (window as DesktopWindow).rosDesktop?.onPreferences(listener) ?? (() => {});
 }
 
 export function desktopChatReadCursor(ownerId: string, threadId: string) {
-  return (window as DesktopWindow).nodDesktop?.getChatReadCursor?.(ownerId, threadId);
+  return (window as DesktopWindow).rosDesktop?.getChatReadCursor?.(ownerId, threadId);
 }
 
 export function subscribeDesktopFocusMessage(
   listener: (target: { threadId: string; messageId: string } | null) => void,
 ) {
-  return (window as DesktopWindow).nodDesktop?.onFocusMessage?.(listener) ?? (() => {});
+  return (window as DesktopWindow).rosDesktop?.onFocusMessage?.(listener) ?? (() => {});
 }
 
 export function saveDesktopChatReadCursor(
@@ -188,72 +188,72 @@ export function saveDesktopChatReadCursor(
   threadId: string,
   cursor: ChatReadCursor,
 ) {
-  return (window as DesktopWindow).nodDesktop?.setChatReadCursor?.(ownerId, threadId, cursor);
+  return (window as DesktopWindow).rosDesktop?.setChatReadCursor?.(ownerId, threadId, cursor);
 }
 
 export function desktopLinksAvailable() {
-  return typeof (window as DesktopWindow).nodDesktop?.openExternal === 'function';
+  return typeof (window as DesktopWindow).rosDesktop?.openExternal === 'function';
 }
 
 export function desktopAppOpeningAvailable() {
-  return typeof (window as DesktopWindow).nodDesktop?.takeAppOpening === 'function';
+  return typeof (window as DesktopWindow).rosDesktop?.takeAppOpening === 'function';
 }
 
 export function takeDesktopAppOpening(consented: boolean, distinctId: string | null) {
-  return (window as DesktopWindow).nodDesktop?.takeAppOpening?.(consented, distinctId);
+  return (window as DesktopWindow).rosDesktop?.takeAppOpening?.(consented, distinctId);
 }
 
 export async function openConnection(url: string) {
-  if (desktopLinksAvailable()) await (window as DesktopWindow).nodDesktop!.openExternal(url);
+  if (desktopLinksAvailable()) await (window as DesktopWindow).rosDesktop!.openExternal(url);
   else window.location.assign(url);
 }
 
 export function desktopFeedbackContext() {
-  return (window as DesktopWindow).nodDesktop?.getFeedbackContext?.();
+  return (window as DesktopWindow).rosDesktop?.getFeedbackContext?.();
 }
 
 export function desktopFeedbackScreenshot() {
-  return (window as DesktopWindow).nodDesktop?.captureFeedbackScreenshot?.();
+  return (window as DesktopWindow).rosDesktop?.captureFeedbackScreenshot?.();
 }
 
 export function desktopFeedbackScreenshotAvailable() {
-  return typeof (window as DesktopWindow).nodDesktop?.captureFeedbackScreenshot === 'function';
+  return typeof (window as DesktopWindow).rosDesktop?.captureFeedbackScreenshot === 'function';
 }
 
 export function onFeedbackRequested(listener: () => void) {
-  return (window as DesktopWindow).nodDesktop?.onFeedbackRequested?.(listener) ?? (() => {});
+  return (window as DesktopWindow).rosDesktop?.onFeedbackRequested?.(listener) ?? (() => {});
 }
 
 export function desktopStatus() {
-  return (window as DesktopWindow).nodDesktop?.status?.();
+  return (window as DesktopWindow).rosDesktop?.status?.();
 }
 
 export function subscribeDesktopStatus(listener: (status: DesktopStatus) => void) {
-  return (window as DesktopWindow).nodDesktop?.onStatus?.(listener) ?? (() => {});
+  return (window as DesktopWindow).rosDesktop?.onStatus?.(listener) ?? (() => {});
 }
 
 export function desktopUpdateStatus() {
-  return (window as DesktopWindow).nodDesktop?.updateStatus?.();
+  return (window as DesktopWindow).rosDesktop?.updateStatus?.();
 }
 
 export function subscribeDesktopUpdateStatus(listener: (status: DesktopUpdateStatus) => void) {
-  return (window as DesktopWindow).nodDesktop?.onUpdateStatus?.(listener) ?? (() => {});
+  return (window as DesktopWindow).rosDesktop?.onUpdateStatus?.(listener) ?? (() => {});
 }
 
 export function dismissDesktopUpdate(version: string) {
-  const dismiss = (window as DesktopWindow).nodDesktop?.dismissUpdate;
+  const dismiss = (window as DesktopWindow).rosDesktop?.dismissUpdate;
   if (!dismiss) return Promise.reject(new Error('Las actualizaciones de escritorio no están disponibles.'));
   return dismiss(version);
 }
 
 export function restartDesktopUpdate() {
-  const restart = (window as DesktopWindow).nodDesktop?.restartUpdate;
+  const restart = (window as DesktopWindow).rosDesktop?.restartUpdate;
   if (!restart) return Promise.reject(new Error('Las actualizaciones de escritorio no están disponibles.'));
   return restart();
 }
 
 export async function retryDesktopRuntime() {
-  const bridge = (window as DesktopWindow).nodDesktop;
+  const bridge = (window as DesktopWindow).rosDesktop;
   if (!bridge?.prepare) throw new Error('Reinicia Rous ✨ para volver a intentar preparar tu espacio de trabajo.');
   const status = await bridge.prepare({ retry: true });
   const failure =
@@ -267,7 +267,7 @@ export async function retryDesktopRuntime() {
 
 export function desktopFilesAvailable() {
   return (
-    typeof (window as DesktopWindow & { nodDesktop?: { fileAction?: unknown } }).nodDesktop
+    typeof (window as DesktopWindow & { rosDesktop?: { fileAction?: unknown } }).rosDesktop
       ?.fileAction === 'function'
   );
 }
@@ -277,20 +277,19 @@ export function desktopFileAction(
   action: 'prepare' | 'drag' | 'save' | 'open' | 'show',
 ) {
   const bridge = (
-    window as unknown as { nodDesktop?: { fileAction(id: string, action: string): Promise<void> } }
-  ).nodDesktop;
+    window as unknown as { rosDesktop?: { fileAction(id: string, action: string): Promise<void> } }
+  ).rosDesktop;
   if (!bridge?.fileAction)
     return Promise.reject(new Error('Esta acción necesita la app de escritorio.'));
   return bridge.fileAction(id, action);
 }
 
 export function nativeFileMenu(id: string, image: boolean): Promise<string | null> {
-  // en el navegador no hay ventana nativa: sin menu de escritorio, null y ya
   const bridge = (
     window as unknown as {
-      nodDesktop?: { fileMenu?(id: string, image: boolean): Promise<string | null> };
+      rosDesktop?: { fileMenu?(id: string, image: boolean): Promise<string | null> };
     }
-  ).nodDesktop;
+  ).rosDesktop;
   return typeof bridge?.fileMenu === 'function'
     ? bridge.fileMenu(id, image)
     : Promise.resolve(null);

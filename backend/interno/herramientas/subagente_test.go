@@ -55,8 +55,6 @@ func TestElSubagentePoneElNombreDelante(t *testing.T) {
 	}
 }
 
-// un encargo de una palabra no se puede ejecutar: el subagente no ve la
-// conversacion, asi que no sabria que hacer
 func TestElSubagenteExigeUnEncargoQueSeExpliqueSolo(t *testing.T) {
 	var corrio int32
 	r := registroConSubagente(func(context.Context, string) (string, error) {
@@ -71,7 +69,6 @@ func TestElSubagenteExigeUnEncargoQueSeExpliqueSolo(t *testing.T) {
 	}
 }
 
-// ni un turno se convierte en un arbol: cuatro encargos y se acabo
 func TestElSubagenteTieneTope(t *testing.T) {
 	r := registroConSubagente(func(context.Context, string) (string, error) {
 		return "hecho", nil
@@ -86,7 +83,6 @@ func TestElSubagenteTieneTope(t *testing.T) {
 	}
 }
 
-// dentro de un encargo no se reparte trabajo: seria un arbol sin fondo
 func TestUnEncargoNoReparteEncargos(t *testing.T) {
 	r := NuevoRegistro()
 	ctx := &Contexto{
@@ -100,7 +96,6 @@ func TestUnEncargoNoReparteEncargos(t *testing.T) {
 	if _, esta := r.Buscar("subagente"); esta {
 		t.Error("un encargo puede repartir mas encargos")
 	}
-	// y tampoco puede hablar con el dueno ni preguntarle
 	for _, nombre := range []string{"send_message", "ask_user"} {
 		if _, esta := r.Buscar(nombre); esta {
 			t.Errorf("un encargo tiene %s", nombre)
@@ -108,8 +103,6 @@ func TestUnEncargoNoReparteEncargos(t *testing.T) {
 	}
 }
 
-// sin corredor (un turno que no puede repartir) la herramienta no aparece, en
-// vez de aparecer y fallar al llamarla
 func TestSinCorredorNoHaySubagente(t *testing.T) {
 	r := NuevoRegistro()
 	RegistrarPrioritarias(r, &Contexto{OwnerID: "dueno"})
@@ -119,9 +112,6 @@ func TestSinCorredorNoHaySubagente(t *testing.T) {
 	}
 }
 
-// la lista de encargos es la forma de repartir que funciona incluso con un
-// modelo que solo manda una llamada por vuelta: la paralelidad la pone la
-// herramienta, no el proveedor.
 func TestLaListaDeEncargosCorreEnParalelo(t *testing.T) {
 	var ahora, maximo int32
 	r := registroConSubagente(func(_ context.Context, encargo string) (string, error) {
@@ -156,8 +146,6 @@ func TestLaListaDeEncargosCorreEnParalelo(t *testing.T) {
 	}
 }
 
-// si ninguno termina, se dice: una respuesta con tres huecos vacíos no es una
-// respuesta
 func TestLaListaSinNadaQueEntregarEsUnError(t *testing.T) {
 	r := registroConSubagente(func(context.Context, string) (string, error) {
 		return "", errors.New("sin red")
@@ -171,7 +159,6 @@ func TestLaListaSinNadaQueEntregarEsUnError(t *testing.T) {
 	}
 }
 
-// el tope también cuenta los de la lista: cuatro encargos son cuatro turnos
 func TestLaListaRespetaElTope(t *testing.T) {
 	var corrieron int32
 	r := registroConSubagente(func(context.Context, string) (string, error) {

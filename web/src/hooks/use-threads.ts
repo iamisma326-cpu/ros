@@ -4,13 +4,6 @@ import type { ThreadSummary } from '../shared/contracts';
 
 type ListaHilos = { threads: ThreadSummary[]; activeId?: string };
 
-/**
- * las conversaciones del chat: la lista, y abrir, crear, renombrar y borrar.
- *
- * la lista se recarga cuando cambia el hilo abierto, cuando llega un mensaje
- * (el preview y el "sin leer" cambian) y al volver a la pestaña, que es cuando
- * de verdad hace falta: nadie mira una lista quieta.
- */
 export function useThreads(activeId?: string, mensajes = 0) {
   const [threads, setThreads] = useState<ThreadSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,9 +31,6 @@ export function useThreads(activeId?: string, mensajes = 0) {
   useEffect(() => {
     const onFocus = () => void load();
     window.addEventListener('focus', onFocus);
-    // mientras la pestaña está a la vista la lista se refresca sola: una
-    // conversación puede recibir una respuesta de un turno programado y no
-    // hay evento que lo cuente en esta pestaña
     const timer = window.setInterval(() => {
       if (!document.hidden) void load();
     }, 30_000);
@@ -50,14 +40,12 @@ export function useThreads(activeId?: string, mensajes = 0) {
     };
   }, [load]);
 
-  /** abre una conversación en blanco y devuelve su id */
   const create = useCallback(async () => {
     const data = await api<{ id: string }>('/api/threads', {
       method: 'POST',
       body: JSON.stringify({}),
     });
     if (!data.id) throw new Error('No se pudo crear la conversación.');
-    // la lista se actualiza al cambiar de hilo; esto evita el salto visual
     setThreads((current) => [
       {
         id: data.id,

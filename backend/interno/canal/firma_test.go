@@ -1,5 +1,3 @@
-// webhook de meta: lo que se prueba aqui es la puerta, no el correo.
-// si la firma falla, cualquiera puede inyectar mensajes en la base.
 package canal
 
 import (
@@ -9,7 +7,6 @@ import (
 	"testing"
 )
 
-// firmaDe calcula lo que meta mandaria. se usa en varios tests.
 func firmaDe(cuerpo []byte, secreto string) string {
 	mac := hmac.New(sha256.New, []byte(secreto))
 	mac.Write(cuerpo)
@@ -63,8 +60,6 @@ func TestFirmaValidaRechazaFormatosMalos(t *testing.T) {
 	}
 }
 
-// sin secreto configurado no se puede firmar nada: hay que rechazar, no
-// aceptar por omision. es el error que abriria el endpoint a cualquiera.
 func TestFirmaValidaSinSecretoRechaza(t *testing.T) {
 	cuerpo := []byte(`{"a":1}`)
 	if FirmaValida(cuerpo, firmaDe(cuerpo, ""), "") {
@@ -72,8 +67,6 @@ func TestFirmaValidaSinSecretoRechaza(t *testing.T) {
 	}
 }
 
-// el cuerpo vacio con su firma correcta es valido: meta puede mandar un POST
-// sin nada util y no debe ser un error de firma
 func TestFirmaValidaCuerpoVacio(t *testing.T) {
 	cuerpo := []byte{}
 	secreto := "s"

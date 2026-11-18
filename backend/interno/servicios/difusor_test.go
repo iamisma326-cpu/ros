@@ -1,7 +1,3 @@
-// la interfaz escucha `data.type` en el primer nivel del evento SSE. el sobre
-// {tipo, dato} que se publicaba antes no llegaba a ningun handler, asi que la
-// conversacion no se refrescaba y las respuestas del agente solo aparecian al
-// recargar. esto fija el contrato del cable.
 package servicios
 
 import (
@@ -9,8 +5,6 @@ import (
 	"testing"
 )
 
-// publicarYLeer se suscribe antes de publicar: el difusor solo reparte a quien
-// ya esta escuchando, igual que el SSE real.
 func publicarYLeer(t *testing.T, dif Difusion) map[string]any {
 	t.Helper()
 	d := NuevoDifusor()
@@ -47,8 +41,6 @@ func TestPublicarVaPlano(t *testing.T) {
 	}
 }
 
-// los eventos que no son de la interfaz (mensajes de whatsapp) no traen type:
-// se les pone el del sobre para no perder el discriminador.
 func TestPublicarPoneElTipoSiFalta(t *testing.T) {
 	evento := publicarYLeer(t, Difusion{Tipo: "mensaje", Dato: map[string]any{"Texto": "hola"}})
 	if evento["type"] != "mensaje" {
@@ -56,7 +48,6 @@ func TestPublicarPoneElTipoSiFalta(t *testing.T) {
 	}
 }
 
-// un tipo ya presente manda: el sobre no lo pisa.
 func TestPublicarRespetaElTipoDelDato(t *testing.T) {
 	evento := publicarYLeer(t, Difusion{Tipo: "refresh", Dato: map[string]any{"type": "refresh"}})
 	if evento["type"] != "refresh" {
