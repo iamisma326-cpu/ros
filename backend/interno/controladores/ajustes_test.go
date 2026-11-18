@@ -18,7 +18,9 @@ func montarAjustes(c *ControladorInterfaz) http.Handler {
 }
 
 // el aviso de privacidad tiene que existir y hablar de lo que ros guarda de
-// verdad, no ser un texto vacío que deje la pantalla en blanco.
+// verdad, no ser un texto vacío que deje la pantalla en blanco. y no puede
+// mencionar lo que ya no existe: la bóveda se fue (cbe8aae) y el aviso seguía
+// prometiendo contraseñas y tarjetas guardadas.
 func TestAvisoDePrivacidad(t *testing.T) {
 	h := montarAjustes(&ControladorInterfaz{})
 	rec := httptest.NewRecorder()
@@ -32,9 +34,15 @@ func TestAvisoDePrivacidad(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &cuerpo); err != nil {
 		t.Fatal(err)
 	}
-	for _, esperado := range []string{"Bóveda", "WhatsApp", "Neon"} {
+	for _, esperado := range []string{"WhatsApp", "Neon", "us-east-1", "Railway"} {
 		if !strings.Contains(cuerpo.Content, esperado) {
 			t.Errorf("el aviso no menciona %q", esperado)
+		}
+	}
+	// lo que no se puede decir: cosas que no existen o que están en otro sitio
+	for _, sobra := range []string{"Bóveda", "tarjetas", "en la UE", "n8n"} {
+		if strings.Contains(cuerpo.Content, sobra) {
+			t.Errorf("el aviso sigue diciendo %q, que ya no es verdad", sobra)
 		}
 	}
 }

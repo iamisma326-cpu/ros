@@ -83,8 +83,9 @@ export function DataSharing({
           </Item>
         </ul>
         <p>
-          Se guardan en la UE. Si apagas un interruptor, dejan de recogerse datos nuevos de ese
-          tipo; pídenos borrar los anteriores.
+          Se guardan en la base de datos de tu proyecto: Neon, región us-east-1 de AWS (Estados
+          Unidos). Si apagas un interruptor, dejan de recogerse datos nuevos de ese tipo; pídenos
+          borrar los anteriores.
         </p>
         <div className="data-sharing-actions">
           <DialogClose asChild>

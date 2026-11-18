@@ -19,17 +19,20 @@ import (
 // avisoPrivacidad es el texto real de lo que ros guarda. se sirve en markdown
 // porque la pantalla lo pinta tal cual.
 const avisoPrivacidad = `Rous ✨ es un asistente personal de un solo dueño. No hay registro, no hay
-terceros y no hay publicidad.
+publicidad y no hay rastreadores.
 
 ## Qué se guarda
 
 - **Conversaciones.** Cada mensaje que escribes, y cada respuesta, en la base de datos de tu
   proyecto (Postgres en Neon). Se guardan también las herramientas que Rous ✨ usó y su resultado.
 - **Memoria.** Las notas que Rous ✨ decide recordar y las que tú le pidas que olvide.
-- **Bóveda.** Accesos y tarjetas que tú agregues. Las contraseñas se guardan cifradas con
-  AES-256-GCM y solo se descifran cuando pides verlas; ese momento queda en la actividad.
+- **Accesos de apps.** El token de cada app que conectes se guarda cifrado con AES-256-GCM y solo
+  se descifra cuando Rous ✨ tiene que usarlo. No hay una pantalla para verlos.
 - **Preferencias.** Zona horaria, idioma y horario de silencio.
 - **WhatsApp.** Si vinculas un número, los mensajes de ese chat se guardan igual que los de la web.
+
+Dónde: la base de datos está en Neon, región us-east-1 de AWS (Estados Unidos), y el servidor
+que hace las llamadas corre en Railway.
 
 ## Quién puede leerlo
 
@@ -38,20 +41,20 @@ filtran por dueño: pedir el mensaje de otra persona devuelve 404, no el mensaje
 
 ## Con quién se comparte
 
-- **El proveedor del modelo** recibe el texto de la conversación para poder responder. Es la única
-  salida de datos fuera de tu infraestructura.
+- **El proveedor del modelo** recibe el texto de la conversación para poder responder.
 - **WhatsApp** recibe los mensajes que decidas enviar por ahí.
-- Nada más. No hay analítica, ni píxeles, ni rastreadores.
+- Son las dos únicas salidas fuera de tu infraestructura. No hay analítica, ni píxeles, ni
+  rastreadores, y las conversaciones no se envían a ningún servicio de "mejora".
 
 ## Cuánto tiempo
 
 Hasta que lo borres. Al reiniciar la conversación, la anterior se archiva y deja de aparecer, pero
-sigue siendo buscable y se puede borrar. La bóveda se borra elemento por elemento.
+sigue siendo buscable y se puede borrar.
 
 ## Tus decisiones
 
-Puedes exportar la memoria desde /api/memory/export, olvidar el archivo desde
-/api/memory/archive/forget y cerrar sesiones de la bóveda. Si quieres que no se guarde nada, no uses el asistente: no hay modo
+Puedes exportar la memoria desde /api/memory/export y olvidar el archivo desde
+/api/memory/archive/forget. Si quieres que no se guarde nada, no uses el asistente: no hay modo
 sin historial.
 `
 

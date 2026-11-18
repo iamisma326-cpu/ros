@@ -91,7 +91,7 @@ export function TelegramSetup({
   const setupError =
     error ||
     (unavailable && !state.paired && !setup?.managed
-      ? 'Configura la bóveda segura de Rous ✨ para conectar Telegram.'
+      ? 'Falta la clave de cifrado en el servidor (BOVEDA_CLAVE): sin ella no se puede guardar el token del bot.'
       : '');
 
   function verify(event: React.FormEvent) {
