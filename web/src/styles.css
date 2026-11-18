@@ -2331,6 +2331,7 @@ input[type='range']:disabled {
 .content-page > h1,
 .dialog-title,
 .sheet-title,
+.server-access-header h1,
 h1.page-title {
   font-family: var(--font-serif);
   font-weight: 600;
@@ -2345,6 +2346,12 @@ h1.page-title {
   font-family: var(--font-serif);
   font-weight: 600;
   letter-spacing: -0.015em;
+}
+/* la puerta de entrada ya es la primera pantalla de la app: el saludo va en
+   serif, igual que el resto de títulos, para que no parezca otro producto */
+.server-access-header h1 {
+  font-size: calc(var(--text-title) * 0.9);
+  line-height: 1.1;
 }
 /* la pantalla de bienvenida: el saludo es un título, va en serif */
 .welcome h2 {
