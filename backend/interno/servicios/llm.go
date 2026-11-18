@@ -2,8 +2,10 @@ package servicios
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -16,6 +18,16 @@ type MensajeLLM struct {
 	Contenido string
 	Llamadas  []LlamadaHerramienta
 	LlamadaID string
+	// Imagenes acompañan al mensaje cuando el dueño adjuntó fotos. solo se
+	// rellenan en el mensaje del turno: mandar las imágenes de toda la
+	// conversación en cada vuelta multiplicaría el coste sin añadir nada
+	Imagenes []ImagenLLM
+}
+
+// ImagenLLM es una imagen que viaja dentro de un mensaje, ya en bytes.
+type ImagenLLM struct {
+	MIME  string
+	Datos []byte
 }
 
 type LlamadaHerramienta struct {
@@ -183,6 +195,16 @@ func (c *ClienteOpenAICompatible) Completar(ctx context.Context, mensajes []Mens
 		case <-time.After(c.espera(intento)):
 		}
 	}
+	// el modelo elegido puede no ver imágenes: los de texto puro devuelven 400
+	// en cuanto llega una parte de imagen. se reintenta sin ellas para que el
+	// dueño reciba respuesta (y se entere de que no se la miraron) en vez de
+	// un error del proveedor
+	if err != nil && peticionTieneImagenes(peticion) && elModeloNoVeImagenes(err) {
+		slog.Warn("el modelo rechazó las imágenes: reintento sin ellas", "modelo", c.modelo,
+			"error", err.Error())
+		peticion.Messages = sinPartesDeImagen(peticion.Messages)
+		resp, err = c.c.CreateChatCompletion(ctx, peticion)
+	}
 	if err != nil {
 		return RespuestaLLM{}, traducirErrorDelProveedor(err)
 	}
@@ -212,6 +234,54 @@ func (c *ClienteOpenAICompatible) Coste(r RespuestaLLM) float64 {
 		(float64(r.TokensSalida)/1_000_000)*c.PrecioSalidaUSD
 }
 
+// peticionTieneImagenes dice si el cuerpo lleva alguna parte de imagen.
+func peticionTieneImagenes(peticion openai.ChatCompletionRequest) bool {
+	for _, m := range peticion.Messages {
+		for _, parte := range m.MultiContent {
+			if parte.Type == openai.ChatMessagePartTypeImageURL {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// elModeloNoVeImagenes reconoce el rechazo por la imagen y no otro 400
+// cualquiera: reintentar a ciegas cualquier error solo gasta una llamada.
+func elModeloNoVeImagenes(err error) bool {
+	codigo, mensaje := codigoDelError(err)
+	if codigo != http.StatusBadRequest && codigo != http.StatusUnprocessableEntity {
+		return false
+	}
+	bajo := strings.ToLower(mensaje)
+	for _, pista := range []string{"image", "imagen", "vision", "modality", "modalidad",
+		"multimodal", "unsupported", "not supported", "no soporta"} {
+		if strings.Contains(bajo, pista) {
+			return true
+		}
+	}
+	return false
+}
+
+// sinPartesDeImagen deja los mensajes en texto: es lo que se manda al
+// reintentar con un modelo que no ve.
+func sinPartesDeImagen(mensajes []openai.ChatCompletionMessage) []openai.ChatCompletionMessage {
+	for i := range mensajes {
+		if len(mensajes[i].MultiContent) == 0 {
+			continue
+		}
+		var textos []string
+		for _, parte := range mensajes[i].MultiContent {
+			if parte.Type == openai.ChatMessagePartTypeText && strings.TrimSpace(parte.Text) != "" {
+				textos = append(textos, parte.Text)
+			}
+		}
+		mensajes[i].Content = strings.Join(textos, "\n\n")
+		mensajes[i].MultiContent = nil
+	}
+	return mensajes
+}
+
 func aMensajesOpenAI(mensajes []MensajeLLM) []openai.ChatCompletionMessage {
 	salida := make([]openai.ChatCompletionMessage, 0, len(mensajes))
 
@@ -220,6 +290,26 @@ func aMensajesOpenAI(mensajes []MensajeLLM) []openai.ChatCompletionMessage {
 			Role:       m.Rol,
 			Content:    m.Contenido,
 			ToolCallID: m.LlamadaID,
+		}
+		if len(m.Imagenes) > 0 && m.Rol == "user" {
+			// el proveedor no admite Content y MultiContent a la vez: el texto
+			// pasa a ser la primera parte
+			msg.MultiContent = []openai.ChatMessagePart{}
+			if texto := strings.TrimSpace(m.Contenido); texto != "" {
+				msg.MultiContent = append(msg.MultiContent, openai.ChatMessagePart{
+					Type: openai.ChatMessagePartTypeText,
+					Text: texto,
+				})
+			}
+			for _, img := range m.Imagenes {
+				msg.MultiContent = append(msg.MultiContent, openai.ChatMessagePart{
+					Type: openai.ChatMessagePartTypeImageURL,
+					ImageURL: &openai.ChatMessageImageURL{
+						URL: "data:" + img.MIME + ";base64," + base64.StdEncoding.EncodeToString(img.Datos),
+					},
+				})
+			}
+			msg.Content = ""
 		}
 		for _, l := range m.Llamadas {
 			msg.ToolCalls = append(msg.ToolCalls, openai.ToolCall{

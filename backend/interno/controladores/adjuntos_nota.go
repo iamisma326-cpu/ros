@@ -45,7 +45,12 @@ func (c *ControladorInterfaz) notaDeAdjuntos(ctx context.Context, adjuntos []rep
 			continue
 		}
 		if strings.HasPrefix(a.MIME, "image/") {
-			b.WriteString(" — es una imagen y todavía no podés verla: decíselo al dueño")
+			// las imágenes viajan dentro del mensaje cuando el modelo las
+			// puede ver. si no puede, este texto es lo único que le queda: se
+			// lo decimos aquí en vez de afirmar que no las ve, que era mentira
+			// en cuanto el modelo sí las miraba
+			b.WriteString(" — es una imagen: está adjunta en este mensaje. " +
+				"Si no puedes ver imágenes, dilo y no inventes lo que muestra")
 		}
 	}
 	return b.String()

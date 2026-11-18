@@ -335,6 +335,10 @@ type MensajeDeHilo struct {
 	TurnoID  *string
 	Creado   time.Time
 	Reaccion *string
+	// Adjuntos son los ficheros que el dueño mandó con este mensaje. el
+	// agente los necesita para poder ver las imágenes: sin esto solo sabía
+	// que existían y contestaba que no podía abrirlas
+	Adjuntos []uuid.UUID
 }
 
 func (r *RepoAgente) AgregarMensajeAlHilo(ctx context.Context, hiloID int64, publicID, papel, texto string, turnoID *int64) (MensajeDeHilo, error) {
@@ -361,7 +365,8 @@ func (r *RepoAgente) AgregarMensajeAlHilo(ctx context.Context, hiloID int64, pub
 
 func (r *RepoAgente) MensajesDelHilo(ctx context.Context, hiloID int64, limite int) ([]MensajeDeHilo, error) {
 	filas, err := r.pool.Query(ctx, `
-		select id, public_id, papel, texto, turno_id, creado, reaccion
+		select id, public_id, papel, texto, turno_id, creado, reaccion,
+		       coalesce(adjuntos, '{}')
 		from mensajes_hilo
 		where hilo_id = $1
 		order by creado desc, id desc
@@ -375,7 +380,8 @@ func (r *RepoAgente) MensajesDelHilo(ctx context.Context, hiloID int64, limite i
 	for filas.Next() {
 		var m MensajeDeHilo
 		var turno *int64
-		if err := filas.Scan(&m.ID, &m.PublicID, &m.Papel, &m.Texto, &turno, &m.Creado, &m.Reaccion); err != nil {
+		if err := filas.Scan(&m.ID, &m.PublicID, &m.Papel, &m.Texto, &turno, &m.Creado,
+			&m.Reaccion, &m.Adjuntos); err != nil {
 			return nil, err
 		}
 		if turno != nil {
@@ -602,7 +608,8 @@ func (r *RepoAgente) MensajesAlrededor(ctx context.Context, ownerID, mensajeID s
 	for filas.Next() {
 		var m MensajeDeHilo
 		var turno *int64
-		if err := filas.Scan(&m.ID, &m.PublicID, &m.Papel, &m.Texto, &turno, &m.Creado, &m.Reaccion); err != nil {
+		if err := filas.Scan(&m.ID, &m.PublicID, &m.Papel, &m.Texto, &turno, &m.Creado,
+			&m.Reaccion, &m.Adjuntos); err != nil {
 			return nil, err
 		}
 		if turno != nil {

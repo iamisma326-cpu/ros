@@ -156,13 +156,32 @@ func (c *ControladorInterfaz) RegistrarAjustes(r chi.Router) {
 	r.Post("/api/onboarding/updates-email", c.CorreoDeOnboarding)
 }
 
+// idDeFila es la clave de mensajes_hilo de un mensaje de la interfaz. los
+// mensajes armados a mano (tests, respuestas sueltas) no la traen: en ese caso
+// se acepta el id publico si resulta ser numerico
+func idDeFila(m mensajeUI) int64 {
+	if m.idInterno > 0 {
+		return m.idInterno
+	}
+	n, err := strconv.ParseInt(m.ID, 10, 64)
+	if err != nil {
+		return 0
+	}
+	return n
+}
+
 func (c *ControladorInterfaz) ponerAdjuntos(ctx context.Context, mensajes []mensajeUI) {
 	if c.Adjuntos == nil || len(mensajes) == 0 {
 		return
 	}
+	// se busca por la clave de la fila, no por el id publico: en el chat web
+	// el id publico es un uuid y parsearlo como numero fallaba siempre, asi
+	// que los adjuntos se guardaban pero no volvian nunca a la interfaz. el
+	// archivo aparecia un segundo (la burbuja optimista) y desaparecia al
+	// refrescar
 	ids := make([]int64, 0, len(mensajes))
 	for _, m := range mensajes {
-		if n, err := strconv.ParseInt(m.ID, 10, 64); err == nil {
+		if n := idDeFila(m); n > 0 {
 			ids = append(ids, n)
 		}
 	}
@@ -171,8 +190,8 @@ func (c *ControladorInterfaz) ponerAdjuntos(ctx context.Context, mensajes []mens
 		return
 	}
 	for i := range mensajes {
-		n, err := strconv.ParseInt(mensajes[i].ID, 10, 64)
-		if err != nil {
+		n := idDeFila(mensajes[i])
+		if n <= 0 {
 			continue
 		}
 		lista := porMensaje[n]

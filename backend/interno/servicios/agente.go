@@ -116,6 +116,12 @@ type AlmacenBusqueda interface {
 	BuscarMensajes(ctx context.Context, ownerID, consulta string, limite int) ([]repositorios.ResultadoBusqueda, error)
 }
 
+// AlmacenAdjuntos es lo que el agente necesita para mirar una imagen que el
+// dueño pegó en el chat. lo cumple el repositorio de adjuntos.
+type AlmacenAdjuntos interface {
+	Datos(ctx context.Context, ownerID, uuid string) (repositorios.Adjunto, []byte, error)
+}
+
 type AlmacenConversaciones interface {
 	HilosWeb(ctx context.Context, ownerID string, limite int) ([]repositorios.HiloWeb, error)
 	ResumenConversaciones(ctx context.Context, ownerID string, hiloID int64) (int, string, error)
@@ -135,10 +141,13 @@ type Agente struct {
 	Apps                  AlmacenAppsAgente
 	Busqueda              AlmacenBusqueda
 	Conversaciones        AlmacenConversaciones
-	NombreDueno           string
-	Zona                  string
-	LimiteVueltas         int
-	GastoMaximoUSD        float64
+	// Adjuntos son los ficheros que mandó el dueño. nil = no puede abrir
+	// imágenes: seguirá contestando que no las ve
+	Adjuntos       AlmacenAdjuntos
+	NombreDueno    string
+	Zona           string
+	LimiteVueltas  int
+	GastoMaximoUSD float64
 }
 
 type EntradaAgente struct {
@@ -217,6 +226,11 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 
 	mensajes = append(mensajes, a.historial(ctx, in)...)
 	mensajes = append(mensajes, MensajeLLM{Rol: "user", Contenido: in.Instruccion})
+	// las imágenes del mensaje que abrió el turno viajan con él. van aquí y no
+	// en el historial: repetirlas en cada vuelta multiplicaría el coste
+	if imagenes := a.imagenesDelTurno(ctx, in); len(imagenes) > 0 {
+		mensajes[len(mensajes)-1].Imagenes = imagenes
+	}
 
 	for vuelta := 1; vuelta <= limite; vuelta++ {
 		res.Vueltas = vuelta
@@ -470,6 +484,71 @@ func (a *Agente) historial(ctx context.Context, in EntradaAgente) []MensajeLLM {
 		salida = append(salida, MensajeLLM{Rol: rol, Contenido: texto})
 	}
 	return sinElMensajeActual(salida, in.Instruccion)
+}
+
+// topeImagenesPorTurno y topePesoImagen acotan lo que se manda al modelo: una
+// foto de móvil pesa 3 MB y los proveedores cortan en 20 MB por petición
+const (
+	topeImagenesPorTurno = 4
+	topePesoImagen       = 4 << 20
+)
+
+// imagenesDelTurno son las imágenes del último mensaje del dueño en el hilo.
+//
+// es lo que hacía que Rous contestara «no puedo ver la imagen»: el archivo
+// estaba guardado y enlazado al mensaje, pero nadie lo metía en la petición al
+// modelo.
+func (a *Agente) imagenesDelTurno(ctx context.Context, in EntradaAgente) []ImagenLLM {
+	if a.Adjuntos == nil || a.Repo == nil || in.HiloID <= 0 || in.EsSubagente {
+		return nil
+	}
+	// tres mensajes bastan para encontrar el del dueño: el turno se encola
+	// justo después de guardarlo
+	msgs, err := a.Repo.MensajesDelHilo(ctx, in.HiloID, 3)
+	if err != nil {
+		return nil
+	}
+	var ultimo *repositorios.MensajeDeHilo
+	for i := len(msgs) - 1; i >= 0; i-- {
+		if msgs[i].Papel == "user" {
+			ultimo = &msgs[i]
+			break
+		}
+	}
+	if ultimo == nil || len(ultimo.Adjuntos) == 0 {
+		return nil
+	}
+
+	dueno := in.OwnerID
+	if dueno == "" {
+		dueno = "dueno"
+	}
+	salida := make([]ImagenLLM, 0, len(ultimo.Adjuntos))
+	for _, ref := range ultimo.Adjuntos {
+		if len(salida) >= topeImagenesPorTurno {
+			break
+		}
+		adjunto, datos, err := a.Adjuntos.Datos(ctx, dueno, ref.String())
+		if err != nil || len(datos) == 0 {
+			slog.Warn("no pude leer un adjunto del mensaje", "adjunto", ref, "error", err)
+			continue
+		}
+		if !mimeDeImagenQueSePuedeMirar(adjunto.MIME) || len(datos) > topePesoImagen {
+			continue
+		}
+		salida = append(salida, ImagenLLM{MIME: adjunto.MIME, Datos: datos})
+	}
+	return salida
+}
+
+// mimeDeImagenQueSePuedeMirar son los formatos que aceptan los proveedores.
+// un svg o un heic se guardan igual, pero no se mandan como imagen
+func mimeDeImagenQueSePuedeMirar(mime string) bool {
+	switch strings.ToLower(strings.TrimSpace(strings.Split(mime, ";")[0])) {
+	case "image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif":
+		return true
+	}
+	return false
 }
 
 func MensajesParaElModelo(msgs []repositorios.MensajeDeHilo, instruccion string) []MensajeLLM {

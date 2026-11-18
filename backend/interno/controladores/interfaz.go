@@ -78,7 +78,11 @@ func (c *ControladorInterfaz) RutasStream(r chi.Router) {
 }
 
 type mensajeUI struct {
-	ID                   string           `json:"id"`
+	ID string `json:"id"`
+	// idInterno es la clave de la fila en mensajes_hilo. no sale al cliente:
+	// el id publico de un mensaje web es un uuid, y con el no se puede buscar
+	// a que adjuntos esta enlazado
+	idInterno            int64            `json:"-"`
 	Role                 string           `json:"role"`
 	Text                 string           `json:"text"`
 	TurnID               *string          `json:"turnId"`
@@ -136,6 +140,7 @@ func (c *ControladorInterfaz) conversacionDe(ctx context.Context, hilo modelos.H
 	for _, m := range filas {
 		mensajes = append(mensajes, mensajeUI{
 			ID:          idPublico(m),
+			idInterno:   m.ID,
 			Role:        m.Papel,
 			Text:        m.Texto,
 			TurnID:      m.TurnoID,
@@ -705,6 +710,7 @@ func (c *ControladorInterfaz) Alrededor(w http.ResponseWriter, r *http.Request) 
 	for _, m := range lista {
 		mensajes = append(mensajes, mensajeUI{
 			ID:          idPublico(m),
+			idInterno:   m.ID,
 			Role:        m.Papel,
 			Text:        m.Texto,
 			TurnID:      m.TurnoID,

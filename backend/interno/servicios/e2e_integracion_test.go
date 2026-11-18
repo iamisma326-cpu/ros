@@ -453,3 +453,88 @@ func TestElAgenteSabeCuantasConversacionesHay(t *testing.T) {
 		t.Errorf("el indice no trajo las conversaciones reales: %q", salida)
 	}
 }
+
+// el agente ve la imagen que el dueño pegó en el chat.
+//
+// el archivo se guardaba y se enlazaba al mensaje, pero nadie lo metía en la
+// petición al modelo: por eso contestaba «no puedo ver la imagen». esta prueba
+// recorre el camino entero y mira lo que el modelo recibió de verdad.
+func TestElAgenteVeLaImagenQueAdjuntoElDueno(t *testing.T) {
+	pool := abrirPool(t)
+	ctx := context.Background()
+
+	dueno := "dueno-imagen-" + time.Now().Format("150405.000000")
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `delete from hilos where owner_id = $1`, dueno)
+	})
+
+	repo := repositorios.NuevoRepoAgente(pool)
+	adjuntos := repositorios.NuevoRepoAdjuntos(pool)
+
+	hilo, err := repo.CrearHiloWeb(ctx, dueno, "mira esto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mensaje, err := repo.AgregarMensajeAlHilo(ctx, hilo.ID, "", "user", "que ves en la imagen", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	foto, err := adjuntos.Crear(ctx, dueno, "gato.png", "image/png", []byte("\x89PNG\r\n\x1a\ndatos"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := adjuntos.Enlazar(ctx, dueno, mensaje.ID, []string{foto.UUID}); err != nil {
+		t.Fatal(err)
+	}
+
+	llm := &llmGuionizado{respuestas: []servicios.RespuestaLLM{
+		{Texto: "veo un gato gris", Motivo: "stop"},
+	}}
+
+	agente := &servicios.Agente{
+		LLM:           llm,
+		Repo:          repo,
+		Adjuntos:      adjuntos,
+		Registrar:     herramientas.RegistrarParaTurno(t.TempDir()),
+		LimiteVueltas: 3,
+	}
+
+	// turno de verdad: la traza de herramientas necesita a quién apuntar
+	var turnoID int64
+	if err := pool.QueryRow(ctx, `
+		insert into turnos (hilo_id, origen, instruccion, estado, canal)
+		values ($1, 'mensaje', 'que ves en la imagen', 'running', 'web')
+		returning id`, hilo.ID).Scan(&turnoID); err != nil {
+		t.Fatalf("no pude crear el turno: %v", err)
+	}
+
+	res, err := agente.Ejecutar(ctx, servicios.EntradaAgente{
+		TurnoID: turnoID, ChatJID: hilo.UUID.String(), Instruccion: "que ves en la imagen",
+		OwnerID: dueno, HiloID: hilo.ID, Canal: "web",
+	}, &waFalso{})
+	if err != nil {
+		t.Fatalf("el turno fallo: %v", err)
+	}
+	if res.Respuesta != "veo un gato gris" {
+		t.Errorf("respuesta=%q", res.Respuesta)
+	}
+
+	if len(llm.mensajes) == 0 {
+		t.Fatal("el modelo no recibió nada")
+	}
+	enviados := llm.mensajes[0]
+	ultimo := enviados[len(enviados)-1]
+	if ultimo.Rol != "user" {
+		t.Fatalf("el último mensaje es de rol %q", ultimo.Rol)
+	}
+	if len(ultimo.Imagenes) != 1 {
+		t.Fatalf("el modelo recibió %d imágenes, esperaba la que adjuntó el dueño",
+			len(ultimo.Imagenes))
+	}
+	if ultimo.Imagenes[0].MIME != "image/png" {
+		t.Errorf("mime=%q", ultimo.Imagenes[0].MIME)
+	}
+	if string(ultimo.Imagenes[0].Datos) != "\x89PNG\r\n\x1a\ndatos" {
+		t.Error("los bytes de la imagen no llegaron enteros")
+	}
+}

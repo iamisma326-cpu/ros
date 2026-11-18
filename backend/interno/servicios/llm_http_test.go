@@ -323,3 +323,50 @@ func TestUnRechazoDeVerdadNoSeReintenta(t *testing.T) {
 		t.Errorf("reintento %d veces un 404", tiradas)
 	}
 }
+
+// las imágenes viajan como partes del mensaje y se vuelven a texto si el
+// modelo elegido no las acepta.
+func TestClienteLLMMandaLasImagenesYSeRecuperaSiNoLasVe(t *testing.T) {
+	var peticiones [][]byte
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		cuerpo := make([]byte, r.ContentLength)
+		_, _ = r.Body.Read(cuerpo)
+		peticiones = append(peticiones, cuerpo)
+		w.Header().Set("content-type", "application/json")
+		if len(peticiones) == 1 {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"error":{"message":"this model does not support image input","type":"invalid_request_error"}}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"choices":[{"index":0,"message":{"role":"assistant","content":"veo un gato"},"finish_reason":"stop"}],"usage":{"prompt_tokens":10,"completion_tokens":5}}`))
+	}))
+	defer srv.Close()
+
+	c, err := NuevoClienteLLM(ConfigLLM{Clave: "k", BaseURL: srv.URL, Modelo: "texto-puro"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	resp, err := c.Completar(context.Background(), []MensajeLLM{{
+		Rol: "user", Contenido: "que ves en la imagen",
+		Imagenes: []ImagenLLM{{MIME: "image/png", Datos: []byte("\x89PNG")}},
+	}}, nil)
+	if err != nil {
+		t.Fatalf("debería recuperarse sin imágenes, falló: %v", err)
+	}
+	if resp.Texto != "veo un gato" {
+		t.Errorf("texto=%q", resp.Texto)
+	}
+	if len(peticiones) != 2 {
+		t.Fatalf("esperaba 2 peticiones (con y sin imagen), hubo %d", len(peticiones))
+	}
+	if !strings.Contains(string(peticiones[0]), "data:image/png;base64") {
+		t.Error("la primera petición no llevaba la imagen")
+	}
+	if strings.Contains(string(peticiones[1]), "image_url") {
+		t.Error("el reintento seguía mandando la imagen")
+	}
+	if !strings.Contains(string(peticiones[1]), "que ves en la imagen") {
+		t.Error("el reintento perdió el texto del mensaje")
+	}
+}
