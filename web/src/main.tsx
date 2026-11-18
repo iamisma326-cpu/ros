@@ -16,6 +16,8 @@ import './components/telegram-chat-link.css';
 import './components/app-discovery-dialog.css';
 import './components/composer.css';
 import './pages/chat.css';
+import './components/conversations.css';
+import './components/chat-margin.css';
 import './theme.css';
 import './pages/secondary-pages.css';
 import './pages/apps.css';

@@ -15,6 +15,10 @@ import { ChatSkeleton } from './components/startup';
 import { SetupProgress } from './components/setup-progress';
 import { ServerAccess } from './components/server-access';
 import { Sidebar } from './components/sidebar';
+import { Conversations } from './components/conversations';
+import { ChatMargin } from './components/chat-margin';
+import { useThreads } from './hooks/use-threads';
+import { MessageCircle, X } from './components/icons';
 import { DesktopToolbar } from './components/desktop-toolbar';
 import { DesktopUpdateToast } from './components/desktop-update-toast';
 import { SidebarToggle } from './components/sidebar-toggle';
@@ -104,7 +108,45 @@ function Workspace({
   settings: ReactNode;
   onReturnToMemory?(): void;
 }) {
-  const { state, streams, error, connected, refresh } = useAppState(session.user!.id);
+  // la conversación abierta. null = la más reciente, que es lo que el
+  // servidor devuelve sin decirle nada, y lo correcto al arrancar
+  const [selectedThread, setSelectedThread] = useState<string | null>(
+    // al recargar se vuelve a la última conversación abierta y no a la más
+    // reciente: si estabas en una de hace un mes, sigues donde estabas
+    () => readUiPreference('nod.thread') || null,
+  );
+  const [chatsOpen, setChatsOpen] = useState(false);
+  const chatsSheet = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!chatsOpen) return;
+    const cerrar = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setChatsOpen(false);
+    };
+    window.addEventListener('keydown', cerrar);
+    // el foco entra en el panel: si se queda detrás, el teclado navega por
+    // el chat que hay debajo y el diálogo es solo decorativo
+    const frame = window.requestAnimationFrame(() =>
+      chatsSheet.current?.querySelector<HTMLElement>('.conv-open, .conv-new')?.focus(),
+    );
+    return () => {
+      window.removeEventListener('keydown', cerrar);
+      window.cancelAnimationFrame(frame);
+    };
+  }, [chatsOpen]);
+  useEffect(() => {
+    if (selectedThread) writeUiPreference('nod.thread', selectedThread);
+  }, [selectedThread]);
+  const { state, streams, error, connected, refresh } = useAppState(
+    session.user!.id,
+    selectedThread,
+  );
+  const threads = useThreads(
+    selectedThread ?? state?.threadId,
+    state?.messages.length ?? 0,
+  );
+  // el contador del raíl suma lo que hay sin leer en todas las conversaciones,
+  // no solo en la que está abierta: si no, cerrar el chat esconde el aviso
+  const unreadTotal = threads.threads.reduce((total, thread) => total + (thread.unread ?? 0), 0);
   const unread = useChatUnread(session.user!.id, state);
   useBrowserNotifications(session.user!.id, state);
   useSavedDateFormat();
@@ -187,7 +229,7 @@ function Workspace({
   }
   return (
     <div
-      className={`app-shell ${collapsed ? 'sidebar-collapsed' : ''} ${entering ? 'shell-entering' : ''} ${settingsPage(path) ? 'settings-open' : ''}`}
+      className={`app-shell ${collapsed ? 'sidebar-collapsed' : ''} ${entering ? 'shell-entering' : ''} ${settingsPage(path) ? 'settings-open' : ''} ${path === '/' ? 'chat-open' : ''}`}
     >
       <a href="#workspace" className="skip-link">
         Ir al contenido
@@ -196,7 +238,7 @@ function Workspace({
       {!settingsPage(path) && (
         <Sidebar
           path={path}
-          unreadCount={unread.count}
+          unreadCount={unreadTotal || unread.count}
           unreadPending={unread.pending}
           presence={
             !connected
@@ -219,6 +261,47 @@ function Workspace({
         <div className="workspace-body">
           <main id="workspace" className="main-workspace" tabIndex={-1}>
             <div className="chat-route" hidden={path !== '/'}>
+              <button
+                className="chats-toggle"
+                onClick={() => setChatsOpen(true)}
+                aria-label="Abrir conversaciones"
+              >
+                <MessageCircle size={15} aria-hidden="true" />
+                Conversaciones
+              </button>
+              <Conversations
+                threads={threads.threads}
+                /* el que manda es el servidor: si el recordado ya no existe,
+                   el estado vuelve con otro y la lista no puede mentir */
+                activeId={state?.threadId}
+                loading={threads.loading}
+                error={threads.error}
+                onSelect={(id) => {
+                  setSelectedThread(id);
+                  setChatsOpen(false);
+                  navigate('/');
+                }}
+                onCreate={() => {
+                  void threads
+                    .create()
+                    .then((id) => {
+                      setSelectedThread(id);
+                      navigate('/');
+                    })
+                    .catch(() => refresh());
+                }}
+                onRename={(id, title) => void threads.rename(id, title)}
+                onDelete={(id) => {
+                  void threads
+                    .remove(id)
+                    .then(() => {
+                      if (state?.threadId !== id) return;
+                      setSelectedThread(null);
+                      void refresh();
+                    })
+                    .catch(() => void threads.reload());
+                }}
+              />
               {state ? (
                 <Chat
                   ownerId={session.user!.id}
@@ -255,6 +338,55 @@ function Workspace({
                 </div>
               ) : (
                 <ChatSkeleton />
+              )}
+              <ChatMargin />
+              {chatsOpen && (
+                <div
+                  ref={chatsSheet}
+                  className="chats-sheet"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Conversaciones"
+                  onClick={(event) => {
+                    if (event.target === event.currentTarget) setChatsOpen(false);
+                  }}
+                >
+                  <div className="chats-sheet-body">
+                    <Conversations
+                      threads={threads.threads}
+                      activeId={state?.threadId}
+                      loading={threads.loading}
+                      error={threads.error}
+                      onSelect={(id) => {
+                        setSelectedThread(id);
+                        setChatsOpen(false);
+                        navigate('/');
+                      }}
+                      onCreate={() => {
+                        void threads.create().then((id) => {
+                          setSelectedThread(id);
+                          setChatsOpen(false);
+                          navigate('/');
+                        });
+                      }}
+                      onRename={(id, title) => void threads.rename(id, title)}
+                      onDelete={(id) => {
+                        void threads.remove(id).then(() => {
+                          if (state?.threadId !== id) return;
+                          setSelectedThread(null);
+                          void refresh();
+                        });
+                      }}
+                    />
+                    <button
+                      className="chats-sheet-close"
+                      onClick={() => setChatsOpen(false)}
+                      aria-label="Cerrar conversaciones"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                </div>
               )}
             </div>
             {path === '/usage' && <Usage />}

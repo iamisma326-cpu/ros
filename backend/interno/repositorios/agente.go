@@ -57,7 +57,11 @@ func CanalDeJID(chatJID string) string {
 	return modelos.CanalWeb
 }
 
-// ChatWeb es el chat_jid sintetico del hilo de la interfaz para un dueno.
+// ChatWeb es el chat_jid sintetico que tenia el unico hilo web de un dueno.
+//
+// desde la 0024 el hilo web no lleva chat_jid: su direccion es el uuid, y
+// puede haber varios. esto se queda porque hay bases con hilos viejos que
+// todavia lo llevan y alguna herramienta lo usa para nombrarlos.
 func ChatWeb(ownerID string) string { return modelos.CanalWeb + ":" + ownerID }
 
 // Encolar crea un turno en cola.
@@ -292,7 +296,9 @@ func (r *RepoAgente) Estadisticas(ctx context.Context, ownerID string) (Estadist
 // despues de que el mensaje llegara, asi que el jid se resuelve al ejecutar.
 func (r *RepoAgente) ChatDeHilo(ctx context.Context, hiloID int64) (string, error) {
 	var chatJID string
-	err := r.pool.QueryRow(ctx, `select chat_jid from hilos where id = $1`, hiloID).Scan(&chatJID)
+	// vacio en un hilo web: no hay chat de canal al que entregar nada, y esa
+	// es justo la informacion que el envio necesita para elegir web
+	err := r.pool.QueryRow(ctx, `select coalesce(chat_jid, '') from hilos where id = $1`, hiloID).Scan(&chatJID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return "", ErrHiloNoExiste
@@ -524,9 +530,11 @@ func (r *RepoAgente) LigarMensajeATurno(ctx context.Context, mensajeID, turnoID 
 
 // HiloPorID devuelve un hilo por su clave interna.
 func (r *RepoAgente) HiloPorID(ctx context.Context, id int64) (modelos.Hilo, error) {
+	// el chat_jid va con coalesce: un hilo web no tiene chat real y escanear
+	// null en un string falla. mismo motivo que en hilos_web.go
 	var h modelos.Hilo
 	err := r.pool.QueryRow(ctx, `
-		select id, uuid, owner_id, chat_jid, canal, titulo, pausado, creado, actualizado
+		select id, uuid, owner_id, coalesce(chat_jid, ''), canal, titulo, pausado, creado, actualizado
 		from hilos where id = $1`, id).
 		Scan(&h.ID, &h.UUID, &h.OwnerID, &h.ChatJID, &h.Canal, &h.Titulo, &h.Pausado, &h.Creado, &h.Actualizado)
 	return h, err
@@ -660,25 +668,18 @@ func (r *RepoAgente) ReaccionarAMensaje(ctx context.Context, ownerID, mensajeID,
 	return true, nil
 }
 
-// ReiniciarConversacion archiva el hilo web actual y devuelve uno nuevo.
+// ReiniciarConversacion abre una conversacion nueva y deja la anterior donde
+// esta.
 //
-// no borra: cambia el chat_jid del hilo viejo para que deje de ser "el chat
-// web" y crea otro. asi lo conversado sigue existiendo (history_search lo
-// encuentra) pero la interfaz empieza en blanco, que es lo que pide el boton.
+// antes se renombraba el chat_jid del hilo viejo para que dejara de ser "el
+// chat web" y la interfaz empezara en blanco. con varios hilos por dueno eso
+// ya no hace falta: el hilo viejo es una conversacion con su nombre, y el
+// boton de conversacion nueva es solo otro hilo mas.
 func (r *RepoAgente) ReiniciarConversacion(ctx context.Context, ownerID string) (modelos.Hilo, error) {
 	if ownerID == "" {
 		ownerID = "dueno"
 	}
-	chat := ChatWeb(ownerID)
-
-	// el sufijo lleva la hora: dos reinicios seguidos no chocan
-	marca := fmt.Sprintf("%s#%d", chat, time.Now().UnixNano())
-	if _, err := r.pool.Exec(ctx, `
-		update hilos set chat_jid = $2
-		where owner_id = $1 and chat_jid = $3`, ownerID, marca, chat); err != nil {
-		return modelos.Hilo{}, err
-	}
-	return r.HiloDeChat(ctx, ownerID, chat)
+	return r.CrearHiloWeb(ctx, ownerID, "")
 }
 
 // MensajesAlrededor devuelve los mensajes cercanos a uno dado, del mas viejo al

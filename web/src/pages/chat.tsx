@@ -2072,7 +2072,7 @@ export function Chat({
     setStopping(true);
     setError('');
     try {
-      await post('/api/thread/stop');
+      await post(`/api/thread/stop?thread=${encodeURIComponent(stoppedThread)}`);
       captureAnalytics('chat_stop_requested');
       await refresh();
     } catch (cause) {
@@ -2082,6 +2082,17 @@ export function Chat({
       if (threadRef.current === stoppedThread) setStopping(false);
     }
   }
+  // el estado de la cabecera solo dice cosas comprobables: cuántos mensajes
+  // hay, con qué modelo se responde y si el flujo está vivo. nada de
+  // porcentajes de contexto que el servidor no manda
+  const estadoDeLaConversacion = [
+    state.configuration?.model,
+    `${state.messages.length} ${state.messages.length === 1 ? 'mensaje' : 'mensajes'}`,
+    connected ? null : 'sin conexión',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   const chatActions = (
     <>
       <ChatTools files={files} tasks={state.tasks} />
@@ -2096,17 +2107,19 @@ export function Chat({
   return (
     <Fragment key={`${ownerId}.${threadId}`}>
       <ArtifactWorkspace className="chat-page" files={files}>
-        {toolbarActions || desktopSettingsAvailable() ? (
-          <>
-            <h1 className="sr-only">Chat</h1>
-            {toolbarActions && createPortal(chatActions, toolbarActions)}
-          </>
-        ) : (
-          <header className="chat-report-action">
-            <h1 className="sr-only">Chat</h1>
-            {chatActions}
-          </header>
-        )}
+        <header className="chat-head">
+          <div className="chat-head-text">
+            <p className="chat-head-status">
+              <span className="chat-head-dot" data-state={connected ? 'on' : 'off'} aria-hidden="true" />
+              {estadoDeLaConversacion}
+            </p>
+            <h1 className="chat-head-title">{state.threadTitle || 'Conversación'}</h1>
+          </div>
+          {!(toolbarActions || desktopSettingsAvailable()) && (
+            <div className="chat-report-action">{chatActions}</div>
+          )}
+          {toolbarActions && createPortal(chatActions, toolbarActions)}
+        </header>
         <div
           className="conversation-scroll"
           ref={scroll}

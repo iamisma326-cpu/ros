@@ -136,9 +136,25 @@ export interface Configuration {
   integrationsReady: boolean;
   conversationResetEnabled: boolean;
 }
+export interface ThreadSummary {
+  id: string;
+  title: string;
+  preview: string;
+  previewRole: 'user' | 'assistant' | '';
+  updatedAt: string;
+  createdAt: string;
+  unread: number;
+  messages: number;
+  /** Rous preguntó algo y sigue esperando respuesta en esta conversación */
+  waiting?: boolean;
+}
 export interface AppState {
   tasks?: Task[];
   threadId: string;
+  /** nombre de la conversación abierta; lo pone el primer mensaje del dueño */
+  threadTitle?: string;
+  /** lo que llegó mientras no se miraba; al abrir el hilo queda en cero */
+  threadUnread?: number;
   hasEarlierMessages?: boolean;
   hiddenMessageCount?: number;
   hiddenMessageIds?: string[];

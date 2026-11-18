@@ -5,7 +5,7 @@ import { initialStreamState, streamReducer } from '../lib/streams';
 import { pageDataCache } from '../lib/page-data-cache';
 import { subscribeAppEvents } from '../lib/app-events';
 
-export function useAppState(accountId?: string) {
+export function useAppState(accountId?: string, selectedThreadId?: string | null) {
   const [state, setState] = useState<AppState | null>(null);
   const [streamState, dispatchStream] = useReducer(streamReducer, initialStreamState);
   const [error, setError] = useState('');
@@ -51,7 +51,12 @@ export function useAppState(accountId?: string) {
     const controller = new AbortController();
     stateRequest.current = controller;
     try {
-      const next = await api<AppState>('/api/state', { signal: controller.signal });
+      // sin hilo en la url el servidor devuelve el más reciente: eso es lo
+      // que queremos al arrancar, cuando todavía no se eligió ninguno
+      const destino = selectedThreadId
+        ? `/api/state?thread=${encodeURIComponent(selectedThreadId)}`
+        : '/api/state';
+      const next = await api<AppState>(destino, { signal: controller.signal });
       if (!active.current || controller.signal.aborted || version !== requestVersion.current)
         return;
       if (retiredThreads.current.has(next.threadId)) return;
@@ -77,7 +82,7 @@ export function useAppState(accountId?: string) {
         if (refreshAfterRequest.current) void refresh();
       }
     }
-  }, [advanceThread]);
+  }, [advanceThread, selectedThreadId]);
 
   const resetConversation = useCallback(
     (expectedThreadId: string) => {

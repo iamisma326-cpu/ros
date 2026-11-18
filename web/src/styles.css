@@ -8,17 +8,13 @@
 @import './components/presentation-places.css';
 @import './components/presentation-chart.css';
 
+/* Geist y Geist Mono para la interfaz, Fraunces para lo que se titula.
+   los woff2 van en public/fonts y pesan 31-80 KB cada uno: subset latino,
+   variables, con los pesos que el diseño usa (400/500/600 y 100-900) */
 @font-face {
   font-family: 'Geist';
   src: url('/fonts/Geist-Variable.woff2') format('woff2');
   font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Geist';
-  src: url('/fonts/Geist-Italic-Variable.woff2') format('woff2');
-  font-style: italic;
   font-weight: 100 900;
   font-display: swap;
 }
@@ -29,10 +25,25 @@
   font-weight: 100 900;
   font-display: swap;
 }
+@font-face {
+  font-family: 'Fraunces';
+  src: url('/fonts/Fraunces-Variable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fraunces';
+  src: url('/fonts/Fraunces-Italic-Variable.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+}
 
 @theme {
   --font-sans: 'Geist', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'Geist Mono', 'SFMono-Regular', Consolas, monospace;
+  --font-serif: 'Fraunces', Georgia, 'Times New Roman', serif;
   --radius-lg: 0.75rem;
 }
 :root {
@@ -2079,4 +2090,267 @@ input[type='range']:disabled {
   font-size: var(--text-control);
   line-height: 1.5;
   text-align: center;
+}
+
+/* ---------------------------------------------------------------------------
+   la barra lateral es un raíl: icono arriba, nombre debajo, 84px.
+   el ancho lo manda --rail-width, así la rejilla del chat y el raíl no se
+   separan nunca.
+--------------------------------------------------------------------------- */
+/* el raíl es una tarjeta más, como en el cuaderno: flota junto al chat */
+.sidebar,
+.sidebar-collapsed .sidebar {
+  width: var(--rail-width);
+  margin: 12px 0 12px 12px;
+  padding: 14px 6px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-sm);
+  gap: 2px;
+}
+.sidebar .sidebar-header {
+  justify-content: center;
+  padding-bottom: 6px;
+}
+.sidebar .brand {
+  height: auto;
+  padding: 0;
+  justify-content: center;
+  gap: 0;
+}
+.sidebar .brand-glyph {
+  width: 38px;
+  height: 38px;
+}
+.sidebar .brand > span:last-child {
+  display: none;
+}
+/* en el chat la marca vive en la tarjeta de conversaciones: repetir el gato
+   dos veces a 200 px de distancia no es una marca, es un descuido */
+.chat-open .sidebar .sidebar-header {
+  display: none;
+}
+.sidebar .nav-link,
+.sidebar-collapsed .nav-link {
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 2px 6px;
+  border-radius: 14px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-align: center;
+}
+.sidebar .nav-link .nav-icon + .nav-label,
+.sidebar-collapsed .nav-link > .nav-label,
+.sidebar :is(.nav-label) {
+  display: block;
+  opacity: 1;
+  font-size: 10px;
+  line-height: 1.2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sidebar .nav-link-active {
+  background: var(--accent-soft);
+}
+.sidebar-bottom {
+  gap: 2px;
+}
+/* el raíl no se colapsa: el borde arrastrable era para una barra de 224px */
+.sidebar-edge {
+  display: none;
+}
+:root[data-desktop='true'] .desktop-toolbar {
+  left: var(--rail-width);
+}
+
+/* --- la rejilla del chat: conversaciones, hilo y margen --- */
+.chat-route {
+  /* el cuaderno es papel con trama: los puntos son el fondo del chat, no de
+     las tarjetas, que van encima */
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    color-mix(in srgb, var(--foreground) 7%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+  display: grid;
+  grid-template-columns: var(--conversations-width) minmax(0, 1fr) var(--margin-width);
+  align-items: stretch;
+  min-height: 0;
+  padding: 12px 12px 12px 2px;
+  box-sizing: border-box;
+}
+.chat-route > .chat-page {
+  min-width: 0;
+  min-height: 0;
+}
+@media (max-width: 1400px) {
+  .chat-route {
+    grid-template-columns: 244px minmax(0, 1fr) 200px;
+  }
+}
+@media (max-width: 1180px) {
+  .chat-route {
+    grid-template-columns: 244px minmax(0, 1fr);
+  }
+}
+@media (max-width: 960px) {
+  .chat-route {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px 8px 8px 0;
+  }
+}
+@media (max-width: 640px) {
+  .chat-route {
+    padding: 0;
+  }
+}
+/* el raíl no centra la navegación: va pegada a la marca, como una lista */
+.sidebar .main-nav {
+  position: static;
+  transform: none;
+  margin-top: 4px;
+  inset-inline: 0;
+}
+.chat-open .sidebar .main-nav {
+  margin-top: 0;
+}
+/* con el margen derecho en su sitio, el aviso de conexión no puede taparlo */
+.chat-open .connection-notice {
+  right: calc(var(--margin-width) + 24px);
+}
+@media (max-width: 1180px) {
+  .chat-open .connection-notice {
+    right: 24px;
+  }
+}
+/* «Habilidades» no cabe en una línea de raíl: se parte, no se corta */
+.sidebar .nav-link .nav-label {
+  white-space: normal;
+  line-height: 1.1;
+  text-overflow: clip;
+  overflow: visible;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------------------
+   conversaciones en pantalla estrecha: la columna se va, el botón la trae.
+   sin esto, en un móvil no habría forma de cambiar de conversación.
+--------------------------------------------------------------------------- */
+.chats-toggle {
+  display: none;
+}
+@media (max-width: 960px) {
+  .chat-route {
+    position: relative;
+  }
+  .chats-toggle {
+    position: absolute;
+    top: 14px;
+    left: 12px;
+    z-index: 6;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 11px 0 9px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
+    background: var(--surface);
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+  }
+  .chats-toggle:hover {
+    color: var(--accent);
+    border-color: var(--accent-border);
+  }
+  /* el botón ocupa el sitio del estado: la cabecera se empuja a su derecha */
+  .chat-head {
+    padding-top: 46px;
+  }
+}
+.chats-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 12px;
+  background: var(--overlay);
+  backdrop-filter: blur(2px);
+}
+.chats-sheet-body {
+  position: relative;
+  display: flex;
+  width: min(340px, calc(100vw - 62px));
+  min-height: 0;
+}
+.chats-sheet .conversations {
+  flex: 1;
+  margin: 0;
+  background: var(--surface);
+  border-color: var(--border);
+  box-shadow: var(--shadow-dialog);
+}
+.chats-sheet-close {
+  position: absolute;
+  top: 12px;
+  right: -44px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+@media (max-width: 960px) {
+  .chats-sheet {
+    display: flex;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   tipografía: lo que se titula va en Fraunces, lo que se usa en Geist.
+   sin esta regla el serif solo aparecería en el chat y la app parecería dos
+   productos distintos según la pantalla.
+--------------------------------------------------------------------------- */
+.page-heading h1,
+.content-page > h1,
+.dialog-title,
+.sheet-title,
+h1.page-title {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.page-heading h1 {
+  font-size: calc(var(--text-title) * 0.95);
+  line-height: 1.1;
+}
+.section-heading h2,
+.page-heading h2 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+/* la pantalla de bienvenida: el saludo es un título, va en serif */
+.welcome h2 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  background: transparent;
+  padding: 0 12px;
 }

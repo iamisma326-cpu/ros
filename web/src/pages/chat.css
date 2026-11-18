@@ -1314,3 +1314,68 @@ button.message-work:is(:hover, :focus-visible) {
   flex-basis: 100%;
   margin: 0;
 }
+
+/* ---------------------------------------------------------------------------
+   la cabecera del chat: nombre de la conversación y estado real.
+   antes no existía porque solo había una conversación; con varias hace falta
+   saber en cuál estás sin mirar la lista.
+--------------------------------------------------------------------------- */
+.chat-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px clamp(24px, 4vw, 64px) 12px;
+  min-width: 0;
+}
+.chat-head-text {
+  min-width: 0;
+}
+.chat-head-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 3px;
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-head-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--sage);
+}
+.chat-head-dot[data-state='off'] {
+  background: var(--muted-foreground);
+}
+.chat-head-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-head .chat-report-action {
+  min-height: 0;
+  padding: 0;
+  flex: none;
+}
+@media (max-width: 640px) {
+  .chat-head {
+    /* 44px de arriba: ahí vive el botón de conversaciones de pantalla estrecha */
+    padding: 44px 16px 8px;
+  }
+  .chat-head-title {
+    font-size: 20px;
+  }
+}

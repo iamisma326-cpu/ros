@@ -887,7 +887,9 @@ func (c *ControladorLateral) CrearProgramacion(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	hilo, err := c.Repo.HiloDeChat(r.Context(), c.dueno(), repositorios.ChatWeb(c.dueno()))
+	// una programacion nueva se cuelga de la conversacion mas reciente: es
+	// donde el dueno la va a buscar cuando el agente la ejecute
+	hilo, err := c.Repo.AsegurarHiloWeb(r.Context(), c.dueno())
 	if err != nil {
 		escribirError(w, http.StatusInternalServerError, "no pude abrir el chat: "+err.Error())
 		return

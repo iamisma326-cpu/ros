@@ -1,5 +1,7 @@
 type UiPreference =
   | 'nod.sidebar'
+  // la conversación abierta: al recargar se vuelve a ella y no a la más nueva
+  | 'nod.thread'
   | 'nod.chat-layout'
   | 'nod.artifact-width'
   | `nod.feedback.discovery.${string}`

@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -57,6 +58,12 @@ type ControladorInterfaz struct {
 // timeout del grupo lo cortaria a los 30 s.
 func (c *ControladorInterfaz) Rutas(r chi.Router) {
 	r.Get("/api/session", c.Sesion)
+	// el indice de conversaciones: la lista, y abrir/renombrar/borrar una
+	r.Get("/api/threads", c.Hilos)
+	r.Post("/api/threads", c.NuevoHilo)
+	r.Patch("/api/threads/{id}", c.RenombrarHilo)
+	r.Delete("/api/threads/{id}", c.BorrarHilo)
+	r.Post("/api/threads/{id}/read", c.LeerHilo)
 	r.Get("/api/state", c.Estado)
 	r.Get("/api/messages", c.Mensajes)
 	r.Get("/api/messages/search", c.BuscarMensajes)
@@ -164,7 +171,14 @@ type preguntaUI struct {
 
 // estadoUI es /api/state: la foto completa de la conversacion.
 type estadoUI struct {
-	ThreadID      string         `json:"threadId"`
+	ThreadID string `json:"threadId"`
+	// ThreadTitle es el nombre de la conversacion abierta. la cabecera del
+	// chat lo pinta; sin el, dos pestañas abiertas en hilos distintos
+	// enseñarian el mismo titulo
+	ThreadTitle string `json:"threadTitle"`
+	// ThreadUnread es lo que llego mientras no se miraba. al abrir el hilo
+	// queda en cero: leer es lo que lo pone a cero
+	ThreadUnread  int            `json:"threadUnread"`
 	Messages      []mensajeUI    `json:"messages"`
 	Turns         []turnoUI      `json:"turns"`
 	Tasks         []any          `json:"tasks"`
@@ -172,14 +186,12 @@ type estadoUI struct {
 	Configuration map[string]any `json:"configuration"`
 }
 
-// conversacion carga el hilo web del dueno y sus mensajes.
-func (c *ControladorInterfaz) conversacion(ctx context.Context) (modelos.Hilo, []mensajeUI, []turnoUI, error) {
-	owner := c.dueno()
-	hilo, err := c.Repo.HiloDeChat(ctx, owner, repositorios.ChatWeb(owner))
-	if err != nil {
-		return modelos.Hilo{}, nil, nil, err
-	}
-
+// conversacionDe carga los mensajes y turnos de un hilo ya resuelto.
+//
+// recibe el hilo y no lo busca: quien llama sabe de que conversacion habla
+// (?thread= o el cuerpo del POST) y buscarlo otra vez aqui abriria el hilo
+// equivocado cuando hay varias conversaciones.
+func (c *ControladorInterfaz) conversacionDe(ctx context.Context, hilo modelos.Hilo) (modelos.Hilo, []mensajeUI, []turnoUI, error) {
 	filas, err := c.Repo.MensajesDelHilo(ctx, hilo.ID, 150)
 	if err != nil {
 		return hilo, nil, nil, err
@@ -434,13 +446,25 @@ func (c *ControladorInterfaz) Sesion(w http.ResponseWriter, r *http.Request) {
 
 // Estado sirve GET /api/state.
 func (c *ControladorInterfaz) Estado(w http.ResponseWriter, r *http.Request) {
-	hilo, mensajes, turnos, err := c.conversacion(r.Context())
+	hilo, err := c.hiloObjetivo(r.Context(), r)
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude abrir la conversacion: "+err.Error())
+		return
+	}
+	_, mensajes, turnos, err := c.conversacionDe(r.Context(), hilo)
 	if err != nil {
 		escribirError(w, http.StatusInternalServerError, "no pude leer la conversacion: "+err.Error())
 		return
 	}
+	// abrir la conversacion es leerla: el cursor se pone aqui y no en un
+	// endpoint aparte para que no pueda olvidarse nadie
+	if _, err := c.Repo.MarcarHiloLeido(r.Context(), c.dueno(), hilo.UUID.String()); err != nil {
+		slog.Warn("no pude marcar el hilo como leido", "hilo", hilo.UUID, "error", err)
+	}
 	escribirJSON(w, http.StatusOK, estadoUI{
 		ThreadID:      hilo.UUID.String(),
+		ThreadTitle:   tituloVisible(hilo.Titulo),
+		ThreadUnread:  0,
 		Messages:      mensajes,
 		Turns:         turnos,
 		Tasks:         []any{},
@@ -451,7 +475,12 @@ func (c *ControladorInterfaz) Estado(w http.ResponseWriter, r *http.Request) {
 
 // Mensajes sirve GET /api/messages (paginacion hacia atras).
 func (c *ControladorInterfaz) Mensajes(w http.ResponseWriter, r *http.Request) {
-	_, mensajes, _, err := c.conversacion(r.Context())
+	hilo, err := c.hiloObjetivo(r.Context(), r)
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude abrir la conversacion: "+err.Error())
+		return
+	}
+	_, mensajes, _, err := c.conversacionDe(r.Context(), hilo)
 	if err != nil {
 		escribirError(w, http.StatusInternalServerError, "no pude leer los mensajes: "+err.Error())
 		return
@@ -484,6 +513,7 @@ func (c *ControladorInterfaz) Enviar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c.registrarMensajeDelDueno(w, r, registroEntrante{
+		ThreadID:        in.ThreadID,
 		Texto:           in.Text,
 		ClientMessageID: in.ClientMessageID,
 		QuestionAnswer:  in.QuestionAnswer,
@@ -493,6 +523,9 @@ func (c *ControladorInterfaz) Enviar(w http.ResponseWriter, r *http.Request) {
 
 // registroEntrante es lo que comparten el mensaje escrito y la nota de voz.
 type registroEntrante struct {
+	// ThreadID es la conversacion a la que va el mensaje. vacio = la mas
+	// reciente, para que un POST a mano siga funcionando
+	ThreadID        string
 	Texto           string
 	ClientMessageID string
 	QuestionAnswer  *struct {
@@ -514,7 +547,7 @@ func (c *ControladorInterfaz) registrarMensajeDelDueno(w http.ResponseWriter, r 
 
 	ctx := r.Context()
 	owner := c.dueno()
-	hilo, err := c.Repo.HiloDeChat(ctx, owner, repositorios.ChatWeb(owner))
+	hilo, err := c.hiloPedido(ctx, in.ThreadID)
 	if err != nil {
 		escribirError(w, http.StatusInternalServerError, "no pude abrir el hilo: "+err.Error())
 		return
@@ -542,6 +575,18 @@ func (c *ControladorInterfaz) registrarMensajeDelDueno(w http.ResponseWriter, r 
 	if err != nil {
 		escribirError(w, http.StatusInternalServerError, "no pude guardar el mensaje: "+err.Error())
 		return
+	}
+
+	// el primer mensaje bautiza la conversacion y cada uno la sube al
+	// principio de la lista: el indice ordena por lo ultimo que paso
+	if err := c.Repo.TitularSiFalta(ctx, hilo.ID, texto); err != nil {
+		slog.Warn("no pude poner titulo al hilo", "hilo", hilo.ID, "error", err)
+	}
+	if err := c.Repo.TocarHilo(ctx, hilo.ID); err != nil {
+		slog.Warn("no pude tocar el hilo", "hilo", hilo.ID, "error", err)
+	}
+	if _, err := c.Repo.MarcarHiloLeido(ctx, owner, hilo.UUID.String()); err != nil {
+		slog.Warn("no pude marcar el hilo como leido", "hilo", hilo.UUID, "error", err)
 	}
 
 	// los adjuntos se enlazan despues de guardar el mensaje: primero tiene que
@@ -596,8 +641,7 @@ func (c *ControladorInterfaz) registrarMensajeDelDueno(w http.ResponseWriter, r 
 
 // Detener sirve POST /api/thread/stop.
 func (c *ControladorInterfaz) Detener(w http.ResponseWriter, r *http.Request) {
-	owner := c.dueno()
-	hilo, err := c.Repo.HiloDeChat(r.Context(), owner, repositorios.ChatWeb(owner))
+	hilo, err := c.hiloObjetivo(r.Context(), r)
 	if err != nil {
 		escribirError(w, http.StatusInternalServerError, "no pude abrir el hilo: "+err.Error())
 		return
