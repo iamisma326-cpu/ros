@@ -30,6 +30,7 @@ import { readUiPreference, writeUiPreference } from './lib/ui-preferences';
 import type { AccountPreferences, AccountUpdate, SessionResponse } from './shared/account';
 import type { useSession } from './hooks/use-session';
 import { Privacy } from './pages/privacy';
+import { Landing } from './pages/landing';
 import { Onboarding } from './pages/onboarding';
 import { AccountSettings, isSettingsPage, settingsSections } from './components/account-settings';
 import { capturePageview } from './lib/analytics';
@@ -864,6 +865,10 @@ export function App({ sessionState }: { sessionState: ReturnType<typeof useSessi
   useEffect(() => {
     return subscribeNavigation(() => setPath(window.location.pathname));
   }, []);
+  useEffect(() => {
+    if (path === '/app' && !sessionState.loading && sessionState.session?.user)
+      replaceNavigation('/');
+  }, [path, sessionState.loading, sessionState.session?.user?.id]);
   useEffect(
     () =>
       onFeedbackRequested(() => {
@@ -879,6 +884,12 @@ export function App({ sessionState }: { sessionState: ReturnType<typeof useSessi
         <SetupProgress title="Actualizando Rous ✨…" description="Rous ✨ se abre de nuevo cuando termina." />
       ) : /^\/privacy\/?$/.test(path) ? (
         <Privacy />
+      ) : path === '/app' && sessionState.loading ? (
+        <SetupProgress title="Abriendo Rous ✨…" />
+      ) : path === '/app' && !sessionState.session?.user ? (
+        <ServerAccess onConnected={sessionState.refresh} />
+      ) : path === '/' && !sessionState.loading && !sessionState.session?.user ? (
+        <Landing />
       ) : (
         <AccountApp
           sessionState={sessionState}
