@@ -31,6 +31,7 @@ import type { AccountPreferences, AccountUpdate, SessionResponse } from './share
 import type { useSession } from './hooks/use-session';
 import { Privacy } from './pages/privacy';
 import { Landing } from './pages/landing';
+import { LandingBoot } from './pages/landing-boot';
 import { Onboarding } from './pages/onboarding';
 import { AccountSettings, isSettingsPage, settingsSections } from './components/account-settings';
 import { capturePageview } from './lib/analytics';
@@ -907,6 +908,10 @@ export function App({ sessionState }: { sessionState: ReturnType<typeof useSessi
         !sessionState.error &&
         sessionState.resolution === 'anonymous' ? (
         <ServerAccess onConnected={sessionState.refresh} />
+      ) : path === '/' &&
+        sessionState.loading &&
+        sessionState.resolution === 'unknown' ? (
+        <LandingBoot />
       ) : path === '/' &&
         !sessionState.session?.user &&
         !sessionState.error &&
