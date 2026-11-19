@@ -10,7 +10,13 @@ interface SessionSnapshot {
   locked: boolean;
   error: string;
   epoch: number;
+  // ultima respuesta de verdad del servidor: 'unknown' mientras no la haya.
+  // la portada y la pantalla del token solo se pintan con 'anonymous': son
+  // pantallas de «no hay sesion», no de «todavia no se sabe».
+  resolution: SessionResolution;
 }
+
+type SessionResolution = 'unknown' | 'anonymous' | 'authenticated';
 
 type SessionRequest = <T>(path: string, options?: RequestInit) => Promise<T>;
 
@@ -51,6 +57,7 @@ function createSessionStore(
     locked: false,
     error: '',
     epoch: 0,
+    resolution: 'unknown',
   };
   const listeners = new Set<() => void>();
   let version = 0;
@@ -88,6 +95,7 @@ function createSessionStore(
       error: '',
       mutating: Boolean(mutation),
       epoch: snapshot.epoch + Number(changed),
+      resolution: session.user ? 'authenticated' : 'anonymous',
     });
   }
   // un fallo de red no es una sesion cerrada. mientras no se sepa si hay
@@ -99,7 +107,7 @@ function createSessionStore(
     if (retryTimer !== undefined) clearTimeout(retryTimer);
     retryTimer = undefined;
   }
-  function invalidate(error = '', locked = false) {
+  function invalidate(error = '', locked = false, resolution?: SessionResolution) {
     cancelRetry();
     version++;
     read?.abort();
@@ -123,6 +131,7 @@ function createSessionStore(
       locked,
       error,
       epoch: snapshot.epoch + 1,
+      ...(resolution && { resolution }),
     });
   }
   function revokeUsageData(owner = snapshot.session?.user?.id, local = true) {
@@ -177,7 +186,7 @@ function createSessionStore(
       if (controller.signal.aborted || current !== version) return false;
       if (cause instanceof ApiError && cause.status === 401) {
         retryAttempt = 0;
-        invalidate('', true);
+        invalidate('', true, 'anonymous');
       } else if (snapshot.session?.user) {
         // ya hay sesion abierta: el fallo se anota, pero no se echa al dueno
         publish({ loading: false, error: errorMessage(cause) });
@@ -254,7 +263,7 @@ function createSessionStore(
     } catch (cause) {
       throw new Error(errorMessage(cause));
     }
-    invalidate();
+    invalidate('', false, 'anonymous');
   }
   return {
     subscribe(listener: () => void) {

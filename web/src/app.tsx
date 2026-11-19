@@ -823,7 +823,10 @@ function AccountApp({
       setPath(next);
     }
   }, [sessionState.loading, session?.user?.id, session?.settings?.onboardingCompleted, path]);
-  if (sessionState.locked)
+  // la pantalla del token es de «no hay sesion», no de «todavia no se sabe»:
+  // con locked solo alcanzaba para que apareciera un segundo encima de la
+  // portada cada vez que un re-chequeo de sesion estaba en vuelo
+  if (sessionState.locked && sessionState.resolution === 'anonymous')
     if (!desktopSettingsAvailable()) return <ServerAccess onConnected={sessionState.refresh} />;
     else
       return (
@@ -897,12 +900,15 @@ export function App({ sessionState }: { sessionState: ReturnType<typeof useSessi
         <Privacy />
       ) : path === '/app' && sessionState.loading ? (
         <SetupProgress title="Abriendo Rous ✨…" />
-      ) : path === '/app' && !sessionState.session?.user && !sessionState.error ? (
+      ) : path === '/app' &&
+        !sessionState.session?.user &&
+        !sessionState.error &&
+        sessionState.resolution === 'anonymous' ? (
         <ServerAccess onConnected={sessionState.refresh} />
       ) : path === '/' &&
-        !sessionState.loading &&
         !sessionState.session?.user &&
-        !sessionState.error ? (
+        !sessionState.error &&
+        sessionState.resolution === 'anonymous' ? (
         <Landing />
       ) : (
         <AccountApp
