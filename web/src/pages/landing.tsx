@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { BrandMark } from '../components/brand';
+import { navigate } from '../lib/navigation';
 import './landing.css';
 
 const capabilities = [
@@ -129,9 +130,28 @@ export function Landing() {
     window.addEventListener('keydown', close);
     return () => window.removeEventListener('keydown', close);
   }, [menuOpen]);
+  // los enlaces a la app se siguen con el router: abrirlos como enlace normal
+  // recarga la pagina entera y deja un fotograma en blanco antes de la pantalla
+  // del token, que es justo lo que hace que aparezca "de la nada"
+  function seguirEnlace(event: MouseEvent<HTMLElement>) {
+    const enlace =
+      event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
+    if (!enlace || event.defaultPrevented) return;
+    // ctrl/cmd/clic central y target=_blank siguen siendo cosa del navegador
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (enlace.target && enlace.target !== '_self') return;
+    if (enlace.hasAttribute('download')) return;
+    const url = new URL(enlace.href);
+    if (url.origin !== window.location.origin) return;
+    // las anclas (#dos-formas) las mueve el navegador: son scroll, no ruta
+    if (url.hash && url.pathname === window.location.pathname) return;
+    event.preventDefault();
+    setMenuOpen(false);
+    navigate(url.pathname + url.search);
+  }
 
   return (
-    <main className="rous-landing">
+    <main className="rous-landing" onClick={seguirEnlace}>
       <a className="landing-skip" href="#contenido">Saltar al contenido</a>
       <header className="landing-header">
         <a href="/" className="landing-logo" aria-label="Rous ✨, inicio"><BrandMark /><span>Rous <b>✨</b></span></a>
