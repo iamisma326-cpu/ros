@@ -2043,16 +2043,45 @@ input[type='range']:disabled {
 }
 
 .server-access-page {
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   min-height: 100dvh;
-  padding: 48px 24px;
+  padding: 20px 24px 48px;
+}
+
+/* salir de esta pantalla es una salida discreta, no una segunda accion:
+   la accion principal sigue siendo conectar */
+.server-access-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0 12px 0 8px;
+  border-radius: 8px;
+  color: var(--muted-foreground);
+  font-size: var(--text-control);
+  line-height: 1;
+  transition:
+    color 120ms ease,
+    background-color 120ms ease;
+}
+
+.server-access-back:hover {
+  background: var(--hover);
+  color: var(--foreground);
+}
+
+.server-access-back:active {
+  background: var(--control-active);
 }
 
 .server-access {
   display: grid;
   gap: 24px;
   width: min(100%, 400px);
+  margin: auto;
   text-align: left;
 }
 

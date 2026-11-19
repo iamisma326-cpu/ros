@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { apiResponse } from '../lib/api';
+import { navigate } from '../lib/navigation';
 import { RousGlyph } from './motion';
+import { ArrowLeft } from './icons';
 import { Button, Field, Input, Notice } from './ui';
 
 export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> }) {
@@ -36,6 +38,21 @@ export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> 
   }
   return (
     <main className="server-access-page">
+      <a
+        className="server-access-back"
+        href="/"
+        onClick={(event) => {
+          // deja pasar ctrl+clic, cmd+clic y el boton central: abrir la portada
+          // en otra pestaña es una salida legitima
+          if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+            return;
+          event.preventDefault();
+          navigate('/');
+        }}
+      >
+        <ArrowLeft size={16} aria-hidden="true" />
+        Volver a la portada
+      </a>
       <form
         className="server-access"
         aria-labelledby="server-access-title"
