@@ -399,22 +399,6 @@
   [data-reveal] { opacity: 1; transform: none; }
 }
 
-/* La demo usa capturas locales de pantallas reales, sin estados simulados. */
-.landing-preview-real { width: min(100%, 940px); overflow: hidden; border: 1px solid rgba(255,255,255,.12); border-radius: 18px; background: #171411; box-shadow: 0 30px 90px rgba(0,0,0,.5); transform: none; }
-.landing-preview-real:hover { transform: translateY(-3px); }
-.preview-real-image { display: block; width: 100%; height: auto; aspect-ratio: 1440 / 1000; object-fit: cover; object-position: top center; }
-.preview-real-caption { display: flex; min-height: 42px; align-items: center; justify-content: space-between; gap: 16px; padding: 0 18px; border-top: 1px solid rgba(255,255,255,.08); color: #aaa39a; font-size: 10px; letter-spacing: .04em; }
-.preview-real-caption > span { display: inline-flex; align-items: center; gap: 8px; }
-.preview-real-caption > span i { width: 7px; height: 7px; border-radius: 50%; background: #a9c58c; }
-.preview-real-controls { display: flex; gap: 8px; }
-.preview-real-controls button { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 50%; background: #5f5a54; cursor: pointer; }
-.preview-real-controls button[aria-pressed='true'] { background: #e9b277; box-shadow: 0 0 0 3px rgba(233,178,119,.16); }
-.preview-real-controls button:focus-visible { outline: 2px solid #f2b76c; outline-offset: 4px; }
-@media (max-width: 680px) {
-  .landing-preview-real { width: 100%; border-radius: 12px; }
-  .preview-real-caption { min-height: 38px; padding-inline: 12px; font-size: 9px; }
-}
-
 /* MONO AI-inspired presentation: true black, neutral glassy controls, restrained colored accents. */
 .rous-landing { --land-bg: #000; --land-bg-soft: #0e0e0e; --land-panel: #1a1a1a; --land-ink: #fafafa; --land-muted: rgba(255,255,255,.76); --land-line: rgba(255,255,255,.14); --land-lime: #fafafa; }
 .landing-header { height: 72px; border-bottom: 0; }

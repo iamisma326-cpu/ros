@@ -53,25 +53,46 @@ function Arrow({ diagonal = false }: { diagonal?: boolean }) {
   return <span aria-hidden="true">{diagonal ? '↗' : '→'}</span>;
 }
 
-const previewScreenshots = [
-  { src: '/images/rous-agenda.png', alt: 'Agenda real de Rous con tres tareas pendientes' },
-  { src: '/images/rous-apps.png', alt: 'Catálogo real de apps disponibles para conectar en Rous' },
-];
-
+// La demo va dibujada con HTML y CSS, no con capturas: una imagen de la app
+// arrastra lo que había en pantalla al capturarla (avisos de reconexión,
+// estados vacíos) y eso en la portada se lee como que el producto falla.
 function ChatPreview() {
-  const [index, setIndex] = useState(0);
-  const screenshot = previewScreenshots[index];
   return (
-    <figure className="landing-preview landing-preview-real" aria-label="Capturas reales de Rous">
-      <img className="preview-real-image" src={screenshot.src} alt={screenshot.alt} />
-      <figcaption className="preview-real-caption">
-        <span><i aria-hidden="true" /> Captura real · {index === 0 ? 'Agenda' : 'Apps'}</span>
-        <div className="preview-real-controls" aria-label="Elegir captura">
-          {previewScreenshots.map((item, itemIndex) => (
-            <button key={item.src} type="button" aria-label={`Mostrar ${itemIndex === 0 ? 'Agenda' : 'Apps'}`} aria-pressed={index === itemIndex} onClick={() => setIndex(itemIndex)} />
-          ))}
+    <figure className="landing-preview" aria-label="Cómo se ve una conversación con Rous">
+      <div className="preview-topbar">
+        <span className="preview-brand"><BrandMark /><span>Rous <b>✨</b></span></span>
+        <span className="preview-window-controls" aria-hidden="true"><i /><i /><i /></span>
+      </div>
+      <div className="preview-body">
+        <div className="preview-rail" aria-hidden="true">
+          <span className="preview-rail-active">✳</span>
+          <span>☰</span>
+          <span>✓</span>
+          <span>↗</span>
+          <span className="preview-rail-bottom">☺</span>
         </div>
-      </figcaption>
+        <div className="preview-thread">
+          <div className="preview-thread-head"><span>Hoy</span><span className="preview-online"><i /> en línea</span></div>
+          <p className="preview-day">HOY</p>
+          <p className="preview-message">Mañana tengo la reunión con el cliente y no he preparado nada.</p>
+          <div className="preview-reply">
+            <span className="preview-reply-brand"><BrandMark /><span>Rous <b>✨</b></span></span>
+            <p>Te ordeno el arranque: los tres puntos que hay que cerrar y, después, el correo con la propuesta.</p>
+            <div className="preview-draft">Asunto: Propuesta — alcance y próximos pasos.</div>
+          </div>
+          <div className="preview-task">
+            <span className="preview-check">✓</span>
+            <span><strong>Preparar la reunión</strong><small>mañana · 9:00</small></span>
+            <span className="preview-task-arrow">↗</span>
+          </div>
+          <div className="preview-composer"><span>Escríbele a Rous…</span><span className="preview-send">↑</span></div>
+        </div>
+        <div className="preview-margin" aria-hidden="true">
+          <p className="preview-margin-label">HOY</p>
+          <div className="preview-note"><small>AGENDA</small><strong>Reunión cliente</strong><span>9:00 · pendiente</span></div>
+          <p className="preview-memory"><span className="preview-memory-dot" />Memoria: prefiere respuestas cortas y un paso a la vez.</p>
+        </div>
+      </div>
     </figure>
   );
 }
