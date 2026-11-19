@@ -450,6 +450,7 @@ function AuthenticatedApp({
   session,
   saving,
   onAccountUpdate,
+  onLogout,
   feedbackRequest,
   onFeedbackHandled,
 }: {
@@ -457,6 +458,7 @@ function AuthenticatedApp({
   session: SessionResponse;
   saving: boolean;
   onAccountUpdate(change: AccountUpdate): Promise<void>;
+  onLogout(): Promise<void>;
   feedbackRequest: number;
   onFeedbackHandled(): void;
 }) {
@@ -651,6 +653,14 @@ function AuthenticatedApp({
     onTheme: (theme) => onAccountUpdate({ theme }),
     onUsageData: (usageData) => onAccountUpdate({ usageData }),
     onTraces: (traces) => onAccountUpdate({ traces }),
+    // cerrar sesion cierra el candado del servidor, limpia lo que habia en el
+    // navegador y lleva a la pantalla del token; en otras pestanas abiertas el
+    // aviso de sesion cambiada las devuelve a esa misma pantalla
+    onLogout: async () => {
+      await onLogout();
+      window.dispatchEvent(new CustomEvent('ros:session-changed'));
+      navigate('/app');
+    },
   };
   const allowed = path !== '/browser' || session.capabilities.developer;
   return (
@@ -839,6 +849,7 @@ function AccountApp({
       session={session}
       saving={sessionState.mutating}
       onAccountUpdate={sessionState.update}
+      onLogout={sessionState.logout}
       feedbackRequest={feedbackRequest}
       onFeedbackHandled={onFeedbackHandled}
     />

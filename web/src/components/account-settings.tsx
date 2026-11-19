@@ -7,6 +7,7 @@ import {
   Ellipsis,
   KeyRound,
   Mic,
+  Power,
   Settings,
   ShieldCheck,
 } from './icons';
@@ -46,6 +47,7 @@ const sectionNames: Record<string, string> = {
   voice: 'Voz y audio',
   memory: 'Memoria',
   privacy: 'Privacidad y datos',
+  session: 'Sesión',
 };
 
 export const settingsSections = [
@@ -55,6 +57,7 @@ export const settingsSections = [
   { id: 'voice', label: 'Voice & audio', path: '/settings/voice', icon: Mic },
   { id: 'memory', label: 'Memory', path: '/settings/memory', icon: Brain },
   { id: 'privacy', label: 'Privacy & data', path: '/settings/privacy', icon: ShieldCheck },
+  { id: 'session', label: 'Session', path: '/settings/session', icon: Power },
 ] as const;
 
 export function isSettingsPage(path: string) {
@@ -93,6 +96,8 @@ export function AccountSettings({
   const [error, setError] = useState('');
   const [privacyError, setPrivacyError] = useState('');
   const [removing, setRemoving] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [sessionError, setSessionError] = useState('');
   const content = useRef<HTMLDivElement>(null);
   const jumped = useRef<{ target: string; top: number } | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -274,7 +279,7 @@ export function AccountSettings({
       return heading && heading.getBoundingClientRect().top <= top + 108;
     });
     const atEnd = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop < 4;
-    setSection(atEnd ? 'privacy' : (reached.at(-1)?.id ?? 'general'));
+    setSection(atEnd ? (settingsSections.at(-1)?.id ?? 'general') : (reached.at(-1)?.id ?? 'general'));
   }
   async function saveAll(leave: boolean) {
     if (current.current.busy) return;
@@ -554,6 +559,42 @@ export function AccountSettings({
                       </section>
                     )}
                     {privacyError && <Notice>{privacyError}</Notice>}
+                  </section>
+                  <section
+                    className="settings-category settings-session"
+                    aria-labelledby={`${id}-session`}
+                  >
+                    <h2 id={`${id}-session`} tabIndex={-1}>
+                      Sesión
+                    </h2>
+                    <section className="account-region">
+                      <div className="account-preference-row">
+                        <span>Cerrar sesión</span>
+                        <Button
+                          variant="outline"
+                          disabled={busy || loggingOut}
+                          onClick={() =>
+                            requestExit(() => {
+                              setSessionError('');
+                              setLoggingOut(true);
+                              void account.onLogout().catch((cause) => {
+                                if (!active.current) return;
+                                setSessionError(errorMessage(cause));
+                                setLoggingOut(false);
+                              });
+                            })
+                          }
+                        >
+                          <Power size={16} />
+                          {loggingOut ? 'Cerrando…' : 'Cerrar sesión'}
+                        </Button>
+                      </div>
+                      <p className="field-hint">
+                        Vuelves a la pantalla del token de acceso. Tus conversaciones, archivos y
+                        apps conectadas siguen guardadas en tu espacio.
+                      </p>
+                    </section>
+                    {sessionError && <Notice>{sessionError}</Notice>}
                   </section>
                 </div>
               </div>

@@ -207,6 +207,19 @@ function createSessionStore(
       }
     }
   }
+  // logout cierra la sesion de verdad: primero el servidor borra la cookie y
+  // solo despues se limpia lo que hay en el navegador. si la peticion falla no
+  // se toca nada, porque una sesion limpiada solo en el cliente vuelve entera
+  // al recargar y el dueno cree que ya salio.
+  async function logout() {
+    if (mutation) throw new Error('Espera a que terminen de guardarse tus cambios.');
+    try {
+      await request('/api/logout', { method: 'POST', cache: 'no-store' });
+    } catch (cause) {
+      throw new Error(errorMessage(cause));
+    }
+    invalidate();
+  }
   return {
     subscribe(listener: () => void) {
       listeners.add(listener);
@@ -218,6 +231,7 @@ function createSessionStore(
     refresh,
     revokeUsageData,
     update,
+    logout,
     invalidate,
   };
 }

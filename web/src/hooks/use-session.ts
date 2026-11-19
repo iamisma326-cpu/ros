@@ -43,6 +43,7 @@ export function useSession() {
   return {
     ...state,
     refresh: sessionStore.refresh,
+    logout: sessionStore.logout,
     update: async (...args: Parameters<typeof sessionStore.update>) => {
       const owner = sessionStore.getSnapshot().session?.user?.id;
       if (owner && args[0].usageData === false) {

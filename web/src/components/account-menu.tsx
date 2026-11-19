@@ -1,7 +1,13 @@
 import type { AccountTheme, AccountUser } from '../shared/account';
 
 export type AccountTab =
-  'General' | 'Notifications' | 'Models' | 'Voice & audio' | 'Memory' | 'Privacy & data';
+  | 'General'
+  | 'Notifications'
+  | 'Models'
+  | 'Voice & audio'
+  | 'Memory'
+  | 'Privacy & data'
+  | 'Session';
 export interface AccountControls {
   user: AccountUser;
   theme: AccountTheme;
@@ -12,4 +18,6 @@ export interface AccountControls {
   onTheme(theme: AccountTheme): Promise<void>;
   onUsageData(usageData: boolean): Promise<void>;
   onTraces(traces: boolean): Promise<void>;
+  // cierra la sesion del servidor y deja al dueno en la pantalla del token
+  onLogout(): Promise<void>;
 }
