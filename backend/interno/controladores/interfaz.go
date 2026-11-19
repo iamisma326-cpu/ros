@@ -62,6 +62,7 @@ func (c *ControladorInterfaz) Rutas(r chi.Router) {
 	c.RegistrarModelos(r)
 	r.Get("/api/trust/export", c.TrustExport)
 	r.Put("/api/trust/limit", c.TrustLimit)
+	r.Post("/api/logout", c.CerrarSesion)
 }
 
 func (c *ControladorInterfaz) RutasPublicas(r chi.Router) {
@@ -261,8 +262,11 @@ func (c *ControladorInterfaz) Acceso(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
-func (c *ControladorInterfaz) ponerCookie(w http.ResponseWriter, r *http.Request) {
-	http.SetCookie(w, &http.Cookie{
+// cookieDeSesion junta los atributos de la cookie de acceso. ponerla y borrarla
+// tienen que usar los mismos: una cookie borrada con otro path, otro dominio o
+// sin Secure se queda viva en el navegador y la sesion no se cierra de verdad.
+func (c *ControladorInterfaz) cookieDeSesion(r *http.Request) *http.Cookie {
+	return &http.Cookie{
 		Name:     "ros_token",
 		Value:    c.Token,
 		Path:     "/",
@@ -270,7 +274,27 @@ func (c *ControladorInterfaz) ponerCookie(w http.ResponseWriter, r *http.Request
 		MaxAge:   30 * 24 * 60 * 60,
 		Secure:   r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https"),
 		SameSite: http.SameSiteLaxMode,
-	})
+	}
+}
+
+func (c *ControladorInterfaz) ponerCookie(w http.ResponseWriter, r *http.Request) {
+	http.SetCookie(w, c.cookieDeSesion(r))
+}
+
+func (c *ControladorInterfaz) borrarCookie(w http.ResponseWriter, r *http.Request) {
+	cookie := c.cookieDeSesion(r)
+	cookie.Value = ""
+	cookie.MaxAge = -1
+	cookie.Expires = time.Unix(1, 0)
+	http.SetCookie(w, cookie)
+}
+
+// CerrarSesion borra la cookie de acceso. Vive entre las rutas protegidas a
+// proposito: solo una sesion abierta puede cerrarse, asi una pagina ajena no
+// puede sacar al dueno de su propio Rous con un POST cruzado.
+func (c *ControladorInterfaz) CerrarSesion(w http.ResponseWriter, r *http.Request) {
+	c.borrarCookie(w, r)
+	escribirJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
 func (c *ControladorInterfaz) configuracionUI(ctx context.Context) map[string]any {
