@@ -31,7 +31,7 @@ import type { AccountPreferences, AccountUpdate, SessionResponse } from './share
 import type { useSession } from './hooks/use-session';
 import { Privacy } from './pages/privacy';
 import { Landing } from './pages/landing';
-import { LandingBoot } from './pages/landing-boot';
+import { RousBoot } from './components/rous-boot';
 import { Onboarding } from './pages/onboarding';
 import { AccountSettings, isSettingsPage, settingsSections } from './components/account-settings';
 import { capturePageview } from './lib/analytics';
@@ -835,7 +835,8 @@ function AccountApp({
           <p>Abrir Rous ✨ en la app de escritorio.</p>
         </main>
       );
-  if (sessionState.loading) return <SetupProgress title="Abriendo Rous ✨…" />;
+  if (sessionState.loading)
+    return <RousBoot label={sessionState.signingOut ? 'Cerrando sesión…' : 'Abriendo Rous ✨…'} />;
   if (!session?.user || !session.settings)
     return (
       <main className="initial-loading">
@@ -902,7 +903,7 @@ export function App({ sessionState }: { sessionState: ReturnType<typeof useSessi
       ) : path === '/app' &&
         sessionState.loading &&
         sessionState.resolution === 'unknown' ? (
-        <SetupProgress title="Abriendo Rous ✨…" />
+        <RousBoot />
       ) : path === '/app' &&
         !sessionState.session?.user &&
         !sessionState.error &&
@@ -911,7 +912,7 @@ export function App({ sessionState }: { sessionState: ReturnType<typeof useSessi
       ) : path === '/' &&
         sessionState.loading &&
         sessionState.resolution === 'unknown' ? (
-        <LandingBoot />
+        <RousBoot />
       ) : path === '/' &&
         !sessionState.session?.user &&
         !sessionState.error &&

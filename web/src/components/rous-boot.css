@@ -1,6 +1,7 @@
-/* Entrada de la portada: negro del landing, el gato en órbita y una línea que
-   corre. Solo se mueve transform/opacity; nada que recalcule layout por frame. */
-.landing-boot {
+/* Entrada y salida de Rous: negro del landing, el gato en órbita y una línea
+   que corre. Solo se mueve transform/opacity; nada que recalcule layout por
+   frame. */
+.rous-boot {
   --intro-ink: #fafafa;
   --intro-accent: #f2b76c;
   position: relative;
@@ -16,7 +17,7 @@
   user-select: none;
 }
 
-.landing-boot > * {
+.rous-boot > * {
   opacity: 0;
   transform: translateY(8px);
   transition:
@@ -24,12 +25,12 @@
     transform 520ms cubic-bezier(.2, .8, .2, 1);
 }
 
-.landing-boot[data-ready='true'] > * {
+.rous-boot[data-ready='true'] > * {
   opacity: 1;
   transform: none;
 }
 
-.landing-boot-stage {
+.rous-boot-stage {
   position: relative;
   display: grid;
   width: 184px;
@@ -37,7 +38,7 @@
   place-items: center;
 }
 
-.landing-boot-glow {
+.rous-boot-glow {
   position: absolute;
   width: 158px;
   height: 158px;
@@ -46,15 +47,15 @@
   animation: boot-breathe 4.2s ease-in-out infinite;
 }
 
-.landing-boot-orbit {
+.rous-boot-orbit {
   position: absolute;
   inset: 0;
   border: 1px solid rgba(255, 255, 255, .07);
   border-radius: 50%;
 }
 
-.landing-boot-orbit::before,
-.landing-boot-orbit::after {
+.rous-boot-orbit::before,
+.rous-boot-orbit::after {
   position: absolute;
   border: 1px solid transparent;
   border-radius: 50%;
@@ -62,21 +63,21 @@
 }
 
 /* el arco que da la señal de «trabajando» */
-.landing-boot-orbit::before {
+.rous-boot-orbit::before {
   inset: -1px;
   border-top-color: rgba(242, 183, 108, .9);
   border-right-color: rgba(242, 183, 108, .18);
   animation: boot-spin 2.4s linear infinite;
 }
 
-.landing-boot-orbit::after {
+.rous-boot-orbit::after {
   inset: 13px;
   border-style: dotted;
   border-color: rgba(255, 255, 255, .13);
   animation: boot-drift 26s linear infinite reverse;
 }
 
-.landing-boot-cat {
+.rous-boot-cat {
   display: block;
   width: 88px;
   height: 88px;
@@ -84,14 +85,14 @@
   filter: drop-shadow(0 12px 26px rgba(246, 201, 212, .22));
 }
 
-.landing-boot-cat svg {
+.rous-boot-cat svg {
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
 }
 
-.landing-boot-word {
+.rous-boot-word {
   font-family: var(--font-serif, 'Fraunces', Georgia, serif);
   font-size: 34px;
   font-weight: 620;
@@ -99,14 +100,14 @@
   line-height: 1;
 }
 
-.landing-boot-word b {
+.rous-boot-word b {
   color: var(--intro-accent);
   font-family: var(--font-sans, Arial, sans-serif);
   font-size: .58em;
   vertical-align: 5px;
 }
 
-.landing-boot-line {
+.rous-boot-line {
   position: relative;
   width: 118px;
   height: 2px;
@@ -115,7 +116,7 @@
   background: rgba(255, 255, 255, .14);
 }
 
-.landing-boot-line::after {
+.rous-boot-line::after {
   position: absolute;
   inset: 0;
   width: 42%;
@@ -167,46 +168,46 @@
 }
 
 @media (max-width: 480px) {
-  .landing-boot {
+  .rous-boot {
     gap: 12px;
   }
-  .landing-boot-stage {
+  .rous-boot-stage {
     width: 150px;
     height: 150px;
   }
-  .landing-boot-glow {
+  .rous-boot-glow {
     width: 132px;
     height: 132px;
   }
-  .landing-boot-cat {
+  .rous-boot-cat {
     width: 72px;
     height: 72px;
   }
-  .landing-boot-word {
+  .rous-boot-word {
     font-size: 28px;
   }
-  .landing-boot-line {
+  .rous-boot-line {
     width: 100px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .landing-boot > * {
+  .rous-boot > * {
     opacity: 1;
     transform: none;
     transition: none;
   }
-  .landing-boot-glow,
-  .landing-boot-cat,
-  .landing-boot-orbit::before,
-  .landing-boot-orbit::after,
-  .landing-boot-line::after {
+  .rous-boot-glow,
+  .rous-boot-cat,
+  .rous-boot-orbit::before,
+  .rous-boot-orbit::after,
+  .rous-boot-line::after {
     animation: none;
   }
-  .landing-boot-orbit::before {
+  .rous-boot-orbit::before {
     border-top-color: rgba(242, 183, 108, .55);
   }
-  .landing-boot-line::after {
+  .rous-boot-line::after {
     width: 100%;
     background: rgba(255, 255, 255, .24);
   }

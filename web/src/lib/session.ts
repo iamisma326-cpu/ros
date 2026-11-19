@@ -14,6 +14,8 @@ interface SessionSnapshot {
   // la portada y la pantalla del token solo se pintan con 'anonymous': son
   // pantallas de «no hay sesion», no de «todavia no se sabe».
   resolution: SessionResolution;
+  // la espera es la despedida del cierre de sesion, no una carga.
+  signingOut: boolean;
 }
 
 type SessionResolution = 'unknown' | 'anonymous' | 'authenticated';
@@ -58,6 +60,7 @@ function createSessionStore(
     error: '',
     epoch: 0,
     resolution: 'unknown',
+    signingOut: false,
   };
   const listeners = new Set<() => void>();
   let version = 0;
@@ -96,6 +99,7 @@ function createSessionStore(
       mutating: Boolean(mutation),
       epoch: snapshot.epoch + Number(changed),
       resolution: session.user ? 'authenticated' : 'anonymous',
+      signingOut: false,
     });
   }
   // un fallo de red no es una sesion cerrada. mientras no se sepa si hay
@@ -131,6 +135,7 @@ function createSessionStore(
       locked,
       error,
       epoch: snapshot.epoch + 1,
+      signingOut: false,
       ...(resolution && { resolution }),
     });
   }
@@ -255,14 +260,23 @@ function createSessionStore(
   // logout cierra la sesion de verdad: primero el servidor borra la cookie y
   // solo despues se limpia lo que hay en el navegador. si la peticion falla no
   // se toca nada, porque una sesion limpiada solo en el cliente vuelve entera
-  // al recargar y el dueno cree que ya salio.
+  // al recargar y el dueno cree que ya salio. mientras tanto la interfaz se
+  // despide con la animacion de entrada (loading sin resolution: la app ya
+  // sabe que habia sesion, no es un «todavia no se sabe»), y esa despedida se
+  // sostiene un minimo para que la salida se vea, no un parpadeo.
+  const goodbye = 650;
   async function logout() {
     if (mutation) throw new Error('Espera a que terminen de guardarse tus cambios.');
+    const startedAt = performance.now();
+    publish({ loading: true, error: '', signingOut: true });
     try {
       await request('/api/logout', { method: 'POST', cache: 'no-store' });
     } catch (cause) {
+      publish({ loading: false, signingOut: false });
       throw new Error(errorMessage(cause));
     }
+    const rest = goodbye - (performance.now() - startedAt);
+    if (rest > 0) await new Promise((resolve) => setTimeout(resolve, rest));
     invalidate('', false, 'anonymous');
   }
   return {
