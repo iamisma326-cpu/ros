@@ -898,7 +898,9 @@ export function App({ sessionState }: { sessionState: ReturnType<typeof useSessi
         <SetupProgress title="Actualizando Rous ✨…" description="Rous ✨ se abre de nuevo cuando termina." />
       ) : /^\/privacy\/?$/.test(path) ? (
         <Privacy />
-      ) : path === '/app' && sessionState.loading ? (
+      ) : path === '/app' &&
+        sessionState.loading &&
+        sessionState.resolution === 'unknown' ? (
         <SetupProgress title="Abriendo Rous ✨…" />
       ) : path === '/app' &&
         !sessionState.session?.user &&
