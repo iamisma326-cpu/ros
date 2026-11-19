@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	openai "github.com/sashabaranov/go-openai"
@@ -77,8 +78,13 @@ func (c *ClienteOpenAICompatible) espera(intento int) time.Duration {
 var ErrSinLLM = errors.New("no hay clave del modelo configurada")
 
 type ClienteOpenAICompatible struct {
-	c                 *openai.Client
-	modelo            string
+	c      *openai.Client
+	modelo string
+	// sinVision se aprende del primer rechazo: un modelo de texto puro
+	// devuelve 400 en cuanto ve una imagen, y no tiene sentido gastar esa
+	// llamada en cada mensaje con foto
+	sinVision         bool
+	muVision          sync.Mutex
 	maximo            int
 	esperaDeReintento time.Duration
 
@@ -174,6 +180,10 @@ func (c *ClienteOpenAICompatible) Completar(ctx context.Context, mensajes []Mens
 		MaxTokens: c.maximo,
 		Messages:  aMensajesOpenAI(mensajes),
 	}
+	// si ya sabemos que este modelo no ve, ni se intenta: se manda el texto
+	if c.noVeImagenes() && peticionTieneImagenes(peticion) {
+		peticion.Messages = sinPartesDeImagen(peticion.Messages)
+	}
 	if len(herramientas) > 0 {
 		peticion.Tools = aHerramientasOpenAI(herramientas)
 	}
@@ -202,6 +212,7 @@ func (c *ClienteOpenAICompatible) Completar(ctx context.Context, mensajes []Mens
 	if err != nil && peticionTieneImagenes(peticion) && elModeloNoVeImagenes(err) {
 		slog.Warn("el modelo rechazó las imágenes: reintento sin ellas", "modelo", c.modelo,
 			"error", err.Error())
+		c.apuntarSinVision()
 		peticion.Messages = sinPartesDeImagen(peticion.Messages)
 		resp, err = c.c.CreateChatCompletion(ctx, peticion)
 	}
@@ -227,6 +238,18 @@ func (c *ClienteOpenAICompatible) Completar(ctx context.Context, mensajes []Mens
 		})
 	}
 	return salida, nil
+}
+
+func (c *ClienteOpenAICompatible) noVeImagenes() bool {
+	c.muVision.Lock()
+	defer c.muVision.Unlock()
+	return c.sinVision
+}
+
+func (c *ClienteOpenAICompatible) apuntarSinVision() {
+	c.muVision.Lock()
+	defer c.muVision.Unlock()
+	c.sinVision = true
 }
 
 func (c *ClienteOpenAICompatible) Coste(r RespuestaLLM) float64 {

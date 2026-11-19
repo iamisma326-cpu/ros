@@ -1,11 +1,28 @@
 package servicios
 
 import (
+	"context"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
 	openai "github.com/sashabaranov/go-openai"
 )
+
+// newServidorDeModelo levanta un proveedor de mentira que decide la respuesta
+// mirando el cuerpo de la petición.
+func newServidorDeModelo(t *testing.T, responder func(cuerpo string) (int, string)) *httptest.Server {
+	t.Helper()
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		cuerpo := make([]byte, r.ContentLength)
+		_, _ = r.Body.Read(cuerpo)
+		codigo, salida := responder(string(cuerpo))
+		w.Header().Set("content-type", "application/json")
+		w.WriteHeader(codigo)
+		_, _ = w.Write([]byte(salida))
+	}))
+}
 
 // una imagen adjunta tiene que llegar como parte del mensaje, con el texto
 // primero: es lo que hace que el modelo la vea en vez de contestar que no
@@ -60,5 +77,42 @@ func TestSoloSeReintentaCuandoElRechazoEsPorLaImagen(t *testing.T) {
 		if obtuvo := elModeloNoVeImagenes(err); obtuvo != caso.quiere {
 			t.Errorf("%q: obtuvo %v, quería %v", caso.mensaje, obtuvo, caso.quiere)
 		}
+	}
+}
+
+// el rechazo se recuerda: el segundo mensaje con foto no vuelve a pagar la
+// llamada fallida. un modelo de texto puro rechazaría todas.
+func TestNoSeGastaOtraLlamadaFallidaConElMismoModelo(t *testing.T) {
+	var peticiones int
+	var conImagen int
+	srv := newServidorDeModelo(t, func(cuerpo string) (int, string) {
+		peticiones++
+		if strings.Contains(cuerpo, "image_url") {
+			conImagen++
+			return 400, `{"error":{"message":"the model does not support image input"}}`
+		}
+		return 200, `{"choices":[{"index":0,"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1}}`
+	})
+	defer srv.Close()
+
+	c, err := NuevoClienteLLM(ConfigLLM{Clave: "k", BaseURL: srv.URL, Modelo: "texto-puro"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mensaje := []MensajeLLM{{
+		Rol: "user", Contenido: "que ves",
+		Imagenes: []ImagenLLM{{MIME: "image/png", Datos: []byte("x")}},
+	}}
+
+	for i := 0; i < 2; i++ {
+		if _, err := c.Completar(context.Background(), mensaje, nil); err != nil {
+			t.Fatalf("vuelta %d: %v", i, err)
+		}
+	}
+	if conImagen != 1 {
+		t.Errorf("la imagen se mandó %d veces, esperaba solo la primera", conImagen)
+	}
+	if peticiones != 3 {
+		t.Errorf("peticiones=%d, esperaba 3 (fallo, reintento y segunda vuelta sin imagen)", peticiones)
 	}
 }
