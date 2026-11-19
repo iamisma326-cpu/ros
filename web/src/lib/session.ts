@@ -56,6 +56,8 @@ function createSessionStore(
   let version = 0;
   let read: AbortController | undefined;
   let mutation: AbortController | undefined;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  let retryAttempt = 0;
   const usageRevoked = new Set<string>();
   const usageLocallyRevoked = new Set<string>();
   const usageVersions = new Map<string, number>();
@@ -88,7 +90,17 @@ function createSessionStore(
       epoch: snapshot.epoch + Number(changed),
     });
   }
+  // un fallo de red no es una sesion cerrada. mientras no se sepa si hay
+  // cuenta, la sesion queda «cargando» y se reintenta sola: si se publicara
+  // sin usuario, la portada (o la pantalla del token) saldria por un corte de
+  // red y volveria sola un segundo despues, que es justo lo que no debe pasar.
+  const retryDelays = [400, 1200, 3000, 5000];
+  function cancelRetry() {
+    if (retryTimer !== undefined) clearTimeout(retryTimer);
+    retryTimer = undefined;
+  }
   function invalidate(error = '', locked = false) {
+    cancelRetry();
     version++;
     read?.abort();
     mutation?.abort();
@@ -127,7 +139,12 @@ function createSessionStore(
   async function refresh({
     conceal = false,
     grantUsageData,
-  }: { conceal?: boolean; grantUsageData?: string } = {}) {
+    retry = false,
+  }: { conceal?: boolean; grantUsageData?: string; retry?: boolean } = {}) {
+    if (!retry) {
+      cancelRetry();
+      retryAttempt = 0;
+    }
     if (conceal) invalidate();
     read?.abort();
     const controller = new AbortController();
@@ -153,12 +170,31 @@ function createSessionStore(
         usageVersions.get(grantUsageData) === usageVersion
       )
         usageRevoked.delete(grantUsageData);
+      retryAttempt = 0;
       accept(session);
       return true;
     } catch (cause) {
       if (controller.signal.aborted || current !== version) return false;
-      if (cause instanceof ApiError && cause.status === 401) invalidate('', true);
-      else publish({ loading: false, error: errorMessage(cause) });
+      if (cause instanceof ApiError && cause.status === 401) {
+        retryAttempt = 0;
+        invalidate('', true);
+      } else if (snapshot.session?.user) {
+        // ya hay sesion abierta: el fallo se anota, pero no se echa al dueno
+        publish({ loading: false, error: errorMessage(cause) });
+      } else {
+        const delay = retryDelays[retryAttempt];
+        if (delay === undefined) {
+          retryAttempt = 0;
+          publish({ loading: false, error: errorMessage(cause) });
+        } else {
+          retryAttempt++;
+          publish({ loading: true, error: errorMessage(cause) });
+          retryTimer = setTimeout(() => {
+            retryTimer = undefined;
+            void refresh({ retry: true });
+          }, delay);
+        }
+      }
       return false;
     } finally {
       if (read === controller) read = undefined;

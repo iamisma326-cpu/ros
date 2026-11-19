@@ -897,9 +897,12 @@ export function App({ sessionState }: { sessionState: ReturnType<typeof useSessi
         <Privacy />
       ) : path === '/app' && sessionState.loading ? (
         <SetupProgress title="Abriendo Rous ✨…" />
-      ) : path === '/app' && !sessionState.session?.user ? (
+      ) : path === '/app' && !sessionState.session?.user && !sessionState.error ? (
         <ServerAccess onConnected={sessionState.refresh} />
-      ) : path === '/' && !sessionState.loading && !sessionState.session?.user ? (
+      ) : path === '/' &&
+        !sessionState.loading &&
+        !sessionState.session?.user &&
+        !sessionState.error ? (
         <Landing />
       ) : (
         <AccountApp
