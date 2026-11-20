@@ -1,4 +1,17 @@
+/* La pagina entra al abrirse, no cuando llegan los datos: un efecto que arranca
+   al terminar la carga se ve como un parpadeo tardio, no como una entrada. */
+@keyframes secondary-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 .content-page.secondary-page {
+  animation: secondary-page-in 160ms ease-out both;
   --secondary-tab-height: 45px;
   --secondary-section-gap: 24px;
   --secondary-empty-inset: 32px;
@@ -263,5 +276,11 @@
 @media (max-width: 640px) {
   .statement-summary {
     font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content-page.secondary-page {
+    animation: none;
   }
 }

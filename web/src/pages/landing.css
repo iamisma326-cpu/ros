@@ -274,8 +274,12 @@
 .footer-links { display: flex; flex-wrap: wrap; gap: 18px; color: #c6c6bb; font-size: 9px; }
 .footer-copy { color: #777c70; font-size: 8px; white-space: nowrap; }
 
-[data-reveal] { opacity: 0; transform: translateY(28px) scale(.985); transition: opacity 850ms cubic-bezier(.2,.8,.2,1), transform 850ms cubic-bezier(.2,.8,.2,1); }
-[data-reveal].is-visible { opacity: 1; transform: translateY(0) scale(1); }
+/* El reveal es de la portada y de nadie mas. Sin el prefijo, cualquier elemento
+   de la app que llevara `data-reveal` se volvia invisible y subia despacio: el
+   cargador de las paginas secundarias usa ese atributo, y con la red lenta la
+   pagina entera se hundia un segundo y medio despues de abrirse. */
+.rous-landing [data-reveal] { opacity: 0; transform: translateY(28px) scale(.985); transition: opacity 850ms cubic-bezier(.2,.8,.2,1), transform 850ms cubic-bezier(.2,.8,.2,1); }
+.rous-landing [data-reveal].is-visible { opacity: 1; transform: translateY(0) scale(1); }
 .audience-grid > :nth-child(2) { transition-delay: 110ms; }
 .capability-row:nth-child(2) { transition-delay: 80ms; }
 .capability-row:nth-child(3) { transition-delay: 140ms; }
@@ -396,7 +400,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .rous-landing *, .rous-landing *::before, .rous-landing *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-  [data-reveal] { opacity: 1; transform: none; }
+  .rous-landing [data-reveal] { opacity: 1; transform: none; }
 }
 
 /* MONO AI-inspired presentation: true black, neutral glassy controls, restrained colored accents. */
