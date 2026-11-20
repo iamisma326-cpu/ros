@@ -12,24 +12,59 @@ import (
 	"ros/backend/interno/servicios"
 )
 
+// tareasFalsas imita al servicio, no al repositorio: es lo que la herramienta
+// ve. Guarda el uuid del negocio aparte porque el id interno es cosa del repo.
 type tareasFalsas struct {
 	tareas    []modelos.Tarea
+	negocios  map[int64]string
 	siguiente int64
 }
 
-func nuevasTareas() *tareasFalsas { return &tareasFalsas{siguiente: 1} }
+func nuevasTareas() *tareasFalsas {
+	return &tareasFalsas{siguiente: 1, negocios: map[int64]string{}}
+}
 
-func (t *tareasFalsas) CrearTarea(_ context.Context, ta modelos.Tarea) (modelos.Tarea, error) {
-	ta.ID = t.siguiente
+func (t *tareasFalsas) Crear(_ context.Context, entrada servicios.NuevaTarea) (modelos.Tarea, error) {
+	if entrada.Titulo == "" {
+		return modelos.Tarea{}, servicios.ErrTareaSinTitulo
+	}
+	ta := modelos.Tarea{
+		ID:          t.siguiente,
+		Titulo:      entrada.Titulo,
+		Detalle:     entrada.Detalle,
+		Estado:      modelos.TareaPendiente,
+		Origen:      entrada.Origen,
+		Vence:       entrada.Vence,
+		Recurrencia: entrada.Recurrencia,
+	}
+	if ta.Recurrencia == "" {
+		ta.Recurrencia = modelos.RecurrenciaNinguna
+	}
+	if entrada.NegocioUUID != "" {
+		id := t.siguiente
+		ta.NegocioID = &id
+		t.negocios[id] = entrada.NegocioUUID
+	}
 	t.siguiente++
 	t.tareas = append(t.tareas, ta)
 	return ta, nil
 }
 
-func (t *tareasFalsas) ListarTareas(_ context.Context, _, estado string, soloAbiertas bool, _ int) ([]modelos.Tarea, error) {
+func (t *tareasFalsas) Listar(_ context.Context, soloAbiertas bool, _ int) ([]modelos.Tarea, error) {
 	salida := []modelos.Tarea{}
 	for _, ta := range t.tareas {
-		if estado != "" && ta.Estado != estado {
+		if soloAbiertas && ta.Estado != modelos.TareaPendiente && ta.Estado != modelos.TareaEnCurso {
+			continue
+		}
+		salida = append(salida, ta)
+	}
+	return salida, nil
+}
+
+func (t *tareasFalsas) DelNegocio(_ context.Context, negocio string, soloAbiertas bool, _ int) ([]modelos.Tarea, error) {
+	salida := []modelos.Tarea{}
+	for _, ta := range t.tareas {
+		if ta.NegocioID == nil || t.negocios[*ta.NegocioID] != negocio {
 			continue
 		}
 		if soloAbiertas && ta.Estado != modelos.TareaPendiente && ta.Estado != modelos.TareaEnCurso {
@@ -40,14 +75,33 @@ func (t *tareasFalsas) ListarTareas(_ context.Context, _, estado string, soloAbi
 	return salida, nil
 }
 
-func (t *tareasFalsas) CambiarEstadoTarea(_ context.Context, _ string, id int64, estado string) (modelos.Tarea, error) {
+func (t *tareasFalsas) Terminar(_ context.Context, id int64, _ string) (modelos.Tarea, error) {
+	for i := range t.tareas {
+		if t.tareas[i].ID != id {
+			continue
+		}
+		if t.tareas[i].Estado == modelos.TareaHecha || t.tareas[i].Estado == modelos.TareaCancelada {
+			return modelos.Tarea{}, servicios.ErrTareaCerrada
+		}
+		// una recurrente sigue abierta, como en el servicio de verdad
+		if t.tareas[i].Recurrencia != modelos.RecurrenciaNinguna {
+			t.tareas[i].Estado = modelos.TareaPendiente
+			return t.tareas[i], nil
+		}
+		t.tareas[i].Estado = modelos.TareaHecha
+		return t.tareas[i], nil
+	}
+	return modelos.Tarea{}, servicios.ErrTareaNoExiste
+}
+
+func (t *tareasFalsas) Cancelar(_ context.Context, id int64) (modelos.Tarea, error) {
 	for i := range t.tareas {
 		if t.tareas[i].ID == id {
-			t.tareas[i].Estado = estado
+			t.tareas[i].Estado = modelos.TareaCancelada
 			return t.tareas[i], nil
 		}
 	}
-	return modelos.Tarea{}, os.ErrNotExist
+	return modelos.Tarea{}, servicios.ErrTareaNoExiste
 }
 
 func (t *tareasFalsas) TareaPorID(_ context.Context, _ string, id int64) (modelos.Tarea, error) {
@@ -213,12 +267,13 @@ func TestTareaExigeTitulo(t *testing.T) {
 
 func TestTareaAceptaIDComoTexto(t *testing.T) {
 	ta := nuevasTareas()
-	_, _ = ta.CrearTarea(context.Background(), modelos.Tarea{Titulo: "x", Estado: modelos.TareaPendiente})
+	_, _ = ta.Crear(context.Background(), servicios.NuevaTarea{Titulo: "x"})
 
 	r := NuevoRegistro()
 	RegistrarProactivas(r, &Contexto{Tareas: ta})
 
-	if salida := ejecutar(t, r, "task", `{"accion":"empezar","id":"1"}`); !strings.Contains(salida, "en-curso") {
+	// cancelar acepta el id como texto: el modelo a veces lo manda asi
+	if salida := ejecutar(t, r, "task", `{"accion":"cancelar","id":"1"}`); !strings.Contains(salida, "cancelada") {
 		t.Errorf("no acepto el id como texto: %q", salida)
 	}
 }

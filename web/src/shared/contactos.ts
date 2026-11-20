@@ -1,0 +1,43 @@
+// Tipos de la ficha del contacto, tal como los devuelve /api/contactos/{jid}.
+
+import type { ActividadVentas, NegocioVentas } from './ventas';
+
+export interface ContactoDatos {
+  jid: string;
+  numero: string;
+  nombre: string;
+  alias: string;
+  notas: string;
+  bloqueado: boolean;
+  recusa: string | null;
+  campos: Record<string, unknown>;
+  creado: string;
+}
+
+export interface MensajeDeLaFicha {
+  msgId: string;
+  desdeMi: boolean;
+  momento: string;
+  texto: string;
+  tipo: string;
+}
+
+export interface FichaContacto {
+  contacto: ContactoDatos;
+  negocios: NegocioVentas[];
+  actividades: ActividadVentas[];
+  mensajes: MensajeDeLaFicha[];
+  puedeResponder: boolean;
+  motivoDelVeto: string;
+}
+
+// nombreVisible prefiere el nombre, luego el alias, luego el telefono y al
+// final el usuario del jid. Nunca devuelve vacio: una ficha sin titulo parece
+// rota aunque tenga todos los datos debajo.
+export function nombreVisible(c: ContactoDatos): string {
+  if (c.nombre) return c.nombre;
+  if (c.alias) return c.alias;
+  if (c.numero) return c.numero;
+  const arroba = c.jid.indexOf('@');
+  return arroba > 0 ? c.jid.slice(0, arroba) : c.jid;
+}

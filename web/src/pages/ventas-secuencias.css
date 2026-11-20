@@ -1,0 +1,334 @@
+/* El editor y el tablero del seguimiento.
+   Dos columnas de informacion en la lista de en curso (que es y cuando) y las
+   acciones a la derecha, que es donde el pulgar las busca. */
+
+.content-page.secuencias-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 900px;
+}
+
+.secuencias-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.secuencias-lead {
+  margin: 6px 0 0;
+  max-width: 60ch;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.secuencias-tenue {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.secuencias-vacio {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+.secuencias-tarjeta {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.secuencias-tarjeta-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.secuencias-tarjeta-cabecera h2 {
+  margin: 0;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.secuencias-tarjeta-acciones {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.secuencias-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.secuencias-chip {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.secuencias-chip[data-activa='true'],
+.secuencias-chip[data-tono='bien'] {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--primary);
+}
+
+.secuencias-chip[data-tono='alerta'] {
+  background: color-mix(in srgb, var(--destructive) 14%, transparent);
+  color: var(--destructive);
+}
+
+.secuencias-pasos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.secuencias-pasos li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+/* el texto ocupa el ancho que sobra: sin esto se parte a los 180px y el paso
+   queda en una columna de palabra por linea */
+.secuencias-pasos li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.secuencias-pasos p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.secuencias-paso-numero {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.secuencias-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.secuencias-seccion h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.secuencias-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.secuencias-fila {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.secuencias-fila-datos {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+
+.secuencias-fila-datos > div:first-child {
+  flex: 1 1 60%;
+  min-width: 0;
+}
+
+.secuencias-fila-acciones {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.secuencias-enlace {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--foreground);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--foreground) 30%, transparent);
+  text-underline-offset: 3px;
+}
+
+.secuencias-enlace:hover {
+  color: var(--primary);
+}
+
+.secuencias-pie {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+/* --- el diálogo ---------------------------------------------------------- */
+
+.secuencias-dialogo {
+  max-width: 620px;
+  max-height: 86vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.secuencias-dialogo-fila {
+  display: flex;
+  gap: 12px;
+}
+
+.secuencias-dialogo-fila > * {
+  flex: 1;
+}
+
+.secuencias-dias {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.secuencias-dias legend {
+  font-size: 13px;
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.secuencias-dias > div {
+  display: flex;
+  gap: 6px;
+}
+
+.secuencias-dia {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.secuencias-dia[data-marcado='true'] {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.secuencias-pasos-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.secuencias-pasos-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.secuencias-paso-editor {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.secuencias-paso-editor-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.secuencias-espera {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--muted-foreground);
+}
+
+.secuencias-espera input {
+  width: 72px;
+}
+
+.secuencias-textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+  resize: vertical;
+}
+
+.secuencias-textarea:disabled,
+.secuencias-espera input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.secuencias-dialogo-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

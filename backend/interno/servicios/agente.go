@@ -31,11 +31,15 @@ type AlmacenMemoria interface {
 	ContarMemoria(ctx context.Context, ownerID string) (map[string]int, error)
 }
 
+// AlmacenTareas es lo que el agente usa de sus tareas. Es el servicio, no el
+// repositorio: la regla de que una tarea recurrente se ria en vez de cerrarse
+// tiene que valer tambien cuando la cierra el agente.
 type AlmacenTareas interface {
-	CrearTarea(ctx context.Context, t modelos.Tarea) (modelos.Tarea, error)
-	ListarTareas(ctx context.Context, ownerID, estado string, soloAbiertas bool, limite int) ([]modelos.Tarea, error)
-	CambiarEstadoTarea(ctx context.Context, ownerID string, id int64, estado string) (modelos.Tarea, error)
-	TareaPorID(ctx context.Context, ownerID string, id int64) (modelos.Tarea, error)
+	Crear(ctx context.Context, entrada NuevaTarea) (modelos.Tarea, error)
+	Listar(ctx context.Context, soloAbiertas bool, limite int) ([]modelos.Tarea, error)
+	DelNegocio(ctx context.Context, negocio string, soloAbiertas bool, limite int) ([]modelos.Tarea, error)
+	Terminar(ctx context.Context, id int64, autor string) (modelos.Tarea, error)
+	Cancelar(ctx context.Context, id int64) (modelos.Tarea, error)
 }
 
 type AlmacenObservaciones interface {
@@ -61,10 +65,22 @@ type ContextoHerramientas struct {
 	AppsConectadas   []modelos.AppDelTurno
 	Busqueda         AlmacenBusqueda
 	Conversaciones   AlmacenConversaciones
-	HiloID           int64
-	Pregunta         *modelos.Pregunta
-	CorrerSubagente  func(ctx context.Context, encargo string) (string, error)
-	EsSubagente      bool
+	Ventas           *ServicioVentas
+	Contactos        *ServicioContactos
+	Reportes         *ServicioReportes
+	Secuencias       *ServicioSecuencias
+	Campanias        *ServicioCampanias
+
+	// Mensajes y Difusor son lo que hace que una respuesta del agente exista
+	// fuera del turno: la fila en la conversacion y el aviso a la interfaz.
+	// nil = el agente contesta pero la conversacion no lo guarda.
+	Mensajes RegistroDeMensajes
+	Difusor  *Difusor
+
+	HiloID          int64
+	Pregunta        *modelos.Pregunta
+	CorrerSubagente func(ctx context.Context, encargo string) (string, error)
+	EsSubagente     bool
 }
 
 func (a *Agente) ejecutorDeTurno(wa canal.Transporte, in EntradaAgente, respuesta, estado *string, pregunta *modelos.Pregunta, apps []modelos.AppDelTurno) (EjecutorHerramientas, error) {
@@ -85,6 +101,13 @@ func (a *Agente) ejecutorDeTurno(wa canal.Transporte, in EntradaAgente, respuest
 		AppsConectadas:   apps,
 		Busqueda:         a.Busqueda,
 		Conversaciones:   a.Conversaciones,
+		Ventas:           a.Ventas,
+		Contactos:        a.Contactos,
+		Reportes:         a.Reportes,
+		Secuencias:       a.Secuencias,
+		Campanias:        a.Campanias,
+		Mensajes:         a.Mensajes,
+		Difusor:          a.Difusor,
 		HiloID:           in.HiloID,
 		EsSubagente:      in.EsSubagente,
 	}
@@ -141,6 +164,13 @@ type Agente struct {
 	Apps                  AlmacenAppsAgente
 	Busqueda              AlmacenBusqueda
 	Conversaciones        AlmacenConversaciones
+	Ventas                *ServicioVentas
+	Contactos             *ServicioContactos
+	Reportes              *ServicioReportes
+	Secuencias            *ServicioSecuencias
+	Campanias             *ServicioCampanias
+	Mensajes              RegistroDeMensajes
+	Difusor               *Difusor
 	// Adjuntos son los ficheros que mandó el dueño. nil = no puede abrir
 	// imágenes: seguirá contestando que no las ve
 	Adjuntos       AlmacenAdjuntos

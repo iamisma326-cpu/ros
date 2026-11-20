@@ -1,0 +1,263 @@
+/* Las campanias.
+   La tarjeta esta ordenada como se decide: que es y en que quedo, las acciones
+   a la derecha, el texto que sale, y debajo lo que se pidio ver (la previa o a
+   quien le llego). La previa va en su caja porque es la pieza que evita el
+   error: si se mezcla con el resto, se lee por encima. */
+
+.content-page.campanias-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 900px;
+}
+
+.campanias-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.campanias-lead {
+  margin: 6px 0 0;
+  max-width: 62ch;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.campanias-tenue {
+  color: var(--muted-foreground);
+  font-size: 13px;
+  margin: 0;
+}
+
+.campanias-aviso {
+  margin: 0;
+  font-size: 13px;
+  color: var(--destructive);
+}
+
+.campanias-tarjeta {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.campanias-tarjeta-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.campanias-tarjeta-cabecera h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.campanias-tarjeta-acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.campanias-chip {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.campanias-chip[data-tono='bien'] {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--primary);
+}
+
+.campanias-chip[data-tono='alerta'] {
+  background: color-mix(in srgb, var(--destructive) 14%, transparent);
+  color: var(--destructive);
+}
+
+/* el avance dice cuanto falta sin ocupar una linea de numeros: la barra entra
+   de un vistazo, los numeros ya estan arriba */
+.campanias-avance {
+  margin-top: 8px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--muted);
+  overflow: hidden;
+}
+
+.campanias-avance > span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  transition: width 0.3s ease;
+}
+
+.campanias-plantilla {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 2px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+
+.campanias-previa {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.campanias-previa p {
+  margin: 0;
+}
+
+.campanias-motivos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.campanias-motivos li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted-foreground);
+}
+
+.campanias-destinatarios {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 280px;
+  overflow-y: auto;
+  font-size: 13px;
+}
+
+.campanias-destinatarios li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.campanias-destinatarios li:last-child {
+  border-bottom: 0;
+}
+
+.campanias-pie {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.campanias-dialogo {
+  max-width: 620px;
+  max-height: 86vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.campanias-dialogo-fila {
+  display: flex;
+  gap: 12px;
+}
+
+.campanias-dialogo-fila > * {
+  flex: 1;
+}
+
+.campanias-textarea {
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.campanias-filtros {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.campanias-filtros legend {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0;
+}
+
+.campanias-etapas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.campanias-etapa {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.campanias-etapa[data-marcada='true'] {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.campanias-previa-acciones {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.campanias-dialogo-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

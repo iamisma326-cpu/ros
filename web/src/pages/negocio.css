@@ -1,0 +1,312 @@
+/* La ficha del negocio. Una sola columna a proposito: se lee de arriba abajo,
+   como se piensa una venta — quien es, que falta, que paso. */
+
+/* .content-page.secondary-page fija su propio ancho y gana por especificidad:
+   el ancho de lectura hay que pedirlo con las dos clases. */
+.content-page.negocio-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 820px;
+}
+
+.negocio-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.negocio-acciones {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.negocio-estado {
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.negocio-estado[data-estado='ganado'] {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--primary);
+}
+
+.negocio-titulo h1 {
+  margin: 0 0 4px;
+}
+
+.negocio-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.negocio-etapa {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.negocio-tenue {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  display: block;
+}
+
+/* la variante que sigue al titulo en la misma linea. negocio-tenue es block a
+   proposito (las lineas de detalle), asi que un span con esa clase se cae a la
+   linea siguiente y deja el estado solo. */
+.negocio-tenue-inline {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.negocio-bloque {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.negocio-bloque h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted-foreground);
+}
+
+.negocio-bloque-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.negocio-vacio {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+/* ─── contacto ─── */
+
+.negocio-contacto {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.negocio-contacto strong {
+  display: block;
+  font-size: 14px;
+}
+
+.negocio-contacto-acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.negocio-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+/* ─── tareas ─── */
+
+.negocio-tareas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.negocio-tareas li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--muted);
+}
+
+.negocio-tareas li[data-vencida='true'] {
+  background: color-mix(in srgb, var(--warning, #b45309) 12%, transparent);
+}
+
+.negocio-tareas li[data-cerrada='true'] {
+  background: transparent;
+  opacity: 0.6;
+}
+
+.negocio-tarea-check {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted-foreground);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin-top: 1px;
+}
+
+.negocio-tarea-check:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.negocio-tarea-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 13px;
+  min-width: 0;
+}
+
+.negocio-tarea-texto strong {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.negocio-cerradas summary {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  margin-bottom: 6px;
+}
+
+/* ─── timeline ─── */
+
+.negocio-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.negocio-timeline li {
+  display: flex;
+  gap: 10px;
+  font-size: 13px;
+  position: relative;
+  padding-left: 14px;
+}
+
+.negocio-timeline-punto {
+  position: absolute;
+  left: 0;
+  top: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--border);
+}
+
+.negocio-timeline li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 14px;
+  bottom: -12px;
+  width: 1px;
+  background: var(--border);
+}
+
+.negocio-timeline li:last-child::before {
+  display: none;
+}
+
+/* ─── dialogo ─── */
+
+.negocio-dialogo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: min(420px, 92vw);
+}
+
+.negocio-dialogo-fila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.negocio-select {
+  background: var(--card);
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+
+.negocio-dialogo-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* El seguimiento en la ficha: una linea por inscripcion, con sus botones. */
+.negocio-seguimientos,
+.negocio-secuencias {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* rejilla y no flex: con flex el bloque de texto se encogia hasta partir
+   "Seguimiento de 3 dias" y su estado en tres lineas */
+.negocio-seguimientos > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.negocio-secuencias > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  font-size: 14px;
+}

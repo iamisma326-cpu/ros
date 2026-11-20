@@ -129,6 +129,34 @@ type Tarea struct {
 	Cerrada     *time.Time
 	Creada      time.Time
 	Actualizada time.Time
+	// NegocioID es el negocio del crm al que pertenece la tarea, si es que
+	// pertenece a alguno. null es "no es de ningun negocio", no "no se sabe".
+	NegocioID *int64
+	// Recordada es cuando se aviso que estaba vencida. null = sin avisar.
+	Recordada *time.Time
+	// Recurrencia es 'ninguna', 'diaria', 'semanal' o 'mensual'.
+	Recurrencia string
+}
+
+// Las recurrencias que existen. Una sola lista, la misma que usa el check de la
+// base y la que valida el servicio: tres listas separadas se desincronizan el
+// dia que alguien agregue la cuarta.
+const (
+	RecurrenciaNinguna = "ninguna"
+	RecurrenciaDiaria  = "diaria"
+	RecurrenciaSemanal = "semanal"
+	RecurrenciaMensual = "mensual"
+)
+
+var Recurrencias = []string{RecurrenciaNinguna, RecurrenciaDiaria, RecurrenciaSemanal, RecurrenciaMensual}
+
+func RecurrenciaValida(r string) bool {
+	for _, v := range Recurrencias {
+		if v == r {
+			return true
+		}
+	}
+	return false
 }
 
 const (

@@ -23,8 +23,10 @@ func (r *RepoMensajes) Guardar(ctx context.Context, m modelos.Mensaje) (int64, b
 	var id int64
 	err := r.pool.QueryRow(ctx, `
 		insert into messages (msg_id, chat_jid, sender_jid, from_me, ts, kind,
-		                      texto, caption, quoted_msg_id, reenviado, efimero, ingest_source)
-		values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+		                      texto, caption, quoted_msg_id, reenviado, efimero, ingest_source,
+		                      estado)
+		values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,
+		        case when $4 then 'enviado' else 'recibido' end)
 		on conflict (msg_id, chat_jid) do nothing
 		returning id`,
 		m.MsgID, m.ChatJID, m.AutorJID, m.DesdeMi, m.Momento,
@@ -70,6 +72,31 @@ func (r *RepoMensajes) Hilo(ctx context.Context, chatJID string, limite int) ([]
 		salida = append(salida, m)
 	}
 	return salida, filas.Err()
+}
+
+// ActualizarEstado avanza el estado de entrega de un mensaje que salio de aqui.
+//
+// Los recibos de WhatsApp no llegan en orden (uno 'leido' puede adelantar a un
+// 'entregado') y ademas se repiten. Por eso el avance se decide en el mismo
+// UPDATE, con una escalera: nunca se retrocede y 'leido' gana a todo. Si la
+// actualizacion se hiciera en Go, dos recibos simultaneos podrian dejar el
+// mensaje en 'entregado' despues de haberlo visto.
+func (r *RepoMensajes) ActualizarEstado(ctx context.Context, msgID, chatJID, estado, motivo string) (int64, error) {
+	etiqueta, err := r.pool.Exec(ctx, `
+		update messages set
+		  estado = case
+		             when $3 = 'leido' then 'leido'
+		             when $3 = 'entregado' then case when estado = 'leido' then estado else 'entregado' end
+		             when $3 = 'fallido' then case when estado in ('entregado', 'leido') then estado else 'fallido' end
+		             else estado
+		           end,
+		  error = case when $3 = 'fallido' then nullif($4, '') else error end
+		where msg_id = $1 and chat_jid = $2 and from_me`,
+		msgID, chatJID, estado, motivo)
+	if err != nil {
+		return 0, err
+	}
+	return etiqueta.RowsAffected(), nil
 }
 
 func (r *RepoMensajes) ContactoVisto(ctx context.Context, jid string) error {

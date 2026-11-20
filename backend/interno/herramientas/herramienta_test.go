@@ -16,6 +16,8 @@ type envios struct {
 	textos     []string
 	reacciones []string
 	err        error
+	// sinID imita un transporte que no devuelve el id del mensaje
+	sinID bool
 }
 
 func (e *envios) Arrancar(context.Context) error                     { return nil }
@@ -32,6 +34,9 @@ func (e *envios) Enviar(_ context.Context, _ string, texto string) (string, erro
 		return "", e.err
 	}
 	e.textos = append(e.textos, texto)
+	if e.sinID {
+		return "", nil
+	}
 	return "wamid.ok", nil
 }
 

@@ -11,24 +11,142 @@ import (
 	"ros/backend/interno/modelos"
 )
 
+// ErrTareaNoExiste: la tarea no esta o no es de este dueno. Las dos cosas dan
+// lo mismo a proposito: decir "existe pero no es tuya" filtra informacion.
+var ErrTareaNoExiste = errors.New("la tarea no existe")
+
 const columnasTarea = `id, owner_id, titulo, detalle, estado, origen,
-	vence, cerrada, creada, actualizada`
+	vence, cerrada, creada, actualizada, negocio_id, recordada, recurrencia`
 
 func escanearTarea(fila interface {
 	Scan(dest ...any) error
 }) (modelos.Tarea, error) {
 	var t modelos.Tarea
 	err := fila.Scan(&t.ID, &t.OwnerID, &t.Titulo, &t.Detalle, &t.Estado, &t.Origen,
-		&t.Vence, &t.Cerrada, &t.Creada, &t.Actualizada)
+		&t.Vence, &t.Cerrada, &t.Creada, &t.Actualizada,
+		&t.NegocioID, &t.Recordada, &t.Recurrencia)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return modelos.Tarea{}, ErrTareaNoExiste
+	}
 	return t, err
 }
 
 func (r *RepoAgente) CrearTarea(ctx context.Context, t modelos.Tarea) (modelos.Tarea, error) {
+	recurrencia := t.Recurrencia
+	if recurrencia == "" {
+		recurrencia = modelos.RecurrenciaNinguna
+	}
 	fila := r.pool.QueryRow(ctx, `
-		insert into tareas (owner_id, titulo, detalle, estado, origen, vence)
-		values ($1, $2, $3, $4, $5, $6)
+		insert into tareas (owner_id, titulo, detalle, estado, origen, vence, negocio_id, recurrencia)
+		values ($1, $2, $3, $4, $5, $6, $7, $8)
 		returning `+columnasTarea,
-		t.OwnerID, t.Titulo, t.Detalle, t.Estado, t.Origen, t.Vence)
+		t.OwnerID, t.Titulo, t.Detalle, t.Estado, t.Origen, t.Vence, t.NegocioID, recurrencia)
+	return escanearTarea(fila)
+}
+
+// CambiarTarea guarda la tarea tal como queda. El repo escribe lo que le dan:
+// quien decide que significa "no lo toques" es el servicio, que ya leyo la
+// tarea. Mezclar las dos responsabilidades aqui es como aparecen los campos que
+// se borran solos.
+//
+// Una tarea hecha o cancelada no se edita por aqui: el where la deja fuera y el
+// llamador se entera porque no hay filas.
+func (r *RepoAgente) CambiarTarea(ctx context.Context, ownerID string, id int64,
+	titulo, detalle string, vence *time.Time, recurrencia string) (modelos.Tarea, error) {
+	fila := r.pool.QueryRow(ctx, `
+		update tareas
+		set titulo = $3, detalle = $4, vence = $5, recurrencia = $6,
+		    -- si la fecha nueva es futura, la tarea deja de estar vencida y
+		    -- puede volver a avisarse el dia que toque
+		    recordada = case when $5 is not null and $5 > now() then null else recordada end,
+		    actualizada = now()
+		where id = $2 and owner_id = $1 and estado in ('pendiente', 'en-curso')
+		returning `+columnasTarea,
+		ownerID, id, titulo, detalle, vence, recurrencia)
+	return escanearTarea(fila)
+}
+
+// TareasDeNegocio devuelve las tareas de un negocio, abiertas primero y luego
+// por fecha. El limite se queda en el repo porque la ficha no necesita un
+// historial infinito y una tarea vieja sin cerrar no debe empujar fuera a la
+// que vence hoy.
+func (r *RepoAgente) TareasDeNegocio(ctx context.Context, ownerID string, negocioID int64,
+	soloAbiertas bool, limite int) ([]modelos.Tarea, error) {
+	if limite <= 0 || limite > 200 {
+		limite = 50
+	}
+	filas, err := r.pool.Query(ctx, `
+		select `+columnasTarea+`
+		from tareas
+		where owner_id = $1 and negocio_id = $2
+		  and (not $3 or estado in ('pendiente', 'en-curso'))
+		order by (estado in ('pendiente', 'en-curso')) desc, vence nulls last, id desc
+		limit $4`,
+		ownerID, negocioID, soloAbiertas, limite)
+	if err != nil {
+		return nil, err
+	}
+	defer filas.Close()
+
+	var salida []modelos.Tarea
+	for filas.Next() {
+		t, err := escanearTarea(filas)
+		if err != nil {
+			return nil, err
+		}
+		salida = append(salida, t)
+	}
+	return salida, filas.Err()
+}
+
+// TareasPorRecordar son las que ya vencieron y todavia no se avisaron.
+//
+// El corte es `vence < ahora`: una tarea que vence hoy a las 18:00 no esta
+// vencida a las 9:00, y avisar antes de tiempo ensena a ignorar el aviso.
+func (r *RepoAgente) TareasPorRecordar(ctx context.Context, ahora time.Time, limite int) ([]modelos.Tarea, error) {
+	if limite <= 0 || limite > 200 {
+		limite = 50
+	}
+	filas, err := r.pool.Query(ctx, `
+		select `+columnasTarea+`
+		from tareas
+		where recordada is null
+		  and estado in ('pendiente', 'en-curso')
+		  and vence is not null and vence < $1
+		order by vence
+		limit $2`,
+		ahora, limite)
+	if err != nil {
+		return nil, err
+	}
+	defer filas.Close()
+
+	var salida []modelos.Tarea
+	for filas.Next() {
+		t, err := escanearTarea(filas)
+		if err != nil {
+			return nil, err
+		}
+		salida = append(salida, t)
+	}
+	return salida, filas.Err()
+}
+
+func (r *RepoAgente) MarcarTareaRecordada(ctx context.Context, id int64, cuando time.Time) error {
+	_, err := r.pool.Exec(ctx,
+		`update tareas set recordada = $2 where id = $1 and recordada is null`, id, cuando)
+	return err
+}
+
+// RodarTarea deja una tarea recurrente lista para la proxima vez en vez de
+// cerrarla: mismo titulo, nueva fecha, sin marca de aviso.
+func (r *RepoAgente) RodarTarea(ctx context.Context, ownerID string, id int64, vence time.Time) (modelos.Tarea, error) {
+	fila := r.pool.QueryRow(ctx, `
+		update tareas
+		set vence = $3, recordada = null, estado = 'pendiente', actualizada = now()
+		where id = $2 and owner_id = $1
+		returning `+columnasTarea,
+		ownerID, id, vence)
 	return escanearTarea(fila)
 }
 

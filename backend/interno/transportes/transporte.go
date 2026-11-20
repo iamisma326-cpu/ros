@@ -16,6 +16,7 @@ type (
 
 const (
 	EventoMensaje       = canal.EventoMensaje
+	EventoEstado        = canal.EventoEstado
 	EventoConectado     = canal.EventoConectado
 	EventoDesconectado  = canal.EventoDesconectado
 	EventoSesionCerrada = canal.EventoSesionCerrada
@@ -26,6 +27,13 @@ const (
 	MediaAudio     = canal.MediaAudio
 	MediaDocumento = canal.MediaDocumento
 	MediaSticker   = canal.MediaSticker
+
+	EstadoPendiente = canal.EstadoPendiente
+	EstadoEnviado   = canal.EstadoEnviado
+	EstadoEntregado = canal.EstadoEntregado
+	EstadoLeido     = canal.EstadoLeido
+	EstadoRecibido  = canal.EstadoRecibido
+	EstadoFallido   = canal.EstadoFallido
 )
 
 var ErrNoSePuedeEscribir = canal.ErrNoSePuedeEscribir

@@ -27,6 +27,11 @@ type Dependencias struct {
 	Menores      *ControladorMenores
 	Comentarios  *ControladorComentarios
 	WebhookMeta  *ControladorWebhookMeta
+	Ventas       *ControladorVentas
+	Contactos    *ControladorContactos
+	Tareas       *ControladorTareas
+	Secuencias   *ControladorSecuencias
+	Campanias    *ControladorCampanias
 	Token        string
 }
 
@@ -114,6 +119,21 @@ func NuevoEnrutador(d Dependencias, origenes []string) chi.Router {
 		}
 		if d.Habilidades != nil {
 			d.Habilidades.Rutas(corta)
+		}
+		if d.Contactos != nil {
+			d.Contactos.Rutas(corta)
+		}
+		if d.Ventas != nil {
+			d.Ventas.Rutas(corta)
+		}
+		if d.Secuencias != nil {
+			d.Secuencias.Rutas(corta)
+		}
+		if d.Tareas != nil {
+			d.Tareas.Rutas(corta)
+		}
+		if d.Campanias != nil {
+			d.Campanias.Rutas(corta)
 		}
 	})
 

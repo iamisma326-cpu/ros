@@ -18,6 +18,11 @@ type Evento struct {
 	MediaMIME   string
 	MediaNombre string
 	MediaTamano int64
+
+	// Estado de entrega, solo en los eventos EventoEstado: WhatsApp avisa por
+	// separado de que un mensaje ya salio nuestro llego y se leyo.
+	Estado      string
+	EstadoError string
 }
 
 type TipoMedia string
@@ -33,10 +38,23 @@ const (
 
 func (e Evento) TieneMedia() bool { return e.MediaTipo != MediaNinguno }
 
+// EstadosDeMensaje es el mismo vocabulario cerrado del CHECK de la 0028. Si se
+// agrega uno aqui y no alla, el mensaje no se guarda; a proposito: el estado de
+// entrega existe para poder contarlo en un reporte, no para guardar texto libre.
+const (
+	EstadoPendiente = "pendiente"
+	EstadoEnviado   = "enviado"
+	EstadoEntregado = "entregado"
+	EstadoLeido     = "leido"
+	EstadoRecibido  = "recibido"
+	EstadoFallido   = "fallido"
+)
+
 type TipoEvento string
 
 const (
 	EventoMensaje       TipoEvento = "mensaje"
+	EventoEstado        TipoEvento = "estado"
 	EventoConectado     TipoEvento = "conectado"
 	EventoDesconectado  TipoEvento = "desconectado"
 	EventoSesionCerrada TipoEvento = "sesion_cerrada"

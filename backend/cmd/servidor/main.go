@@ -49,6 +49,16 @@ func main() {
 		os.Exit(1)
 	}
 
+	// el embudo de ventas: se siembra una vez y no vuelve a tocarse. si falla, el
+	// resto de ros sigue funcionando; por eso solo se avisa.
+	repoVentas := repositorios.NuevoRepoVentas(pool)
+	servVentas := servicios.NuevoServicioVentas(repoVentas, conf.AgenteDueno)
+	if creado, err := servVentas.Sembrar(ctx); err != nil {
+		slog.Warn("no pude sembrar el embudo de ventas", "error", err)
+	} else if creado {
+		slog.Info("embudo de ventas creado", "etapas", 5)
+	}
+
 	salud := &controladores.ControladorSalud{
 		VerificarBase: func() error { return pool.Ping(ctx) },
 	}
@@ -128,20 +138,52 @@ func main() {
 
 	servMedia := servicios.NuevoServicioMedia(repositorios.NuevoRepoMedia(pool), wa)
 
+	// fase 2: la ficha del contacto y la regla que abre negocios sola.
+	repoContactos := repositorios.NuevoRepoContactos(pool)
+	servContactos := servicios.NuevoServicioContactos(repoContactos, repoVentas, repoMensajes, conf.AgenteDueno)
+	servAlta := servicios.NuevoServicioAlta(servVentas, repoContactos, repoVentas)
+	servReportes := servicios.NuevoServicioReportes(repoVentas, servVentas, conf.AgenteDueno, conf.AgenteZona)
+
+	// fase 4: las tareas del crm. El repositorio es el mismo que usa el agente
+	// para su libreta: una tarea es una tarea, con negocio o sin el.
+	repoAgente := repositorios.NuevoRepoAgente(pool)
+	servTareas := servicios.NuevoServicioTareas(repoAgente, servVentas, conf.AgenteDueno, conf.AgenteZona)
+
+	// fase 5: el seguimiento. El plan vive en `secuencias`, el estado de cada
+	// negocio en `secuencia_inscripciones` y el envio lo hace el motor, no el
+	// agente: el texto de cada paso lo escribio el dueno.
+	servSecuencias := servicios.NuevoServicioSecuencias(repoVentas, servVentas, servContactos,
+		conf.AgenteDueno, conf.AgenteZona)
+
+	// fase 6: las campanias. El agente puede verlas y pedir la previa, pero no
+	// las manda: el texto lo escribio el dueno y el envio lo hace el motor.
+	servCampanias := servicios.NuevoServicioCampanias(repoVentas, conf.AgenteDueno, conf.AgenteZona)
+
 	modeloSvc := nuevoServicioModelos(conf, pool)
 
-	servTurnos := armarAgente(conf, pool, wa, difusor, modeloSvc)
+	servTurnos := armarAgente(conf, pool, wa, difusor, modeloSvc, servVentas, servContactos,
+		servReportes, servTareas, servSecuencias, servCampanias)
 	if servTurnos != nil {
 		go servTurnos.Correr(ctx)
 
 		prog := &servicios.ServicioProgramaciones{
-			Repo:      repositorios.NuevoRepoAgente(pool),
+			Repo:      repoAgente,
 			Turnos:    servTurnos,
 			Intervalo: 30 * time.Second,
 			WA:        wa,
 			ChatAviso: conf.AgenteAvisoChat,
 		}
 		go prog.Correr(ctx)
+
+		// el recordatorio de tareas vencidas va por su lado: no es un cron, es
+		// una comprobacion. Comparte el encolado y el indice de idempotencia de
+		// las programaciones, no sus filas.
+		recordador := &servicios.RecordadorDeTareas{
+			Tareas: servTareas,
+			Repo:   repoAgente,
+			Chat:   conf.AgenteAvisoChat,
+		}
+		go recordador.Correr(ctx)
 	} else {
 		slog.Info("programaciones apagadas: sin agente no hay nada que despertar")
 	}
@@ -150,8 +192,31 @@ func main() {
 		WA: wa, Mensajes: repoMensajes, Difusor: difusor,
 	}
 	ingesta := &servicios.Ingesta{WA: wa, Mensajes: repoMensajes, Difusor: difusor,
-		Nombres: servNombres, Media: servMedia, Turnos: servTurnos}
+		Nombres: servNombres, Media: servMedia, Turnos: servTurnos,
+		Contactos: repoContactos, Lid: repositorios.NuevoRepoLid(pool), Alta: servAlta,
+		Secuencias: servSecuencias}
 	go ingesta.Correr(ctx)
+
+	// el motor de seguimiento no necesita agente: el texto de cada paso lo
+	// escribio el dueno y el envio es deterministico. Arranca tambien con el
+	// modelo apagado, que es justo cuando mas falta hace que algo siga los
+	// negocios.
+	motorSeguimiento := &servicios.MotorSecuencias{
+		Secuencias: servSecuencias,
+		WA:         wa,
+		Mensajes:   repoMensajes,
+	}
+	go motorSeguimiento.Correr(ctx)
+
+	// y el de campanias, por su lado: si las dos cosas compartieran bucle, un
+	// seguimiento lento retrasaria la campania y el ritmo dejaria de ser el que
+	// el dueno eligio.
+	motorCampanias := &servicios.MotorCampanias{
+		Campanias: servCampanias,
+		WA:        wa,
+		Mensajes:  repoMensajes,
+	}
+	go motorCampanias.Correr(ctx)
 
 	if alcanceMeta != nil {
 		alcanceMeta.Procesar = func(cuerpo []byte) error {
@@ -250,7 +315,27 @@ func main() {
 			OwnerID: conf.AgenteDueno,
 		},
 		WebhookMeta: alcanceMeta,
-		Historial:   historialCtl,
+		Ventas: &controladores.ControladorVentas{
+			Ventas:     servVentas,
+			Reportes:   servReportes,
+			Tareas:     servTareas,
+			Secuencias: servSecuencias,
+		},
+		Secuencias: &controladores.ControladorSecuencias{
+			Secuencias: servSecuencias,
+		},
+		Campanias: &controladores.ControladorCampanias{
+			Campanias: servCampanias,
+		},
+		Tareas: &controladores.ControladorTareas{
+			Tareas:  servTareas,
+			OwnerID: conf.AgenteDueno,
+			Zona:    conf.AgenteZona,
+		},
+		Contactos: &controladores.ControladorContactos{
+			Contactos: servContactos,
+		},
+		Historial: historialCtl,
 		Lateral: &controladores.ControladorLateral{
 			Repo:    repositorios.NuevoRepoAgente(pool),
 			OwnerID: conf.AgenteDueno,
@@ -304,7 +389,13 @@ func main() {
 
 func armarAgente(conf *configuracion.Configuracion, pool *pgxpool.Pool,
 	wa canal.Transporte, difusor *servicios.Difusor,
-	modeloSvc *servicios.ServicioModelos) *servicios.ServicioTurnos {
+	modeloSvc *servicios.ServicioModelos,
+	servVentas *servicios.ServicioVentas,
+	servContactos *servicios.ServicioContactos,
+	servReportes *servicios.ServicioReportes,
+	servTareas servicios.AlmacenTareas,
+	servSecuencias *servicios.ServicioSecuencias,
+	servCampanias *servicios.ServicioCampanias) *servicios.ServicioTurnos {
 
 	if !conf.AgenteActivo {
 		slog.Info("agente apagado (AGENTE_ACTIVO != true)")
@@ -352,11 +443,18 @@ func armarAgente(conf *configuracion.Configuracion, pool *pgxpool.Pool,
 			Repo:                  repo,
 			Memoria:               repo,
 			Programaciones:        repo,
-			Tareas:                repo,
+			Tareas:                servTareas,
 			Observaciones:         repo,
 			Registrar:             registrar,
 			Busqueda:              repo,
 			Conversaciones:        repo,
+			Ventas:                servVentas,
+			Contactos:             servContactos,
+			Reportes:              servReportes,
+			Secuencias:            servSecuencias,
+			Campanias:             servCampanias,
+			Mensajes:              repositorios.NuevoRepoMensajes(pool),
+			Difusor:               difusor,
 			Adjuntos:              repositorios.NuevoRepoAdjuntos(pool),
 			NombreDueno:           "",
 			Zona:                  conf.AgenteZona,

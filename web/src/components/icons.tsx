@@ -14,6 +14,7 @@ import {
   Merge as LucideMerge,
   ListOrdered as LucideListOrdered,
   MapPin as LucideMapPin,
+  Megaphone as LucideMegaphone,
   Monitor as LucideMonitor,
   Moon as LucideMoon,
   Pause as LucidePause,
@@ -177,6 +178,7 @@ export const X = n8n('x');
 export const Zap = n8n('lightning');
 
 export const CreditCard = lucide(LucideCreditCard);
+export const Megaphone = lucide(LucideMegaphone);
 export const FileAudio = lucide(LucideFileAudio);
 export const FileImage = lucide(LucideFileImage);
 export const FileSpreadsheet = lucide(LucideFileSpreadsheet);

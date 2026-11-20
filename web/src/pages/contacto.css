@@ -1,0 +1,210 @@
+/* Ficha del contacto. Una sola columna: se lee de arriba abajo y el veto va
+   siempre primero, porque es lo que cambia lo que se puede hacer. */
+
+/* .content-page.secondary-page fija su propio ancho y gana por especificidad:
+   el ancho de lectura hay que pedirlo con las dos clases. */
+.content-page.contacto-pagina {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 760px;
+}
+
+.contacto-cabecera {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.contacto-resumen {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.contacto-bloque {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--card);
+}
+
+.contacto-bloque h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--foreground);
+}
+
+.contacto-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.contacto-notas {
+  min-height: 72px;
+  resize: vertical;
+  font-family: inherit;
+  padding: 8px 10px;
+}
+
+.contacto-interruptores {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.contacto-interruptor {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.contacto-interruptor span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.contacto-interruptor small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.contacto-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.contacto-jid {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+.contacto-vacia {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.contacto-negocios,
+.contacto-mensajes,
+.contacto-actividades {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.contacto-negocios li {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  gap: 10px;
+  align-items: baseline;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.contacto-negocios li[data-estado='ganado'] {
+  border-color: color-mix(in srgb, var(--success, #16a34a) 45%, var(--border));
+}
+
+.contacto-negocios li[data-estado='perdido'] {
+  opacity: 0.65;
+}
+
+.contacto-negocio-titulo {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* el titulo del negocio lleva a su ficha: es un boton, no un enlace de verdad
+   porque cambia de pagina sin recargar */
+.contacto-enlace {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.contacto-enlace:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.contacto-negocio-valor,
+.contacto-negocio-estado,
+.contacto-negocio-fecha {
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.contacto-mensajes li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--muted);
+  font-size: 13px;
+}
+
+.contacto-mensajes li[data-mio='true'] {
+  background: color-mix(in srgb, var(--primary, #2563eb) 12%, transparent);
+}
+
+.contacto-mensaje-cuando {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.contacto-mensaje-texto {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.contacto-actividades li {
+  display: flex;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.contacto-actividad-cuando {
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.contacto-actividades li[data-autor='agente'] .contacto-actividad-que {
+  color: var(--primary, #2563eb);
+}
+
+@media (max-width: 640px) {
+  .contacto-negocios li {
+    grid-template-columns: 1fr auto;
+  }
+}

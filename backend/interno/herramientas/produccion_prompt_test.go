@@ -39,8 +39,23 @@ func TestElPromptDeProduccionTraeLasTreintaSkills(t *testing.T) {
 		t.Errorf("%d skills van sin descripcion", sinDescripcion)
 	}
 
-	if n := len(r.Definiciones()); n != 23 {
-		t.Errorf("el turno expone %d herramientas, esperaba 23", n)
+	if n := len(r.Definiciones()); n != 35 {
+		t.Errorf("el turno expone %d herramientas, esperaba 35", n)
+	}
+
+	// las de ventas tienen que llegar al turno: registrarlas y olvidarse de
+	// exponerlas dejaria al agente ciego justo en la funcion nueva.
+	for _, nombre := range []string{"deal_list", "deal_get", "deal_create", "deal_move", "deal_close",
+		"contact_get", "contact_update", "sales_report", "followup_schedule", "campaign_preview"} {
+		encontrada := false
+		for _, definicion := range r.Definiciones() {
+			if definicion.Nombre == nombre {
+				encontrada = true
+			}
+		}
+		if !encontrada {
+			t.Errorf("%s no llega al turno", nombre)
+		}
 	}
 
 	encontrada := false

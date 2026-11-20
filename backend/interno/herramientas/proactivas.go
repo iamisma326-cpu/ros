@@ -10,15 +10,25 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 
 	"ros/backend/interno/modelos"
+	"ros/backend/interno/servicios"
 )
 
+// Tareas es la libreta del agente tal como la ve una herramienta.
+//
+// Es el servicio y no el repositorio porque la herramienta NO debe poder cerrar
+// una tarea recurrente: cerrarla mataria la repeticion en silencio, y el dueno
+// solo lo notaria el dia que esperaba el recordatorio que nunca llego. Terminar
+// pasa por el servicio, que sabe que una tarea que se repite se ria en vez de
+// cerrarse.
 type Tareas interface {
-	CrearTarea(ctx context.Context, t modelos.Tarea) (modelos.Tarea, error)
-	ListarTareas(ctx context.Context, ownerID, estado string, soloAbiertas bool, limite int) ([]modelos.Tarea, error)
-	CambiarEstadoTarea(ctx context.Context, ownerID string, id int64, estado string) (modelos.Tarea, error)
-	TareaPorID(ctx context.Context, ownerID string, id int64) (modelos.Tarea, error)
+	Crear(ctx context.Context, entrada servicios.NuevaTarea) (modelos.Tarea, error)
+	Listar(ctx context.Context, soloAbiertas bool, limite int) ([]modelos.Tarea, error)
+	DelNegocio(ctx context.Context, negocio string, soloAbiertas bool, limite int) ([]modelos.Tarea, error)
+	Terminar(ctx context.Context, id int64, autor string) (modelos.Tarea, error)
+	Cancelar(ctx context.Context, id int64) (modelos.Tarea, error)
 }
 
 type Observaciones interface {
@@ -165,27 +175,48 @@ func rutaSegura(base, ruta string) (string, error) {
 	return abs, nil
 }
 
+// explicarErrorDeTarea traduce el error del servicio a algo que el modelo pueda
+// usar: decirle "no se pudo" lo deja reintentando lo mismo.
+func explicarErrorDeTarea(err error) error {
+	switch {
+	case errors.Is(err, servicios.ErrTareaSinTitulo):
+		return errors.New("la tarea necesita un título")
+	case errors.Is(err, servicios.ErrTareaNoExiste):
+		return errors.New("esa tarea no existe; míralas con la acción listar")
+	case errors.Is(err, servicios.ErrTareaCerrada):
+		return errors.New("esa tarea ya está cerrada")
+	case errors.Is(err, servicios.ErrRecurrenciaInvalida):
+		return errors.New("la recurrencia tiene que ser ninguna, diaria, semanal o mensual")
+	default:
+		return err
+	}
+}
+
 func herramientaTarea(ctx *Contexto) Herramienta {
 	return Herramienta{
 		Nombre: "task",
 		Descripcion: "Apunta o retoma trabajo en curso. Úsala para no perder un encargo de varias vueltas " +
 			"y para ver qué quedó pendiente.",
 		Esquema: objeto(map[string]any{
-			"accion":   texto("listar | crear | empezar | terminar | cancelar"),
-			"id":       numero("id de la tarea, para empezar, terminar o cancelar"),
-			"titulo":   texto("título corto, al crear"),
-			"detalle":  texto("qué hay que hacer, al crear"),
-			"vence":    texto("fecha límite AAAA-MM-DD, si la hay"),
-			"abiertas": booleano("al listar: true para ver sólo lo que queda vivo"),
+			"accion":      texto("listar | crear | empezar | terminar | cancelar"),
+			"id":          numero("id de la tarea, para empezar, terminar o cancelar"),
+			"titulo":      texto("título corto, al crear"),
+			"detalle":     texto("qué hay que hacer, al crear"),
+			"vence":       texto("fecha límite AAAA-MM-DD, si la hay"),
+			"recurrencia": texto("ninguna | diaria | semanal | mensual. Sólo con fecha: sin fecha no hay cuándo repetirla"),
+			"negocio":     texto("uuid del negocio del CRM al que pertenece, al crear o al listar"),
+			"abiertas":    booleano("al listar: true para ver sólo lo que queda vivo"),
 		}, "accion"),
 		Ejecutar: func(c context.Context, args json.RawMessage) (string, error) {
 			var in struct {
-				Accion   string `json:"accion"`
-				ID       any    `json:"id"`
-				Titulo   string `json:"titulo"`
-				Detalle  string `json:"detalle"`
-				Vence    string `json:"vence"`
-				Abiertas bool   `json:"abiertas"`
+				Accion      string `json:"accion"`
+				ID          any    `json:"id"`
+				Titulo      string `json:"titulo"`
+				Detalle     string `json:"detalle"`
+				Vence       string `json:"vence"`
+				Recurrencia string `json:"recurrencia"`
+				Negocio     string `json:"negocio"`
+				Abiertas    bool   `json:"abiertas"`
 			}
 			if err := json.Unmarshal(args, &in); err != nil {
 				return "", fmt.Errorf("no entendí los argumentos: %w", err)
@@ -196,60 +227,79 @@ func herramientaTarea(ctx *Contexto) Herramienta {
 
 			switch strings.ToLower(strings.TrimSpace(in.Accion)) {
 			case "listar", "":
-				return listarTareas(c, ctx, in.Abiertas)
+				return listarTareas(c, ctx, in.Abiertas, in.Negocio)
 
 			case "crear":
 				if strings.TrimSpace(in.Titulo) == "" {
 					return "", errors.New("falta el título")
 				}
-				t := modelos.Tarea{
-					OwnerID: ctx.owner(),
-					Titulo:  strings.TrimSpace(in.Titulo),
-					Detalle: in.Detalle,
-					Estado:  modelos.TareaPendiente,
-					Origen:  modelos.TareaManual,
-				}
+				var vence *time.Time
 				if strings.TrimSpace(in.Vence) != "" {
 					fecha, err := parsearFecha(in.Vence)
 					if err != nil {
 						return "", err
 					}
-					t.Vence = fecha
+					vence = fecha
 				}
-				creada, err := ctx.Tareas.CrearTarea(c, t)
+				creada, err := ctx.Tareas.Crear(c, servicios.NuevaTarea{
+					Titulo:      in.Titulo,
+					Detalle:     in.Detalle,
+					Vence:       vence,
+					Recurrencia: in.Recurrencia,
+					NegocioUUID: in.Negocio,
+					Origen:      modelos.TareaManual,
+				})
 				if err != nil {
-					return "", fmt.Errorf("no pude apuntar la tarea: %w", err)
+					return "", explicarErrorDeTarea(err)
 				}
-				return "tarea #" + fmt.Sprint(creada.ID) + " apuntada: " + creada.Titulo, nil
+				return "tarea #" + fmt.Sprint(creada.ID) + " apuntada: " + lineaTarea(creada), nil
 
-			case "empezar", "terminar", "cancelar":
+			case "terminar", "cancelar":
 				id, err := parsearID(in.ID)
 				if err != nil {
 					return "", err
 				}
-				estado := map[string]string{
-					"empezar":  modelos.TareaEnCurso,
-					"terminar": modelos.TareaHecha,
-					"cancelar": modelos.TareaCancelada,
-				}[strings.ToLower(strings.TrimSpace(in.Accion))]
-
-				cambiada, err := ctx.Tareas.CambiarEstadoTarea(c, ctx.owner(), id, estado)
+				var cambiada modelos.Tarea
+				if strings.ToLower(strings.TrimSpace(in.Accion)) == "terminar" {
+					cambiada, err = ctx.Tareas.Terminar(c, id, "agente")
+				} else {
+					cambiada, err = ctx.Tareas.Cancelar(c, id)
+				}
 				if err != nil {
-					return "", fmt.Errorf("no pude cambiar la tarea #%d: %w", id, err)
+					return "", explicarErrorDeTarea(err)
+				}
+				if cambiada.Estado == modelos.TareaPendiente {
+					// se repite: sigue abierta con la fecha nueva
+					return "tarea #" + fmt.Sprint(cambiada.ID) + " hecha; se repite y ya quedo para el " +
+						cambiada.Vence.Format("2006-01-02"), nil
 				}
 				return lineaTarea(cambiada), nil
 
 			default:
-				return "", fmt.Errorf("%q no es una acción: usa listar, crear, empezar, terminar o cancelar", in.Accion)
+				return "", fmt.Errorf("%q no es una acción: usa listar, crear, terminar o cancelar", in.Accion)
 			}
 		},
 	}
 }
 
-func listarTareas(c context.Context, ctx *Contexto, abiertas bool) (string, error) {
-	ts, err := ctx.Tareas.ListarTareas(c, ctx.owner(), "", abiertas, 20)
-	if err != nil {
-		return "", err
+func listarTareas(c context.Context, ctx *Contexto, abiertas bool, negocio string) (string, error) {
+	var (
+		ts  []modelos.Tarea
+		err error
+	)
+	if strings.TrimSpace(negocio) != "" {
+		ts, err = ctx.Tareas.DelNegocio(c, negocio, abiertas, 50)
+		if err != nil {
+			// un uuid que no es un negocio es el error mas probable aqui: se dice
+			// tal cual en vez de devolver "no hay tareas", que haria pensar que
+			// el negocio existe y esta vacio
+			return "", explicarErrorDeTarea(err)
+		}
+	} else {
+		ts, err = ctx.Tareas.Listar(c, abiertas, 20)
+		if err != nil {
+			return "", err
+		}
 	}
 	if len(ts) == 0 {
 		if abiertas {
@@ -269,6 +319,9 @@ func lineaTarea(t modelos.Tarea) string {
 	extra := ""
 	if t.Vence != nil {
 		extra = ", vence " + t.Vence.Format("2006-01-02")
+	}
+	if t.Recurrencia != "" && t.Recurrencia != modelos.RecurrenciaNinguna {
+		extra += ", se repite " + t.Recurrencia
 	}
 	if t.Origen != modelos.TareaManual && t.Origen != "" {
 		extra += ", la abrí yo"
@@ -314,11 +367,9 @@ func herramientaProblema(ctx *Contexto) Herramienta {
 				return "", fmt.Errorf("%q no es una gravedad: usa baja, media o alta", in.Gravedad)
 			}
 
-			t, err := ctx.Tareas.CrearTarea(c, modelos.Tarea{
-				OwnerID: ctx.owner(),
+			t, err := ctx.Tareas.Crear(c, servicios.NuevaTarea{
 				Titulo:  "[problema] " + strings.TrimSpace(in.Titulo),
 				Detalle: "gravedad: " + gravedad + "\n" + in.Detalle,
-				Estado:  modelos.TareaPendiente,
 				Origen:  modelos.TareaProactiva,
 			})
 			if err != nil {

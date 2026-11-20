@@ -449,11 +449,52 @@ func (w *WhatsAppWhatsmeow) procesarEvento(ev any) {
 	case *events.Message:
 		w.emitir(w.aEvento(v))
 
+	case *events.Receipt:
+		for _, ev := range w.aEstados(v) {
+			w.emitir(ev)
+		}
+
 	case *events.HistorySync:
 		if w.alHistorial != nil {
 			go w.alHistorial(v)
 		}
 	}
+}
+
+// aEstados traduce un recibo de WhatsApp a eventos de estado.
+//
+// Un recibo trae varios ids y puede ser de cualquier tipo, incluido "sender"
+// (que es el aviso de que llego a MIS otros dispositivos, no al destinatario):
+// contar eso como entregado seria mentir en el reporte. Por eso el switch es
+// explicito y lo que no se entiende no se emite.
+func (w *WhatsAppWhatsmeow) aEstados(r *events.Receipt) []Evento {
+	var estado string
+	switch r.Type {
+	case types.ReceiptTypeDelivered:
+		estado = EstadoEntregado
+	case types.ReceiptTypeRead, types.ReceiptTypePlayed:
+		estado = EstadoLeido
+	case types.ReceiptTypeRetry, types.ReceiptTypeServerError:
+		estado = EstadoFallido
+	default:
+		return nil
+	}
+
+	chat := ""
+	if !r.Chat.IsEmpty() {
+		chat = r.Chat.String()
+	}
+
+	salida := make([]Evento, 0, len(r.MessageIDs))
+	for _, id := range r.MessageIDs {
+		salida = append(salida, Evento{
+			Tipo:      EventoEstado,
+			MensajeID: string(id),
+			ChatJID:   chat,
+			Estado:    estado,
+		})
+	}
+	return salida
 }
 
 func (w *WhatsAppWhatsmeow) aEvento(m *events.Message) Evento {

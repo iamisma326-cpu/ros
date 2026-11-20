@@ -1,0 +1,260 @@
+/* Reportes. Densos a proposito: es una pantalla para mirar numeros, no para
+   pasear. El orden es el de las preguntas reales: cuanto vendi, como va el
+   embudo, por que perdi. */
+
+/* .content-page.secondary-page fija su propio ancho y gana por especificidad:
+   el ancho de lectura hay que pedirlo con las dos clases. */
+.content-page.reportes-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 980px;
+}
+
+.reportes-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.reportes-resumen {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.reportes-acciones {
+  display: flex;
+  gap: 8px;
+}
+
+.reportes-filtros {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.reportes-preset {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted-foreground);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.reportes-preset[data-activo='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.reportes-fechas {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* ─── kpis ─── */
+
+.reportes-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.reportes-kpi {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--card);
+}
+
+.reportes-kpi-titulo {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted-foreground);
+}
+
+.reportes-kpi-valor {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.reportes-kpi-pie {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+/* ─── bloques ─── */
+
+.reportes-bloque {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reportes-bloque h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.reportes-bloque h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted-foreground);
+}
+
+.reportes-nota {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  line-height: 1.5;
+}
+
+.reportes-vacio {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.reportes-declaracion {
+  display: block;
+  font-size: 12px;
+}
+
+/* ─── listas ─── */
+
+.reportes-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.reportes-lista li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 13px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--muted);
+}
+
+.reportes-lista strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.reportes-tenue {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.reportes-dos-columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+/* ─── tabla del embudo ─── */
+
+.reportes-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.reportes-tabla th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.reportes-tabla td {
+  padding: 6px 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.reportes-tabla tr[data-tipo='ganado'] td {
+  color: var(--muted-foreground);
+}
+
+.reportes-etapa {
+  position: relative;
+  display: block;
+  padding: 2px 0;
+}
+
+.reportes-etapa-barra {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  border-radius: 4px;
+}
+
+.reportes-etapa-nombre {
+  position: relative;
+  padding: 0 4px;
+}
+
+.reportes-aviso {
+  color: var(--warning, #b45309);
+}
+
+/* ─── grafico ─── */
+
+.reportes-grafico svg {
+  width: 100%;
+  height: 140px;
+  display: block;
+}
+
+.reportes-barra {
+  fill: var(--primary);
+  rx: 2;
+}
+
+.reportes-barra[data-vacia='true'] {
+  fill: color-mix(in srgb, var(--muted-foreground) 30%, transparent);
+}
+
+@media (max-width: 640px) {
+  .reportes-fechas {
+    margin-left: 0;
+    width: 100%;
+  }
+  .reportes-tabla {
+    font-size: 12px;
+  }
+}

@@ -3,6 +3,12 @@ import { ArrowLeft } from './components/icons';
 import { Chat } from './pages/chat';
 import { Usage } from './pages/usage';
 import { Skills } from './pages/skills';
+import { Contacto } from './pages/contacto';
+import { Ventas } from './pages/ventas';
+import { VentasReportes } from './pages/ventas-reportes';
+import { VentasSecuencias } from './pages/ventas-secuencias';
+import { VentasCampanias } from './pages/ventas-campanias';
+import { NegocioFicha } from './pages/negocio';
 import { Apps } from './pages/apps';
 import { Channels } from './pages/channels';
 import { Scheduled } from './pages/tasks';
@@ -399,11 +405,25 @@ function Workspace({
             {path === '/apps' && <Apps configuration={state?.configuration} onAsk={askInChat} />}
             {path === '/channels' && <Channels />}
             {path === '/skills' && <Skills />}
+            {path === '/ventas' && <Ventas />}
+            {path === '/ventas/reportes' && <VentasReportes />}
+            {path === '/ventas/secuencias' && <VentasSecuencias />}
+            {path === '/ventas/campanias' && <VentasCampanias />}
+            {path.startsWith('/negocios/') && (
+              <NegocioFicha id={decodeURIComponent(path.slice('/negocios/'.length))} />
+            )}
+            {path.startsWith('/contactos/') && (
+              <Contacto jid={decodeURIComponent(path.slice('/contactos/'.length))} />
+            )}
             {path === '/tasks' && (
               <Scheduled onAsk={askInChat} activity={connected ? state?.activity : undefined} />
             )}
             {settings}
-            {!settingsPage(path) && !sidebarItems.some((item) => item.path === path) && (
+            {!settingsPage(path) &&
+              !path.startsWith('/contactos/') &&
+              !path.startsWith('/ventas/') &&
+              !path.startsWith('/negocios/') &&
+              !sidebarItems.some((item) => item.path === path) && (
                 <div className="empty-state">
                   <h1>Esta página no existe.</h1>
                   <Button variant="outline" onClick={() => navigate('/')}>

@@ -23,6 +23,13 @@ type Contexto struct {
 	Canal   string
 	WA      canal.Transporte
 
+	// Mensajes guarda lo que el agente manda al cliente. Sin esto la
+	// conversacion muestra al cliente hablandole a la pared: sus mensajes y
+	// ninguna de las respuestas, y el recibo de entrega no encuentra la fila.
+	// nil = se manda y no se guarda (pruebas, modo minimo).
+	Mensajes servicios.RegistroDeMensajes
+	Difusor  *servicios.Difusor
+
 	Respuesta *string
 	Estado    *string
 	Pregunta  *modelos.Pregunta
@@ -42,6 +49,11 @@ type Contexto struct {
 	AppsConectadas   []modelos.AppDelTurno
 	Busqueda         Buscador
 	Conversaciones   servicios.AlmacenConversaciones
+	Ventas           *servicios.ServicioVentas
+	Contactos        *servicios.ServicioContactos
+	Reportes         *servicios.ServicioReportes
+	Secuencias       *servicios.ServicioSecuencias
+	Campanias        *servicios.ServicioCampanias
 
 	CorrerSubagente CorredorSubagente
 	EsSubagente     bool
@@ -87,9 +99,52 @@ func herramientaEnviar(ctx *Contexto) Herramienta {
 				return "entregado (chat web)", nil
 			}
 
+			// el veto se consulta justo antes de enviar, no solo al preparar: si
+			// el dueño bloqueo al contacto mientras el turno corria, el mensaje
+			// no sale. Fingir exito seria peor que negarse.
+			if ctx.Contactos != nil {
+				if puede, motivo := ctx.Contactos.PuedeEscribir(c, ctx.ChatJID); !puede {
+					return "", fmt.Errorf("no se envio: %s", motivo)
+				}
+			}
+
 			id, err := ctx.WA.Enviar(c, ctx.ChatJID, in.Texto)
 			if err != nil {
 				return "", fmt.Errorf("no pude enviar: %w", err)
+			}
+
+			// el mensaje se guarda como cualquier otro. `Guardar` es idempotente
+			// por (msg_id, chat_jid): si WhatsApp ademas devuelve el eco del
+			// propio envio, no queda una segunda fila. Un fallo al guardar NO
+			// cambia el resultado: el mensaje ya salio, y contestar "no se envio"
+			// haria que el modelo lo reenviara y el cliente lo recibiera dos
+			// veces.
+			if ctx.Mensajes != nil {
+				// si el transporte no devolvio id, se guarda con uno propio: la
+				// conversacion tiene que quedar completa, y con id vacio la
+				// clave (msg_id, chat_jid) haria que el segundo mensaje del dia
+				// se tomara por repetido y desapareciera
+				guardado2 := id
+				if guardado2 == "" {
+					guardado2 = fmt.Sprintf("agente-%d", time.Now().UnixNano())
+				}
+				guardado, _, errGuardar := ctx.Mensajes.Guardar(c, modelos.Mensaje{
+					MsgID:       guardado2,
+					ChatJID:     ctx.ChatJID,
+					DesdeMi:     true,
+					Momento:     time.Now().UTC(),
+					Tipo:        "texto",
+					Texto:       in.Texto,
+					OrigenDatos: "agente",
+				})
+				if errGuardar != nil {
+					slog.Warn("no pude guardar el mensaje del agente", "msg", id, "error", errGuardar)
+				} else if ctx.Difusor != nil {
+					ctx.Difusor.Publicar(servicios.Difusion{Tipo: "mensaje", Dato: map[string]any{
+						"ID": guardado, "MsgID": id, "ChatJID": ctx.ChatJID,
+						"DesdeMi": true, "Texto": in.Texto, "Tipo": "texto",
+					}})
+				}
 			}
 
 			return fmt.Sprintf("enviado (id %s)", id), nil
@@ -428,6 +483,13 @@ func RegistrarParaTurno(directorio string) func(servicios.ContextoHerramientas) 
 			EsSubagente:           ch.EsSubagente,
 			Busqueda:              ch.Busqueda,
 			Conversaciones:        ch.Conversaciones,
+			Ventas:                ch.Ventas,
+			Contactos:             ch.Contactos,
+			Reportes:              ch.Reportes,
+			Secuencias:            ch.Secuencias,
+			Campanias:             ch.Campanias,
+			Mensajes:              ch.Mensajes,
+			Difusor:               ch.Difusor,
 			Pregunta:              ch.Pregunta,
 		}
 
@@ -440,6 +502,8 @@ func RegistrarParaTurno(directorio string) func(servicios.ContextoHerramientas) 
 		RegistrarSubagente(r, ctx)
 		RegistrarBusqueda(r, ctx)
 		RegistrarConversaciones(r, ctx)
+		RegistrarVentas(r, ctx)
+		RegistrarContactos(r, ctx)
 		RegistrarCodemode(r, ctx)
 		RegistrarArchivos(r, ctx)
 		if clave := ClaveWebSearch(); clave != "" {
