@@ -67,6 +67,7 @@ import './components/sidebar-unread.css';
 import './components/sidebar-toggle.css';
 import './components/action-menu.css';
 import './components/tooltip.css';
+import './components/pet/pet.css';
 
 initializeTheme();
 initializeFocusVisibility();

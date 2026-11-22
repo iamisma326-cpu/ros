@@ -27,6 +27,7 @@ import { ModelSettings } from './models';
 import { VoiceSettings } from './voice-settings';
 import { Memory, type MemoryNavigationState } from '../pages/memory';
 import { GeneralPreferences, QuietHours } from './settings-preferences';
+import { PetSettingsSection } from './pet/pet-settings';
 import { SettingsDraftContext, useSettingsDrafts } from './settings-drafts';
 import { ActionMenu, ActionMenuItem } from './action-menu';
 import { BrowserNotificationSettings } from './browser-notifications';
@@ -417,6 +418,7 @@ export function AccountSettings({
                       General
                     </h2>
                     <GeneralPreferences account={account} native={native} desktop={desktop} />
+                    <PetSettingsSection ownerId={account.user.id} />
                   </section>
                   <section className="settings-category" aria-labelledby={`${id}-notifications`}>
                     <h2 id={`${id}-notifications`} tabIndex={-1}>

@@ -38,6 +38,7 @@ import type { useSession } from './hooks/use-session';
 import { Privacy } from './pages/privacy';
 import { Landing } from './pages/landing';
 import { RousBoot } from './components/rous-boot';
+import { PetOverlay } from './components/pet/pet-overlay';
 import { Onboarding } from './pages/onboarding';
 import { AccountSettings, isSettingsPage, settingsSections } from './components/account-settings';
 import { capturePageview } from './lib/analytics';
@@ -226,6 +227,7 @@ function Workspace({
       '/api/trust',
       '/api/tasks',
       '/api/schedules',
+      '/api/tareas?abiertas=false',
       '/api/apps',
       '/api/apps/catalog',
       '/api/memory',
@@ -440,6 +442,11 @@ function Workspace({
           </main>
         </div>
       </div>
+      <PetOverlay
+        ownerId={session.user!.id}
+        state={state}
+        onOpenSettings={() => account.onSettings('General')}
+      />
     </div>
   );
 }
