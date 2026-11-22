@@ -72,7 +72,7 @@ export function PetSettingsSection({ ownerId }: { ownerId: string }) {
                 onBlur={() => set({ name: name.trim() || 'Michi' })}
               />
             </Field>
-            <Field label="Voz">
+            <Field label="Tono">
               <select
                 className="input"
                 value={save.voice}
