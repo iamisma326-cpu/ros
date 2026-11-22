@@ -387,6 +387,50 @@ func TestProgramarMensajeAMiNumero(t *testing.T) {
 	}
 }
 
+func TestProgramarMensajeAnualParaCumpleanos(t *testing.T) {
+	p := nuevoProg()
+	ctx := ctxProg(p)
+	ctx.WA = &waConNumero{numero: "51934707514"}
+	r := NuevoRegistro()
+	RegistrarProgramaciones(r, ctx)
+
+	if _, err := r.Ejecutar(context.Background(), "schedule_message", json.RawMessage(`{
+		"para":"mi","texto":"Hoy cumple años Ana","cuando":"2030-08-20 09:00","repetir":"anual"}`)); err != nil {
+		t.Fatalf("fallo: %v", err)
+	}
+	c := p.creadas[0]
+	if c.Tipo != modelos.TipoRepetida {
+		t.Errorf("tipo=%q, esperaba repetida", c.Tipo)
+	}
+	if c.Cron != "0 9 20 8 *" {
+		t.Errorf("cron=%q, esperaba 0 9 20 8 *", c.Cron)
+	}
+	if c.RunAt != nil {
+		t.Errorf("un mensaje anual no debe tener run_at: %v", c.RunAt)
+	}
+	if c.ChatJID != "51934707514@s.whatsapp.net" || c.Proxima.Year() != 2030 ||
+		c.Proxima.Month() != time.August || c.Proxima.Day() != 20 {
+		t.Errorf("programacion anual mal calculada: %+v", c)
+	}
+}
+
+func TestProgramarMensajeConFechaSinAnio(t *testing.T) {
+	p := nuevoProg()
+	ctx := ctxProg(p)
+	ctx.WA = &waConNumero{numero: "51934707514"}
+	r := NuevoRegistro()
+	RegistrarProgramaciones(r, ctx)
+
+	if _, err := r.Ejecutar(context.Background(), "schedule_message", json.RawMessage(`{
+		"para":"mi","texto":"Cumple de Ana","cuando":"08-20 09:00","repetir":"anual"}`)); err != nil {
+		t.Fatalf("fallo: %v", err)
+	}
+	c := p.creadas[0]
+	if c.Cron != "0 9 20 8 *" || c.Proxima.Month() != time.August {
+		t.Errorf("cron=%q proxima=%s", c.Cron, c.Proxima)
+	}
+}
+
 func TestProgramarMensajeRechazaGrupoYNumeroLocal(t *testing.T) {
 	p := nuevoProg()
 	ctx := ctxProg(p)

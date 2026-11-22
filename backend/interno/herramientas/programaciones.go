@@ -53,9 +53,13 @@ func lineaProgramacion(p modelos.Programacion) string {
 		estado = fmt.Sprintf("activa, próxima %s", p.Proxima.Format("2006-01-02 15:04"))
 	}
 	if p.ChatJID != "" {
+		cuando := p.Proxima.Format("2006-01-02 15:04")
+		if p.Cron != "" {
+			cuando = fmt.Sprintf("cron %q, próxima %s", p.Cron, cuando)
+		}
 		return fmt.Sprintf("#%d [mensaje programado] a %s: %q · %s · rev %d · %s",
 			p.ID, destinoLegible(p.ChatJID), acortarTexto(p.Instruccion, 120),
-			p.Proxima.Format("2006-01-02 15:04"), p.Revision, estado)
+			cuando, p.Revision, estado)
 	}
 	return fmt.Sprintf("#%d [%s] %q · cron %q (%s) · rev %d · %s",
 		p.ID, p.Tipo, p.Nombre, p.Cron, p.Zona, p.Revision, estado)
@@ -80,7 +84,7 @@ func cuandoProgramado(raw, zona string, ahora time.Time) (time.Time, error) {
 	if err != nil {
 		return time.Time{}, fmt.Errorf("zona invalida: %w", err)
 	}
-	formatos := []string{"2006-01-02 15:04", "2006-01-02T15:04", time.RFC3339, "2006-01-02 15:04:05"}
+	formatos := []string{"2006-01-02 15:04", "2006-01-02T15:04", time.RFC3339, "2006-01-02 15:04:05", "01-02 15:04"}
 	for _, formato := range formatos {
 		var t time.Time
 		if formato == time.RFC3339 {
@@ -89,6 +93,14 @@ func cuandoProgramado(raw, zona string, ahora time.Time) (time.Time, error) {
 			t, err = time.ParseInLocation(formato, raw, loc)
 		}
 		if err == nil {
+			// "08-20 09:00" no trae año: se entiende la próxima vez que caiga
+			// esa fecha, que es justo lo que sirve para un cumpleaños.
+			if t.Year() == 0 {
+				t = time.Date(ahora.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), 0, 0, loc)
+				if !t.After(ahora) {
+					t = t.AddDate(1, 0, 0)
+				}
+			}
 			if !t.After(ahora) {
 				return time.Time{}, fmt.Errorf("esa fecha ya pasó (%s); dime una futura", t.Format("2006-01-02 15:04"))
 			}
@@ -273,18 +285,46 @@ func mustLocation(zona string) *time.Location {
 	return loc
 }
 
+func normalizarRepeticion(valor string) string {
+	valor = strings.ToLower(strings.TrimSpace(valor))
+	return strings.NewReplacer(
+		"í", "i", "á", "a", "é", "e", "ó", "o", "ú", "u",
+		"_", "", " ", "", "-", "",
+	).Replace(valor)
+}
+
+func cronDeFecha(momento time.Time, repetir string) (string, error) {
+	switch normalizarRepeticion(repetir) {
+	case "diaria", "diario":
+		return fmt.Sprintf("%d %d * * *", momento.Minute(), momento.Hour()), nil
+	case "semanal":
+		return fmt.Sprintf("%d %d * * %d", momento.Minute(), momento.Hour(), int(momento.Weekday())), nil
+	case "mensual":
+		return fmt.Sprintf("%d %d %d * *", momento.Minute(), momento.Hour(), momento.Day()), nil
+	case "anual":
+		return fmt.Sprintf("%d %d %d %d *", momento.Minute(), momento.Hour(), momento.Day(), int(momento.Month())), nil
+	case "", "unavez":
+		return "", nil
+	default:
+		return "", fmt.Errorf("no entiendo la repetición %q; usa una-vez, diaria, semanal, mensual o anual", repetir)
+	}
+}
+
 func herramientaProgramarMensaje(ctx *Contexto) Herramienta {
 	return Herramienta{
 		Nombre: "schedule_message",
-		Descripcion: "Programa un mensaje de WhatsApp real a un número, para una fecha o dentro de unos minutos. " +
-			"Úsala cuando el dueño diga «mándale a +51...», «recuérdame por WhatsApp» o «escríbele a mi número». " +
+		Descripcion: "Programa un mensaje de WhatsApp real a un número, una vez o repetido. " +
+			"Úsala cuando el dueño diga «mándame un mensaje por WhatsApp en 2 minutos», «recuérdame su cumpleaños cada año» o «escríbele a +51…». " +
 			"El mensaje se envía aunque el agente esté ocupado; no despierta al modelo. " +
 			"Solo se puede programar desde el chat web del dueño.",
 		Esquema: objeto(map[string]any{
 			"para":       texto("número con código de país (ej: +51999888777), o \"mi\" para el WhatsApp vinculado del dueño"),
 			"texto":      texto("el mensaje exacto que se enviará"),
-			"cuando":     texto("fecha y hora local, ej: \"2026-08-20 09:00\""),
-			"en_minutos": entero("dentro de cuántos minutos (2 = en 2 minutos)"),
+			"cuando":     texto("fecha y hora local, ej: \"2026-08-20 09:00\"; también acepta \"08-20 09:00\" para el próximo cumpleaños"),
+			"en_minutos": entero("para una sola vez: dentro de cuántos minutos (2 = en 2 minutos)"),
+			"repetir":    texto("una-vez (por defecto), diaria, semanal, mensual o anual; con cuando calcula el cron"),
+			"cron":       texto("alternativa avanzada para repetir: cron de 5 campos; ej: \"0 9 20 8 *\" cada 20 de agosto a las 9"),
+			"zona":       texto("zona horaria IANA; vacío = la del dueño"),
 			"nombre":     texto("nombre corto para la lista de programaciones; opcional"),
 		}, "para", "texto"),
 		Ejecutar: func(c context.Context, args json.RawMessage) (string, error) {
@@ -293,6 +333,9 @@ func herramientaProgramarMensaje(ctx *Contexto) Herramienta {
 				Texto     string `json:"texto"`
 				Cuando    string `json:"cuando"`
 				EnMinutos int    `json:"en_minutos"`
+				Repetir   string `json:"repetir"`
+				Cron      string `json:"cron"`
+				Zona      string `json:"zona"`
 				Nombre    string `json:"nombre"`
 			}
 			if err := json.Unmarshal(args, &in); err != nil {
@@ -317,11 +360,31 @@ func herramientaProgramarMensaje(ctx *Contexto) Herramienta {
 			if canal != modelos.CanalWeb {
 				return "", errors.New("solo puedo programar mensajes a números desde el chat web del dueño; en WhatsApp no escribo a terceros por ti")
 			}
-			if strings.TrimSpace(in.Cuando) == "" && in.EnMinutos <= 0 {
-				return "", errors.New("dime cuándo: cuando con fecha y hora, o en_minutos")
+
+			zona := strings.TrimSpace(in.Zona)
+			if zona == "" {
+				zona = zonaDelTurno(ctx)
 			}
-			if strings.TrimSpace(in.Cuando) != "" && in.EnMinutos > 0 {
+			if err := servicios.ValidarZona(zona); err != nil {
+				return "", err
+			}
+			repetir := normalizarRepeticion(in.Repetir)
+			if repetir != "" && repetir != "unavez" &&
+				repetir != "diaria" && repetir != "diario" && repetir != "semanal" &&
+				repetir != "mensual" && repetir != "anual" {
+				return "", fmt.Errorf("no entiendo la repetición %q; usa una-vez, diaria, semanal, mensual o anual", in.Repetir)
+			}
+
+			cuando := strings.TrimSpace(in.Cuando)
+			cron := strings.TrimSpace(in.Cron)
+			if cuando != "" && in.EnMinutos > 0 {
 				return "", errors.New("elige una cosa: cuando o en_minutos")
+			}
+			if cron != "" && (cuando != "" || in.EnMinutos > 0) {
+				return "", errors.New("elige una cosa: cron, o cuando/en_minutos")
+			}
+			if cron == "" && cuando == "" && in.EnMinutos <= 0 {
+				return "", errors.New("dime cuándo: cuando con fecha y hora, en_minutos, o cron para repetir")
 			}
 			if in.EnMinutos > 525600 {
 				return "", errors.New("en_minutos es demasiado grande; usa cuando para fechas lejanas")
@@ -331,19 +394,53 @@ func herramientaProgramarMensaje(ctx *Contexto) Herramienta {
 			if err != nil {
 				return "", err
 			}
-			zona := zonaDelTurno(ctx)
 			ahora := time.Now().In(mustLocation(zona))
-			var momento time.Time
-			if strings.TrimSpace(in.Cuando) != "" {
-				momento, err = cuandoProgramado(in.Cuando, zona, ahora)
+
+			tipo := modelos.TipoUnaVez
+			var runAt *time.Time
+			var proxima time.Time
+			switch {
+			case cron != "":
+				if err := servicios.ValidarCron(cron); err != nil {
+					return "", err
+				}
+				proxima, err = servicios.ProximaToca(cron, zona, ahora)
 				if err != nil {
 					return "", err
 				}
-			} else {
-				momento = ahora.Add(time.Duration(in.EnMinutos) * time.Minute)
-			}
-			if !momento.After(ahora) {
-				return "", errors.New("esa fecha ya pasó; dime una futura")
+				tipo = modelos.TipoRepetida
+			case repetir != "" && repetir != "unavez":
+				if cuando == "" {
+					return "", errors.New("para repetir con una frecuencia necesito cuando, para saber a qué hora empieza")
+				}
+				momento, err := cuandoProgramado(cuando, zona, ahora)
+				if err != nil {
+					return "", err
+				}
+				cron, err = cronDeFecha(momento, repetir)
+				if err != nil {
+					return "", err
+				}
+				// la primera vez es la fecha que dio el dueño; después el cron
+				// calcula la siguiente. así "cada año desde 2030" no se adelanta
+				// a 2027 solo porque el cron también caiga antes.
+				proxima = momento
+				tipo = modelos.TipoRepetida
+			default:
+				var momento time.Time
+				if cuando != "" {
+					momento, err = cuandoProgramado(cuando, zona, ahora)
+					if err != nil {
+						return "", err
+					}
+				} else {
+					momento = ahora.Add(time.Duration(in.EnMinutos) * time.Minute)
+				}
+				if !momento.After(ahora) {
+					return "", errors.New("esa fecha ya pasó; dime una futura")
+				}
+				proxima = momento
+				runAt = &momento
 			}
 
 			nombre := strings.TrimSpace(in.Nombre)
@@ -354,14 +451,21 @@ func herramientaProgramarMensaje(ctx *Contexto) Herramienta {
 			id, err := ctx.Programaciones.CrearProgramacion(c, modelos.Programacion{
 				OwnerID: ctx.owner(), HiloID: ctx.HiloID, ChatJID: destino,
 				Nombre: nombre, Instruccion: strings.TrimSpace(in.Texto),
-				Zona: zona, Tipo: modelos.TipoUnaVez, RunAt: &momento, Proxima: momento,
+				Zona: zona, Tipo: tipo, Cron: cron, RunAt: runAt, Proxima: proxima,
 			})
 			if err != nil {
 				return "", err
 			}
-			return fmt.Sprintf("programado #%d: enviaré «%s» a %s el %s (%s)",
+			detalle := cuando
+			if tipo == modelos.TipoRepetida && cron != "" {
+				detalle = "cron " + cron
+			}
+			if detalle == "" {
+				detalle = proxima.Format("2006-01-02 15:04")
+			}
+			return fmt.Sprintf("programado #%d: enviaré «%s» a %s (%s, %s)",
 				id, acortarTexto(in.Texto, 80), destinoLegible(destino),
-				momento.Format("2006-01-02 15:04"), zona), nil
+				proxima.Format("2006-01-02 15:04"), detalle), nil
 		},
 	}
 }
