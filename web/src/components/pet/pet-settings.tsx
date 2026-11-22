@@ -1,11 +1,14 @@
 import { useEffect, useId, useState } from 'react';
 import { Button, Field, Input, Notice, Switch } from '../ui';
+import { Check } from '../icons';
 import { errorMessage } from '../../lib/api';
+import { PET_CATALOG, type PetOption } from '../../lib/pet/catalog';
 import { nextMute } from '../../lib/pet/model';
 import { ACHIEVEMENTS, levelInfo } from '../../lib/pet/progress';
 import { loadSpritePack } from '../../lib/pet/sprite';
 import { updatePet, usePetSave } from '../../lib/pet/store';
 import type { PetSave, PetVoice } from '../../lib/pet/types';
+import { RousCat } from './rous-cat';
 
 function muteMode(save: PetSave): 'none' | 'hour' | 'tomorrow' {
   if (!save.mutedUntil || save.mutedUntil <= Date.now()) return 'none';
@@ -21,6 +24,7 @@ export function PetSettingsSection({ ownerId }: { ownerId: string }) {
   const [spriteError, setSpriteError] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const level = levelInfo(save.xp);
+  const activePetId = save.spriteUrl ? 'custom' : save.petId;
 
   useEffect(() => setName(save.name), [save.name]);
   useEffect(() => setSpriteUrl(save.spriteUrl ?? ''), [save.spriteUrl]);
@@ -28,17 +32,22 @@ export function PetSettingsSection({ ownerId }: { ownerId: string }) {
   const set = (patch: Partial<PetSave>) =>
     updatePet(ownerId, (current) => ({ ...current, ...patch }));
 
+  function choosePet(option: PetOption) {
+    setSpriteError('');
+    set({ petId: option.id, spriteUrl: null });
+  }
+
   async function applySprite() {
     const url = spriteUrl.trim();
     setSpriteError('');
     if (!url) {
-      set({ spriteUrl: null });
+      set({ petId: 'rous', spriteUrl: null });
       return;
     }
     setSpriteBusy(true);
     try {
       await loadSpritePack(url);
-      set({ spriteUrl: url });
+      set({ petId: 'custom', spriteUrl: url });
     } catch (cause) {
       setSpriteError(errorMessage(cause));
     } finally {
@@ -49,7 +58,7 @@ export function PetSettingsSection({ ownerId }: { ownerId: string }) {
   return (
     <section className="account-region" aria-labelledby={`${id}-pet`}>
       <div className="account-preference-row">
-        <span id={`${id}-pet`}>Mascota</span>
+        <span id={`${id}-pet`}>Compañero flotante</span>
         <Switch
           checked={save.enabled}
           aria-labelledby={`${id}-pet`}
@@ -57,12 +66,64 @@ export function PetSettingsSection({ ownerId }: { ownerId: string }) {
         />
       </div>
       <p className="field-hint">
-        Un gato flotante que te recuerda tareas, agenda y avisos del chat. Vive solo en este
-        navegador: su posición y su progreso no se sincronizan.
+        Te recuerda tareas, agenda y avisos del chat. Vive solo en este navegador: su
+        posición y su progreso no se sincronizan.
       </p>
 
       {save.enabled && (
         <>
+          <div className="pet-picker">
+            <div className="pet-picker-head">
+              <span className="pet-picker-title">Elige tu mascota</span>
+              <span className="pet-picker-count">{PET_CATALOG.length} opciones</span>
+            </div>
+            <div className="pet-picker-grid" role="group" aria-label="Mascota de Rous">
+              {PET_CATALOG.map((option) => {
+                const active = activePetId === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    className="pet-choice"
+                    data-active={active}
+                    aria-pressed={active}
+                    title={`${option.name} · ${option.kind} · arte de ${option.credit}`}
+                    onClick={() => choosePet(option)}
+                  >
+                    <span className="pet-choice-art" aria-hidden="true">
+                      {option.id === 'rous' ? (
+                        <RousCat mood="idle" size={96} />
+                      ) : (
+                        <img src={option.previewUrl ?? ''} alt="" decoding="async" />
+                      )}
+                    </span>
+                    <span className="pet-choice-name">{option.name}</span>
+                    <span className="pet-choice-kind">{option.kind}</span>
+                    {active && (
+                      <span className="pet-choice-check" aria-hidden="true">
+                        <Check size={12} />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="pet-picker-credit">
+              Arte de la comunidad de{' '}
+              <a
+                href="https://agentpet.thenightwatcher.online/gallery"
+                target="_blank"
+                rel="noreferrer"
+              >
+                AgentPet
+              </a>
+              . Cada pack conserva la autoría de quien lo subió.
+            </p>
+            {activePetId === 'custom' && save.spriteUrl && (
+              <p className="pet-settings-note">Pack importado activo: {save.spriteUrl}</p>
+            )}
+          </div>
+
           <div className="pet-settings-grid">
             <Field label="Nombre">
               <Input
@@ -138,9 +199,7 @@ export function PetSettingsSection({ ownerId }: { ownerId: string }) {
             <Button
               type="button"
               variant="ghost"
-              onClick={() =>
-                set({ position: { x: 0.94, y: 0.72 }, collapsed: false })
-              }
+              onClick={() => set({ position: { x: 0.94, y: 0.72 }, collapsed: false })}
             >
               Volver a la esquina
             </Button>
@@ -171,7 +230,7 @@ export function PetSettingsSection({ ownerId }: { ownerId: string }) {
           </div>
 
           <Field
-            label="Mascota importada"
+            label="Pack personalizado"
             hint="URL del pet.json de un pack compatible. El spritesheet se corta por filas, una animación por fila."
           >
             <Input
@@ -197,16 +256,13 @@ export function PetSettingsSection({ ownerId }: { ownerId: string }) {
               onClick={() => {
                 setSpriteUrl('');
                 setSpriteError('');
-                set({ spriteUrl: null });
+                set({ petId: 'rous', spriteUrl: null });
               }}
             >
               Gato de Rous
             </Button>
           </div>
           {spriteError && <Notice>{spriteError}</Notice>}
-          {save.spriteUrl && !spriteError && (
-            <p className="pet-settings-note">Pack activo: {save.spriteUrl}</p>
-          )}
 
           <div className="pet-progress">
             <div className="pet-progress-head">

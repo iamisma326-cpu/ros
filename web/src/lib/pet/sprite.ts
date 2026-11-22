@@ -12,6 +12,7 @@ interface Manifest {
   spritesheetPath?: unknown;
 }
 
+const CACHE_LIMIT = 3;
 const cache = new Map<string, Promise<SpritePack>>();
 
 function manifestUrlFor(url: string) {
@@ -93,7 +94,7 @@ async function slice(image: ImageBitmap): Promise<ImageBitmap[][]> {
 }
 
 async function load(url: string): Promise<SpritePack> {
-  const manifestUrl = manifestUrlFor(url);
+  const manifestUrl = new URL(manifestUrlFor(url), window.location.href).href;
   const manifestResponse = await fetch(manifestUrl, { credentials: 'omit' });
   if (!manifestResponse.ok)
     throw new Error(`No pude leer pet.json (${manifestResponse.status}).`);
@@ -121,9 +122,18 @@ async function load(url: string): Promise<SpritePack> {
 
 export function loadSpritePack(url: string) {
   const existing = cache.get(url);
-  if (existing) return existing;
+  if (existing) {
+    // Mantiene el pack usado más recientemente al final de la cola.
+    cache.delete(url);
+    cache.set(url, existing);
+    return existing;
+  }
   const pending = load(url);
   cache.set(url, pending);
+  if (cache.size > CACHE_LIMIT) {
+    const oldest = cache.keys().next().value;
+    if (oldest && oldest !== url) cache.delete(oldest);
+  }
   pending.catch(() => cache.delete(url));
   return pending;
 }

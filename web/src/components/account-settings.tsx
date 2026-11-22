@@ -7,6 +7,7 @@ import {
   Ellipsis,
   KeyRound,
   Mic,
+  PawPrint,
   Power,
   Settings,
   ShieldCheck,
@@ -43,6 +44,7 @@ import { errorMessage } from '../lib/api';
 
 const sectionNames: Record<string, string> = {
   general: 'General',
+  pet: 'Mascota',
   notifications: 'Notificaciones',
   models: 'Modelos',
   voice: 'Voz y audio',
@@ -53,6 +55,7 @@ const sectionNames: Record<string, string> = {
 
 export const settingsSections = [
   { id: 'general', label: 'General', path: '/settings', icon: Settings },
+  { id: 'pet', label: 'Pet', path: '/settings/pet', icon: PawPrint },
   { id: 'notifications', label: 'Notifications', path: '/settings/notifications', icon: Bell },
   { id: 'models', label: 'Models', path: '/settings/models', icon: KeyRound },
   { id: 'voice', label: 'Voice & audio', path: '/settings/voice', icon: Mic },
@@ -418,6 +421,11 @@ export function AccountSettings({
                       General
                     </h2>
                     <GeneralPreferences account={account} native={native} desktop={desktop} />
+                  </section>
+                  <section className="settings-category" aria-labelledby={`${id}-pet`}>
+                    <h2 id={`${id}-pet`} tabIndex={-1}>
+                      Mascota
+                    </h2>
                     <PetSettingsSection ownerId={account.user.id} />
                   </section>
                   <section className="settings-category" aria-labelledby={`${id}-notifications`}>

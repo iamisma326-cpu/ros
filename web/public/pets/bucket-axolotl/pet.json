@@ -1,0 +1,9 @@
+{
+  "id": "bucket-axolotl",
+  "displayName": "Bucket Axolotl",
+  "description": "Un ajolote asomado desde su cubeta.",
+  "spritesheetPath": "spritesheet.webp",
+  "credit": "chief-loong",
+  "source": "petdex",
+  "sourceUrl": "https://agentpet.thenightwatcher.online/pet/bucket-axolotl"
+}

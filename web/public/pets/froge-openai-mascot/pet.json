@@ -1,0 +1,9 @@
+{
+  "id": "froge-openai-mascot",
+  "displayName": "Froge",
+  "description": "La rana mascota de OpenAI, en versión pixel.",
+  "spritesheetPath": "spritesheet.webp",
+  "credit": "solfistooshort",
+  "source": "petdex",
+  "sourceUrl": "https://agentpet.thenightwatcher.online/pet/froge-openai-mascot"
+}

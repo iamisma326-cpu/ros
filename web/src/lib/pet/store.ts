@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
+import { isKnownPet } from './catalog';
 import type { PetSave, PetVoice } from './types';
 
 const SEEN_LIMIT = 300;
@@ -47,6 +48,7 @@ export function defaultPetSave(now = Date.now()): PetSave {
     installedAt: now,
     enabled: true,
     name: 'Michi',
+    petId: 'rous',
     voice: 'calida',
     integrations: { tareas: true, schedules: true, chat: true },
     position: { x: 0.94, y: 0.72 },
@@ -62,6 +64,16 @@ export function defaultPetSave(now = Date.now()): PetSave {
     achievements: [],
     hadPending: false,
   };
+}
+
+function petIdDe(value: Record<string, unknown>, defecto: string) {
+  const guardado = typeof value.petId === 'string' ? value.petId : '';
+  if (guardado === 'custom') {
+    return typeof value.spriteUrl === 'string' && value.spriteUrl.trim() ? 'custom' : defecto;
+  }
+  if (isKnownPet(guardado)) return guardado;
+  if (typeof value.spriteUrl === 'string' && value.spriteUrl.trim()) return 'custom';
+  return defecto;
 }
 
 function normalize(raw: unknown, now = Date.now()): PetSave {
@@ -88,6 +100,7 @@ function normalize(raw: unknown, now = Date.now()): PetSave {
       typeof value.name === 'string' && value.name.trim()
         ? value.name.trim().slice(0, 24)
         : base.name,
+    petId: petIdDe(value, base.petId),
     voice,
     integrations: {
       tareas: integrations.tareas !== false,

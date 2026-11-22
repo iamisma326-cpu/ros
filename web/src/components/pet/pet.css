@@ -705,6 +705,124 @@
   outline-offset: 1px;
 }
 
+/* -------- selector de mascota -------- */
+.pet-picker {
+  padding: 4px 0 6px;
+}
+.pet-picker-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+}
+.pet-picker-title {
+  font-size: 13px;
+  font-weight: 650;
+}
+.pet-picker-count {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.pet-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+  gap: 10px;
+}
+.pet-choice {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 9px 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--foreground);
+  background: var(--surface);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    box-shadow 140ms ease;
+}
+.pet-choice:hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  background: var(--surface-subtle);
+}
+.pet-choice[data-active='true'] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--accent-border);
+}
+.pet-choice:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.pet-choice-art {
+  display: grid;
+  width: 112px;
+  height: 120px;
+  place-items: center;
+  pointer-events: none;
+}
+.pet-choice-art img {
+  display: block;
+  width: 104px;
+  height: 112px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.pet-choice-art .pet-cat {
+  width: 96px;
+  height: 96px;
+}
+.pet-choice-name,
+.pet-choice-kind {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pet-choice-name {
+  margin-top: 1px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.pet-choice-kind {
+  color: var(--muted-foreground);
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+.pet-choice-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--primary-foreground);
+  background: var(--accent);
+}
+.pet-picker-credit {
+  margin: 8px 1px 0;
+  color: var(--muted-foreground);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+.pet-picker-credit a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.pet-picker-credit a:hover {
+  text-decoration: underline;
+}
+
 /* -------- ajustes dentro de Preferencias -------- */
 .pet-settings-grid {
   display: grid;

@@ -1,0 +1,9 @@
+{
+  "id": "prompt-penguin",
+  "displayName": "Prompt Penguin",
+  "description": "Un pingüino que lleva su prompt enrollado.",
+  "spritesheetPath": "spritesheet.webp",
+  "credit": "railly",
+  "source": "petdex",
+  "sourceUrl": "https://agentpet.thenightwatcher.online/pet/prompt-penguin"
+}

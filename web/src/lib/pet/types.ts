@@ -28,6 +28,8 @@ export interface PetSave {
   installedAt: number;
   enabled: boolean;
   name: string;
+  /** id del catálogo (`rous`, `boba`, …) o `custom` para una URL importada. */
+  petId: string;
   voice: PetVoice;
   integrations: PetIntegrations;
   position: PetPosition;

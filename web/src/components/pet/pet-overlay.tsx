@@ -23,6 +23,7 @@ import {
   XP_TAREA,
   XP_TURNO,
 } from '../../lib/pet/progress';
+import { spriteUrlFor } from '../../lib/pet/catalog';
 import { useSpritePack } from '../../lib/pet/sprite';
 import { petStore, updatePet, usePetSave } from '../../lib/pet/store';
 import type {
@@ -43,7 +44,7 @@ const EMPTY_VERIFICATIONS: NonNullable<AppState['verificationRequests']> = [];
 const EMPTY_SCHEDULES: Schedule[] = [];
 const EMPTY_TAREAS: TareasResponse['tareas'] = [];
 
-/** Mantiene al gato completo dentro de la ventana, sin recortarse. */
+/** Mantiene la mascota completa dentro de la ventana, sin recortarse. */
 function clampPosition(x: number, y: number, size: number) {
   const margin = size / 2 + 8;
   const minX = margin / window.innerWidth;
@@ -66,7 +67,7 @@ export function PetOverlay({
   onOpenSettings(): void;
 }) {
   const save = usePetSave(ownerId);
-  const sprite = useSpritePack(save.spriteUrl);
+  const sprite = useSpritePack(spriteUrlFor(save));
   const tareasData = usePageData<TareasResponse>('/api/tareas?abiertas=false');
   const schedulesData = usePageData<Schedule[]>('/api/schedules');
   const preferencesData = usePageData<AccountPreferences>('/api/preferences');
@@ -544,7 +545,7 @@ export function PetOverlay({
           aria-label={
             pending
               ? `Abrir pendientes de ${save.name}: ${pending}`
-              : `Abrir a ${save.name}, el gato de Rous`
+              : `Abrir a ${save.name}, tu mascota`
           }
           aria-expanded={panelOpen}
           onPointerDown={onPointerDown}

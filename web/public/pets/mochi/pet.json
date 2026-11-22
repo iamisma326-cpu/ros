@@ -1,0 +1,9 @@
+{
+  "id": "mochi",
+  "displayName": "Mochi",
+  "description": "Un mochi suave que acompaña sin prisa.",
+  "spritesheetPath": "spritesheet.webp",
+  "credit": "Aoi",
+  "source": "petdex",
+  "sourceUrl": "https://agentpet.thenightwatcher.online/pet/mochi"
+}

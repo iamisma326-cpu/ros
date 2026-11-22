@@ -1,0 +1,9 @@
+{
+  "id": "usagi",
+  "displayName": "Usagi",
+  "description": "Un conejo redondo y expresivo.",
+  "spritesheetPath": "spritesheet.webp",
+  "credit": "koktlzz",
+  "source": "petdex",
+  "sourceUrl": "https://agentpet.thenightwatcher.online/pet/usagi"
+}

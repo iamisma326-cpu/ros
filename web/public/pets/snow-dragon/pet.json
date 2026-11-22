@@ -1,0 +1,9 @@
+{
+  "id": "snow-dragon",
+  "displayName": "Snow Dragon",
+  "description": "Un dragón de nieve pequeño y tranquilo.",
+  "spritesheetPath": "spritesheet.webp",
+  "credit": "Z B.",
+  "source": "petdex",
+  "sourceUrl": "https://agentpet.thenightwatcher.online/pet/snow-dragon"
+}

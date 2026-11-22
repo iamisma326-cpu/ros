@@ -1,0 +1,9 @@
+{
+  "id": "boba",
+  "displayName": "Boba",
+  "description": "Una nutria tomando té de burbujas.",
+  "spritesheetPath": "spritesheet.webp",
+  "credit": "railly",
+  "source": "petdex",
+  "sourceUrl": "https://agentpet.thenightwatcher.online/pet/boba"
+}

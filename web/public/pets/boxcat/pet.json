@@ -1,0 +1,9 @@
+{
+  "id": "boxcat",
+  "displayName": "Boxcat",
+  "description": "Un gato metido en una caja de cartón.",
+  "spritesheetPath": "spritesheet.webp",
+  "credit": "railly",
+  "source": "petdex",
+  "sourceUrl": "https://agentpet.thenightwatcher.online/pet/boxcat"
+}

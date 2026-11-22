@@ -146,21 +146,21 @@ const COPY: Record<PetVoice, Record<PetMood, string[]>> = {
   },
   juguetona: {
     idle: [
-      'Miau. Todo en orden.',
+      'Todo en orden.',
       'Vigilando la agenda con un ojo abierto.',
       'Si me necesitas, estoy aquí.',
       'Nada urgente. Puedo dormir, ¿no?',
     ],
-    working: ['¡Estoy en ello!', 'Patitas al teclado.', 'Dame un segundo, que voy.'],
+    working: ['¡Estoy en ello!', 'Manos a la obra.', 'Dame un segundo, que voy.'],
     waiting: [
       '¡Ey! Hay algo que te está mirando.',
-      'Miau. Dos cositas te esperan.',
-      'Te toca. Yo solo soy un gato.',
+      'Dos cositas te esperan.',
+      'Te toca. Yo solo acompaño.',
     ],
-    done: ['¡Listo!', '¡Chin! Una menos.', '¡Hecho, miau!'],
+    done: ['¡Listo!', '¡Una menos!', '¡Hecho!'],
     celebrate: ['¡Bien! ¡Seguimos!', '¡Eso, eso!', '¡Una más y volamos!'],
     sleepy: ['Modo siesta. No molestar.', 'Zzz… despiértame si arde algo.', 'Bajando revoluciones.'],
-    levelup: ['¡Nivel nuevo! ¿Me ves más grande?', '¡Subí! Miau de orgullo.', '¡Crecí!'],
+    levelup: ['¡Nivel nuevo! ¿Me ves más grande?', '¡Subí! Orgullo total.', '¡Crecí!'],
   },
   breve: {
     idle: ['Todo al día.', 'Sin pendientes.', 'Aquí.'],

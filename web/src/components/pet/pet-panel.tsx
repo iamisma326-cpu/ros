@@ -13,6 +13,7 @@ import {
 import { formatDateTime } from '../../lib/date-format';
 import { kindLabels } from '../../lib/pet/model';
 import type { LevelInfo } from '../../lib/pet/progress';
+import { petOption } from '../../lib/pet/catalog';
 import type { Nudge, NudgeKind, PetSave } from '../../lib/pet/types';
 
 function iconFor(kind: NudgeKind): ReactNode {
@@ -79,6 +80,7 @@ export function PetPanel({
   onCollapse(): void;
   panelRef: React.RefObject<HTMLDivElement | null>;
 }) {
+  const petKind = save.spriteUrl ? 'Mascota importada' : petOption(save.petId).kind;
   const groups = [
     { id: 'ahora', title: 'Ahora', items: nudges.filter((nudge) => nudge.priority === 'alta') },
     { id: 'hoy', title: 'Hoy', items: nudges.filter((nudge) => nudge.priority === 'media') },
@@ -99,7 +101,7 @@ export function PetPanel({
           <span className="pet-panel-title">
             <strong>{save.name}</strong>
             <span>
-              {level.name} · el gato de Rous ✨
+              {level.name} · {petKind} ✨
             </span>
           </span>
         </div>

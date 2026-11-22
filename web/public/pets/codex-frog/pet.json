@@ -1,0 +1,9 @@
+{
+  "id": "codex-frog",
+  "displayName": "Codex Frog",
+  "description": "Una rana pixelada lista para saltar entre tareas.",
+  "spritesheetPath": "spritesheet.webp",
+  "credit": "Maneesh K.",
+  "source": "petdex",
+  "sourceUrl": "https://agentpet.thenightwatcher.online/pet/codex-frog"
+}
