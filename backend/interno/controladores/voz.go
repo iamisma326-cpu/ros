@@ -7,14 +7,19 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"ros/backend/interno/repositorios"
+	"ros/backend/interno/servicios"
 )
 
 type ControladorVoz struct {
-	Prefs *repositorios.RepoPreferencias
+	Prefs         *repositorios.RepoPreferencias
+	Transcripcion *servicios.Transcripcion
 }
 
 const sinProveedor = "Rous ✨ todavía no tiene voz: falta un proveedor de transcripción " +
 	"(dictar) y uno de síntesis (contestar hablando). no es un fallo de la interfaz"
+
+const sinSintesis = "Rous ✨ ya puede dictar, pero todavía no tiene voz de salida: " +
+	"falta un proveedor de síntesis para contestar hablando. no es un fallo de la interfaz"
 
 func (c *ControladorVoz) Rutas(r chi.Router) {
 	r.Get("/api/speech", c.Estado)
@@ -33,11 +38,16 @@ func (c *ControladorVoz) Estado(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	transcripcion := c.Transcripcion != nil && c.Transcripcion.Disponible()
+	errorVoces := sinProveedor
+	if transcripcion {
+		errorVoces = sinSintesis
+	}
 	escribirJSON(w, http.StatusOK, map[string]any{
-		"transcription": false,
+		"transcription": transcripcion,
 		"synthesis":     false,
 		"voices":        []any{},
-		"voicesError":   sinProveedor,
+		"voicesError":   errorVoces,
 		"speechVoice":   nil,
 		"speechReply":   modo,
 		"local":         map[string]any{"state": "not_downloaded"},
@@ -77,9 +87,9 @@ func (c *ControladorVoz) Guardar(w http.ResponseWriter, r *http.Request) {
 }
 
 func (c *ControladorVoz) NoDisponible(w http.ResponseWriter, r *http.Request) {
-	escribirError(w, http.StatusServiceUnavailable, sinProveedor)
+	escribirError(w, http.StatusServiceUnavailable, sinSintesis)
 }
 
 func (c *ControladorVoz) SinVoces(w http.ResponseWriter, r *http.Request) {
-	escribirJSON(w, http.StatusOK, map[string]any{"voices": []any{}, "voicesError": sinProveedor})
+	escribirJSON(w, http.StatusOK, map[string]any{"voices": []any{}, "voicesError": sinSintesis})
 }

@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/go-chi/chi/v5"
+
+	"ros/backend/interno/servicios"
 )
 
 func montarAjustes(c *ControladorInterfaz) http.Handler {
@@ -91,5 +93,28 @@ func TestCorreoDeOnboarding(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), `"subscribed":false`) {
 		t.Fatalf("respuesta: %s", rec.Body.String())
+	}
+}
+
+func TestAvisoDePrivacidadConTranscripcion(t *testing.T) {
+	h := montarAjustes(&ControladorInterfaz{
+		Transcripcion: servicios.NuevaTranscripcion("clave", "modelo", "es"),
+	})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/privacy", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("codigo %d", rec.Code)
+	}
+	var cuerpo struct {
+		Content string `json:"content"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &cuerpo); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(cuerpo.Content, "Groq") || !strings.Contains(cuerpo.Content, "Whisper") {
+		t.Errorf("el aviso no menciona la transcripción: %s", cuerpo.Content)
+	}
+	if strings.Contains(cuerpo.Content, "dos únicas salidas") {
+		t.Error("el aviso sigue diciendo que solo hay dos salidas")
 	}
 }

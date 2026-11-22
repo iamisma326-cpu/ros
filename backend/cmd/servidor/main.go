@@ -292,6 +292,14 @@ func main() {
 		Nombres:  servNombres,
 	}
 
+	transcripcion := servicios.NuevaTranscripcion(
+		conf.GroqClave, conf.TranscripcionModelo, conf.TranscripcionIdioma)
+	if transcripcion.Disponible() {
+		slog.Info("transcripcion de voz activa", "modelo", conf.TranscripcionModelo)
+	} else {
+		slog.Info("transcripcion de voz apagada: falta GROQ_API_KEY")
+	}
+
 	r := controladores.NuevoEnrutador(controladores.Dependencias{
 		Salud:       salud,
 		Vinculacion: vinculacion,
@@ -302,22 +310,24 @@ func main() {
 		Agente:      agenteCtl,
 		Apps:        nuevoControladorApps(conf, repositorios.NuevoRepoAgente(pool)),
 		Interfaz: &controladores.ControladorInterfaz{
-			Repo:       repositorios.NuevoRepoAgente(pool),
-			Turnos:     servTurnos,
-			Difusor:    difusor,
-			OwnerID:    conf.AgenteDueno,
-			Token:      conf.TokenCRM,
-			Proveedor:  proveedorVisible(conf.LLMBaseURL),
-			Modelo:     conf.LLMModelo,
-			LLMListo:   servTurnos != nil,
-			ModelosSvc: modeloSvc,
-			Prefs:      repositorios.NuevoRepoPreferencias(pool),
-			Adjuntos:   repositorios.NuevoRepoAdjuntos(pool),
-			Confianza:  repositorios.NuevoRepoConfianza(pool),
-			ModoDev:    os.Getenv("ROS_MODO_DEV") == "true",
+			Repo:          repositorios.NuevoRepoAgente(pool),
+			Turnos:        servTurnos,
+			Difusor:       difusor,
+			OwnerID:       conf.AgenteDueno,
+			Token:         conf.TokenCRM,
+			Proveedor:     proveedorVisible(conf.LLMBaseURL),
+			Modelo:        conf.LLMModelo,
+			LLMListo:      servTurnos != nil,
+			ModelosSvc:    modeloSvc,
+			Prefs:         repositorios.NuevoRepoPreferencias(pool),
+			Adjuntos:      repositorios.NuevoRepoAdjuntos(pool),
+			Confianza:     repositorios.NuevoRepoConfianza(pool),
+			ModoDev:       os.Getenv("ROS_MODO_DEV") == "true",
+			Transcripcion: transcripcion,
 		},
 		Voz: &controladores.ControladorVoz{
-			Prefs: repositorios.NuevoRepoPreferencias(pool),
+			Prefs:         repositorios.NuevoRepoPreferencias(pool),
+			Transcripcion: transcripcion,
 		},
 		Menores: &controladores.ControladorMenores{
 			Prefs:     repositorios.NuevoRepoPreferencias(pool),

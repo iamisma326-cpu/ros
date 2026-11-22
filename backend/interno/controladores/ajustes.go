@@ -52,7 +52,15 @@ sin historial.
 
 func (c *ControladorInterfaz) Privacidad(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "public, max-age=300")
-	escribirJSON(w, http.StatusOK, map[string]any{"content": avisoPrivacidad})
+	contenido := avisoPrivacidad
+	if c.Transcripcion != nil && c.Transcripcion.Disponible() {
+		contenido = strings.Replace(contenido,
+			"- Son las dos únicas salidas fuera de tu infraestructura.",
+			"- **Groq** recibe las notas de voz para convertirlas en texto con Whisper. Groq no las\n"+
+				"  usa para entrenar modelos.\n"+
+				"- Son las únicas salidas fuera de tu infraestructura.", 1)
+	}
+	escribirJSON(w, http.StatusOK, map[string]any{"content": contenido})
 }
 
 func (c *ControladorInterfaz) Configuracion(w http.ResponseWriter, r *http.Request) {

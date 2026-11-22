@@ -34,6 +34,9 @@ type ControladorInterfaz struct {
 	Adjuntos   *repositorios.RepoAdjuntos
 	Confianza  *repositorios.RepoConfianza
 	ModoDev    bool
+	// Transcripcion convierte las notas de voz en texto. Si es nil o no tiene
+	// clave, el audio se guarda y se manda como "Nota de voz", como antes.
+	Transcripcion *servicios.Transcripcion
 }
 
 func (c *ControladorInterfaz) Rutas(r chi.Router) {
@@ -768,6 +771,8 @@ func (c *ControladorInterfaz) EnviarAudio(w http.ResponseWriter, r *http.Request
 	}
 
 	guardados := []repositorios.Adjunto(nil)
+	var audio []byte
+	var audioNombre, audioTipo string
 	if archivo, cabecera, err := r.FormFile("file"); err == nil {
 		defer archivo.Close()
 		datos, err := io.ReadAll(io.LimitReader(archivo, topeAdjunto+1))
@@ -779,10 +784,13 @@ func (c *ControladorInterfaz) EnviarAudio(w http.ResponseWriter, r *http.Request
 			escribirError(w, http.StatusRequestEntityTooLarge, "la grabación pasa de 25 MB")
 			return
 		}
+		audio = datos
+		audioNombre = nombreSeguro(cabecera.Filename)
+		audioTipo = mimeSeguro(cabecera.Filename, datos, cabecera.Header.Get("Content-Type"))
 		if c.Adjuntos != nil {
 			guardado, err := c.Adjuntos.Crear(r.Context(), c.dueno(),
-				nombreSeguro(cabecera.Filename),
-				mimeSeguro(cabecera.Filename, datos, cabecera.Header.Get("Content-Type")),
+				audioNombre,
+				audioTipo,
 				datos)
 			if err != nil {
 				escribirError(w, http.StatusInternalServerError, "no pude guardar la grabación: "+err.Error())
@@ -793,15 +801,29 @@ func (c *ControladorInterfaz) EnviarAudio(w http.ResponseWriter, r *http.Request
 	}
 
 	texto := strings.TrimSpace(in.Text)
+	nota := ""
+	// Si ya hay texto, el audio es un adjunto y no hace falta gastar una
+	// transcripción. Si el texto viene vacío, la nota de voz es el mensaje.
+	if texto == "" && len(audio) > 0 && c.Transcripcion != nil && c.Transcripcion.Disponible() {
+		contexto, cancelar := context.WithTimeout(r.Context(), 25*time.Second)
+		transcrito, err := c.Transcripcion.Transcribir(contexto, audio, audioNombre, audioTipo)
+		cancelar()
+		if err == nil {
+			texto = transcrito
+		} else {
+			slog.Warn("no pude transcribir la nota de voz", "error", err)
+		}
+	}
 	if texto == "" {
 		texto = "Nota de voz"
+		nota = "\n\n[el dueño mandó una nota de voz. no podés escucharla: " +
+			"decíselo y pedile que te lo escriba, sin inventar lo que dice]"
 	}
 	c.registrarMensajeDelDueno(w, r, registroEntrante{
 		Texto:           texto,
 		ClientMessageID: in.ClientMessageID,
 		AttachmentIDs:   in.AttachmentIDs,
 		YaGuardados:     guardados,
-		NotaExtra: "\n\n[el dueño mandó una nota de voz. no podés escucharla: " +
-			"decíselo y pedile que te lo escriba, sin inventar lo que dice]",
+		NotaExtra:       nota,
 	})
 }

@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/go-chi/chi/v5"
+
+	"ros/backend/interno/servicios"
 )
 
 func montarVoz() http.Handler {
@@ -74,5 +76,31 @@ func TestModoDeVozInvalido(t *testing.T) {
 	montarVoz().ServeHTTP(rec, httptest.NewRequest(http.MethodPatch, "/api/speech", strings.NewReader(`{"speechReply":"gritando"}`)))
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("codigo %d", rec.Code)
+	}
+}
+
+func TestEstadoDeVozConTranscripcion(t *testing.T) {
+	r := chi.NewRouter()
+	(&ControladorVoz{
+		Transcripcion: servicios.NuevaTranscripcion("clave", "modelo", "es"),
+	}).Rutas(r)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/speech", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("codigo %d", rec.Code)
+	}
+	var cuerpo struct {
+		Transcription bool   `json:"transcription"`
+		Synthesis     bool   `json:"synthesis"`
+		VoicesError   string `json:"voicesError"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &cuerpo); err != nil {
+		t.Fatal(err)
+	}
+	if !cuerpo.Transcription || cuerpo.Synthesis {
+		t.Errorf("transcription=%v synthesis=%v", cuerpo.Transcription, cuerpo.Synthesis)
+	}
+	if !strings.Contains(cuerpo.VoicesError, "dictar") {
+		t.Errorf("voicesError=%q", cuerpo.VoicesError)
 	}
 }

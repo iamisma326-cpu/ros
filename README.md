@@ -77,6 +77,9 @@ así la cookie de acceso viaja sin CORS).
 | `AGENTE_ACTIVO` | `true` enciende el agente; sin esto solo hay bandeja |
 | `OPENROUTER_API_KEY` | clave del modelo (o `LLM_API_KEY` / `NVIDIA_API_KEY`) |
 | `LLM_MODELO` | por defecto `openai/gpt-4o-mini` con OpenRouter |
+| `GROQ_API_KEY` | transcribe las notas de voz con Whisper. Sin esto, el audio se guarda como "Nota de voz" |
+| `TRANSCRIPCION_MODELO` | por defecto `whisper-large-v3-turbo` |
+| `TRANSCRIPCION_IDIOMA` | idioma de las notas de voz; por defecto `es` |
 | `ORIGENES_PERMITIDOS` | dominios del frontend separados por coma, para CORS directo |
 
 La API oficial de Meta se puede conectar desde **Canales → WhatsApp → API de WhatsApp (Meta)**:

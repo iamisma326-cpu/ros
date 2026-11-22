@@ -61,6 +61,10 @@ type Configuracion struct {
 	DirectorioFuente      string
 	BovedaClave           string
 	AppsCallback          string
+
+	GroqClave           string
+	TranscripcionModelo string
+	TranscripcionIdioma string
 }
 
 func Cargar() (*Configuracion, error) {
@@ -96,6 +100,10 @@ func Cargar() (*Configuracion, error) {
 		DirectorioFuente:      valorDefecto("FUENTE_DIR", ""),
 		BovedaClave:           os.Getenv("BOVEDA_CLAVE"),
 		AppsCallback:          valorDefecto("APPS_CALLBACK", ""),
+
+		GroqClave:           os.Getenv("GROQ_API_KEY"),
+		TranscripcionModelo: valorDefecto("TRANSCRIPCION_MODELO", "whisper-large-v3-turbo"),
+		TranscripcionIdioma: valorDefecto("TRANSCRIPCION_IDIOMA", "es"),
 	}
 
 	if c.URLBaseDatos == "" {
