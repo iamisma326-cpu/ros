@@ -47,7 +47,6 @@ const channelStatus = {
   'needs-setup': 'Falta configurar',
   'coming-soon': 'Próximamente',
   'connection-failed': 'Falló la conexión',
-  connecting: 'Conectando',
 };
 const whatsappSteps = [
   'Antes de empezar',
@@ -264,19 +263,12 @@ function ChannelCard({
     ((provider.id === 'telegram' && (!setup.allowedUserId || setup.pairingExpiresAt)) ||
       (setup.mode === 'linked' && setup.connectionState !== 'connected')),
   );
-  const retrying =
-    setup?.mode === 'linked' &&
-    (setup.connectionState === 'connecting' || setup.connectionState === 'disconnected');
   const status: keyof typeof channelStatus | null = connected
-    ? retrying
-      ? 'connecting'
-      : setup?.connectionState === 'awaiting_scan'
+    ? available === false
+      ? 'connection-failed'
+      : needsDelivery || needsPairing || !configured
         ? 'needs-setup'
-        : available === false
-          ? 'connection-failed'
-          : needsDelivery || needsPairing || !configured
-            ? 'needs-setup'
-            : null
+        : null
     : comingSoon
       ? 'coming-soon'
       : null;
@@ -284,11 +276,11 @@ function ChannelCard({
     <Button
       variant="outline"
       size="sm"
-      aria-label={`Reconnect ${provider.name}`}
+      aria-label={`Reconectar ${provider.name}`}
       disabled={busy}
       onClick={onReconnect}
     >
-      Reconnect
+      Reconectar
     </Button>
   ) : null;
   return (
@@ -422,11 +414,16 @@ export function Channels() {
     const configured = Boolean(
       data?.channels.some((item) => item.provider === provider.id && item.status === 'configured'),
     );
+    // WhatsApp guarda la configuración en cuanto se pide el QR, así que solo cuenta
+    // como conectado cuando el enlace está realmente activo.
+    const linked = setup?.mode === 'linked';
     return {
       provider,
       setup,
       configured,
-      connected: Boolean(setup?.enabled || configured),
+      connected: Boolean(
+        linked ? setup.connectionState === 'connected' : setup?.enabled || configured,
+      ),
       available: live?.available,
       error: live?.error,
     };
