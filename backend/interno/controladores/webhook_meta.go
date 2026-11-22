@@ -1,6 +1,7 @@
 package controladores
 
 import (
+	"context"
 	"io"
 	"log/slog"
 	"net/http"
@@ -11,9 +12,10 @@ import (
 )
 
 type ControladorWebhookMeta struct {
-	TokenVerificacion string
-	SecretoApp        string
-	Procesar          func([]byte) error
+	// Credenciales se consulta en cada peticion: conectar la api oficial desde
+	// la interfaz cambia el secreto y el token sin reiniciar el backend.
+	Credenciales func(context.Context) (secretoApp, tokenVerificacion string, ok bool)
+	Procesar     func([]byte) error
 }
 
 func (c *ControladorWebhookMeta) Rutas(r chi.Router) {
@@ -28,7 +30,8 @@ func (c *ControladorWebhookMeta) Verificar(w http.ResponseWriter, r *http.Reques
 	token := q.Get("hub.verify_token")
 	reto := q.Get("hub.challenge")
 
-	if modo != "subscribe" || token == "" || token != c.TokenVerificacion {
+	_, esperado, ok := c.credenciales(r.Context())
+	if !ok || modo != "subscribe" || token == "" || token != esperado {
 		slog.Warn("verificacion de webhook rechazada", "modo", modo, "token_presente", token != "")
 		w.WriteHeader(http.StatusForbidden)
 		return
@@ -47,8 +50,15 @@ func (c *ControladorWebhookMeta) Recibir(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	secreto, _, ok := c.credenciales(r.Context())
+	if !ok || secreto == "" {
+		slog.Warn("webhook de meta recibido sin credenciales configuradas")
+		escribirError(w, http.StatusServiceUnavailable, "el canal de Meta no esta conectado")
+		return
+	}
+
 	firma := r.Header.Get("X-Hub-Signature-256")
-	if !canal.FirmaValida(cuerpo, firma, c.SecretoApp) {
+	if !canal.FirmaValida(cuerpo, firma, secreto) {
 		slog.Warn("webhook con firma invalida", "firma_presente", firma != "")
 		escribirError(w, http.StatusUnauthorized, "firma invalida")
 		return
@@ -63,4 +73,11 @@ func (c *ControladorWebhookMeta) Recibir(w http.ResponseWriter, r *http.Request)
 
 	w.WriteHeader(http.StatusOK)
 	_, _ = io.WriteString(w, "ok")
+}
+
+func (c *ControladorWebhookMeta) credenciales(ctx context.Context) (string, string, bool) {
+	if c.Credenciales == nil {
+		return "", "", false
+	}
+	return c.Credenciales(ctx)
 }

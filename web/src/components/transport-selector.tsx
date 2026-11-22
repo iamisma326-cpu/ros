@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, errorMessage } from '../lib/api';
+import type { ChannelSetupSummary } from '../shared/contracts';
+import { MetaCredentialsForm } from './meta-setup';
 import { Notice } from './ui';
 
 interface TransportOption {
@@ -14,22 +16,37 @@ interface TransportState {
   transports: TransportOption[];
 }
 
-export function TransportSelector({ disabled = false }: { disabled?: boolean }) {
+export function TransportSelector({
+  disabled = false,
+  meta,
+  onChanged,
+  onWarning,
+}: {
+  disabled?: boolean;
+  meta?: ChannelSetupSummary;
+  onChanged?(): void;
+  onWarning?(message: string): void;
+}) {
   const [state, setState] = useState<TransportState | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState<string | null>(null);
+  const [conectandoMeta, setConectandoMeta] = useState(false);
+
+  async function cargar(signal?: AbortSignal) {
+    try {
+      const value = await api<TransportState>('/api/channel-settings/whatsapp/transport', {
+        signal,
+        cache: 'no-store',
+      });
+      if (!signal?.aborted) setState(value);
+    } catch {
+      // el selector es opcional: si falla, WhatsApp sigue funcionando como estaba
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
-    void api<TransportState>('/api/channel-settings/whatsapp/transport', {
-      signal: controller.signal,
-      cache: 'no-store',
-    })
-      .then((value) => {
-        if (!controller.signal.aborted) setState(value);
-      })
-      .catch(() => {
-      });
+    void cargar(controller.signal);
     return () => controller.abort();
   }, []);
 
@@ -37,6 +54,12 @@ export function TransportSelector({ disabled = false }: { disabled?: boolean }) 
 
   async function choose(id: string) {
     if (id === state?.active || saving) return;
+    const opcion = state?.transports.find((item) => item.id === id);
+    if (id === 'meta' && !opcion?.available) {
+      setError('');
+      setConectandoMeta(true);
+      return;
+    }
     setSaving(id);
     setError('');
     try {
@@ -46,6 +69,7 @@ export function TransportSelector({ disabled = false }: { disabled?: boolean }) 
           body: JSON.stringify({ transport: id }),
         }),
       );
+      onChanged?.();
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -63,13 +87,25 @@ export function TransportSelector({ disabled = false }: { disabled?: boolean }) 
             type="radio"
             name="whatsapp-transport"
             checked={item.id === state.active}
-            disabled={!item.available}
+            disabled={!item.available && item.id !== 'meta'}
             onChange={() => void choose(item.id)}
           />{' '}
           {item.label}
           {!item.available && item.reason ? <span className="hint"> — {item.reason}</span> : null}
         </label>
       ))}
+      {conectandoMeta ? (
+        <MetaCredentialsForm
+          setup={meta}
+          disabled={disabled || saving !== null}
+          onSaved={() => {
+            setConectandoMeta(false);
+            void cargar();
+            onChanged?.();
+          }}
+          onWarning={onWarning}
+        />
+      ) : null}
       {error && <Notice>{error}</Notice>}
       {activo ? (
         <p className="hint">

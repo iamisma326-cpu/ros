@@ -307,6 +307,9 @@ export interface ChannelSetupSummary {
   connectionState?: ChannelLinkStatus['state'];
   webhookStatus?: 'registered' | 'manual_setup' | 'registration_pending';
   webhookUrl?: string;
+  phoneNumberId?: string;
+  wabaId?: string;
+  verifyToken?: string;
   pairedUser?: string;
   pairedUsername?: string;
   allowedUserId?: string;

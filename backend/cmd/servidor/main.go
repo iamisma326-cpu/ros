@@ -66,7 +66,6 @@ func main() {
 	historial := servicios.NuevoGuardaHistorial(pool)
 
 	bufferQR := canal.NuevoBufferQR()
-	var alcanceMeta *controladores.ControladorWebhookMeta
 
 	transportesArrancados := map[string]canal.Transporte{}
 
@@ -86,37 +85,7 @@ func main() {
 	})
 	transportesArrancados["whatsmeow"] = meow
 
-	if conf.MetaListo() {
-		meta := transportes.NuevoWhatsAppMeta(transportes.ConfigMeta{
-			TokenAcceso:  conf.MetaTokenAcceso,
-			SecretoApp:   conf.MetaSecretoApp,
-			IDNumero:     conf.MetaIDNumero,
-			TokenWebhook: conf.MetaTokenWebhook,
-			VersionGraph: conf.MetaVersionGraph,
-		})
-		if err := meta.Arrancar(ctx); err != nil {
-			slog.Warn("el transporte meta no arranco", "error", err)
-		} else {
-			defer meta.Detener(context.Background())
-			transportesArrancados["meta"] = meta
-			alcanceMeta = &controladores.ControladorWebhookMeta{
-				TokenVerificacion: conf.MetaTokenWebhook,
-				SecretoApp:        conf.MetaSecretoApp,
-			}
-		}
-	}
-
 	conmutador := transportes.NuevoConmutador(conf.TransporteWA, transportesArrancados)
-
-	if guardadas, err := repositorios.NuevoRepoPreferencias(pool).Obtener(ctx); err == nil {
-		if elegido, ok := guardadas["whatsappTransport"].(string); ok && elegido != "" {
-			if err := conmutador.Elegir(elegido); err != nil {
-				slog.Warn("el transporte guardado no esta disponible", "transporte", elegido, "error", err)
-			}
-		}
-	}
-
-	var wa canal.Transporte = conmutador
 
 	vinculable := func(r *http.Request) error {
 		if conmutador.Activo() != "whatsmeow" {
@@ -124,6 +93,74 @@ func main() {
 		}
 		return meow.PedirQR(r.Context())
 	}
+
+	repoCanales := repositorios.NuevoRepoCanales(pool)
+	canalesCtl := &controladores.ControladorCanales{
+		WA:          conmutador,
+		Buffer:      bufferQR,
+		Vincula:     vinculable,
+		Repo:        repoCanales,
+		Transportes: conmutador,
+		Boveda:      bovedaDe(conf),
+		MetaEntorno: transportes.ConfigMeta{
+			TokenAcceso:  conf.MetaTokenAcceso,
+			SecretoApp:   conf.MetaSecretoApp,
+			IDNumero:     conf.MetaIDNumero,
+			TokenWebhook: conf.MetaTokenWebhook,
+			VersionGraph: conf.MetaVersionGraph,
+		},
+		GuardarTransporte: func(ctx context.Context, nombre string) error {
+			_, err := repositorios.NuevoRepoPreferencias(pool).Actualizar(ctx, map[string]any{
+				"whatsappTransport": nombre,
+			})
+			return err
+		},
+	}
+
+	// La api oficial puede venir de la base (conectada desde la interfaz) o de
+	// las variables de entorno de siempre. Solo se enciende si es el transporte
+	// elegido; si no, queda lista para cuando el dueno la elija.
+	deseado := conf.TransporteWA
+	if guardadas, err := repositorios.NuevoRepoPreferencias(pool).Obtener(ctx); err == nil {
+		if elegido, ok := guardadas["whatsappTransport"].(string); ok && elegido != "" {
+			deseado = elegido
+		}
+	}
+	if deseado == "meta" {
+		canalesCtl.SincronizarMeta(ctx)
+	}
+	if err := conmutador.Elegir(deseado); err != nil {
+		slog.Warn("el transporte elegido no esta disponible", "transporte", deseado, "error", err)
+	} else {
+		modo := "linked"
+		if deseado == "meta" {
+			modo = "webhook"
+		}
+		if err := repoCanales.CambiarModo(ctx, "whatsapp", modo); err != nil {
+			slog.Warn("no pude recordar el modo del canal", "error", err)
+		}
+	}
+
+	webhookMeta := &controladores.ControladorWebhookMeta{
+		Credenciales: canalesCtl.CredencialesWebhook,
+		Procesar: func(cuerpo []byte) error {
+			eventos, descartados, err := transportes.MensajesDelWebhook(cuerpo)
+			if err != nil {
+				return err
+			}
+			if descartados > 0 {
+				slog.Info("webhook con mensajes no guardables", "descartados", descartados)
+			}
+			for _, ev := range eventos {
+				if !conmutador.Empujar("meta", ev) {
+					slog.Warn("el transporte meta no esta listo para recibir el webhook", "jid", ev.ChatJID)
+				}
+			}
+			return nil
+		},
+	}
+
+	var wa canal.Transporte = conmutador
 
 	vinculacion := &controladores.ControladorVinculacion{
 		WA:      wa,
@@ -218,24 +255,6 @@ func main() {
 	}
 	go motorCampanias.Correr(ctx)
 
-	if alcanceMeta != nil {
-		alcanceMeta.Procesar = func(cuerpo []byte) error {
-			eventos, descartados, err := transportes.MensajesDelWebhook(cuerpo)
-			if err != nil {
-				return err
-			}
-			if descartados > 0 {
-				slog.Info("webhook con mensajes no guardables", "descartados", descartados)
-			}
-			for _, ev := range eventos {
-				if m, ok := wa.(*transportes.WhatsAppMeta); ok {
-					m.Empujar(ev)
-				}
-			}
-			return nil
-		}
-	}
-
 	go func() {
 		puestos, err := servNombres.Rellenar(ctx)
 		if err != nil {
@@ -314,7 +333,7 @@ func main() {
 			Repo:    repositorios.NuevoRepoAdjuntos(pool),
 			OwnerID: conf.AgenteDueno,
 		},
-		WebhookMeta: alcanceMeta,
+		WebhookMeta: webhookMeta,
 		Ventas: &controladores.ControladorVentas{
 			Ventas:     servVentas,
 			Reportes:   servReportes,
@@ -343,20 +362,7 @@ func main() {
 		Habilidades: &controladores.ControladorHabilidades{
 			Directorio: conf.DirectorioHabilidades,
 		},
-		Canales: &controladores.ControladorCanales{
-			WA:            wa,
-			Buffer:        bufferQR,
-			Vincula:       vinculable,
-			Repo:          repositorios.NuevoRepoCanales(pool),
-			Transportes:   conmutador,
-			MetaFaltantes: conf.MetaFaltantes(),
-			GuardarTransporte: func(ctx context.Context, nombre string) error {
-				_, err := repositorios.NuevoRepoPreferencias(pool).Actualizar(ctx, map[string]any{
-					"whatsappTransport": nombre,
-				})
-				return err
-			},
-		},
+		Canales: canalesCtl,
 		Preferencias: &controladores.ControladorPreferencias{
 			Repo: repositorios.NuevoRepoPreferencias(pool),
 		},

@@ -56,3 +56,33 @@ func TestOpenRouterGanaANvidia(t *testing.T) {
 		t.Errorf("clave=%q", c.LLMClave)
 	}
 }
+
+func TestMetaSinVariablesDeEntornoNoFrenaElArranque(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://x/y")
+	t.Setenv("TOKEN_CRM", "t")
+	t.Setenv("TRANSPORTE_WA", "meta")
+	t.Setenv("WHATSAPP_ACCESS_TOKEN", "")
+	t.Setenv("WHATSAPP_APP_SECRET", "")
+	t.Setenv("WHATSAPP_PHONE_NUMBER_ID", "")
+	t.Setenv("WHATSAPP_VERIFY_TOKEN", "")
+	c, err := Cargar()
+	if err != nil {
+		t.Fatalf("las credenciales pueden venir de la base, no deberia fallar: %v", err)
+	}
+	if c.TransporteWA != "meta" {
+		t.Fatalf("transporte=%q", c.TransporteWA)
+	}
+}
+
+func TestMetaConVariablesAMediasFalla(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://x/y")
+	t.Setenv("TOKEN_CRM", "t")
+	t.Setenv("TRANSPORTE_WA", "meta")
+	t.Setenv("WHATSAPP_ACCESS_TOKEN", "token")
+	t.Setenv("WHATSAPP_APP_SECRET", "")
+	t.Setenv("WHATSAPP_PHONE_NUMBER_ID", "")
+	t.Setenv("WHATSAPP_VERIFY_TOKEN", "")
+	if _, err := Cargar(); err == nil {
+		t.Fatal("una configuracion a medias deberia avisar")
+	}
+}

@@ -112,21 +112,12 @@ func Cargar() (*Configuracion, error) {
 	}
 
 	if c.TransporteWA == "meta" {
-		faltan := []string{}
-		if c.MetaTokenAcceso == "" {
-			faltan = append(faltan, "WHATSAPP_ACCESS_TOKEN")
-		}
-		if c.MetaSecretoApp == "" {
-			faltan = append(faltan, "WHATSAPP_APP_SECRET")
-		}
-		if c.MetaIDNumero == "" {
-			faltan = append(faltan, "WHATSAPP_PHONE_NUMBER_ID")
-		}
-		if c.MetaTokenWebhook == "" {
-			faltan = append(faltan, "WHATSAPP_VERIFY_TOKEN")
-		}
-		if len(faltan) > 0 {
-			return nil, fmt.Errorf("TRANSPORTE_WA=meta sin estas variables: %v", faltan)
+		// Sin variables de entorno no es un error: las credenciales pueden venir
+		// de la interfaz y estar guardadas en la base. Solo se corta si hay una
+		// configuracion a medias, que es la que confunde al operador.
+		faltan := c.MetaFaltantes()
+		if len(faltan) > 0 && len(faltan) < 4 {
+			return nil, fmt.Errorf("TRANSPORTE_WA=meta con configuracion incompleta: %v", faltan)
 		}
 	}
 

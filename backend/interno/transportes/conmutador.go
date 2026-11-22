@@ -70,6 +70,80 @@ func (c *Conmutador) Elegir(nombre string) error {
 	return nil
 }
 
+// Registrar agrega o reemplaza un transporte en caliente. Es lo que permite
+// conectar la api de Meta desde la interfaz sin reiniciar el backend.
+func (c *Conmutador) Registrar(nombre string, t canal.Transporte) {
+	if t == nil {
+		return
+	}
+	c.mu.Lock()
+	anterior := c.porNombre[nombre]
+	c.porNombre[nombre] = t
+	if _, ok := c.porNombre[c.activo]; !ok {
+		c.activo = nombre
+	}
+	c.mu.Unlock()
+
+	if anterior == t {
+		return
+	}
+	if anterior != nil {
+		_ = anterior.Detener(context.Background())
+	}
+	go c.reenviar(t)
+}
+
+// Quitar apaga un transporte y elige otro si era el activo. Se usa al
+// desconectar la api de Meta o al reemplazarla por credenciales nuevas.
+func (c *Conmutador) Quitar(nombre string) {
+	c.mu.Lock()
+	anterior, ok := c.porNombre[nombre]
+	delete(c.porNombre, nombre)
+	if c.activo == nombre {
+		c.activo = ""
+		if _, hay := c.porNombre["whatsmeow"]; hay {
+			c.activo = "whatsmeow"
+		} else {
+			for otro := range c.porNombre {
+				c.activo = otro
+				break
+			}
+		}
+	}
+	c.mu.Unlock()
+
+	if ok && anterior != nil {
+		_ = anterior.Detener(context.Background())
+	}
+}
+
+func (c *Conmutador) EstadoDe(nombre string) canal.Estado {
+	c.mu.RLock()
+	t := c.porNombre[nombre]
+	c.mu.RUnlock()
+	if t == nil {
+		return canal.Estado{}
+	}
+	return t.Estado()
+}
+
+// Empujar entrega un evento al transporte indicado. El webhook de Meta no
+// puede hablarle al conmutador como si fuera un transporte, asi que esta es
+// la puerta para meter sus mensajes en el mismo flujo que whatsmeow.
+func (c *Conmutador) Empujar(nombre string, ev canal.Evento) bool {
+	c.mu.RLock()
+	t := c.porNombre[nombre]
+	c.mu.RUnlock()
+	if t == nil {
+		return false
+	}
+	empujable, ok := t.(interface{ Empujar(canal.Evento) bool })
+	if !ok {
+		return false
+	}
+	return empujable.Empujar(ev)
+}
+
 func (c *Conmutador) Disponibles() []TransporteDisponible {
 	c.mu.RLock()
 	defer c.mu.RUnlock()

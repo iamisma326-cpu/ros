@@ -15,6 +15,7 @@ export function WhatsAppSetup({
   onCloud,
   onDone,
   onDisconnect,
+  onWarning,
   selfChatOnly = false,
 }: {
   setup?: ChannelSetupSummary;
@@ -30,6 +31,7 @@ export function WhatsAppSetup({
   onCloud?(): void;
   onDone(): void;
   onDisconnect?(): void;
+  onWarning?(message: string): void;
   selfChatOnly?: boolean;
 }) {
   const [mode, setMode] = useState<'bot' | 'self-chat'>(
@@ -144,7 +146,12 @@ export function WhatsAppSetup({
   return (
     <div className="channel-wizard-step" data-analytics-private>
       {(error || failure) && <Notice>{error || failure}</Notice>}
-      <TransportSelector disabled={busy} />
+      <TransportSelector
+        disabled={busy}
+        meta={setup}
+        onChanged={() => void onRefresh()}
+        onWarning={onWarning}
+      />
       {!saved ? (
         <form
           onSubmit={(event) => {

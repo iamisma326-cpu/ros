@@ -2,7 +2,10 @@ package controladores
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"strings"
 	"sync"
@@ -12,6 +15,7 @@ import (
 
 	"ros/backend/interno/canal"
 	"ros/backend/interno/repositorios"
+	"ros/backend/interno/servicios"
 	"ros/backend/interno/transportes"
 )
 
@@ -23,16 +27,34 @@ type SelectorDeTransporte interface {
 	Activo() string
 	Elegir(nombre string) error
 	Disponibles() []transportes.TransporteDisponible
+	Registrar(nombre string, t canal.Transporte)
+	Quitar(nombre string)
+	EstadoDe(nombre string) canal.Estado
+}
+
+type AlmacenCanales interface {
+	Obtener(ctx context.Context, proveedor string) (repositorios.Canal, error)
+	Guardar(ctx context.Context, c repositorios.Canal) error
+	GuardarMeta(ctx context.Context, c repositorios.Canal) error
+	BorrarMeta(ctx context.Context, proveedor string) error
+	CambiarModo(ctx context.Context, proveedor, modo string) error
+	Borrar(ctx context.Context, proveedor string) error
 }
 
 type ControladorCanales struct {
 	WA                canal.Transporte
 	Transportes       SelectorDeTransporte
 	GuardarTransporte func(ctx context.Context, nombre string) error
-	MetaFaltantes     []string
 	Buffer            *canal.BufferQR
 	Vincula           func(*http.Request) error
-	Repo              *repositorios.RepoCanales
+	Repo              AlmacenCanales
+
+	// Boveda cifra las credenciales de la api oficial. MetaEntorno es el
+	// respaldo de siempre (variables de entorno) para no romper despliegues
+	// que ya tenian TRANSPORTE_WA=meta.
+	Boveda      *servicios.Boveda
+	MetaEntorno transportes.ConfigMeta
+	MetaCliente *http.Client
 
 	mu            sync.Mutex
 	generando     bool
@@ -49,20 +71,28 @@ func (c *ControladorCanales) Rutas(r chi.Router) {
 	r.Get("/api/channel-settings/whatsapp/transport", c.VerTransporte)
 	r.Put("/api/channel-settings/whatsapp/transport", c.CambiarTransporte)
 
+	r.Get("/api/channel-settings/whatsapp/meta", c.EstadoMeta)
+	r.Put("/api/channel-settings/whatsapp/meta", c.ConectarMeta)
+	r.Delete("/api/channel-settings/whatsapp/meta", c.DesconectarMeta)
+
 	r.Get("/api/channel-settings/whatsapp/pairing", c.EstadoEnlace)
 	r.Post("/api/channel-settings/whatsapp/pairing", c.ReanudarEnlace)
 	r.Delete("/api/channel-settings/whatsapp/pairing", c.CancelarEnlace)
 }
 
 func (c *ControladorCanales) Lista(w http.ResponseWriter, r *http.Request) {
-	e := c.WA.Estado()
 	cfg, err := c.Repo.Obtener(r.Context(), proveedorWhatsApp)
 	if err != nil {
 		escribirError(w, http.StatusInternalServerError, "no pude leer el canal: "+err.Error())
 		return
 	}
+	e := c.estadoActivo()
 	estado := "setup_required"
-	if cfg.Habilitado || e.Vinculado || e.Conectado {
+	if cfg.Modo == "webhook" {
+		if _, lista, _ := c.credencialesMeta(r.Context()); lista && e.Vinculado {
+			estado = "configured"
+		}
+	} else if cfg.Habilitado || e.Vinculado || e.Conectado {
 		estado = "configured"
 	}
 	escribirJSON(w, http.StatusOK, map[string]any{
@@ -84,7 +114,7 @@ func (c *ControladorCanales) Ajustes(w http.ResponseWriter, r *http.Request) {
 	}
 	escribirJSON(w, http.StatusOK, map[string]any{
 		"ready":    true,
-		"channels": []map[string]any{c.resumen(cfg)},
+		"channels": []map[string]any{c.resumen(r.Context(), cfg)},
 	})
 }
 
@@ -106,7 +136,7 @@ func (c *ControladorCanales) Guardar(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.AccessToken != "" || in.PhoneNumberID != "" {
 		escribirError(w, http.StatusBadRequest,
-			"este despliegue vincula whatsapp por QR (whatsmeow); la API de meta se configura con TRANSPORTE_WA=meta")
+			"la API de Meta se conecta con /api/channel-settings/whatsapp/meta, que valida las credenciales antes de guardarlas")
 		return
 	}
 	modo := in.Mode
@@ -125,12 +155,21 @@ func (c *ControladorCanales) Guardar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c.pedirQR(r, true)
-	escribirJSON(w, http.StatusOK, map[string]any{"channel": c.resumen(cfg)})
+	escribirJSON(w, http.StatusOK, map[string]any{"channel": c.resumen(r.Context(), cfg)})
 }
 
 func (c *ControladorCanales) Borrar(w http.ResponseWriter, r *http.Request) {
 	if chi.URLParam(r, "proveedor") != proveedorWhatsApp {
 		escribirError(w, http.StatusNotFound, "canal desconocido")
+		return
+	}
+	cfg, err := c.Repo.Obtener(r.Context(), proveedorWhatsApp)
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude leer el canal: "+err.Error())
+		return
+	}
+	if cfg.Modo == "webhook" {
+		c.DesconectarMeta(w, r)
 		return
 	}
 	if d, ok := c.WA.(canal.Desvinculable); ok {
@@ -169,10 +208,15 @@ func (c *ControladorCanales) Reconectar(w http.ResponseWriter, r *http.Request) 
 		escribirError(w, http.StatusInternalServerError, "no pude leer el canal: "+err.Error())
 		return
 	}
+	if cfg.Modo == "webhook" {
+		escribirError(w, http.StatusConflict,
+			"la conexion oficial no se reconecta por QR: actualiza sus credenciales en la tarjeta de WhatsApp")
+		return
+	}
 	c.detenerVinculacion()
 	c.Buffer.Limpiar()
 	c.pedirQR(r, true)
-	escribirJSON(w, http.StatusOK, map[string]any{"channel": c.resumen(cfg)})
+	escribirJSON(w, http.StatusOK, map[string]any{"channel": c.resumen(r.Context(), cfg)})
 }
 
 func (c *ControladorCanales) EstadoEnlace(w http.ResponseWriter, r *http.Request) {
@@ -181,7 +225,11 @@ func (c *ControladorCanales) EstadoEnlace(w http.ResponseWriter, r *http.Request
 		escribirError(w, http.StatusInternalServerError, "no pude leer el canal: "+err.Error())
 		return
 	}
-	e := c.WA.Estado()
+	if cfg.Modo == "webhook" {
+		escribirError(w, http.StatusConflict, "el canal usa la API oficial de Meta")
+		return
+	}
+	e := c.estadoDe("whatsmeow")
 	if cfg.Habilitado && !e.Vinculado {
 		if _, _, hay := c.Buffer.ObtenerDetalle(vigenciaQR); !hay {
 			c.pedirQR(r, false)
@@ -194,7 +242,7 @@ func (c *ControladorCanales) ReanudarEnlace(w http.ResponseWriter, r *http.Reque
 	c.detenerVinculacion()
 	c.Buffer.Limpiar()
 	c.pedirQR(r, true)
-	escribirJSON(w, http.StatusOK, c.enlaceDe(c.WA.Estado(), true))
+	escribirJSON(w, http.StatusOK, c.enlaceDe(c.estadoDe("whatsmeow"), true))
 }
 
 func (c *ControladorCanales) CancelarEnlace(w http.ResponseWriter, r *http.Request) {
@@ -227,8 +275,12 @@ func (c *ControladorCanales) pedirQR(r *http.Request, forzar bool) {
 	}()
 }
 
-func (c *ControladorCanales) resumen(cfg repositorios.Canal) map[string]any {
-	e := c.WA.Estado()
+func (c *ControladorCanales) resumen(ctx context.Context, cfg repositorios.Canal) map[string]any {
+	if cfg.Modo == "webhook" {
+		return c.resumenMeta(ctx, cfg)
+	}
+
+	e := c.estadoDe("whatsmeow")
 	enlace := c.enlaceDe(e, cfg.Habilitado)
 	salida := map[string]any{
 		"provider":        proveedorWhatsApp,
@@ -246,7 +298,39 @@ func (c *ControladorCanales) resumen(cfg repositorios.Canal) map[string]any {
 	return salida
 }
 
+func (c *ControladorCanales) resumenMeta(ctx context.Context, cfg repositorios.Canal) map[string]any {
+	meta, lista, _ := c.credencialesMeta(ctx)
+	e := c.estadoDe("meta")
+	conectado := lista && e.Vinculado && e.Conectado
+	phoneNumberID := cfg.MetaPhoneNumberID
+	if phoneNumberID == "" {
+		phoneNumberID = meta.IDNumero
+	}
+	salida := map[string]any{
+		"provider":        proveedorWhatsApp,
+		"enabled":         lista,
+		"mode":            "webhook",
+		"connectionState": "disconnected",
+		"phoneNumberId":   phoneNumberID,
+		"wabaId":          cfg.MetaWABAID,
+	}
+	if conectado {
+		salida["connectionState"] = "connected"
+	}
+	if cfg.MetaNumero != "" {
+		salida["accountHandle"] = cfg.MetaNumero
+		salida["accountName"] = cfg.MetaNombre
+	}
+	if lista && meta.TokenWebhook != "" {
+		salida["verifyToken"] = meta.TokenWebhook
+	}
+	return salida
+}
+
 func (c *ControladorCanales) enlaceDe(e canal.Estado, habilitado bool) map[string]any {
+	if c.Buffer == nil {
+		return traducirEnlace(e, "", time.Time{}, false)
+	}
 	codigo, momento, hayQR := c.Buffer.ObtenerDetalle(vigenciaQR)
 	salida := traducirEnlace(e, codigo, momento, hayQR)
 	if !habilitado && !e.Vinculado {
@@ -313,13 +397,26 @@ func (c *ControladorCanales) VerTransporte(w http.ResponseWriter, r *http.Reques
 			})
 		}
 	}
-	if !tieneTransporte(disponibles, "meta") {
-		disponibles = append(disponibles, map[string]any{
-			"id":        "meta",
-			"label":     "API de WhatsApp (Meta)",
-			"available": false,
-			"reason":    motivoDeMeta(c.MetaFaltantes),
-		})
+	_, metaLista, _ := c.credencialesMeta(r.Context())
+	meta := map[string]any{
+		"id":        "meta",
+		"label":     "API de WhatsApp (Meta)",
+		"available": metaLista,
+		"reason":    "",
+	}
+	if !metaLista {
+		meta["reason"] = "Conecta las credenciales de tu app de Meta para activarlo"
+	}
+	reemplazado := false
+	for i, item := range disponibles {
+		if item["id"] == "meta" {
+			disponibles[i] = meta
+			reemplazado = true
+			break
+		}
+	}
+	if !reemplazado {
+		disponibles = append(disponibles, meta)
 	}
 	escribirJSON(w, http.StatusOK, map[string]any{
 		"active":     activo,
@@ -344,13 +441,48 @@ func (c *ControladorCanales) CambiarTransporte(w http.ResponseWriter, r *http.Re
 		escribirError(w, http.StatusServiceUnavailable, "los transportes no estan configurados")
 		return
 	}
-	if elegido == "meta" && len(c.MetaFaltantes) > 0 {
-		escribirError(w, http.StatusConflict, motivoDeMeta(c.MetaFaltantes))
-		return
-	}
-	if err := c.Transportes.Elegir(elegido); err != nil {
-		escribirError(w, http.StatusConflict, err.Error())
-		return
+	if elegido == "meta" {
+		meta, lista, err := c.credencialesMeta(r.Context())
+		if err != nil {
+			escribirError(w, http.StatusInternalServerError, "no pude leer las credenciales de Meta: "+err.Error())
+			return
+		}
+		if !lista {
+			escribirError(w, http.StatusConflict,
+				"conecta primero las credenciales de la API de Meta (ID del numero, cuenta WABA y token)")
+			return
+		}
+		if err := c.Transportes.Elegir("meta"); err != nil {
+			if err := c.registrarMeta(r.Context(), meta); err != nil {
+				escribirError(w, http.StatusConflict, "no pude iniciar el transporte de Meta: "+err.Error())
+				return
+			}
+			if err := c.Transportes.Elegir("meta"); err != nil {
+				escribirError(w, http.StatusConflict, err.Error())
+				return
+			}
+		}
+		if c.Repo != nil {
+			if err := c.Repo.CambiarModo(r.Context(), proveedorWhatsApp, "webhook"); err != nil {
+				escribirError(w, http.StatusInternalServerError, "no pude guardar el modo del canal: "+err.Error())
+				return
+			}
+		}
+	} else {
+		if c.Repo != nil {
+			if err := c.Repo.CambiarModo(r.Context(), proveedorWhatsApp, "linked"); err != nil {
+				escribirError(w, http.StatusInternalServerError, "no pude guardar el modo del canal: "+err.Error())
+				return
+			}
+		}
+		if err := c.Transportes.Elegir(elegido); err != nil {
+			escribirError(w, http.StatusConflict, err.Error())
+			return
+		}
+		// Si el dueno vuelve al QR, el webhook de Meta deja de alimentar la
+		// bandeja: los mensajes que lleguen por ahi se responderian desde el
+		// otro transporte. Se vuelve a registrar al elegir meta otra vez.
+		c.Transportes.Quitar("meta")
 	}
 	if c.GuardarTransporte != nil {
 		if err := c.GuardarTransporte(r.Context(), elegido); err != nil {
@@ -361,18 +493,313 @@ func (c *ControladorCanales) CambiarTransporte(w http.ResponseWriter, r *http.Re
 	c.VerTransporte(w, r)
 }
 
-func tieneTransporte(lista []map[string]any, id string) bool {
-	for _, item := range lista {
-		if item["id"] == id {
-			return true
-		}
+func (c *ControladorCanales) EstadoMeta(w http.ResponseWriter, r *http.Request) {
+	cfg, err := c.Repo.Obtener(r.Context(), proveedorWhatsApp)
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude leer el canal: "+err.Error())
+		return
 	}
-	return false
+	escribirJSON(w, http.StatusOK, map[string]any{"channel": c.resumenMeta(r.Context(), cfg)})
 }
 
-func motivoDeMeta(faltan []string) string {
-	if len(faltan) == 0 {
-		return ""
+type credencialesMetaIn struct {
+	PhoneNumberID string `json:"phoneNumberId"`
+	WABAID        string `json:"wabaId"`
+	AccessToken   string `json:"accessToken"`
+	AppSecret     string `json:"appSecret"`
+	VerifyToken   string `json:"verifyToken"`
+}
+
+func (c *ControladorCanales) ConectarMeta(w http.ResponseWriter, r *http.Request) {
+	var in credencialesMetaIn
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&in); err != nil {
+		escribirError(w, http.StatusBadRequest, "cuerpo invalido")
+		return
 	}
-	return "faltan variables de configuración: " + strings.Join(faltan, ", ")
+	phone := soloDigitos(strings.TrimSpace(in.PhoneNumberID))
+	waba := soloDigitos(strings.TrimSpace(in.WABAID))
+	token := strings.TrimSpace(in.AccessToken)
+	secreto := strings.TrimSpace(in.AppSecret)
+	verificar := strings.TrimSpace(in.VerifyToken)
+
+	if len(phone) < 5 {
+		escribirError(w, http.StatusUnprocessableEntity, "el ID del numero de telefono no parece valido")
+		return
+	}
+	if len(waba) < 5 {
+		escribirError(w, http.StatusUnprocessableEntity, "el ID de la cuenta de WhatsApp Business (WABA) no parece valido")
+		return
+	}
+	if len(token) < 20 {
+		escribirError(w, http.StatusUnprocessableEntity, "el token de acceso no parece valido")
+		return
+	}
+	if len(secreto) < 8 {
+		escribirError(w, http.StatusUnprocessableEntity,
+			"falta el secreto de la app de Meta: sin el no se pueden validar los mensajes que llegan")
+		return
+	}
+	if verificar == "" {
+		verificar = c.MetaEntorno.TokenWebhook
+	}
+	if verificar == "" {
+		generado, err := tokenDeVerificacion()
+		if err != nil {
+			escribirError(w, http.StatusInternalServerError, "no pude generar el token de verificacion")
+			return
+		}
+		verificar = generado
+	}
+	if !tokenDeVerificacionValido(verificar) {
+		escribirError(w, http.StatusUnprocessableEntity,
+			"el token de verificacion debe tener entre 16 y 256 letras, digitos, guiones o guiones bajos")
+		return
+	}
+	if c.Repo == nil {
+		escribirError(w, http.StatusServiceUnavailable, "el canal no esta configurado")
+		return
+	}
+	if c.Boveda == nil || !c.Boveda.Configurada() {
+		escribirError(w, http.StatusUnprocessableEntity,
+			"falta BOVEDA_CLAVE en el servidor: sin ella no puedo guardar el token cifrado")
+		return
+	}
+
+	cfgMeta := transportes.ConfigMeta{
+		TokenAcceso:  token,
+		SecretoApp:   secreto,
+		IDNumero:     phone,
+		TokenWebhook: verificar,
+		VersionGraph: c.MetaEntorno.VersionGraph,
+		URLGraph:     c.MetaEntorno.URLGraph,
+	}
+
+	datos, err := transportes.ValidarCredencialesMeta(r.Context(), c.MetaCliente, cfgMeta, waba)
+	if err != nil {
+		escribirError(w, http.StatusUnprocessableEntity, "Meta rechazo la conexion: "+err.Error())
+		return
+	}
+
+	tokenCifrado, err := c.Boveda.Sellar([]byte(token))
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude cifrar el token: "+err.Error())
+		return
+	}
+	secretoCifrado, err := c.Boveda.Sellar([]byte(secreto))
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude cifrar el secreto de la app: "+err.Error())
+		return
+	}
+	verificarCifrado, err := c.Boveda.Sellar([]byte(verificar))
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude cifrar el token de verificacion: "+err.Error())
+		return
+	}
+
+	numero := transportes.NumeroMetaNormalizado(datos.NumeroVisible)
+	nombre := strings.TrimSpace(datos.NombreVerificado)
+	if nombre == "" {
+		nombre = datos.NumeroVisible
+	}
+
+	cfg := repositorios.Canal{
+		Proveedor:             proveedorWhatsApp,
+		Modo:                  "webhook",
+		MetaPhoneNumberID:     phone,
+		MetaWABAID:            waba,
+		MetaTokenCifrado:      tokenCifrado,
+		MetaSecretoAppCifrado: secretoCifrado,
+		MetaVerificarCifrado:  verificarCifrado,
+		MetaNumero:            numero,
+		MetaNombre:            nombre,
+	}
+	if err := c.Repo.GuardarMeta(r.Context(), cfg); err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude guardar las credenciales: "+err.Error())
+		return
+	}
+	if err := c.registrarMeta(r.Context(), cfgMeta); err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude iniciar el transporte de Meta: "+err.Error())
+		return
+	}
+	if err := c.activarMeta(r.Context()); err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude activar la API de Meta: "+err.Error())
+		return
+	}
+
+	respuesta := map[string]any{}
+	if err := transportes.SuscribirAppMeta(r.Context(), c.MetaCliente, cfgMeta, waba); err != nil {
+		slog.Warn("no pude suscribir la app de meta a la WABA", "error", err)
+		respuesta["warning"] = "La credencial quedo validada, pero Meta no confirmo la suscripcion del webhook: " +
+			err.Error() + ". Suscribe la app a los mensajes desde el panel de Meta."
+	}
+
+	guardado, err := c.Repo.Obtener(r.Context(), proveedorWhatsApp)
+	if err != nil {
+		guardado = cfg
+	}
+	respuesta["channel"] = c.resumenMeta(r.Context(), guardado)
+	escribirJSON(w, http.StatusOK, respuesta)
+}
+
+func (c *ControladorCanales) DesconectarMeta(w http.ResponseWriter, r *http.Request) {
+	if c.Repo == nil {
+		escribirError(w, http.StatusServiceUnavailable, "el canal no esta configurado")
+		return
+	}
+	if err := c.Repo.BorrarMeta(r.Context(), proveedorWhatsApp); err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude borrar las credenciales: "+err.Error())
+		return
+	}
+	if c.Transportes != nil {
+		c.Transportes.Quitar("meta")
+		if err := c.Transportes.Elegir("whatsmeow"); err == nil && c.GuardarTransporte != nil {
+			if err := c.GuardarTransporte(r.Context(), "whatsmeow"); err != nil {
+				slog.Warn("no pude recordar el transporte whatsmeow", "error", err)
+			}
+		}
+	}
+	cfg, err := c.Repo.Obtener(r.Context(), proveedorWhatsApp)
+	if err != nil {
+		escribirError(w, http.StatusInternalServerError, "no pude leer el canal: "+err.Error())
+		return
+	}
+	escribirJSON(w, http.StatusOK, map[string]any{"channel": c.resumen(r.Context(), cfg)})
+}
+
+// SincronizarMeta enciende el transporte oficial al arrancar si hay
+// credenciales guardadas o en el entorno. No lo activa: de eso se encarga la
+// preferencia del dueno en main.
+func (c *ControladorCanales) SincronizarMeta(ctx context.Context) {
+	cfg, lista, err := c.credencialesMeta(ctx)
+	if err != nil {
+		slog.Warn("no pude leer las credenciales de meta", "error", err)
+		return
+	}
+	if !lista {
+		return
+	}
+	if err := c.registrarMeta(ctx, cfg); err != nil {
+		slog.Warn("el transporte meta no arranco", "error", err)
+		return
+	}
+	slog.Info("transporte meta listo", "numero_id", cfg.IDNumero)
+}
+
+// CredencialesWebhook devuelve el secreto de la app y el token de verificacion
+// que estan en vigor. El webhook los pide en cada peticion para que un cambio
+// de credenciales no exija reiniciar.
+func (c *ControladorCanales) CredencialesWebhook(ctx context.Context) (string, string, bool) {
+	if c.Transportes != nil && c.Transportes.Activo() != "meta" {
+		return "", "", false
+	}
+	cfg, lista, err := c.credencialesMeta(ctx)
+	if err != nil || !lista {
+		return "", "", false
+	}
+	return cfg.SecretoApp, cfg.TokenWebhook, true
+}
+
+func (c *ControladorCanales) credencialesMeta(ctx context.Context) (transportes.ConfigMeta, bool, error) {
+	if c.Repo != nil && c.Boveda != nil && c.Boveda.Configurada() {
+		cfg, err := c.Repo.Obtener(ctx, proveedorWhatsApp)
+		if err != nil {
+			return transportes.ConfigMeta{}, false, err
+		}
+		if cfg.MetaPhoneNumberID != "" && len(cfg.MetaTokenCifrado) > 0 &&
+			len(cfg.MetaSecretoAppCifrado) > 0 && len(cfg.MetaVerificarCifrado) > 0 {
+			token, err := c.Boveda.Abrir(cfg.MetaTokenCifrado)
+			if err != nil {
+				return transportes.ConfigMeta{}, false, err
+			}
+			secreto, err := c.Boveda.Abrir(cfg.MetaSecretoAppCifrado)
+			if err != nil {
+				return transportes.ConfigMeta{}, false, err
+			}
+			verificar, err := c.Boveda.Abrir(cfg.MetaVerificarCifrado)
+			if err != nil {
+				return transportes.ConfigMeta{}, false, err
+			}
+			return transportes.ConfigMeta{
+				TokenAcceso:  string(token),
+				SecretoApp:   string(secreto),
+				IDNumero:     cfg.MetaPhoneNumberID,
+				TokenWebhook: string(verificar),
+				VersionGraph: c.MetaEntorno.VersionGraph,
+				URLGraph:     c.MetaEntorno.URLGraph,
+			}, true, nil
+		}
+	}
+	entorno := c.MetaEntorno
+	if entorno.TokenAcceso != "" && entorno.IDNumero != "" &&
+		entorno.SecretoApp != "" && entorno.TokenWebhook != "" {
+		return entorno, true, nil
+	}
+	return transportes.ConfigMeta{}, false, nil
+}
+
+func (c *ControladorCanales) registrarMeta(ctx context.Context, cfg transportes.ConfigMeta) error {
+	if c.Transportes == nil {
+		return nil
+	}
+	meta := transportes.NuevoWhatsAppMeta(cfg)
+	if err := meta.Arrancar(ctx); err != nil {
+		return err
+	}
+	c.Transportes.Registrar("meta", meta)
+	return nil
+}
+
+func (c *ControladorCanales) activarMeta(ctx context.Context) error {
+	if c.Transportes == nil {
+		return nil
+	}
+	if err := c.Transportes.Elegir("meta"); err != nil {
+		return err
+	}
+	if c.GuardarTransporte != nil {
+		return c.GuardarTransporte(ctx, "meta")
+	}
+	return nil
+}
+
+func (c *ControladorCanales) estadoActivo() canal.Estado {
+	if c.Transportes == nil {
+		if c.WA == nil {
+			return canal.Estado{}
+		}
+		return c.WA.Estado()
+	}
+	return c.Transportes.EstadoDe(c.Transportes.Activo())
+}
+
+func (c *ControladorCanales) estadoDe(nombre string) canal.Estado {
+	if c.Transportes == nil {
+		if c.WA == nil {
+			return canal.Estado{}
+		}
+		return c.WA.Estado()
+	}
+	return c.Transportes.EstadoDe(nombre)
+}
+
+func tokenDeVerificacion() (string, error) {
+	crudo := make([]byte, 24)
+	if _, err := rand.Read(crudo); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(crudo), nil
+}
+
+func tokenDeVerificacionValido(s string) bool {
+	if len(s) < 16 || len(s) > 256 {
+		return false
+	}
+	for _, r := range s {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') ||
+			(r >= '0' && r <= '9') || r == '-' || r == '_' {
+			continue
+		}
+		return false
+	}
+	return true
 }

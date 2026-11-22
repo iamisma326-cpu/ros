@@ -73,11 +73,17 @@ así la cookie de acceso viaja sin CORS).
 | `DATABASE_URL` | Postgres (Neon). Sin esto no arranca |
 | `TOKEN_CRM` | el token de acceso. La pantalla "Connect to Ros" lo pide y deja la cookie |
 | `BOVEDA_CLAVE` | 32 bytes en base64. Cifra los tokens de las apps conectadas |
-| `TRANSPORTE_WA` | `whatsmeow` (por defecto, QR) o `meta` (API oficial) |
+| `TRANSPORTE_WA` | transporte inicial: `whatsmeow` (por defecto, QR) o `meta` (API oficial). La conexión oficial también se configura desde Canales |
 | `AGENTE_ACTIVO` | `true` enciende el agente; sin esto solo hay bandeja |
 | `OPENROUTER_API_KEY` | clave del modelo (o `LLM_API_KEY` / `NVIDIA_API_KEY`) |
 | `LLM_MODELO` | por defecto `openai/gpt-4o-mini` con OpenRouter |
 | `ORIGENES_PERMITIDOS` | dominios del frontend separados por coma, para CORS directo |
+
+La API oficial de Meta se puede conectar desde **Canales → WhatsApp → API de WhatsApp (Meta)**:
+se piden el ID del número, el ID de la cuenta WABA, el token de acceso y el secreto de la app. Ros
+valida las credenciales contra Graph antes de guardarlas (cifradas con `BOVEDA_CLAVE`), activa el
+transporte al instante y muestra la URL y el token que hay que pegar en el webhook de Meta. Las
+variables `WHATSAPP_*` siguen sirviendo como respaldo para despliegues que ya las usaban.
 
 ## Despliegue
 

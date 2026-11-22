@@ -1,6 +1,7 @@
 package controladores
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -15,9 +16,10 @@ import (
 func nuevoWebhook(token, secreto string, procesar func([]byte) error) chi.Router {
 	r := chi.NewRouter()
 	c := &ControladorWebhookMeta{
-		TokenVerificacion: token,
-		SecretoApp:        secreto,
-		Procesar:          procesar,
+		Credenciales: func(context.Context) (string, string, bool) {
+			return secreto, token, token != "" && secreto != ""
+		},
+		Procesar: procesar,
 	}
 	c.Rutas(r)
 	return r

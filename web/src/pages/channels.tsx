@@ -2,7 +2,6 @@ import { PageTitle } from '../components/page-title';
 import { useEffect, useId, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import {
-  ArrowLeft,
   ArrowRight,
   Bot,
   CircleCheck,
@@ -12,21 +11,20 @@ import {
   UserRound,
 } from '../components/icons';
 import { IntegrationCard } from '../components/integration-card';
+import { MetaConnectionDetails } from '../components/meta-setup';
 import { TelegramSetup } from '../components/telegram-setup';
+import { TransportSelector } from '../components/transport-selector';
 import { WhatsAppSetup } from '../components/whatsapp-setup';
 import type { ChannelProvider, ChannelSetupSummary } from '../shared/contracts';
 import { telegramState, useChannelSettings } from '../hooks/use-channel-settings';
-import { channelSetupBody, telegramBotUrl } from '../lib/secondary-pages';
+import { telegramBotUrl } from '../lib/secondary-pages';
 import {
   Button,
-  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
   DialogTrigger,
-  Field,
-  Input,
   Loading,
   Notice,
 } from '../components/ui';
@@ -48,21 +46,6 @@ const channelStatus = {
   'coming-soon': 'Próximamente',
   'connection-failed': 'Falló la conexión',
 };
-const whatsappSteps = [
-  'Antes de empezar',
-  'Elige los números',
-  'Verifica tu app de empresa',
-  'Configura la entrega de mensajes',
-];
-
-function ExternalLinkText({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <a className="channel-external-link" href={href} target="_blank" rel="noopener noreferrer">
-      {children}
-      <ExternalLink size={16} />
-    </a>
-  );
-}
 
 function TelegramChat({ url }: { url: string }) {
   const [phone, setPhone] = useState(false);
@@ -103,131 +86,6 @@ function TelegramChat({ url }: { url: string }) {
   );
 }
 
-function ChannelSetupStep({
-  step,
-  fields,
-  onField,
-  policy,
-  onPolicy,
-}: {
-  step: number;
-  fields: Record<string, string>;
-  onField(name: string, value: string): void;
-  policy: boolean;
-  onPolicy(value: boolean): void;
-}) {
-  const field = (name: string) => ({
-    value: fields[name] ?? '',
-    onChange: (event: React.ChangeEvent<HTMLInputElement>) => onField(name, event.target.value),
-  });
-  if (step === 0)
-    return (
-      <>
-        <p>
-          Usa un número de empresa con la API Cloud de WhatsApp de Meta. Esto no conecta tu
-          WhatsApp personal.
-        </p>
-        <ul className="channel-requirements">
-          <li>Una app de Meta con WhatsApp activado</li>
-          <li>Un número de envío de empresa y sus credenciales</li>
-          <li>Una URL HTTPS pública para recibir mensajes</li>
-        </ul>
-        <p>
-          Puedes responder durante las 24 horas siguientes a tu mensaje. Los mensajes proactivos
-          con retraso no están soportados.
-        </p>
-        <label className="channel-policy">
-          <Checkbox
-            checked={policy}
-            required
-            onChange={(event) => onPolicy(event.target.checked)}
-          />
-          <span>
-            He comprobado que mi uso está permitido según los{' '}
-            <ExternalLinkText href="https://www.whatsapp.com/legal/business-solution-terms">
-              términos actuales de WhatsApp
-            </ExternalLinkText>
-            .
-          </span>
-        </label>
-      </>
-    );
-  if (step === 1)
-    return (
-      <>
-        <Field
-          label="ID del número de empresa"
-          hint="El ID de envío está en la configuración de la API de WhatsApp de Meta. No es el número de teléfono."
-        >
-          <Input
-            inputMode="numeric"
-            pattern="[0-9]+"
-            required
-            autoFocus
-            {...field('phoneNumberId')}
-          />
-        </Field>
-        <Field
-          label="Tu número de WhatsApp"
-          hint="Dígitos internacionales sin +. Solo se aceptan mensajes de este número."
-        >
-          <Input
-            inputMode="tel"
-            pattern="[0-9]{7,15}"
-            placeholder="351910000000"
-            required
-            {...field('allowedNumber')}
-          />
-        </Field>
-      </>
-    );
-  if (step === 2)
-    return (
-      <>
-        <p>Cópialos de tu app de Meta. No pasan por el chat y se guardan cifrados.</p>
-        <Field label="Token de acceso de empresa">
-          <Input type="password" autoComplete="off" required autoFocus {...field('accessToken')} />
-        </Field>
-        <Field label="Secreto de la app de Meta">
-          <Input type="password" autoComplete="off" required {...field('appSecret')} />
-        </Field>
-      </>
-    );
-  return (
-    <>
-      <p>
-        Usa esta misma configuración de callback en Meta y suscribe la app a los mensajes. Expón
-        solo esta ruta; deja el resto de Rous ✨ privado.
-      </p>
-      <Field
-        label="Callback HTTPS pública"
-        hint="Puedes dejarlo vacío y terminar la entrega de mensajes después."
-      >
-        <Input
-          type="url"
-          pattern="https://.*"
-          placeholder="https://your-domain.example/api/webhooks/whatsapp"
-          autoFocus
-          {...field('webhookUrl')}
-        />
-      </Field>
-      <Field
-        label="Token de verificación del webhook"
-        hint="Elige entre 16 y 256 letras, dígitos, guiones o guiones bajos. Usa el mismo token en Meta; no se volverá a mostrar."
-      >
-        <Input
-          type="password"
-          autoComplete="off"
-          minLength={16}
-          maxLength={256}
-          pattern="[A-Za-z0-9_-]{16,256}"
-          required
-          {...field('verifyToken')}
-        />
-      </Field>
-    </>
-  );
-}
 
 function ChannelCard({
   provider,
@@ -272,17 +130,18 @@ function ChannelCard({
     : comingSoon
       ? 'coming-soon'
       : null;
-  const reconnect = setup?.enabled ? (
-    <Button
-      variant="outline"
-      size="sm"
-      aria-label={`Reconectar ${provider.name}`}
-      disabled={busy}
-      onClick={onReconnect}
-    >
-      Reconectar
-    </Button>
-  ) : null;
+  const reconnect =
+    setup?.enabled && (setup.managed || setup.mode === 'linked') ? (
+      <Button
+        variant="outline"
+        size="sm"
+        aria-label={`Reconectar ${provider.name}`}
+        disabled={busy}
+        onClick={onReconnect}
+      >
+        Reconectar
+      </Button>
+    ) : null;
   return (
     <IntegrationCard
       id={`channel-${provider.id}`}
@@ -395,10 +254,8 @@ export function Channels() {
     watchTelegram: editing === 'telegram',
     watchWhatsApp: editing === 'whatsapp',
   });
-  const [step, setStep] = useState(0);
   const [fields, setFields] = useState<Record<string, string>>({});
-  const whatsappCloud = fields.connection === 'cloud';
-  const [policy, setPolicy] = useState(false);
+  const [metaWarning, setMetaWarning] = useState('');
   const [manualId, setManualId] = useState(false);
   const [resuming, setResuming] = useState(false);
   const [removing, setRemoving] = useState<ChannelProvider | null>(null);
@@ -455,9 +312,8 @@ export function Channels() {
   function close() {
     setEditing(null);
     setFields({});
-    setPolicy(false);
-    setStep(0);
     setError('');
+    setMetaWarning('');
     setPairingUrl(null);
     setManualId(false);
   }
@@ -465,24 +321,19 @@ export function Channels() {
     setupTrigger.current =
       document.activeElement instanceof HTMLButtonElement ? document.activeElement : null;
     setFields({});
-    setPolicy(false);
     setError('');
-    setStep(0);
+    setMetaWarning('');
     setEditing(provider);
   }
-  async function submit(event: React.FormEvent) {
+  async function submitTelegram(event: React.FormEvent) {
     event.preventDefault();
-    if (!editing || busy || !settings?.ready) return;
-    if (editing === 'whatsapp' && whatsappCloud && step < whatsappSteps.length - 1) {
-      setStep((value) => value + 1);
-      return;
-    }
-    const provider = editing;
-    const result = await save(provider, channelSetupBody(provider, fields, policy));
-    if (provider === 'telegram') {
-      if (result.ok && telegramState(result.channel).paired) close();
-      else if (result.ok || result.channel?.enabled) setFields({});
-    } else if (result.ok) close();
+    if (busy || !settings?.ready) return;
+    const result = await save('telegram', {
+      botToken: fields.botToken?.trim(),
+      webhookUrl: fields.webhookUrl?.trim() || undefined,
+    });
+    if (result.ok && telegramState(result.channel).paired) close();
+    else if (result.ok || result.channel?.enabled) setFields({});
   }
   async function telegramAction(action: 'pairing' | 'confirm' | 'user', body: object = {}) {
     if (busy || !settings?.ready) return;
@@ -534,9 +385,11 @@ export function Channels() {
   }
   const selected = channels.find((channel) => channel.provider.id === editing);
   const managing = Boolean(
-    selected?.setup?.enabled &&
-    !whatsappCloud &&
-    (editing === 'telegram' ? telegramStatus.paired : selected.setup.mode !== 'linked'),
+    selected?.setup &&
+    (editing === 'telegram'
+      ? telegramStatus.paired
+      : selected.setup.mode === 'webhook' ||
+        (selected.setup.enabled && selected.setup.mode !== 'linked')),
   );
   function cards(items: typeof channels) {
     return (
@@ -680,6 +533,7 @@ export function Channels() {
               )?.focus({ preventScroll: true });
           }}
         >
+          {metaWarning && <Notice>{metaWarning}</Notice>}
           {managing ? (
             <>
               <div className="dialog-heading app-manage-heading">
@@ -703,7 +557,9 @@ export function Channels() {
                   )}
                   <span className="app-account-status">
                     <CircleCheck size={12} aria-hidden="true" />
-                    Conectado
+                    {selected?.setup?.mode === 'webhook' && !selected.setup.enabled
+                      ? 'Configuración incompleta'
+                      : 'Conectado'}
                   </span>
                 </div>
                 <div className="app-account-actions">
@@ -742,19 +598,21 @@ export function Channels() {
               {editing === 'telegram' && telegramUrl ? (
                 <TelegramChat key={telegramUrl} url={telegramUrl} />
               ) : editing === 'whatsapp' ? (
-                <div className="dialog-actions app-manage-actions">
-                  <Button
-                    variant="outline"
+                <>
+                  <TransportSelector
                     disabled={busy}
-                    onClick={() => {
-                      setFields({ connection: 'cloud' });
-                      setStep(0);
-                      setPolicy(false);
-                    }}
-                  >
-                    Actualizar conexión
-                  </Button>
-                </div>
+                    meta={selected?.setup}
+                    onChanged={() => void load()}
+                    onWarning={setMetaWarning}
+                  />
+                  {selected?.setup?.mode === 'webhook' && (
+                    <MetaConnectionDetails
+                      setup={selected.setup}
+                      onChanged={() => void load()}
+                      onWarning={setMetaWarning}
+                    />
+                  )}
+                </>
               ) : null}
             </>
           ) : editing === 'telegram' ? (
@@ -773,7 +631,7 @@ export function Channels() {
                 error={error || loadError}
                 unavailable={!settings?.ready}
                 onField={(name, value) => setFields((current) => ({ ...current, [name]: value }))}
-                onVerify={(event) => void submit(event)}
+                onVerify={(event) => void submitTelegram(event)}
                 onConfirm={() => void telegramAction('confirm')}
                 onNewLink={() => void telegramAction('pairing')}
                 onManual={(value) => {
@@ -808,7 +666,7 @@ export function Channels() {
                 )}
               </div>
             </>
-          ) : !whatsappCloud ? (
+          ) : (
             <>
               <DialogTitle className="channel-wizard-title">
                 <img src="/logos/whatsapp.svg" alt="" width={24} height={24} />
@@ -817,7 +675,7 @@ export function Channels() {
               <DialogDescription>
                 {selected?.setup?.connectionState === 'connected'
                   ? 'Mantén Rous ✨ en marcha para recibir mensajes.'
-                  : 'Vincula una cuenta con un código QR.'}
+                  : 'Vincula un teléfono con un código QR o conecta la API oficial de Meta.'}
               </DialogDescription>
               <WhatsAppSetup
                 setup={channels.find((item) => item.provider.id === 'whatsapp')?.setup}
@@ -829,63 +687,9 @@ export function Channels() {
                 onDisconnect={
                   selected?.setup?.managed ? undefined : () => confirmDisconnect('whatsapp')
                 }
-                onCloud={() => {
-                  setFields({ connection: 'cloud' });
-                  setPolicy(false);
-                  setStep(0);
-                }}
                 onDone={close}
+                onWarning={setMetaWarning}
               />
-            </>
-          ) : (
-            <>
-              <div className="channel-wizard-heading">
-                <img src="/logos/whatsapp.svg" alt="" width={24} height={24} />
-                <span>WhatsApp</span>
-                <small>
-                  Step {step + 1} of {whatsappSteps.length}
-                </small>
-              </div>
-              <DialogTitle>{whatsappSteps[step]}</DialogTitle>
-              <DialogDescription>
-                {step === 0
-                  ? 'Conéctalo en unos pocos pasos. Rous ✨ comprueba tus credenciales antes de guardarlas.'
-                  : 'Las credenciales se quedan en este formulario seguro, fuera de la conversación.'}
-              </DialogDescription>
-              {error && <Notice>{error}</Notice>}
-              <form onSubmit={(event) => void submit(event)}>
-                <div className="channel-wizard-step" key={`${editing}:${step}`}>
-                  <ChannelSetupStep
-                    step={step}
-                    fields={fields}
-                    onField={(name, value) =>
-                      setFields((current) => ({ ...current, [name]: value }))
-                    }
-                    policy={policy}
-                    onPolicy={setPolicy}
-                  />
-                </div>
-                <div className="channel-wizard-actions">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => (step ? setStep((value) => value - 1) : close())}
-                  >
-                    {step ? <ArrowLeft size={16} /> : null}
-                    {step ? 'Atrás' : 'Cancelar'}
-                  </Button>
-                  <Button type="submit" disabled={busy}>
-                    {busy
-                      ? 'Comprobando…'
-                      : step === whatsappSteps.length - 1
-                        ? 'Comprobar y guardar'
-                        : 'Continuar'}
-                    {!busy && step < whatsappSteps.length - 1 && <ArrowRight size={16} />}
-                  </Button>
-                </div>
-              </form>
             </>
           )}
         </DialogContent>
