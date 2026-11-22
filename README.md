@@ -75,6 +75,7 @@ así la cookie de acceso viaja sin CORS).
 | `BOVEDA_CLAVE` | 32 bytes en base64. Cifra los tokens de las apps conectadas |
 | `TRANSPORTE_WA` | transporte inicial: `whatsmeow` (por defecto, QR) o `meta` (API oficial). La conexión oficial también se configura desde Canales |
 | `AGENTE_ACTIVO` | `true` enciende el agente; sin esto solo hay bandeja |
+| `AGENTE_GRUPOS` | `true` permite que el agente responda en grupos de WhatsApp. Por defecto está apagado: los mensajes se guardan, pero el agente no interviene |
 | `OPENROUTER_API_KEY` | clave del modelo (o `LLM_API_KEY` / `NVIDIA_API_KEY`) |
 | `LLM_MODELO` | por defecto `openai/gpt-4o-mini` con OpenRouter |
 | `GROQ_API_KEY` | transcribe las notas de voz con Whisper. Sin esto, el audio se guarda como "Nota de voz" |

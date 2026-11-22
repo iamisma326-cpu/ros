@@ -209,6 +209,9 @@ func main() {
 			Intervalo: 30 * time.Second,
 			WA:        wa,
 			ChatAviso: conf.AgenteAvisoChat,
+			Mensajes:  repoMensajes,
+			Contactos: servContactos,
+			Difusor:   difusor,
 		}
 		go prog.Correr(ctx)
 
@@ -231,7 +234,7 @@ func main() {
 	ingesta := &servicios.Ingesta{WA: wa, Mensajes: repoMensajes, Difusor: difusor,
 		Nombres: servNombres, Media: servMedia, Turnos: servTurnos,
 		Contactos: repoContactos, Lid: repositorios.NuevoRepoLid(pool), Alta: servAlta,
-		Secuencias: servSecuencias}
+		Secuencias: servSecuencias, ResponderGrupos: conf.AgenteGrupos}
 	go ingesta.Correr(ctx)
 
 	// el motor de seguimiento no necesita agente: el texto de cada paso lo

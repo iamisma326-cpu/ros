@@ -39,8 +39,8 @@ func TestElPromptDeProduccionTraeLasTreintaSkills(t *testing.T) {
 		t.Errorf("%d skills van sin descripcion", sinDescripcion)
 	}
 
-	if n := len(r.Definiciones()); n != 35 {
-		t.Errorf("el turno expone %d herramientas, esperaba 35", n)
+	if n := len(r.Definiciones()); n != 36 {
+		t.Errorf("el turno expone %d herramientas, esperaba 36", n)
 	}
 
 	// las de ventas tienen que llegar al turno: registrarlas y olvidarse de

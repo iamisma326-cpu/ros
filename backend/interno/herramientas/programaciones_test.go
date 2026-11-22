@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"ros/backend/interno/canal"
 	"ros/backend/interno/modelos"
 	"ros/backend/interno/repositorios"
 )
@@ -84,8 +85,8 @@ func (p *progFalso) PausarProgramacion(_ context.Context, id int64, pausar bool)
 func ctxProg(p *progFalso) *Contexto {
 	resp, estado := "", ""
 	return &Contexto{
-		ChatJID: "j@s.whatsapp.net", Respuesta: &resp, Estado: &estado,
-		Programaciones: p, OwnerID: "dueno", HiloID: 7,
+		ChatJID: "j@s.whatsapp.net", Canal: modelos.CanalWeb, Respuesta: &resp, Estado: &estado,
+		Programaciones: p, OwnerID: "dueno", HiloID: 7, Zona: "America/Lima",
 	}
 }
 
@@ -115,6 +116,49 @@ func TestCrearProgramacionHerramienta(t *testing.T) {
 	}
 	if !strings.Contains(salida, "creada #1") {
 		t.Errorf("salida=%q", salida)
+	}
+}
+
+func TestCrearUnaVezConCuando(t *testing.T) {
+	p := nuevoProg()
+	r := NuevoRegistro()
+	RegistrarProgramaciones(r, ctxProg(p))
+
+	lima, _ := time.LoadLocation("America/Lima")
+	cuando := time.Now().In(lima).Add(3 * time.Hour).Format("2006-01-02 15:04")
+	salida, err := r.Ejecutar(context.Background(), "schedule_create", json.RawMessage(`{
+		"nombre":"llamar a Ana","instruccion":"recuérdame llamar a Ana","cuando":"`+cuando+`","zona":"America/Lima"}`))
+	if err != nil {
+		t.Fatalf("fallo: %v", err)
+	}
+	if len(p.creadas) != 1 {
+		t.Fatalf("creadas=%d", len(p.creadas))
+	}
+	c := p.creadas[0]
+	if c.Tipo != modelos.TipoUnaVez || c.Cron != "" || c.RunAt == nil {
+		t.Errorf("no es una vez: tipo=%q cron=%q runAt=%v", c.Tipo, c.Cron, c.RunAt)
+	}
+	if !strings.Contains(salida, "llamar a Ana") {
+		t.Errorf("salida=%q", salida)
+	}
+}
+
+func TestCrearUnaVezEnMinutos(t *testing.T) {
+	p := nuevoProg()
+	r := NuevoRegistro()
+	RegistrarProgramaciones(r, ctxProg(p))
+
+	antes := time.Now()
+	if _, err := r.Ejecutar(context.Background(), "schedule_create", json.RawMessage(`{
+		"nombre":"aviso","instruccion":"avísame","en_minutos":2}`)); err != nil {
+		t.Fatalf("fallo: %v", err)
+	}
+	c := p.creadas[0]
+	if c.Tipo != modelos.TipoUnaVez || c.RunAt == nil {
+		t.Fatalf("no es una vez: %+v", c)
+	}
+	if c.RunAt.Before(antes.Add(time.Minute)) || c.RunAt.After(antes.Add(3*time.Minute)) {
+		t.Errorf("runAt=%s no está a 2 minutos", c.RunAt)
 	}
 }
 
@@ -295,7 +339,7 @@ func TestRegistroFase6Completo(t *testing.T) {
 	queridas := []string{
 		"send_message", "ask_user", "react_to_message", "set_status", "skills",
 		"memory_learn", "memory_find", "memory_forget", "memory_control", "memory_read",
-		"schedule_list", "schedule_create", "schedule_update", "schedule_pause",
+		"schedule_list", "schedule_create", "schedule_message", "schedule_update", "schedule_pause",
 	}
 	tiene := map[string]bool{}
 	for _, n := range r.Nombres() {
@@ -306,7 +350,71 @@ func TestRegistroFase6Completo(t *testing.T) {
 			t.Errorf("falta %s", q)
 		}
 	}
-	if len(queridas) != 14 {
-		t.Errorf("esperaba 14 herramientas, la lista tiene %d", len(queridas))
+	if len(queridas) != 15 {
+		t.Errorf("esperaba 15 herramientas, la lista tiene %d", len(queridas))
+	}
+}
+
+type waConNumero struct {
+	envios
+	numero string
+}
+
+func (w *waConNumero) Estado() canal.Estado {
+	return canal.Estado{Vinculado: true, Conectado: true, Numero: w.numero}
+}
+
+func TestProgramarMensajeAMiNumero(t *testing.T) {
+	p := nuevoProg()
+	ctx := ctxProg(p)
+	ctx.WA = &waConNumero{numero: "51934707514"}
+	r := NuevoRegistro()
+	RegistrarProgramaciones(r, ctx)
+
+	if _, err := r.Ejecutar(context.Background(), "schedule_message", json.RawMessage(`{
+		"para":"mi","texto":"hola, es un recordatorio","en_minutos":2}`)); err != nil {
+		t.Fatalf("fallo: %v", err)
+	}
+	if len(p.creadas) != 1 {
+		t.Fatalf("creadas=%d", len(p.creadas))
+	}
+	c := p.creadas[0]
+	if c.ChatJID != "51934707514@s.whatsapp.net" {
+		t.Errorf("destino=%q", c.ChatJID)
+	}
+	if c.Tipo != modelos.TipoUnaVez || c.RunAt == nil || c.Instruccion != "hola, es un recordatorio" {
+		t.Errorf("programacion=%+v", c)
+	}
+}
+
+func TestProgramarMensajeRechazaGrupoYNumeroLocal(t *testing.T) {
+	p := nuevoProg()
+	ctx := ctxProg(p)
+	ctx.WA = &waConNumero{numero: "51934707514"}
+	r := NuevoRegistro()
+	RegistrarProgramaciones(r, ctx)
+
+	if _, err := r.Ejecutar(context.Background(), "schedule_message", json.RawMessage(`{
+		"para":"120363000000000000@g.us","texto":"hola","en_minutos":1}`)); err == nil {
+		t.Fatal("debería rechazar un grupo")
+	}
+	if _, err := r.Ejecutar(context.Background(), "schedule_message", json.RawMessage(`{
+		"para":"934707514","texto":"hola","en_minutos":1}`)); err == nil ||
+		!strings.Contains(err.Error(), "+51") {
+		t.Fatalf("un número local debe pedir código de país; err=%v", err)
+	}
+}
+
+func TestProgramarMensajeSoloDesdeLaWeb(t *testing.T) {
+	p := nuevoProg()
+	ctx := ctxProg(p)
+	ctx.Canal = modelos.CanalWhatsApp
+	ctx.ChatJID = "51999888777@s.whatsapp.net"
+	r := NuevoRegistro()
+	RegistrarProgramaciones(r, ctx)
+
+	if _, err := r.Ejecutar(context.Background(), "schedule_message", json.RawMessage(`{
+		"para":"+51934707514","texto":"hola","en_minutos":1}`)); err == nil {
+		t.Fatal("no debería programar a terceros desde WhatsApp")
 	}
 }

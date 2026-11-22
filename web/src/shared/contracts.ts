@@ -238,6 +238,7 @@ export interface Schedule {
   baselineObservation: ScheduleObservation | null;
   watch: string[] | null;
   monthlyUsd: number | null;
+  chatJid?: string | null;
 }
 export type ScheduleObservation = {
   sourceUrl: string;

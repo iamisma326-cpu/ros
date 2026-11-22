@@ -211,14 +211,18 @@ const (
 
 const (
 	EjecucionProgramada = "programada"
+	EjecucionEnviada    = "enviada"
 	EjecucionSaltada    = "saltada"
 	EjecucionFallida    = "fallida"
 )
 
 type Programacion struct {
-	ID              int64
-	OwnerID         string
-	HiloID          int64
+	ID      int64
+	OwnerID string
+	HiloID  int64
+	// ChatJID vacio = programacion normal: despierta un turno del agente.
+	// Con valor = mensaje de WhatsApp programado: se envia directo, sin modelo.
+	ChatJID         string
 	Nombre          string
 	Instruccion     string
 	Cron            string

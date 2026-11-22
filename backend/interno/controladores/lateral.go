@@ -157,6 +157,10 @@ type programacionUI struct {
 	BaselineObservation any     `json:"baselineObservation"`
 	Watch               any     `json:"watch"`
 	MonthlyUsd          any     `json:"monthlyUsd"`
+	// ChatJID distingue un mensaje de WhatsApp programado de una tarea del
+	// agente. La interfaz lo usa para mostrar el destino y para no ofrecer
+	// "ejecutar ahora", que no tendria sentido sin despertar al modelo.
+	ChatJID *string `json:"chatJid"`
 }
 
 func (c *ControladorLateral) Programaciones(w http.ResponseWriter, r *http.Request) {
@@ -242,7 +246,7 @@ func (c *ControladorLateral) Ejecuciones(w http.ResponseWriter, r *http.Request)
 
 func estadoEjecucionUI(resultado string) string {
 	switch resultado {
-	case "hecha", "ejecutada":
+	case "hecha", "ejecutada", "enviada":
 		return "succeeded"
 	case "fallida":
 		return "failed"
@@ -730,6 +734,10 @@ func programacionAUI(p modelos.Programacion, activo *programacionActivaUI) progr
 		LastRun:   nil,
 		ActiveRun: nil,
 	}
+	if p.ChatJID != "" {
+		destino := p.ChatJID
+		salida.ChatJID = &destino
+	}
 	if activo != nil {
 		salida.ActiveRun = activo
 	}
@@ -996,6 +1004,10 @@ func (c *ControladorLateral) EjecutarProgramacion(w http.ResponseWriter, r *http
 	}
 	if err != nil {
 		escribirError(w, http.StatusInternalServerError, "no pude leer la programación: "+err.Error())
+		return
+	}
+	if p.ChatJID != "" {
+		escribirError(w, http.StatusBadRequest, "ese mensaje se envía solo a su hora; no se puede ejecutar a mano")
 		return
 	}
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CalendarClock, LoaderCircle, Play, Sparkles } from '../components/icons';
+import { CalendarClock, LoaderCircle, MessageCircle, Play, Sparkles } from '../components/icons';
 import type { Schedule, ScheduleHistory, ScheduleRun } from '../shared/contracts';
 import { StatusIcon, statusLabels } from '../components/turn-status';
 import { usePageData } from '../hooks/use-page-data';
@@ -36,6 +36,8 @@ export function ScheduleRow({
   const working = useRef(false);
   const change = useDirectChange(schedule.id);
   const date = (value: string) => scheduleDate(value, schedule.timeZone, dateFormat);
+  const chatDestino = schedule.chatJid?.replace(/@.*$/, '') ?? '';
+  const chatLabel = /^\d+$/.test(chatDestino) ? `+${chatDestino}` : schedule.chatJid;
   const canPause =
     schedule.enabled ||
     schedule.kind !== 'once' ||
@@ -126,6 +128,11 @@ export function ScheduleRow({
           <span>Próxima {date(schedule.nextRun)}</span>
         )}
         {schedule.timeZone !== dateFormat.timeZone && <span>{schedule.timeZone}</span>}
+        {schedule.chatJid && (
+          <span>
+            <MessageCircle size={16} aria-hidden="true" /> WhatsApp {chatLabel}
+          </span>
+        )}
         {schedule.monthlyUsd !== null && <span>≈{money(schedule.monthlyUsd)} al mes</span>}
       </p>
       {runError && <Notice>{runError}</Notice>}
@@ -138,24 +145,26 @@ export function ScheduleRow({
         }}
         actions={
           <>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={starting || Boolean(schedule.activeRun) || change.busy || change.uncertain}
-              aria-label={`${runLabel} for ${schedule.title}`}
-              aria-busy={starting}
-              aria-live="polite"
-              onClick={() => void runNow()}
-            >
-              {starting ? (
-                <LoaderCircle size={16} className="spin" aria-hidden="true" />
-              ) : schedule.activeRun ? (
-                <StatusIcon status={schedule.activeRun.status} />
-              ) : (
-                <Play size={16} aria-hidden="true" />
-              )}
-              {runLabel}
-            </Button>
+            {!schedule.chatJid && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={starting || Boolean(schedule.activeRun) || change.busy || change.uncertain}
+                aria-label={`${runLabel} for ${schedule.title}`}
+                aria-busy={starting}
+                aria-live="polite"
+                onClick={() => void runNow()}
+              >
+                {starting ? (
+                  <LoaderCircle size={16} className="spin" aria-hidden="true" />
+                ) : schedule.activeRun ? (
+                  <StatusIcon status={schedule.activeRun.status} />
+                ) : (
+                  <Play size={16} aria-hidden="true" />
+                )}
+                {runLabel}
+              </Button>
+            )}
             <ScheduleEditor schedule={schedule} change={change} />
             <Button
               variant="ghost"

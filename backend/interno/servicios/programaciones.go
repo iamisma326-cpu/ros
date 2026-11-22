@@ -62,6 +62,12 @@ type ServicioProgramaciones struct {
 	Ahora     func() time.Time
 	WA        canal.Transporte
 	ChatAviso string
+
+	// Mensajes, Contactos y Difusor solo se usan para los mensajes directos
+	// programados. Un plan normal despierta un turno y no los necesita.
+	Mensajes  RegistroDeMensajes
+	Contactos *ServicioContactos
+	Difusor   *Difusor
 }
 
 func (s *ServicioProgramaciones) ahora() time.Time {
@@ -126,6 +132,119 @@ func (s *ServicioProgramaciones) avisarFallo(ctx context.Context, p modelos.Prog
 	}
 }
 
+// enviarMensajeProgramado manda un mensaje directo sin despertar al modelo.
+//
+// La ejecucion se reserva ANTES de enviar: el indice unico (programacion_id,
+// toca) es lo que impide que dos instancias manden el mismo mensaje dos veces.
+// Si el envio falla, la reserva se corrige a "fallida"; si sale, a "enviada".
+func (s *ServicioProgramaciones) enviarMensajeProgramado(ctx context.Context,
+	p modelos.Programacion, proxima time.Time) {
+
+	if s.WA == nil {
+		slog.Warn("mensaje programado sin transporte; se reintentara", "id", p.ID)
+		return
+	}
+	// Si WhatsApp esta desconectado, no se consume la programacion: se
+	// reintenta en la proxima vuelta hasta que pase el atraso maximo.
+	if conectable, ok := s.WA.(interface{ Estado() canal.Estado }); ok {
+		if estado := conectable.Estado(); !estado.Conectado {
+			slog.Warn("mensaje programado esperando WhatsApp", "id", p.ID,
+				"detalle", estado.UltimoError)
+			return
+		}
+	}
+
+	if s.Contactos != nil {
+		if puede, motivo := s.Contactos.PuedeEscribir(ctx, p.ChatJID); !puede {
+			s.registrarFalloDeEnvio(ctx, p, proxima, "no se envio: "+motivo)
+			return
+		}
+	}
+
+	apuntada, err := s.Repo.RegistrarEjecucion(ctx, modelos.EjecucionProgramacion{
+		ProgramacionID: p.ID,
+		Resultado:      modelos.EjecucionProgramada,
+		Motivo:         "mensaje programado",
+		Toca:           p.Proxima,
+	}, proxima)
+	if err != nil {
+		slog.Error("no pude reservar el mensaje programado", "id", p.ID, "error", err)
+		return
+	}
+	if !apuntada {
+		return
+	}
+
+	id, err := s.WA.Enviar(ctx, p.ChatJID, p.Instruccion)
+	if err != nil {
+		s.registrarFalloDeEnvio(ctx, p, proxima, err.Error())
+		return
+	}
+
+	if s.Mensajes != nil {
+		guardado := id
+		if guardado == "" {
+			guardado = fmt.Sprintf("programado-%d", time.Now().UnixNano())
+		}
+		fila, _, errGuardar := s.Mensajes.Guardar(ctx, modelos.Mensaje{
+			MsgID:       guardado,
+			ChatJID:     p.ChatJID,
+			DesdeMi:     true,
+			Momento:     time.Now().UTC(),
+			Tipo:        "texto",
+			Texto:       p.Instruccion,
+			OrigenDatos: "programado",
+		})
+		if errGuardar != nil {
+			slog.Warn("no pude guardar el mensaje programado", "id", p.ID, "error", errGuardar)
+		} else if s.Difusor != nil {
+			s.Difusor.Publicar(Difusion{Tipo: "mensaje", Dato: map[string]any{
+				"ID": fila, "MsgID": id, "ChatJID": p.ChatJID,
+				"DesdeMi": true, "Texto": p.Instruccion, "Tipo": "texto",
+			}})
+		}
+	}
+
+	if err := s.Repo.ActualizarResultadoEjecucion(ctx, p.ID, p.Proxima,
+		modelos.EjecucionEnviada, ""); err != nil {
+		slog.Warn("el mensaje salio pero no pude apuntarlo", "id", p.ID, "error", err)
+	}
+	slog.Info("mensaje programado enviado", "id", p.ID, "chat", p.ChatJID, "msg", id)
+}
+
+func (s *ServicioProgramaciones) registrarFalloDeEnvio(ctx context.Context,
+	p modelos.Programacion, proxima time.Time, motivo string) {
+	motivo = recortar(motivo, 300)
+	apuntada, err := s.Repo.RegistrarEjecucion(ctx, modelos.EjecucionProgramacion{
+		ProgramacionID: p.ID,
+		Resultado:      modelos.EjecucionFallida,
+		Motivo:         motivo,
+		Toca:           p.Proxima,
+	}, proxima)
+	if err != nil {
+		slog.Error("no pude apuntar el fallo del mensaje programado", "id", p.ID, "error", err)
+	} else if !apuntada {
+		// ya estaba reservada antes de enviar: hay que corregir esa fila.
+		if err := s.Repo.ActualizarResultadoEjecucion(ctx, p.ID, p.Proxima,
+			modelos.EjecucionFallida, motivo); err != nil {
+			slog.Error("no pude corregir el fallo del mensaje programado", "id", p.ID, "error", err)
+		}
+	}
+	s.avisarFalloDeEnvio(ctx, p, motivo)
+}
+
+func (s *ServicioProgramaciones) avisarFalloDeEnvio(ctx context.Context,
+	p modelos.Programacion, motivo string) {
+	if s.WA == nil || s.ChatAviso == "" {
+		return
+	}
+	texto := fmt.Sprintf("⚠️ No pude enviar el mensaje programado «%s» a %s.\n\nMotivo: %s\n\nPuedes revisarlo en Programaciones.",
+		recortar(p.Nombre, 80), recortar(p.ChatJID, 80), recortar(motivo, 300))
+	if _, err := s.WA.Enviar(ctx, s.ChatAviso, texto); err != nil {
+		slog.Error("no pude avisar del fallo del mensaje programado", "id", p.ID, "error", err)
+	}
+}
+
 func (s *ServicioProgramaciones) vencida(ctx context.Context, p modelos.Programacion, ahora time.Time) {
 	siUnaVez := p.Tipo == modelos.TipoUnaVez
 
@@ -156,6 +275,11 @@ func (s *ServicioProgramaciones) vencida(ctx context.Context, p modelos.Programa
 		if err != nil {
 			slog.Error("no pude apuntar el salto", "id", p.ID, "error", err)
 		}
+		return
+	}
+
+	if p.ChatJID != "" {
+		s.enviarMensajeProgramado(ctx, p, proxima)
 		return
 	}
 

@@ -21,6 +21,7 @@ type Contexto struct {
 	ChatJID string
 	MsgID   string
 	Canal   string
+	Zona    string
 	WA      canal.Transporte
 
 	// Mensajes guarda lo que el agente manda al cliente. Sin esto la
@@ -466,6 +467,7 @@ func RegistrarParaTurno(directorio string) func(servicios.ContextoHerramientas) 
 			ChatJID:               ch.ChatJID,
 			MsgID:                 ch.MsgID,
 			Canal:                 ch.Canal,
+			Zona:                  ch.Zona,
 			WA:                    ch.WA,
 			Respuesta:             ch.Respuesta,
 			Estado:                ch.Estado,

@@ -39,9 +39,14 @@ Si la configuración falla, **informa del bloqueo sin prometer entregas futuras*
 
 ## Lo que estas herramientas pueden y no pueden hacer
 
-- `schedule_create` exige `nombre`, `instruccion`, `cron` (5 campos) y `zona` (IANA).
-  `una_vez: true` la convierte en ejecución única. **El cron se valida antes de guardar**:
-  si da error, se ve en el turno, no en un log de madrugada.
+- `schedule_create` exige `nombre` e `instruccion`. Para repetir, pasa `cron` (5 campos) y
+  `zona` (IANA). Para una sola vez, usa `cuando` (`"2006-01-02 15:04"` en la zona del dueño)
+  o `en_minutos` (2 = dentro de 2 minutos). **El cron y la fecha se validan antes de
+  guardar**: si dan error, se ve en el turno, no en un log de madrugada.
+- `schedule_message` programa un WhatsApp real, no un turno del agente. Acepta `para`
+  (número con código de país o `"mi"` para el WhatsApp vinculado), `texto` y `cuando` o
+  `en_minutos`. Rechaza grupos y sólo funciona desde el chat web del dueño. El envío
+  respeta bloqueos y bajas, y queda visible en Programaciones como un mensaje programado.
 - `schedule_update` necesita el `id` y la `revision` actual que devolvió `schedule_list`.
   Si la revisión no coincide, se rechaza: vuelve a listar y reintenta.
 - `schedule_pause` acepta `id` y, para retomarla, `reanudar: true`.
@@ -93,8 +98,10 @@ al usuario qué vas a comprobar y cuándo.
    simples: qué comprobar, qué enviar y, sólo para una vigilancia o un control, cuándo
    callarse. Identifica las cuentas por servicio y correo; omite identificadores internos,
    nombres de acciones y parámetros de consulta.
-2. Usa la `zona` del usuario. Una programación de una sola vez usa `una_vez: true` con un
-   cron que apunte a ese momento; una recurrente usa un cron de cinco campos.
+2. Usa la `zona` del usuario. Una programación de una sola vez usa `cuando` o
+   `en_minutos`, no un cron inventado para ese momento; una recurrente usa un cron de
+   cinco campos. Si lo que se pide es un mensaje de WhatsApp a un número, usa
+   `schedule_message` en vez de `schedule_create`.
 3. Una ejecución que sólo puede encontrar algo nuevo **después de un cambio** (una respuesta,
    un mensaje nuevo, un evento modificado) es una vigilancia; una que puede importar sin
    ningún cambio (recordatorios, resúmenes, sitios web, comprobaciones ligadas a una hora o

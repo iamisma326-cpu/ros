@@ -52,6 +52,7 @@ type ContextoHerramientas struct {
 	ChatJID          string
 	MsgID            string
 	Canal            string
+	Zona             string
 	WA               canal.Transporte
 	Respuesta        *string
 	Estado           *string
@@ -87,6 +88,8 @@ func (a *Agente) ejecutorDeTurno(wa canal.Transporte, in EntradaAgente, respuest
 	hctx := ContextoHerramientas{
 		ChatJID:          in.ChatJID,
 		MsgID:            in.MsgID,
+		Canal:            in.Canal,
+		Zona:             a.Zona,
 		WA:               wa,
 		Respuesta:        respuesta,
 		Estado:           estado,

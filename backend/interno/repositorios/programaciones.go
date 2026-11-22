@@ -16,7 +16,8 @@ var ErrProgramacionNoExiste = errors.New("esa programacion no existe")
 var ErrRevisionVieja = errors.New("la programacion cambio mientras la editabas")
 
 const columnasProgramacion = `id, owner_id, hilo_id, nombre, instruccion, cron, zona,
-	run_at, tipo, estado, proxima, revision, saltos, ultima_ejecucion, creada, actualizada`
+	run_at, tipo, estado, proxima, revision, saltos, ultima_ejecucion, creada, actualizada,
+	chat_jid`
 
 func (r *RepoAgente) CrearProgramacion(ctx context.Context, p modelos.Programacion) (int64, error) {
 	if p.OwnerID == "" {
@@ -32,11 +33,11 @@ func (r *RepoAgente) CrearProgramacion(ctx context.Context, p modelos.Programaci
 	var id int64
 	err := r.pool.QueryRow(ctx, `
 		insert into programaciones
-			(owner_id, hilo_id, nombre, instruccion, cron, zona, run_at, tipo, estado, proxima)
-		values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+			(owner_id, hilo_id, nombre, instruccion, cron, zona, run_at, tipo, estado, proxima, chat_jid)
+		values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 		returning id`,
 		p.OwnerID, p.HiloID, p.Nombre, p.Instruccion, nuloSiVacio(p.Cron), p.Zona,
-		p.RunAt, p.Tipo, p.Estado, p.Proxima).
+		p.RunAt, p.Tipo, p.Estado, p.Proxima, p.ChatJID).
 		Scan(&id)
 	if err != nil {
 		return 0, fmt.Errorf("crear programacion: %w", err)
@@ -100,7 +101,7 @@ func escanearProgramacion(fila pgx.Row) (modelos.Programacion, error) {
 	var cron *string
 	err := fila.Scan(&p.ID, &p.OwnerID, &p.HiloID, &p.Nombre, &p.Instruccion,
 		&cron, &p.Zona, &p.RunAt, &p.Tipo, &p.Estado, &p.Proxima, &p.Revision, &p.Saltos,
-		&p.UltimaEjecucion, &p.Creada, &p.Actualizada)
+		&p.UltimaEjecucion, &p.Creada, &p.Actualizada, &p.ChatJID)
 	if cron != nil {
 		p.Cron = *cron
 	}
@@ -254,6 +255,19 @@ func (r *RepoAgente) RegistrarEjecucion(ctx context.Context, ej modelos.Ejecucio
 	}
 
 	return true, tx.Commit(ctx)
+}
+
+// ActualizarResultadoEjecucion corrige el resultado de una ejecucion ya
+// reservada. Lo usan los mensajes programados: primero se reserva para que dos
+// procesos no manden dos veces, y despues se apunta si el envio salio o fallo.
+func (r *RepoAgente) ActualizarResultadoEjecucion(ctx context.Context, programacionID int64,
+	toca time.Time, resultado, motivo string) error {
+	_, err := r.pool.Exec(ctx, `
+		update ejecuciones_programacion
+		set resultado = $3, motivo = $4
+		where programacion_id = $1 and toca = $2`,
+		programacionID, toca, resultado, motivo)
+	return err
 }
 
 func (r *RepoAgente) RegistrarEjecucionManual(ctx context.Context, ej modelos.EjecucionProgramacion, sourceID string) (bool, error) {

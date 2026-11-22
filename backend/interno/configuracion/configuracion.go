@@ -54,6 +54,7 @@ type Configuracion struct {
 	LLMPrecioSalida       float64
 	AgenteTopeDiario      float64
 	AgenteZona            string
+	AgenteGrupos          bool
 	AgenteAvisoChat       string
 	AgenteDueno           string
 	AgenteEsperaHoras     int
@@ -93,6 +94,7 @@ func Cargar() (*Configuracion, error) {
 		LLMPrecioSalida:       valorDecimal("LLM_PRECIO_SALIDA", 0.60),
 		AgenteTopeDiario:      valorDecimal("AGENTE_TOPE_DIARIO_USD", 2),
 		AgenteZona:            valorDefecto("AGENTE_ZONA", "America/Lima"),
+		AgenteGrupos:          os.Getenv("AGENTE_GRUPOS") == "true",
 		AgenteAvisoChat:       os.Getenv("AGENTE_AVISO_CHAT"),
 		AgenteDueno:           valorDefecto("AGENTE_DUENO", "dueno"),
 		AgenteEsperaHoras:     valorEntero("AGENTE_ESPERA_HORAS", 12),

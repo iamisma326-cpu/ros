@@ -49,6 +49,21 @@ func TestEsRecusaSoloConFrasesCompletas(t *testing.T) {
 	}
 }
 
+func TestEsGrupoDeWhatsApp(t *testing.T) {
+	grupos := []string{"120363000000000000@g.us", "120363000000000000@G.US"}
+	for _, jid := range grupos {
+		if !EsGrupoDeWhatsApp(jid) {
+			t.Errorf("%q deberia ser un grupo", jid)
+		}
+	}
+	noSonGrupos := []string{"51999888777@s.whatsapp.net", "120363000000000000@newsletter", ""}
+	for _, jid := range noSonGrupos {
+		if EsGrupoDeWhatsApp(jid) {
+			t.Errorf("%q NO es un grupo", jid)
+		}
+	}
+}
+
 func TestPuedeResponderNoPideTelefono(t *testing.T) {
 	// responder dentro de un chat abierto no necesita el numero: se escribe al
 	// jid. Exigirlo dejaria a Ros mudo con todos los contactos de antes de ayer.

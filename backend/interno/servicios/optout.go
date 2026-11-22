@@ -85,6 +85,13 @@ func motivoBase(c ContactoParaDecidir) string {
 	return ""
 }
 
+// EsGrupoDeWhatsApp reconoce solo los grupos. Se separa de EsChatDePersona
+// porque apagar el agente en grupos no debe apagarlo tambien en canales o
+// estados, que tienen su propio tratamiento.
+func EsGrupoDeWhatsApp(jid string) bool {
+	return strings.HasSuffix(strings.ToLower(strings.TrimSpace(jid)), "@g.us")
+}
+
 // EsChatDePersona distingue una conversacion de un grupo, un canal o un estado.
 // Escribirle a un grupo "en nombre del negocio" es exactamente el error que
 // convierte un embudo en spam.

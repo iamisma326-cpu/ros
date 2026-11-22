@@ -155,6 +155,7 @@ func TestLasSkillsNoNombranHerramientasInexistentes(t *testing.T) {
 		"agent_ep":       true,
 		"source_url":     true,
 		"una_vez":        true,
+		"en_minutos":     true,
 		"ultimo_mensaje": true,
 	}
 

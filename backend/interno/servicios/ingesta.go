@@ -28,6 +28,12 @@ type Ingesta struct {
 	// el agente porque es una regla, no una decision: el que responde ya dijo
 	// todo lo que el seguimiento queria averiguar.
 	Secuencias *ServicioSecuencias
+
+	// ResponderGrupos apaga el agente en los grupos por defecto. Los mensajes
+	// se siguen guardando y se ven en la bandeja; lo que no ocurre es el turno
+	// del agente, que en un grupo puede contestar en nombre del dueno a gente
+	// que no le hablo.
+	ResponderGrupos bool
 }
 
 func (i *Ingesta) Correr(ctx context.Context) {
@@ -117,6 +123,10 @@ func (i *Ingesta) procesar(ctx context.Context, ev canal.Evento) {
 	}
 
 	if i.Turnos != nil && !mensaje.DesdeMi && mensaje.Texto != "" {
+		if !i.ResponderGrupos && EsGrupoDeWhatsApp(mensaje.ChatJID) {
+			slog.Info("mensaje de grupo guardado sin despertar al agente", "chat", mensaje.ChatJID)
+			return
+		}
 		nuevo, err := i.Turnos.EncolarMensaje(ctx, mensaje.ChatJID, mensaje.MsgID, mensaje.Texto)
 		if err != nil {
 			slog.Error("no pude encolar el turno", "error", err)

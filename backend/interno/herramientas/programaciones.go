@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"ros/backend/interno/canal"
 	"ros/backend/interno/modelos"
 	"ros/backend/interno/repositorios"
 	"ros/backend/interno/servicios"
@@ -24,6 +25,7 @@ type Programaciones interface {
 func RegistrarProgramaciones(r *Registro, ctx *Contexto) {
 	r.Registrar(herramientaListarProgramaciones(ctx))
 	r.Registrar(herramientaCrearProgramacion(ctx))
+	r.Registrar(herramientaProgramarMensaje(ctx))
 	r.Registrar(herramientaEditarProgramacion(ctx))
 	r.Registrar(herramientaPausarProgramacion(ctx))
 }
@@ -50,8 +52,68 @@ func lineaProgramacion(p modelos.Programacion) string {
 	if p.Estado == modelos.ProgramacionActiva {
 		estado = fmt.Sprintf("activa, próxima %s", p.Proxima.Format("2006-01-02 15:04"))
 	}
+	if p.ChatJID != "" {
+		return fmt.Sprintf("#%d [mensaje programado] a %s: %q · %s · rev %d · %s",
+			p.ID, destinoLegible(p.ChatJID), acortarTexto(p.Instruccion, 120),
+			p.Proxima.Format("2006-01-02 15:04"), p.Revision, estado)
+	}
 	return fmt.Sprintf("#%d [%s] %q · cron %q (%s) · rev %d · %s",
 		p.ID, p.Tipo, p.Nombre, p.Cron, p.Zona, p.Revision, estado)
+}
+
+func zonaDelTurno(ctx *Contexto) string {
+	if ctx != nil && strings.TrimSpace(ctx.Zona) != "" {
+		return strings.TrimSpace(ctx.Zona)
+	}
+	return "America/Lima"
+}
+
+// cuandoProgramado acepta una fecha escrita por el modelo ("2006-01-02 15:04")
+// o una fecha RFC3339. Se interpreta siempre en la zona del dueno, no en UTC:
+// "manana a las 9" en Lima no es la misma hora que en el servidor.
+func cuandoProgramado(raw, zona string, ahora time.Time) (time.Time, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return time.Time{}, errors.New("falta la fecha y hora")
+	}
+	loc, err := time.LoadLocation(zona)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("zona invalida: %w", err)
+	}
+	formatos := []string{"2006-01-02 15:04", "2006-01-02T15:04", time.RFC3339, "2006-01-02 15:04:05"}
+	for _, formato := range formatos {
+		var t time.Time
+		if formato == time.RFC3339 {
+			t, err = time.Parse(formato, raw)
+		} else {
+			t, err = time.ParseInLocation(formato, raw, loc)
+		}
+		if err == nil {
+			if !t.After(ahora) {
+				return time.Time{}, fmt.Errorf("esa fecha ya pasó (%s); dime una futura", t.Format("2006-01-02 15:04"))
+			}
+			return t, nil
+		}
+	}
+	return time.Time{}, fmt.Errorf("no entendí la fecha %q; usa por ejemplo \"2026-08-20 09:00\"", raw)
+}
+
+func acortarTexto(texto string, maximo int) string {
+	texto = strings.TrimSpace(texto)
+	if maximo <= 0 || len([]rune(texto)) <= maximo {
+		return texto
+	}
+	return string([]rune(texto)[:maximo]) + "…"
+}
+
+func destinoLegible(jid string) string {
+	jid = strings.TrimSpace(jid)
+	for _, sufijo := range []string{"@s.whatsapp.net", "@lid", "@c.us"} {
+		if strings.HasSuffix(jid, sufijo) {
+			return "+" + strings.TrimSuffix(jid, sufijo)
+		}
+	}
+	return jid
 }
 
 func herramientaListarProgramaciones(ctx *Contexto) Herramienta {
@@ -88,20 +150,25 @@ func herramientaListarProgramaciones(ctx *Contexto) Herramienta {
 func herramientaCrearProgramacion(ctx *Contexto) Herramienta {
 	return Herramienta{
 		Nombre: "schedule_create",
-		Descripcion: "Crea una tarea que se repite o se hace una vez. " +
-			"El cron tiene 5 campos: minuto hora día-del-mes mes día-de-la-semana.",
+		Descripcion: "Crea una tarea que se repite o se hace una sola vez. " +
+			"Para una sola vez usa cuando (fecha y hora) o en_minutos; para repetir usa cron de 5 campos. " +
+			"Si el dueño quiere un mensaje de WhatsApp a un número, usa schedule_message.",
 		Esquema: objeto(map[string]any{
 			"nombre":      texto("nombre corto para reconocerla (ej: resumen matutino)"),
 			"instruccion": texto("qué debe hacer el agente cada vez que despierte"),
-			"cron":        texto("expresión cron de 5 campos, ej: \"0 8 * * *\" todos los días a las 8"),
-			"zona":        texto("zona horaria IANA, ej: America/Lima"),
+			"cron":        texto("expresión cron de 5 campos, ej: \"0 8 * * *\" todos los días a las 8; vacío si es una sola vez"),
+			"cuando":      texto("para una sola vez: fecha y hora local, ej: \"2026-08-20 09:00\""),
+			"en_minutos":  entero("para una sola vez: dentro de cuántos minutos (2 = en 2 minutos)"),
+			"zona":        texto("zona horaria IANA, ej: America/Lima; vacío = la del dueño"),
 			"una_vez":     booleano("true si debe ejecutarse una sola vez"),
-		}, "nombre", "instruccion", "cron", "zona"),
+		}, "nombre", "instruccion"),
 		Ejecutar: func(c context.Context, args json.RawMessage) (string, error) {
 			var in struct {
 				Nombre      string `json:"nombre"`
 				Instruccion string `json:"instruccion"`
 				Cron        string `json:"cron"`
+				Cuando      string `json:"cuando"`
+				EnMinutos   int    `json:"en_minutos"`
 				Zona        string `json:"zona"`
 				UnaVez      bool   `json:"una_vez"`
 			}
@@ -114,10 +181,11 @@ func herramientaCrearProgramacion(ctx *Contexto) Herramienta {
 			if strings.TrimSpace(in.Instruccion) == "" {
 				return "", errors.New("falta la instrucción")
 			}
-			if err := servicios.ValidarCron(in.Cron); err != nil {
-				return "", err
+			zona := strings.TrimSpace(in.Zona)
+			if zona == "" {
+				zona = zonaDelTurno(ctx)
 			}
-			if err := servicios.ValidarZona(in.Zona); err != nil {
+			if err := servicios.ValidarZona(zona); err != nil {
 				return "", err
 			}
 			if ctx.Programaciones == nil {
@@ -127,29 +195,224 @@ func herramientaCrearProgramacion(ctx *Contexto) Herramienta {
 				return "", errors.New("este turno no está atado a un hilo")
 			}
 
-			proxima, err := servicios.ProximaToca(in.Cron, in.Zona, time.Now())
-			if err != nil {
-				return "", err
+			ahora := time.Now().In(mustLocation(zona))
+			cron := strings.TrimSpace(in.Cron)
+			cuando := strings.TrimSpace(in.Cuando)
+			unaVez := in.UnaVez || cron == "" || cuando != "" || in.EnMinutos > 0
+			if cuando != "" && in.EnMinutos > 0 {
+				return "", errors.New("elige una cosa: cuando o en_minutos")
+			}
+
+			var proxima time.Time
+			var runAt *time.Time
+			if unaVez {
+				switch {
+				case cuando != "":
+					t, err := cuandoProgramado(cuando, zona, ahora)
+					if err != nil {
+						return "", err
+					}
+					proxima = t
+				case in.EnMinutos > 0:
+					if in.EnMinutos > 525600 {
+						return "", errors.New("en_minutos es demasiado grande; usa cuando para fechas lejanas")
+					}
+					proxima = ahora.Add(time.Duration(in.EnMinutos) * time.Minute)
+				case cron != "":
+					if err := servicios.ValidarCron(cron); err != nil {
+						return "", err
+					}
+					t, err := servicios.ProximaToca(cron, zona, ahora)
+					if err != nil {
+						return "", err
+					}
+					proxima = t
+				default:
+					return "", errors.New("para una sola vez indica cuando, en_minutos o un cron")
+				}
+				if !proxima.After(ahora) {
+					return "", errors.New("esa fecha ya pasó; dime una futura")
+				}
+				runAt = &proxima
+			} else {
+				if err := servicios.ValidarCron(cron); err != nil {
+					return "", err
+				}
+				t, err := servicios.ProximaToca(cron, zona, ahora)
+				if err != nil {
+					return "", err
+				}
+				proxima = t
 			}
 
 			tipo := modelos.TipoRepetida
-			if in.UnaVez {
+			if unaVez {
 				tipo = modelos.TipoUnaVez
 			}
 
 			id, err := ctx.Programaciones.CrearProgramacion(c, modelos.Programacion{
 				OwnerID: ctx.owner(), HiloID: ctx.HiloID,
 				Nombre: in.Nombre, Instruccion: in.Instruccion,
-				Cron: in.Cron, Zona: in.Zona, Tipo: tipo, Proxima: proxima,
+				Cron: cron, Zona: zona, Tipo: tipo, RunAt: runAt, Proxima: proxima,
 			})
 			if err != nil {
 				return "", err
 			}
 
-			return fmt.Sprintf("creada #%d %q; la próxima es %s",
-				id, in.Nombre, proxima.Format("2006-01-02 15:04")), nil
+			return fmt.Sprintf("creada #%d %q; la próxima es %s (%s)",
+				id, in.Nombre, proxima.Format("2006-01-02 15:04"), zona), nil
 		},
 	}
+}
+
+func mustLocation(zona string) *time.Location {
+	loc, err := time.LoadLocation(zona)
+	if err != nil {
+		return time.UTC
+	}
+	return loc
+}
+
+func herramientaProgramarMensaje(ctx *Contexto) Herramienta {
+	return Herramienta{
+		Nombre: "schedule_message",
+		Descripcion: "Programa un mensaje de WhatsApp real a un número, para una fecha o dentro de unos minutos. " +
+			"Úsala cuando el dueño diga «mándale a +51...», «recuérdame por WhatsApp» o «escríbele a mi número». " +
+			"El mensaje se envía aunque el agente esté ocupado; no despierta al modelo. " +
+			"Solo se puede programar desde el chat web del dueño.",
+		Esquema: objeto(map[string]any{
+			"para":       texto("número con código de país (ej: +51999888777), o \"mi\" para el WhatsApp vinculado del dueño"),
+			"texto":      texto("el mensaje exacto que se enviará"),
+			"cuando":     texto("fecha y hora local, ej: \"2026-08-20 09:00\""),
+			"en_minutos": entero("dentro de cuántos minutos (2 = en 2 minutos)"),
+			"nombre":     texto("nombre corto para la lista de programaciones; opcional"),
+		}, "para", "texto"),
+		Ejecutar: func(c context.Context, args json.RawMessage) (string, error) {
+			var in struct {
+				Para      string `json:"para"`
+				Texto     string `json:"texto"`
+				Cuando    string `json:"cuando"`
+				EnMinutos int    `json:"en_minutos"`
+				Nombre    string `json:"nombre"`
+			}
+			if err := json.Unmarshal(args, &in); err != nil {
+				return "", fmt.Errorf("no entendí los argumentos: %w", err)
+			}
+			if strings.TrimSpace(in.Texto) == "" {
+				return "", errors.New("el mensaje está vacío")
+			}
+			if len([]rune(in.Texto)) > 4000 {
+				return "", errors.New("el mensaje es demasiado largo (máximo 4000 caracteres)")
+			}
+			if ctx.Programaciones == nil {
+				return "", errors.New("no hay programaciones configuradas en este turno")
+			}
+			if ctx.HiloID == 0 {
+				return "", errors.New("este turno no está atado a un hilo")
+			}
+			canal := ctx.Canal
+			if canal == "" {
+				canal = repositorios.CanalDeJID(ctx.ChatJID)
+			}
+			if canal != modelos.CanalWeb {
+				return "", errors.New("solo puedo programar mensajes a números desde el chat web del dueño; en WhatsApp no escribo a terceros por ti")
+			}
+			if strings.TrimSpace(in.Cuando) == "" && in.EnMinutos <= 0 {
+				return "", errors.New("dime cuándo: cuando con fecha y hora, o en_minutos")
+			}
+			if strings.TrimSpace(in.Cuando) != "" && in.EnMinutos > 0 {
+				return "", errors.New("elige una cosa: cuando o en_minutos")
+			}
+			if in.EnMinutos > 525600 {
+				return "", errors.New("en_minutos es demasiado grande; usa cuando para fechas lejanas")
+			}
+
+			destino, err := destinoProgramado(ctx, in.Para)
+			if err != nil {
+				return "", err
+			}
+			zona := zonaDelTurno(ctx)
+			ahora := time.Now().In(mustLocation(zona))
+			var momento time.Time
+			if strings.TrimSpace(in.Cuando) != "" {
+				momento, err = cuandoProgramado(in.Cuando, zona, ahora)
+				if err != nil {
+					return "", err
+				}
+			} else {
+				momento = ahora.Add(time.Duration(in.EnMinutos) * time.Minute)
+			}
+			if !momento.After(ahora) {
+				return "", errors.New("esa fecha ya pasó; dime una futura")
+			}
+
+			nombre := strings.TrimSpace(in.Nombre)
+			if nombre == "" {
+				nombre = "Mensaje a " + destinoLegible(destino)
+			}
+			nombre = acortarTexto(nombre, 120)
+			id, err := ctx.Programaciones.CrearProgramacion(c, modelos.Programacion{
+				OwnerID: ctx.owner(), HiloID: ctx.HiloID, ChatJID: destino,
+				Nombre: nombre, Instruccion: strings.TrimSpace(in.Texto),
+				Zona: zona, Tipo: modelos.TipoUnaVez, RunAt: &momento, Proxima: momento,
+			})
+			if err != nil {
+				return "", err
+			}
+			return fmt.Sprintf("programado #%d: enviaré «%s» a %s el %s (%s)",
+				id, acortarTexto(in.Texto, 80), destinoLegible(destino),
+				momento.Format("2006-01-02 15:04"), zona), nil
+		},
+	}
+}
+
+func destinoProgramado(ctx *Contexto, para string) (string, error) {
+	para = strings.TrimSpace(para)
+	if para == "" {
+		return "", errors.New("falta el número de destino")
+	}
+	alias := strings.ToLower(para)
+	alias = strings.NewReplacer("í", "i", "ó", "o", "á", "a", "é", "e", "ú", "u").Replace(alias)
+	switch alias {
+	case "mi", "yo", "mi numero", "mi telefono", "mi celular", "mi whatsapp", "mi whatsapp vinculado":
+		if ctx.WA == nil {
+			return "", errors.New("no hay transporte de WhatsApp en este turno")
+		}
+		conectable, ok := ctx.WA.(interface{ Estado() canal.Estado })
+		if !ok {
+			return "", errors.New("este transporte no sabe cuál es tu número")
+		}
+		estado := conectable.Estado()
+		digitos := soloDigitos(estado.Numero)
+		if digitos == "" {
+			return "", errors.New("todavía no tengo tu número de WhatsApp vinculado")
+		}
+		return digitos + "@s.whatsapp.net", nil
+	}
+	if strings.Contains(para, "@") {
+		if !servicios.EsChatDePersona(para) {
+			return "", errors.New("el destino tiene que ser un chat de una persona, no un grupo o canal")
+		}
+		return para, nil
+	}
+	digitos := soloDigitos(para)
+	if strings.HasPrefix(para, "+") && len(digitos) >= 8 && len(digitos) <= 15 {
+		return digitos + "@s.whatsapp.net", nil
+	}
+	if len(digitos) >= 10 && len(digitos) <= 15 {
+		return digitos + "@s.whatsapp.net", nil
+	}
+	return "", fmt.Errorf("para %q necesito el número con código de país (ej: +51934707514) o para: \"mi\" para tu WhatsApp vinculado", para)
+}
+
+func soloDigitos(texto string) string {
+	var b strings.Builder
+	for _, r := range texto {
+		if r >= '0' && r <= '9' {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }
 
 func herramientaEditarProgramacion(ctx *Contexto) Herramienta {
