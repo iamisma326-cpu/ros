@@ -29,6 +29,15 @@ export const ROUS_PET: PetOption = {
 export const PET_CATALOG: PetOption[] = [
   ROUS_PET,
   {
+    id: 'natasha',
+    name: '娜塔莎',
+    kind: 'Muñeca',
+    description: 'Una muñeca de goma con cabeza grande, gesto serio y pantalón rojo.',
+    credit: 'wes0521',
+    manifestUrl: '/pets/natasha/pet.json',
+    previewUrl: '/pets/natasha/preview.png',
+  },
+  {
     id: 'snow-dragon',
     name: 'Snow Dragon',
     kind: 'Dragón',

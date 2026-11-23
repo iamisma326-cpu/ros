@@ -2,6 +2,7 @@
 
 Estos packs vienen de la galería de AgentPet/Petdex. Cada pieza pertenece a quien la subió; revisa la licencia del pack antes de reutilizarlo fuera de Rous.
 
+- **娜塔莎 / Natasha** (`natasha`) — arte de wes0521, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/natasha).
 - **Snow Dragon** (`snow-dragon`) — arte de Z B., vía [AgentPet](https://agentpet.thenightwatcher.online/pet/snow-dragon).
 - **Terminal Ghost** (`terminal-ghost-2`) — arte de indianoldturtledove, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/terminal-ghost-2).
 - **Mochi** (`mochi`) — arte de Aoi, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/mochi).
