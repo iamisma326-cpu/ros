@@ -154,7 +154,7 @@ func TestEnviarCorreoArmaElMensajeRFC822(t *testing.T) {
 
 	salida, err := s.EjecutarDirecta(context.Background(),
 		appDirecta("gmail", servidor.URL), "tk", "enviar_correo",
-		map[string]any{"para": "ana@x.com", "asunto": "Hola", "cuerpo": "Un saludo"})
+		map[string]any{"para": "ana@x.com", "asunto": "Hola", "cuerpo": "Hola, te escribo para confirmar la reunión de mañana.\n\nUn saludo."})
 	if err != nil {
 		t.Fatal(err)
 	}

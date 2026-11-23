@@ -175,6 +175,14 @@ func (a *AdaptadorApps) ejecutarComposio(ctx context.Context, conexion modelos.C
 		return "", fmt.Errorf("la aplicación %s no tiene la acción %q", nombre, herramienta)
 	}
 
+	if toolkit == "gmail" {
+		normalizados, errNormalizar := NormalizarArgumentosGmail(herramienta, argumentos)
+		if errNormalizar != nil {
+			return "", fmt.Errorf("%s: %w", nombre, errNormalizar)
+		}
+		argumentos = normalizados
+	}
+
 	salida, err := a.Servicio.EjecutarComposio(ctx, tokens.AccessToken, toolkit,
 		conexion.CuentaID, herramienta, argumentos)
 	if err != nil {

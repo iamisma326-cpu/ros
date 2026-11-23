@@ -126,20 +126,28 @@ func herramientasDeGmail() []HerramientaDirecta {
 			},
 		},
 		{
-			Nombre:      "enviar_correo",
-			Descripcion: "Envía un correo nuevo en texto plano. Para contestar a uno que ya existe, usa responder_correo.",
+			Nombre: "enviar_correo",
+			Descripcion: "Envía un correo nuevo en texto plano. Si no das asunto, se saca del cuerpo. " +
+				"Un correo de una sola palabra se rechaza: escribe saludo, motivo y despedida.",
 			Esquema: esquemaDe(map[string]any{
 				"para":   campo("dirección del destinatario"),
-				"asunto": campo("asunto del correo"),
-				"cuerpo": campo("texto del correo"),
+				"asunto": campo("asunto del correo; si falta, se genera a partir del cuerpo"),
+				"cuerpo": campo("texto del correo, con saludo y despedida"),
 				"cc":     campo("dirección en copia, opcional"),
-			}, "para", "asunto", "cuerpo"),
+			}, "para", "cuerpo"),
 			Armar: func(args map[string]any) (peticionDirecta, error) {
-				para, asunto, cuerpo := textoDe(args, "para"), textoDe(args, "asunto"), textoDe(args, "cuerpo")
-				if para == "" || asunto == "" || cuerpo == "" {
-					return peticionDirecta{}, fmt.Errorf("hacen falta `para`, `asunto` y `cuerpo`")
+				para, asunto, cuerpo, err := PrepararCorreoNuevo(
+					textoDe(args, "para"), textoDe(args, "asunto"), textoDe(args, "cuerpo"))
+				if err != nil {
+					return peticionDirecta{}, err
 				}
-				crudo := mensajeRFC822(para, asunto, cuerpo, textoDe(args, "cc"), "", "")
+				cc := textoDe(args, "cc")
+				if cc != "" {
+					if err := ValidarDestinatarios(cc); err != nil {
+						return peticionDirecta{}, err
+					}
+				}
+				crudo := mensajeRFC822(para, asunto, cuerpo, cc, "", "")
 				return peticionDirecta{
 					Metodo: http.MethodPost,
 					Ruta:   "/users/me/messages/send",
@@ -176,6 +184,10 @@ func herramientasDeGmail() []HerramientaDirecta {
 						para := cabeceraDeGmail(msg.Payload.Headers, "From")
 						if para == "" {
 							return nil, fmt.Errorf("el correo original no dice de quién viene")
+						}
+						para, cuerpo, err := PrepararRespuesta(para, cuerpo)
+						if err != nil {
+							return nil, err
 						}
 						asunto := cabeceraDeGmail(msg.Payload.Headers, "Subject")
 						if !strings.HasPrefix(strings.ToLower(asunto), "re:") {
@@ -419,6 +431,7 @@ func mensajeRFC822(para, asunto, cuerpo, cc, enRespuestaA, referencias string) s
 	lineas := []string{
 		"To: " + sinSalto(para),
 		"Subject: " + codificarAsuntoGmail(asunto),
+		"Date: " + time.Now().Format(time.RFC1123Z),
 		"MIME-Version: 1.0",
 		`Content-Type: text/plain; charset="UTF-8"`,
 		"Content-Transfer-Encoding: base64",

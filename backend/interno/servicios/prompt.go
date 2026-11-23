@@ -20,6 +20,7 @@ var ordenDeBloques = []string{
 	"interfaz.md",
 	"memoria.md",
 	"herramientas.md",
+	"correo.md",
 	"contexto.md",
 }
 
