@@ -1,7 +1,7 @@
 {
   "id": "makima",
-  "displayName": "Cazadora Makima",
-  "description": "La cazadora Makima, en miniatura.",
+  "displayName": "Makima Pet",
+  "description": "Makima, la cazadora de demonios, en miniatura.",
   "spritesheetPath": "spritesheet.webp",
   "credit": "OpenPets community",
   "source": "openpets",

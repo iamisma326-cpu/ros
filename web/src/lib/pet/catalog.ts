@@ -174,7 +174,7 @@ export const PET_CATALOG: PetOption[] = [
   },
   {
     id: 'night-neko',
-    name: 'Gata Nocturna',
+    name: 'Night Neko',
     kind: 'Neko',
     description: 'Una neko de pelo blanco con orejas y alas de murciélago.',
     credit: 'OpenPets community',
@@ -210,7 +210,7 @@ export const PET_CATALOG: PetOption[] = [
   },
   {
     id: 'luffy-gear-5',
-    name: 'Luffy Quinta Marcha',
+    name: 'Luffy Gear 5',
     kind: 'Anime',
     description: 'Luffy en su forma Gear 5, con la sonrisa del Rey de los Piratas.',
     credit: 'OpenPets community',
@@ -228,7 +228,7 @@ export const PET_CATALOG: PetOption[] = [
   },
   {
     id: 'hu-tao',
-    name: 'Directora Tao',
+    name: 'Hu Tao',
     kind: 'Anime',
     description: 'La directora de la funeraria Wangsheng, en versión pixel.',
     credit: 'OpenPets community',
@@ -237,16 +237,16 @@ export const PET_CATALOG: PetOption[] = [
   },
   {
     id: 'makima',
-    name: 'Cazadora Makima',
+    name: 'Makima Pet',
     kind: 'Anime',
-    description: 'La cazadora Makima, en miniatura.',
+    description: 'Makima, la cazadora de demonios, en miniatura.',
     credit: 'OpenPets community',
     manifestUrl: '/pets/makima/pet.json',
     previewUrl: '/pets/makima/preview.png',
   },
   {
     id: 'frieren',
-    name: 'Maga Frieren',
+    name: 'Frieren',
     kind: 'Anime',
     description: 'Una maga elfa que colecciona siglos de historias.',
     credit: 'OpenPets community',
@@ -255,7 +255,7 @@ export const PET_CATALOG: PetOption[] = [
   },
   {
     id: 'kaito-kid',
-    name: 'Ladrón Fantasma',
+    name: 'Kaito Kid',
     kind: 'Anime',
     description: 'El ladrón de guante blanco, con sombrero y monóculo.',
     credit: 'OpenPets community',
@@ -264,7 +264,7 @@ export const PET_CATALOG: PetOption[] = [
   },
   {
     id: 'rei-ayanami',
-    name: 'Piloto Ayanami',
+    name: 'Rei Ayanami',
     kind: 'Anime',
     description: 'La piloto de Evangelion, seria y reservada.',
     credit: 'OpenPets community',
@@ -273,7 +273,7 @@ export const PET_CATALOG: PetOption[] = [
   },
   {
     id: 'xiao-hei',
-    name: 'Gatito Negro',
+    name: 'Xiao Hei',
     kind: 'Gato',
     description: 'Un gatito negro de ojos grandes y mirada curiosa.',
     credit: 'OpenPets community',
