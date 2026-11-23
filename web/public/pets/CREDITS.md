@@ -17,19 +17,19 @@ Estos packs vienen de la galería de AgentPet/Petdex. Cada pieza pertenece a qui
 - **Froge** (`froge-openai-mascot`) — arte de solfistooshort, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/froge-openai-mascot).
 - **Boba** (`boba`) — arte de railly, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/boba).
 - **Otterumells** (`otterumells`) — arte de winkpist95, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/otterumells).
-- **西门** (`ximen`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/ximen-767bf061).
-- **Night Neko** (`night-neko`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/night-neko-netizenxuan-4f2daaf7).
+- **Ximena** (original: 西门, `ximen`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/ximen-767bf061).
+- **Gata Nocturna** (original: Night Neko, `night-neko`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/night-neko-netizenxuan-4f2daaf7).
 - **Psyduck** (`psyduck`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/psyduck-c84b8433).
 - **Slowpoke** (`slowpoke`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/slowpoke-6997ee3e).
 - **Calico** (`calico`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/calico-ecb65f0f).
-- **Luffy Gear 5** (`luffy-gear-5`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/luffy-gear-5-fa2fd3ce).
+- **Luffy Quinta Marcha** (original: Luffy Gear 5, `luffy-gear-5`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/luffy-gear-5-fa2fd3ce).
 - **Sudowoodo** (`sudowoodo`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/sudowoodo-3523a1d1).
-- **Hu Tao** (`hu-tao`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/hu-tao-b6b12701).
-- **Makima Pet** (`makima`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/makima-pet-d96f7031).
-- **Frieren** (`frieren`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/frieren-a3597fb7).
-- **Kaito Kid** (`kaito-kid`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/kaito-kid-596a5de5).
-- **Rei Ayanami** (`rei-ayanami`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/rei-ayanami-0389b18d).
-- **Xiao Hei** (`xiao-hei`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/nightleaf-58f50483).
+- **Directora Tao** (original: Hu Tao, `hu-tao`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/hu-tao-b6b12701).
+- **Cazadora Makima** (original: Makima Pet, `makima`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/makima-pet-d96f7031).
+- **Maga Frieren** (original: Frieren, `frieren`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/frieren-a3597fb7).
+- **Ladrón Fantasma** (original: Kaito Kid, `kaito-kid`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/kaito-kid-596a5de5).
+- **Piloto Ayanami** (original: Rei Ayanami, `rei-ayanami`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/rei-ayanami-0389b18d).
+- **Gatito Negro** (original: Xiao Hei, `xiao-hei`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/nightleaf-58f50483).
 - **Super NONO** (`super-nono`) — arte de OpenPets community, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/super-nono-38facbfb).
 - **Messi** (`messi`) — arte de 谦 张., vía [AgentPet](https://agentpet.thenightwatcher.online/pet/messi).
 - **CR7** (`cr7`) — arte de dream-inception, vía [AgentPet](https://agentpet.thenightwatcher.online/pet/cr7-striker).
