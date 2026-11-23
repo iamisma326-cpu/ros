@@ -49,10 +49,15 @@ func (a App) Valido() error {
 }
 
 var Catalogo = []App{
-	{Slug: "gmail", Nombre: "Gmail", Transporte: TransporteMCP,
-		Endpoint: "https://gmailmcp.googleapis.com/mcp/v1",
-		Motivo: "Google todavía no abre su servidor MCP al público: pide Workspace de pago " +
-			"y apuntarse a la vista previa"},
+	{Slug: "gmail", Nombre: "Gmail", Transporte: TransporteDirecto,
+		Endpoint:  "https://gmail.googleapis.com/gmail/v1",
+		Autorizar: "https://accounts.google.com/o/oauth2/v2/auth",
+		Token:     "https://oauth2.googleapis.com/token",
+		Revocar:   "https://oauth2.googleapis.com/revoke",
+		Scopes: []string{
+			"https://www.googleapis.com/auth/gmail.modify",
+			"https://www.googleapis.com/auth/gmail.send",
+		}},
 	{Slug: "notion", Nombre: "Notion", Transporte: TransporteMCP,
 		Endpoint: "https://mcp.notion.com/mcp",
 		Motivo:   "Notion no da credenciales sin registrar la app: falta activarlo en Rous ✨"},

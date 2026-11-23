@@ -29,6 +29,9 @@ type peticionDirecta struct {
 	Cuerpo  any
 	Resumen func(datos []byte) string
 	Despues func(datos []byte) (*peticionDirecta, error)
+	// Pasos permite encadenar más peticiones que el tope por defecto (por
+	// ejemplo, una por cada correo que devuelve una búsqueda de Gmail).
+	Pasos int
 }
 
 const pasosMaximos = 3
@@ -38,6 +41,8 @@ func herramientasDe(app App) []HerramientaDirecta {
 		return nil
 	}
 	switch app.Slug {
+	case "gmail":
+		return herramientasDeGmail()
 	case "googlesheets":
 		return herramientasDeSheets()
 	case "googledocs":
@@ -89,7 +94,11 @@ func (s *ServicioApps) EjecutarDirecta(ctx context.Context, app App, token, herr
 		}
 
 		partes := make([]string, 0, 2)
-		for paso := 0; paso < pasosMaximos; paso++ {
+		limite := pasosMaximos
+		if peticion.Pasos > limite {
+			limite = peticion.Pasos
+		}
+		for paso := 0; paso < limite; paso++ {
 			datos, err := s.pedir(ctx, peticion.Metodo, app.Endpoint+peticion.Ruta, token, peticion.Cuerpo)
 			if err != nil {
 				if otra, corregido := s.corregirPestana(ctx, app, token, &peticion, err); corregido {
@@ -105,7 +114,9 @@ func (s *ServicioApps) EjecutarDirecta(ctx context.Context, app App, token, herr
 			}
 
 			if peticion.Resumen != nil {
-				partes = append(partes, peticion.Resumen(datos))
+				if texto := peticion.Resumen(datos); texto != "" {
+					partes = append(partes, texto)
+				}
 			}
 			if peticion.Despues == nil {
 				break
@@ -119,6 +130,9 @@ func (s *ServicioApps) EjecutarDirecta(ctx context.Context, app App, token, herr
 			}
 			if siguiente == nil {
 				break
+			}
+			if siguiente.Pasos > limite {
+				limite = siguiente.Pasos
 			}
 			peticion = *siguiente
 		}

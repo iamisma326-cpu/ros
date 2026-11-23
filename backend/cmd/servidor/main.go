@@ -540,7 +540,7 @@ func (credencialesDelEntorno) CredencialesDe(slug string) (servicios.Credenciale
 
 func esAppDeGoogle(slug string) bool {
 	switch slug {
-	case "googlesheets", "googledocs", "googletasks", "googlecalendar", "googledrive":
+	case "gmail", "googlesheets", "googledocs", "googletasks", "googlecalendar", "googledrive":
 		return true
 	}
 	return false
