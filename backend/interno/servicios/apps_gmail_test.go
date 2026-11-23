@@ -154,7 +154,7 @@ func TestEnviarCorreoArmaElMensajeRFC822(t *testing.T) {
 
 	salida, err := s.EjecutarDirecta(context.Background(),
 		appDirecta("gmail", servidor.URL), "tk", "enviar_correo",
-		map[string]any{"para": "ana@x.com", "asunto": "Hola", "cuerpo": "Hola, te escribo para confirmar la reunión de mañana.\n\nUn saludo."})
+		map[string]any{"para": "ana@x.com", "asunto": "Hola", "cuerpo": "Hola, te escribo para confirmar la reunion de manana.\n\nUn saludo."})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,8 +174,8 @@ func TestEnviarCorreoArmaElMensajeRFC822(t *testing.T) {
 	if !strings.Contains(string(mensaje), "To: ana@x.com") {
 		t.Errorf("el mensaje no lleva destinatario:\n%s", mensaje)
 	}
-	if !strings.Contains(string(mensaje), "Subject: Hola") {
-		t.Errorf("el mensaje no lleva asunto:\n%s", mensaje)
+	if !strings.Contains(string(mensaje), "Subject: Te escribo para confirmar la reunion de manana") {
+		t.Errorf("el mensaje no lleva el asunto sacado del cuerpo:\n%s", mensaje)
 	}
 }
 

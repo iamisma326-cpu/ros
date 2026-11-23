@@ -50,7 +50,7 @@ func PrepararCorreoNuevo(destinatario, asunto, cuerpo string) (string, string, s
 	}
 
 	asunto = LimpiarAsunto(asunto)
-	if asunto == "" {
+	if esAsuntoGenerico(asunto) {
 		asunto = AsuntoDeCorreo(cuerpo)
 	}
 	return destinatario, asunto, CompletarCuerpo(cuerpo), nil

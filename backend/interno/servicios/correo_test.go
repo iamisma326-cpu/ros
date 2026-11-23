@@ -58,6 +58,17 @@ func TestAlCuerpoLeFaltanSaludoYDespedida(t *testing.T) {
 	}
 }
 
+func TestUnAsuntoGenericoSeCambiaPorElDelCuerpo(t *testing.T) {
+	_, asunto, _, err := PrepararCorreoNuevo("ana@x.com", "Prueba",
+		"Hola, te escribo para confirmar la reunión de mañana.\n\nUn saludo.")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if asunto != "Te escribo para confirmar la reunión de mañana" {
+		t.Errorf("el asunto es %q", asunto)
+	}
+}
+
 func TestElAsuntoEnMayusculasSeBaja(t *testing.T) {
 	_, asunto, _, err := PrepararCorreoNuevo("ana@x.com", "FACTURA URGENTE DE OCTUBRE",
 		"Hola, te envío la factura de octubre.\n\nUn saludo.")
