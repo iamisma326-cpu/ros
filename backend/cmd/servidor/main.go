@@ -320,6 +320,8 @@ func main() {
 		slog.Info("transcripcion de voz apagada: falta GROQ_API_KEY")
 	}
 
+	appsCtl := nuevoControladorApps(conf, repositorios.NuevoRepoAgente(pool))
+
 	r := controladores.NuevoEnrutador(controladores.Dependencias{
 		Salud:       salud,
 		Vinculacion: vinculacion,
@@ -328,22 +330,23 @@ func main() {
 		Eventos:     &controladores.ControladorEventos{Difusor: difusor},
 		Media:       mediaCtl,
 		Agente:      agenteCtl,
-		Apps:        nuevoControladorApps(conf, repositorios.NuevoRepoAgente(pool)),
+		Apps:        appsCtl,
 		Interfaz: &controladores.ControladorInterfaz{
-			Repo:          repositorios.NuevoRepoAgente(pool),
-			Turnos:        servTurnos,
-			Difusor:       difusor,
-			OwnerID:       conf.AgenteDueno,
-			Token:         conf.TokenCRM,
-			Proveedor:     proveedorVisible(conf.LLMBaseURL),
-			Modelo:        conf.LLMModelo,
-			LLMListo:      servTurnos != nil,
-			ModelosSvc:    modeloSvc,
-			Prefs:         repositorios.NuevoRepoPreferencias(pool),
-			Adjuntos:      repositorios.NuevoRepoAdjuntos(pool),
-			Confianza:     repositorios.NuevoRepoConfianza(pool),
-			ModoDev:       os.Getenv("ROS_MODO_DEV") == "true",
-			Transcripcion: transcripcion,
+			Repo:                repositorios.NuevoRepoAgente(pool),
+			Turnos:              servTurnos,
+			Difusor:             difusor,
+			OwnerID:             conf.AgenteDueno,
+			Token:               conf.TokenCRM,
+			Proveedor:           proveedorVisible(conf.LLMBaseURL),
+			Modelo:              conf.LLMModelo,
+			LLMListo:            servTurnos != nil,
+			ModelosSvc:          modeloSvc,
+			Prefs:               repositorios.NuevoRepoPreferencias(pool),
+			Adjuntos:            repositorios.NuevoRepoAdjuntos(pool),
+			Confianza:           repositorios.NuevoRepoConfianza(pool),
+			ModoDev:             os.Getenv("ROS_MODO_DEV") == "true",
+			IntegracionesListas: appsCtl != nil,
+			Transcripcion:       transcripcion,
 		},
 		Voz: &controladores.ControladorVoz{
 			Prefs:         repositorios.NuevoRepoPreferencias(pool),

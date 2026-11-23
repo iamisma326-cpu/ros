@@ -34,6 +34,10 @@ type ControladorInterfaz struct {
 	Adjuntos   *repositorios.RepoAdjuntos
 	Confianza  *repositorios.RepoConfianza
 	ModoDev    bool
+	// IntegracionesListas dice si el servicio de apps arrancó (bóveda y
+	// callback configurados). Sin esto la UI avisaba de que las conexiones no
+	// estaban disponibles aunque sí lo estuvieran.
+	IntegracionesListas bool
 	// Transcripcion convierte las notas de voz en texto. Si es nil o no tiene
 	// clave, el audio se guarda y se manda como "Nota de voz", como antes.
 	Transcripcion *servicios.Transcripcion
@@ -317,7 +321,7 @@ func (c *ControladorInterfaz) configuracionUI(ctx context.Context) map[string]an
 		"model":                    modelo,
 		"llmReady":                 c.LLMListo,
 		"modelReconnect":           false,
-		"integrationsReady":        false,
+		"integrationsReady":        c.IntegracionesListas,
 		"conversationResetEnabled": true,
 	}
 }
