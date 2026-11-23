@@ -1,0 +1,9 @@
+{
+  "id": "messi",
+  "displayName": "Messi",
+  "description": "Lionel Messi con la camiseta de Argentina y su balón.",
+  "spritesheetPath": "spritesheet.webp",
+  "credit": "谦 张.",
+  "source": "petdex",
+  "sourceUrl": "https://agentpet.thenightwatcher.online/pet/messi"
+}

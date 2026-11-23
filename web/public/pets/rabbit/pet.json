@@ -1,0 +1,9 @@
+{
+  "id": "rabbit",
+  "displayName": "Rabbit",
+  "description": "Un conejo blanco de orejas largas y mejillas rosadas.",
+  "spritesheetPath": "spritesheet.webp",
+  "credit": "OpenPets community",
+  "source": "openpets",
+  "sourceUrl": "https://agentpet.thenightwatcher.online/pet/rabbit-openpets"
+}

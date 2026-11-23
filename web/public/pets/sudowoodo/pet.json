@@ -1,0 +1,9 @@
+{
+  "id": "sudowoodo",
+  "displayName": "Sudowoodo",
+  "description": "Un Sudowoodo que finge ser un árbol y saluda con sus ramas.",
+  "spritesheetPath": "spritesheet.webp",
+  "credit": "OpenPets community",
+  "source": "openpets",
+  "sourceUrl": "https://agentpet.thenightwatcher.online/pet/sudowoodo-3523a1d1"
+}

@@ -1,0 +1,9 @@
+{
+  "id": "claude",
+  "displayName": "Claude",
+  "description": "El asistente de Anthropic convertido en una mascota naranja.",
+  "spritesheetPath": "spritesheet.webp",
+  "credit": "OpenPets community",
+  "source": "openpets",
+  "sourceUrl": "https://agentpet.thenightwatcher.online/pet/claude-f187e74a"
+}

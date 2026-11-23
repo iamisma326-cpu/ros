@@ -1,0 +1,9 @@
+{
+  "id": "psyduck",
+  "displayName": "Psyduck",
+  "description": "Un Psyduck despistado, siempre con la mirada perdida.",
+  "spritesheetPath": "spritesheet.webp",
+  "credit": "OpenPets community",
+  "source": "openpets",
+  "sourceUrl": "https://agentpet.thenightwatcher.online/pet/psyduck-c84b8433"
+}

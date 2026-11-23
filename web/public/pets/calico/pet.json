@@ -1,0 +1,9 @@
+{
+  "id": "calico",
+  "displayName": "Calico",
+  "description": "Una gata calicó de mirada tranquila y pelaje tricolor.",
+  "spritesheetPath": "spritesheet.webp",
+  "credit": "OpenPets community",
+  "source": "openpets",
+  "sourceUrl": "https://agentpet.thenightwatcher.online/pet/calico-ecb65f0f"
+}
