@@ -27,8 +27,6 @@ func (c *ControladorMenores) Rutas(r chi.Router) {
 	r.Post("/api/account/prepare", c.PrepararCuenta)
 	r.Post("/api/account/model-setup", c.ModeloYaConfigurado)
 
-	r.Put("/api/channel-settings/telegram/{kind}", c.SinTelegram)
-	r.Delete("/api/channel-settings/telegram/{kind}", c.SinTelegram)
 }
 
 func (c *ControladorMenores) EnlaceAbierto(w http.ResponseWriter, _ *http.Request) {
@@ -69,11 +67,6 @@ func (c *ControladorMenores) ModeloYaConfigurado(w http.ResponseWriter, _ *http.
 		"provider": c.Proveedor,
 		"model":    c.Modelo,
 	})
-}
-
-func (c *ControladorMenores) SinTelegram(w http.ResponseWriter, _ *http.Request) {
-	escribirError(w, http.StatusConflict,
-		"Rous ✨ no tiene canal de telegram: los canales son whatsapp y la web")
 }
 
 type ControladorComentarios struct {

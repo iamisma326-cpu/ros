@@ -3,6 +3,7 @@ package servicios
 import (
 	"context"
 	"log/slog"
+	"strings"
 
 	"ros/backend/interno/canal"
 	"ros/backend/interno/modelos"
@@ -163,7 +164,7 @@ func (i *Ingesta) revisarContacto(ctx context.Context, m modelos.Mensaje, contac
 	if i.Contactos != nil && contactoJID != "" {
 		if _, err := i.Contactos.Asegurar(ctx, contactoJID); err != nil {
 			slog.Warn("no pude asegurar la ficha del contacto", "contacto", contactoJID, "error", err)
-		} else if i.Lid != nil {
+		} else if i.Lid != nil && !strings.HasPrefix(contactoJID, "telegram:") {
 			i.completarTelefono(ctx, contactoJID)
 		}
 	}

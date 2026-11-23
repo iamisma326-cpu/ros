@@ -573,3 +573,92 @@ func TestElCierrePideElResultadoYNoLoQueFalta(t *testing.T) {
 		t.Errorf("el cierre no pide el resultado: %q", texto)
 	}
 }
+
+type transporteConEstado struct {
+	transporteNulo
+	estado canal.Estado
+}
+
+func (t transporteConEstado) Estado() canal.Estado { return t.estado }
+
+func TestElAgenteSabeElEstadoRealDeLosCanales(t *testing.T) {
+	llm := &llmFalso{respuestas: []RespuestaLLM{{Texto: "ok"}}}
+	a := &Agente{LLM: llm, Repo: &repoFalso{}, Herramientas: &ejecutorFalso{}}
+
+	if _, err := a.Ejecutar(context.Background(), EntradaAgente{
+		ChatJID: "j", Instruccion: "¿tengo whatsapp?", Canal: modelos.CanalWeb,
+	}, transporteConEstado{estado: canal.Estado{Vinculado: true, Conectado: true, Numero: "51999888777"}}); err != nil {
+		t.Fatalf("fallo: %v", err)
+	}
+
+	sistema := llm.mensajes[0][0].Contenido
+	for _, esperado := range []string{
+		"### Estado real de Rous ✨ ahora mismo",
+		"**WhatsApp**: conectado",
+		"51999888777",
+		"**Telegram**: no conectado",
+		"**Tareas abiertas en Agenda**: 0",
+	} {
+		if !strings.Contains(sistema, esperado) {
+			t.Errorf("el prompt no dice %q:\n%s", esperado, sistema)
+		}
+	}
+}
+
+func TestElAgenteDistingueWhatsAppVinculadoPeroDesconectado(t *testing.T) {
+	llm := &llmFalso{respuestas: []RespuestaLLM{{Texto: "ok"}}}
+	a := &Agente{LLM: llm, Repo: &repoFalso{}, Herramientas: &ejecutorFalso{}}
+
+	if _, err := a.Ejecutar(context.Background(), EntradaAgente{
+		ChatJID: "j", Instruccion: "¿whatsapp?", Canal: modelos.CanalWeb,
+	}, transporteConEstado{estado: canal.Estado{Vinculado: true}}); err != nil {
+		t.Fatalf("fallo: %v", err)
+	}
+
+	sistema := llm.mensajes[0][0].Contenido
+	if !strings.Contains(sistema, "**WhatsApp**: vinculado, pero desconectado ahora mismo") {
+		t.Errorf("no distingue vinculado de conectado:\n%s", sistema)
+	}
+}
+
+type transporteTelegramFalso struct {
+	transporteNulo
+	enviados []string
+}
+
+func (t *transporteTelegramFalso) EstadoTelegram() (configurado, conectado, emparejado bool, usuario, ultimoError string) {
+	return true, true, true, "@isma", ""
+}
+
+func (t *transporteTelegramFalso) Enviar(_ context.Context, chatJID, texto string) (string, error) {
+	t.enviados = append(t.enviados, chatJID+"|"+texto)
+	return "77", nil
+}
+
+func TestElAgenteUsaTelegramParaLosTurnosDeTelegram(t *testing.T) {
+	llm := &llmFalso{respuestas: []RespuestaLLM{{Texto: "ok"}}}
+	tg := &transporteTelegramFalso{}
+	var capturado ContextoHerramientas
+	a := &Agente{
+		LLM:      llm,
+		Repo:     &repoFalso{},
+		Telegram: tg,
+		Registrar: func(h ContextoHerramientas) EjecutorHerramientas {
+			capturado = h
+			return &ejecutorFalso{}
+		},
+	}
+
+	if _, err := a.Ejecutar(context.Background(), EntradaAgente{
+		ChatJID: "telegram:123", Instruccion: "hola", Canal: modelos.CanalTelegram,
+	}, transporteNulo{}); err != nil {
+		t.Fatalf("fallo: %v", err)
+	}
+	if capturado.WA != tg {
+		t.Fatalf("el turno no usa el transporte de telegram: %T", capturado.WA)
+	}
+	sistema := llm.mensajes[0][0].Contenido
+	if !strings.Contains(sistema, "**Telegram**: conectado") || !strings.Contains(sistema, "@isma") {
+		t.Errorf("el prompt no refleja Telegram conectado:\n%s", sistema)
+	}
+}

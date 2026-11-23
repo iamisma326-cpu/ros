@@ -50,15 +50,6 @@ func TestCarpetasProtegidasNoAplica(t *testing.T) {
 	}
 }
 
-func TestSinTelegram(t *testing.T) {
-	rec := httptest.NewRecorder()
-	montarMenores(&ControladorMenores{}).ServeHTTP(rec,
-		httptest.NewRequest(http.MethodPut, "/api/channel-settings/telegram/bot", strings.NewReader("{}")))
-	if rec.Code != http.StatusConflict {
-		t.Fatalf("codigo %d", rec.Code)
-	}
-}
-
 func TestLasSolicitudesPrivadasYaNoEstan(t *testing.T) {
 	h := montarMenores(&ControladorMenores{})
 	for _, ruta := range []string{

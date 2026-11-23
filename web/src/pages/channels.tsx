@@ -122,7 +122,7 @@ function ChannelCard({
       (setup.mode === 'linked' && setup.connectionState !== 'connected')),
   );
   const status: keyof typeof channelStatus | null = connected
-    ? available === false
+    ? error
       ? 'connection-failed'
       : needsDelivery || needsPairing || !configured
         ? 'needs-setup'
@@ -131,7 +131,8 @@ function ChannelCard({
       ? 'coming-soon'
       : null;
   const reconnect =
-    setup?.enabled && (setup.managed || setup.mode === 'linked') ? (
+    setup?.enabled &&
+    (setup.managed || setup.mode === 'linked' || (provider.id === 'telegram' && setup.allowedUserId)) ? (
       <Button
         variant="outline"
         size="sm"

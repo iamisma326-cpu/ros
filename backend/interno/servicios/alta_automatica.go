@@ -3,6 +3,7 @@ package servicios
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"ros/backend/interno/repositorios"
@@ -83,9 +84,13 @@ func (s *ServicioAlta) Ocuparse(ctx context.Context, chatJID string) (Decision, 
 		return decision, nil
 	}
 
+	origen := "whatsapp"
+	if strings.HasPrefix(chatJID, "telegram:") {
+		origen = "telegram"
+	}
 	if _, err := s.Ventas.Crear(ctx, EntradaNegocio{
 		ContactoJID: chatJID,
-		Origen:      "whatsapp",
+		Origen:      origen,
 	}); err != nil {
 		return Decision{}, err
 	}

@@ -10,6 +10,8 @@ const CanalWeb = "web"
 
 const CanalWhatsApp = "whatsapp"
 
+const CanalTelegram = "telegram"
+
 type Hilo struct {
 	ID          int64
 	UUID        uuid.UUID

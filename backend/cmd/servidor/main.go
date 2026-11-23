@@ -95,13 +95,17 @@ func main() {
 	}
 
 	repoCanales := repositorios.NuevoRepoCanales(pool)
+	telegram := transportes.NuevoTelegram(transportes.ConfigTelegram{})
+	defer telegram.Detener(context.Background())
 	canalesCtl := &controladores.ControladorCanales{
-		WA:          conmutador,
-		Buffer:      bufferQR,
-		Vincula:     vinculable,
-		Repo:        repoCanales,
-		Transportes: conmutador,
-		Boveda:      bovedaDe(conf),
+		WA:           conmutador,
+		Buffer:       bufferQR,
+		Vincula:      vinculable,
+		Repo:         repoCanales,
+		RepoTelegram: repoCanales,
+		Telegram:     telegram,
+		Transportes:  conmutador,
+		Boveda:       bovedaDe(conf),
 		MetaEntorno: transportes.ConfigMeta{
 			TokenAcceso:  conf.MetaTokenAcceso,
 			SecretoApp:   conf.MetaSecretoApp,
@@ -129,6 +133,7 @@ func main() {
 	if deseado == "meta" {
 		canalesCtl.SincronizarMeta(ctx)
 	}
+	canalesCtl.SincronizarTelegram(ctx)
 	if err := conmutador.Elegir(deseado); err != nil {
 		slog.Warn("el transporte elegido no esta disponible", "transporte", deseado, "error", err)
 	} else {
@@ -198,7 +203,7 @@ func main() {
 
 	modeloSvc := nuevoServicioModelos(conf, pool)
 
-	servTurnos := armarAgente(conf, pool, wa, difusor, modeloSvc, servVentas, servContactos,
+	servTurnos := armarAgente(conf, pool, wa, telegram, difusor, modeloSvc, servVentas, servContactos,
 		servReportes, servTareas, servSecuencias, servCampanias)
 	if servTurnos != nil {
 		go servTurnos.Correr(ctx)
@@ -236,6 +241,18 @@ func main() {
 		Contactos: repoContactos, Lid: repositorios.NuevoRepoLid(pool), Alta: servAlta,
 		Secuencias: servSecuencias, ResponderGrupos: conf.AgenteGrupos}
 	go ingesta.Correr(ctx)
+
+	// telegram tiene su propia ingesta: sus eventos no pasan por el conmutador
+	// de whatsapp, para que un canal no pueda apagar al otro. comparte los
+	// mismos repositorios y los mismos servicios de negocio.
+	ingestaTelegram := &servicios.Ingesta{
+		WA: telegram, Mensajes: repoMensajes, Difusor: difusor,
+		Nombres: servicios.NuevoServicioNombres(repositorios.NuevoRepoNombres(pool), telegram),
+		Media:   servicios.NuevoServicioMedia(repositorios.NuevoRepoMedia(pool), telegram),
+		Turnos:  servTurnos, Contactos: repoContactos,
+		Lid: repositorios.NuevoRepoLid(pool), Alta: servAlta, Secuencias: servSecuencias,
+	}
+	go ingestaTelegram.Correr(ctx)
 
 	// el motor de seguimiento no necesita agente: el texto de cada paso lo
 	// escribio el dueno y el envio es deterministico. Arranca tambien con el
@@ -407,7 +424,7 @@ func main() {
 }
 
 func armarAgente(conf *configuracion.Configuracion, pool *pgxpool.Pool,
-	wa canal.Transporte, difusor *servicios.Difusor,
+	wa canal.Transporte, telegram *transportes.Telegram, difusor *servicios.Difusor,
 	modeloSvc *servicios.ServicioModelos,
 	servVentas *servicios.ServicioVentas,
 	servContactos *servicios.ServicioContactos,
@@ -482,6 +499,7 @@ func armarAgente(conf *configuracion.Configuracion, pool *pgxpool.Pool,
 			DirectorioHabilidades: conf.DirectorioHabilidades,
 			DirectorioFuente:      conf.DirectorioFuente,
 			Apps:                  appsDelTurno,
+			Telegram:              telegram,
 		}
 	}
 

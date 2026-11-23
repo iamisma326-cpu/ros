@@ -85,12 +85,16 @@ type ContextoHerramientas struct {
 }
 
 func (a *Agente) ejecutorDeTurno(wa canal.Transporte, in EntradaAgente, respuesta, estado *string, pregunta *modelos.Pregunta, apps []modelos.AppDelTurno) (EjecutorHerramientas, error) {
+	transporte := wa
+	if in.Canal == modelos.CanalTelegram && a.Telegram != nil {
+		transporte = a.Telegram
+	}
 	hctx := ContextoHerramientas{
 		ChatJID:          in.ChatJID,
 		MsgID:            in.MsgID,
 		Canal:            in.Canal,
 		Zona:             a.Zona,
-		WA:               wa,
+		WA:               transporte,
 		Respuesta:        respuesta,
 		Estado:           estado,
 		Pregunta:         pregunta,
@@ -165,6 +169,7 @@ type Agente struct {
 	Observaciones         AlmacenObservaciones
 	DirectorioFuente      string
 	Apps                  AlmacenAppsAgente
+	Telegram              canal.Transporte
 	Busqueda              AlmacenBusqueda
 	Conversaciones        AlmacenConversaciones
 	Ventas                *ServicioVentas
@@ -232,6 +237,7 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 		Habilidades: a.catalogo(ejecutor),
 		Apps:        appsParaElPrompt(apps),
 		Canal:       in.Canal,
+		EstadoApp:   a.estadoDeLaApp(ctx, in, wa, len(apps)),
 	}
 	if a.Conversaciones != nil && !in.EsSubagente {
 		dueno := in.OwnerID
@@ -446,6 +452,104 @@ func appsParaElPrompt(apps []modelos.AppDelTurno) []AppDelPrompt {
 		})
 	}
 	return salida
+}
+
+func (a *Agente) estadoDeLaApp(ctx context.Context, in EntradaAgente, wa canal.Transporte, appsConectadas int) *EstadoDeLaApp {
+	if in.EsSubagente {
+		return nil
+	}
+
+	estado := &EstadoDeLaApp{AppsConectadas: appsConectadas}
+
+	web := CanalDeLaApp{Nombre: "Chat web", Estado: "disponible"}
+	if in.Canal == modelos.CanalWeb {
+		web.Detalle = "es donde el dueño te está leyendo ahora"
+	} else {
+		web.Detalle = "el dueño puede escribirte ahí desde la interfaz"
+	}
+	estado.Canales = append(estado.Canales, web)
+
+	whatsapp := CanalDeLaApp{Nombre: "WhatsApp"}
+	if wa == nil {
+		whatsapp.Estado = "no disponible"
+		whatsapp.Detalle = "no hay transporte de WhatsApp configurado"
+	} else {
+		e := wa.Estado()
+		switch {
+		case e.Conectado:
+			whatsapp.Estado = "conectado"
+			if e.Numero != "" {
+				whatsapp.Detalle = "número " + e.Numero
+			}
+		case e.Vinculado:
+			whatsapp.Estado = "vinculado, pero desconectado ahora mismo"
+			whatsapp.Detalle = "no entran ni salen mensajes hasta que vuelva la conexión"
+		default:
+			whatsapp.Estado = "no conectado"
+			whatsapp.Detalle = "se vincula desde Canales, con el QR o con la API oficial de Meta"
+		}
+		if e.UltimoError != "" {
+			if whatsapp.Detalle != "" {
+				whatsapp.Detalle += ". "
+			}
+			whatsapp.Detalle += "último error: " + e.UltimoError
+		}
+	}
+	estado.Canales = append(estado.Canales, whatsapp)
+
+	telegram := CanalDeLaApp{Nombre: "Telegram", Estado: "no conectado"}
+	if est, ok := a.Telegram.(interface {
+		EstadoTelegram() (configurado, conectado, emparejado bool, usuario, ultimoError string)
+	}); ok {
+		configurado, conectado, emparejado, usuario, ultimoError := est.EstadoTelegram()
+		switch {
+		case !configurado:
+			telegram.Detalle = "se conecta en Canales, creando un bot con BotFather y pegando su token"
+		case !emparejado:
+			telegram.Estado = "bot configurado, falta vincular tu cuenta"
+			telegram.Detalle = "se termina en Canales → Telegram: abre el enlace del bot y pulsa Start, y confirma la cuenta"
+		case conectado:
+			telegram.Estado = "conectado"
+			if usuario != "" {
+				telegram.Detalle = "cuenta " + usuario
+			}
+		default:
+			telegram.Estado = "configurado, pero desconectado ahora mismo"
+			telegram.Detalle = "revisa la conexión en Canales → Telegram"
+		}
+		if ultimoError != "" {
+			if telegram.Detalle != "" {
+				telegram.Detalle += ". "
+			}
+			telegram.Detalle += "último error: " + ultimoError
+		}
+	} else {
+		telegram.Detalle = "se conecta en Canales, creando un bot con BotFather y pegando su token"
+	}
+	estado.Canales = append(estado.Canales, telegram)
+
+	if a.Tareas != nil {
+		tareas, err := a.Tareas.Listar(ctx, true, 5)
+		if err == nil {
+			estado.TareasAbiertas = len(tareas)
+			loc, err := time.LoadLocation(a.Zona)
+			if err != nil {
+				loc = time.UTC
+			}
+			for _, t := range tareas {
+				titulo := strings.TrimSpace(t.Titulo)
+				if titulo == "" {
+					continue
+				}
+				if t.Vence != nil {
+					titulo += " (vence " + t.Vence.In(loc).Format("2006-01-02") + ")"
+				}
+				estado.TareasProximas = append(estado.TareasProximas, titulo)
+			}
+		}
+	}
+
+	return estado
 }
 
 func (a *Agente) ejecutarHerramienta(ctx context.Context, ejecutor EjecutorHerramientas, llamada LlamadaHerramienta, turnoID int64) (string, error) {

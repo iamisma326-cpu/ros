@@ -149,7 +149,7 @@ export function TelegramSetup({
                           setHasToken(true);
                         }}
                       >
-                        I have my token
+                        Ya tengo mi token
                       </Button>
                     </div>
                   )}
@@ -191,7 +191,7 @@ export function TelegramSetup({
                       {tokenError && <p role="alert">{tokenError}</p>}
                       <div className="telegram-setup-actions">
                         <Button type="submit" size="sm" disabled={disabled}>
-                          {busy ? 'Connecting…' : 'Connect bot'}
+                          {busy ? 'Conectando…' : 'Conectar bot'}
                         </Button>
                         <Button
                           type="button"
@@ -231,7 +231,7 @@ export function TelegramSetup({
                           }}
                         >
                           <p>
-                            Message{' '}
+                            Escríbele a{' '}
                             <a
                               href="https://t.me/userinfobot"
                               target="_blank"
@@ -259,7 +259,7 @@ export function TelegramSetup({
                           </Field>
                           <div className="telegram-setup-actions">
                             <Button type="submit" size="sm" disabled={disabled}>
-                              {busy ? 'Saving…' : 'Save ID'}
+                              {busy ? 'Guardando…' : 'Guardar ID'}
                             </Button>
                             <Button
                               type="button"
@@ -298,8 +298,8 @@ export function TelegramSetup({
                                     }}
                                   >
                                     {copyResult?.url === liveUrl && copyResult.ok
-                                      ? 'Copied'
-                                      : 'Copy pairing command'}
+                                      ? 'Copiado'
+                                      : 'Copiar comando'}
                                   </Button>
 
                                   {copyResult?.url === liveUrl && !copyResult.ok && (
@@ -330,7 +330,7 @@ export function TelegramSetup({
                                 disabled={disabled}
                                 onClick={onNewLink}
                               >
-                                {busy ? 'Creating code…' : 'Get a new code'}
+                                {busy ? 'Creando código…' : 'Pedir un código nuevo'}
                               </Button>
                             </>
                           )}

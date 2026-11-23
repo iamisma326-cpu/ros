@@ -39,6 +39,9 @@ func (r *RepoAgente) HiloDeChat(ctx context.Context, ownerID, chatJID string) (m
 }
 
 func CanalDeJID(chatJID string) string {
+	if strings.HasPrefix(chatJID, "telegram:") {
+		return modelos.CanalTelegram
+	}
 	if strings.Contains(chatJID, "@") {
 		return modelos.CanalWhatsApp
 	}

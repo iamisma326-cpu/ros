@@ -35,7 +35,7 @@ func (s *ServicioNombres) Asegurar(ctx context.Context, jid string) {
 		return
 	}
 
-	if !esGrupal(jid) {
+	if !esGrupal(jid) && !strings.HasPrefix(jid, "telegram:") {
 		return
 	}
 	if !s.reclamar(jid) {

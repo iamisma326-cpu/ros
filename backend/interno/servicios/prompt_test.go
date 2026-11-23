@@ -177,3 +177,62 @@ func TestElPromptMandaBuscarCuandoLaAccionNoEsta(t *testing.T) {
 		t.Error("el prompt no dice con qué se llama lo que se encuentre")
 	}
 }
+
+func TestPromptDiceDondeEstaCadaCosa(t *testing.T) {
+	p := ArmarSystemPrompt(ContextoPrompt{})
+
+	for _, esperado := range []string{
+		"## Dónde está cada cosa en Rous ✨",
+		"**Canales** (`/channels`)",
+		"**Apps** (`/apps`)",
+		"**Agenda** (`/tasks`)",
+		"Los canales se conectan en Canales",
+		"Ajustes",
+	} {
+		if !strings.Contains(p, esperado) {
+			t.Errorf("el mapa de la interfaz no tiene %q", esperado)
+		}
+	}
+	if strings.Contains(p, "Configuración → Integraciones") {
+		t.Error("el prompt manda a una pantalla que no existe")
+	}
+	if !strings.Contains(p, "Telegram se conecta en Canales → Telegram") {
+		t.Error("el prompt no explica cómo se conecta Telegram")
+	}
+}
+
+func TestPromptPintaElEstadoRealDeLaApp(t *testing.T) {
+	p := ArmarSystemPrompt(ContextoPrompt{
+		EstadoApp: &EstadoDeLaApp{
+			Canales: []CanalDeLaApp{
+				{Nombre: "Chat web", Estado: "disponible"},
+				{Nombre: "WhatsApp", Estado: "conectado", Detalle: "número 51999888777"},
+				{Nombre: "Telegram", Estado: "no disponible en esta versión"},
+			},
+			AppsConectadas: 2,
+			TareasAbiertas: 3,
+			TareasProximas: []string{"Llamar a Ana (vence 2026-11-20)"},
+		},
+	})
+
+	for _, esperado := range []string{
+		"### Estado real de Rous ✨ ahora mismo",
+		"**WhatsApp**: conectado",
+		"51999888777",
+		"**Telegram**: no disponible en esta versión",
+		"**Apps conectadas**: 2",
+		"**Tareas abiertas en Agenda**: 3",
+		"Llamar a Ana",
+	} {
+		if !strings.Contains(p, esperado) {
+			t.Errorf("el estado de la app no dice %q:\n%s", esperado, p)
+		}
+	}
+}
+
+func TestPromptCallaElEstadoSiNoLoHay(t *testing.T) {
+	p := ArmarSystemPrompt(ContextoPrompt{})
+	if strings.Contains(p, "## Estado real de Rous") {
+		t.Error("inventó un estado de la app sin datos")
+	}
+}

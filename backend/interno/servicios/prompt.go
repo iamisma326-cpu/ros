@@ -17,6 +17,7 @@ var bloquesPrompt embed.FS
 var ordenDeBloques = []string{
 	"identidad.md",
 	"honestidad.md",
+	"interfaz.md",
 	"memoria.md",
 	"herramientas.md",
 	"contexto.md",
@@ -53,6 +54,24 @@ const maximoCaracteresSueltos = 12000
 
 const maximoAccionesEnElPrompt = 24
 
+// CanalDeLaApp es un canal tal como está ahora, no como estaba cuando se
+// guardó la conversación. El estado se lee en cada turno.
+type CanalDeLaApp struct {
+	Nombre  string
+	Estado  string
+	Detalle string
+}
+
+// EstadoDeLaApp es la foto real de la app en este turno. Se inyecta en el
+// prompt para que el agente no tenga que adivinar qué hay conectado ni qué
+// pantallas existen.
+type EstadoDeLaApp struct {
+	Canales        []CanalDeLaApp
+	AppsConectadas int
+	TareasAbiertas int
+	TareasProximas []string
+}
+
 type ContextoPrompt struct {
 	NombreDueno    string
 	Ahora          time.Time
@@ -63,6 +82,7 @@ type ContextoPrompt struct {
 	Canal          string
 	Conversaciones int
 	Conversacion   string
+	EstadoApp      *EstadoDeLaApp
 }
 
 func ArmarSystemPrompt(ctx ContextoPrompt) string {
@@ -148,6 +168,11 @@ func bloqueVariables(ctx ContextoPrompt) string {
 		}
 	}
 
+	if bloque := bloqueEstadoDeLaApp(ctx.EstadoApp); bloque != "" {
+		b.WriteString("\n")
+		b.WriteString(bloque)
+	}
+
 	if len(ctx.Apps) > 0 {
 		b.WriteString("\n### Aplicaciones conectadas\n\n")
 		b.WriteString("Están conectadas y funcionan ahora mismo. Dalo por hecho: no hace falta " +
@@ -179,6 +204,40 @@ func bloqueVariables(ctx ContextoPrompt) string {
 	}
 
 	return strings.TrimSpace(b.String())
+}
+
+func bloqueEstadoDeLaApp(estado *EstadoDeLaApp) string {
+	if estado == nil {
+		return ""
+	}
+
+	var b strings.Builder
+	b.WriteString("### Estado real de Rous ✨ ahora mismo\n\n")
+	b.WriteString("Esto viene de la app en este turno, no de la memoria ni del historial: ")
+	b.WriteString("si te preguntan por una conexión, contesta con esto y no lo contradigas.\n\n")
+
+	if len(estado.Canales) > 0 {
+		b.WriteString("**Canales**\n")
+		for _, canal := range estado.Canales {
+			fmt.Fprintf(&b, "- **%s**: %s", canal.Nombre, canal.Estado)
+			if canal.Detalle != "" {
+				fmt.Fprintf(&b, " — %s", canal.Detalle)
+			}
+			b.WriteString("\n")
+		}
+	}
+
+	fmt.Fprintf(&b, "**Apps conectadas**: %d.\n", estado.AppsConectadas)
+	fmt.Fprintf(&b, "**Tareas abiertas en Agenda**: %d.\n", estado.TareasAbiertas)
+	if len(estado.TareasProximas) > 0 {
+		b.WriteString("Las próximas: ")
+		b.WriteString(strings.Join(estado.TareasProximas, "; "))
+		b.WriteString(".\n")
+	}
+	b.WriteString("\nSi algo dice que no está disponible, no prometas que se puede conectar ")
+	b.WriteString("ni inventes pasos: di la verdad y, si existe, indica la sección real.")
+
+	return b.String()
 }
 
 func BloquesDisponibles() []string {

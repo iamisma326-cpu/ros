@@ -48,6 +48,8 @@ type ControladorCanales struct {
 	Buffer            *canal.BufferQR
 	Vincula           func(*http.Request) error
 	Repo              AlmacenCanales
+	RepoTelegram      AlmacenTelegram
+	Telegram          *transportes.Telegram
 
 	// Boveda cifra las credenciales de la api oficial. MetaEntorno es el
 	// respaldo de siempre (variables de entorno) para no romper despliegues
@@ -78,6 +80,10 @@ func (c *ControladorCanales) Rutas(r chi.Router) {
 	r.Get("/api/channel-settings/whatsapp/pairing", c.EstadoEnlace)
 	r.Post("/api/channel-settings/whatsapp/pairing", c.ReanudarEnlace)
 	r.Delete("/api/channel-settings/whatsapp/pairing", c.CancelarEnlace)
+
+	r.Post("/api/channel-settings/telegram/pairing", c.NuevoCodigoTelegram)
+	r.Post("/api/channel-settings/telegram/confirm", c.ConfirmarTelegram)
+	r.Post("/api/channel-settings/telegram/user", c.GuardarUsuarioTelegram)
 }
 
 func (c *ControladorCanales) Lista(w http.ResponseWriter, r *http.Request) {
@@ -95,14 +101,34 @@ func (c *ControladorCanales) Lista(w http.ResponseWriter, r *http.Request) {
 	} else if cfg.Habilitado || e.Vinculado || e.Conectado {
 		estado = "configured"
 	}
-	escribirJSON(w, http.StatusOK, map[string]any{
-		"channels": []map[string]any{{
-			"provider":  proveedorWhatsApp,
-			"status":    estado,
+	canales := []map[string]any{{
+		"provider":  proveedorWhatsApp,
+		"status":    estado,
+		"missing":   []string{},
+		"available": true,
+	}}
+	if c.telegramListo() {
+		resumen := c.resumenTelegram(r.Context())
+		habilitado, _ := resumen["enabled"].(bool)
+		estadoTelegram := "setup_required"
+		if habilitado {
+			estadoTelegram = "configured"
+		}
+		var motivo any
+		if texto, ok := resumen["error"].(string); ok && texto != "" {
+			motivo = texto
+		}
+		canales = append(canales, map[string]any{
+			"provider":  proveedorTelegram,
+			"status":    estadoTelegram,
 			"missing":   []string{},
 			"available": true,
-		}},
-		"error": nil,
+			"error":     motivo,
+		})
+	}
+	escribirJSON(w, http.StatusOK, map[string]any{
+		"channels": canales,
+		"error":    nil,
 	})
 }
 
@@ -112,13 +138,23 @@ func (c *ControladorCanales) Ajustes(w http.ResponseWriter, r *http.Request) {
 		escribirError(w, http.StatusInternalServerError, "no pude leer el canal: "+err.Error())
 		return
 	}
+	canales := []map[string]any{c.resumen(r.Context(), cfg)}
+	if c.telegramListo() {
+		if telegram := c.resumenTelegram(r.Context()); telegram != nil {
+			canales = append(canales, telegram)
+		}
+	}
 	escribirJSON(w, http.StatusOK, map[string]any{
 		"ready":    true,
-		"channels": []map[string]any{c.resumen(r.Context(), cfg)},
+		"channels": canales,
 	})
 }
 
 func (c *ControladorCanales) Guardar(w http.ResponseWriter, r *http.Request) {
+	if chi.URLParam(r, "proveedor") == proveedorTelegram {
+		c.GuardarTelegram(w, r)
+		return
+	}
 	if chi.URLParam(r, "proveedor") != proveedorWhatsApp {
 		escribirError(w, http.StatusNotFound, "canal desconocido")
 		return
@@ -159,6 +195,10 @@ func (c *ControladorCanales) Guardar(w http.ResponseWriter, r *http.Request) {
 }
 
 func (c *ControladorCanales) Borrar(w http.ResponseWriter, r *http.Request) {
+	if chi.URLParam(r, "proveedor") == proveedorTelegram {
+		c.BorrarTelegram(w, r)
+		return
+	}
 	if chi.URLParam(r, "proveedor") != proveedorWhatsApp {
 		escribirError(w, http.StatusNotFound, "canal desconocido")
 		return
@@ -199,6 +239,10 @@ func (c *ControladorCanales) detenerVinculacion() {
 }
 
 func (c *ControladorCanales) Reconectar(w http.ResponseWriter, r *http.Request) {
+	if chi.URLParam(r, "proveedor") == proveedorTelegram {
+		c.ReconectarTelegram(w, r)
+		return
+	}
 	if chi.URLParam(r, "proveedor") != proveedorWhatsApp {
 		escribirError(w, http.StatusNotFound, "canal desconocido")
 		return
