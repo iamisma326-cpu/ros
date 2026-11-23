@@ -30,7 +30,7 @@ export const PET_CATALOG: PetOption[] = [
   ROUS_PET,
   {
     id: 'natasha',
-    name: 'Bellezi Beibey',
+    name: 'Bellybeibi',
     kind: 'Muñeca',
     description: 'Una muñeca de goma con cabeza grande, gesto serio y pantalón rojo.',
     credit: 'wes0521',
