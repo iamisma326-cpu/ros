@@ -114,7 +114,7 @@ func (s *ServicioApps) Listar(ctx context.Context, ownerID string) ([]EstadoDeAp
 			e.ConexionID = c.ID
 			vistos[c.Slug] = true
 		}
-		e.Configurada = s.credsDe(a.Slug) != nil
+		e.Configurada = s.apConfigurada(ctx, a)
 		out = append(out, e)
 	}
 
@@ -177,6 +177,19 @@ func (s *ServicioApps) credsDe(slug string) *Credenciales {
 	return &c
 }
 
+// apConfigurada dice si la Conectar de la app puede funcionar: con credenciales
+// fijas del entorno, o con el cliente que Rous ya registró ante su servidor MCP.
+func (s *ServicioApps) apConfigurada(ctx context.Context, app App) bool {
+	if s.credsDe(app.Slug) != nil {
+		return true
+	}
+	if app.Transporte != TransporteMCP {
+		return false
+	}
+	meta, err := s.Almacen.MetadataOAuthDe(ctx, app.Endpoint)
+	return err == nil && meta.ClientID != ""
+}
+
 // credencialesDeApp prefiere las credenciales fijas del entorno (GOOGLE_CLIENT_ID
 // y compañía) y si no hay, usa el cliente que Rous registró ante el servidor
 // MCP (Notion, Linear): el registro queda guardado en los metadatos OAuth.
@@ -200,36 +213,33 @@ func (s *ServicioApps) AutorizarURL(ctx context.Context, ownerID, slug string) (
 		return "", fmt.Errorf("no existe la app %q", slug)
 	}
 
-	creds := s.credencialesDeApp(ctx, app)
-	if creds == nil {
-		return "", fmt.Errorf("%w: %s", ErrAppSinConfigurar, app.Slug)
-	}
-
-	state, err := NuevoState()
-	if err != nil {
-		return "", fmt.Errorf("no pude generar el state: %w", err)
-	}
-	verificador, err := NuevoVerificadorPKCE()
-	if err != nil {
-		return "", fmt.Errorf("no pude generar el verificador pkce: %w", err)
-	}
-
-	if err := s.Almacen.CrearEstado(ctx, modelos.EstadoOAuth{
-		State:       state,
-		OwnerID:     ownerID,
-		Slug:        app.Slug,
-		RedirectURI: s.CallbackURL,
-		Verificador: verificador,
-		ExpiraEn:    s.ahora().Add(VidaDelState),
-	}); err != nil {
-		return "", err
-	}
-
 	if app.Transporte == TransporteDirecto {
+		creds := s.credencialesDeApp(ctx, app)
+		if creds == nil {
+			return "", fmt.Errorf("%w: %s", ErrAppSinConfigurar, app.Slug)
+		}
+		state, verificador, err := s.nuevoEstado(ctx, ownerID, app.Slug)
+		if err != nil {
+			return "", err
+		}
 		return s.urlDirecta(app, creds, state, verificador), nil
 	}
 
+	// MCP: los endpoints y el cliente registrado salen de los metadatos; el
+	// registro es lo que crea las credenciales en la primera Conectar.
 	meta, err := s.metadataDe(ctx, app)
+	if err != nil {
+		return "", err
+	}
+	creds := s.credencialesDeApp(ctx, app)
+	if creds == nil {
+		if meta.ClientID == "" {
+			return "", fmt.Errorf("%w: %s", ErrAppSinConfigurar, app.Slug)
+		}
+		creds = &Credenciales{ClienteID: meta.ClientID, ClienteSecreto: meta.ClientSecret}
+	}
+
+	state, verificador, err := s.nuevoEstado(ctx, ownerID, app.Slug)
 	if err != nil {
 		return "", err
 	}
@@ -239,6 +249,28 @@ func (s *ServicioApps) AutorizarURL(ctx context.Context, ownerID, slug string) (
 		app.Scopes = meta.ScopesSupported
 	}
 	return s.urlDirecta(app, creds, state, verificador), nil
+}
+
+func (s *ServicioApps) nuevoEstado(ctx context.Context, ownerID, slug string) (string, string, error) {
+	state, err := NuevoState()
+	if err != nil {
+		return "", "", fmt.Errorf("no pude generar el state: %w", err)
+	}
+	verificador, err := NuevoVerificadorPKCE()
+	if err != nil {
+		return "", "", fmt.Errorf("no pude generar el verificador pkce: %w", err)
+	}
+	if err := s.Almacen.CrearEstado(ctx, modelos.EstadoOAuth{
+		State:       state,
+		OwnerID:     ownerID,
+		Slug:        slug,
+		RedirectURI: s.CallbackURL,
+		Verificador: verificador,
+		ExpiraEn:    s.ahora().Add(VidaDelState),
+	}); err != nil {
+		return "", "", err
+	}
+	return state, verificador, nil
 }
 
 func (s *ServicioApps) metadataDe(ctx context.Context, app App) (modelos.MetadataOAuth, error) {
