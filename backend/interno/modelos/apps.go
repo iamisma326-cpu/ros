@@ -76,6 +76,10 @@ type MetadataOAuth struct {
 	RegistrationEndpoint  string   `json:"registration_endpoint"`
 	ScopesSupported       []string `json:"scopes_supported"`
 	CodeChallengeMethods  []string `json:"code_challenge_methods_supported"`
+	// Lo que Rous registró como cliente en registration_endpoint. Sin
+	// client_id el servidor MCP no acepta la autorización.
+	ClientID     string `json:"client_id,omitempty"`
+	ClientSecret string `json:"client_secret,omitempty"`
 }
 
 type AppDelTurno struct {

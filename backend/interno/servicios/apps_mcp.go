@@ -291,6 +291,67 @@ func (c *ClienteMCP) DescubrirOAuth(ctx context.Context, endpoint string) (model
 	return modelos.MetadataOAuth{}, fmt.Errorf("%w: ningun .well-known de %s respondio", ErrMCP, u.Host)
 }
 
+// RegistrarCliente se inscribe como cliente OAuth público en el servidor MCP
+// (dynamic client registration). Devuelve el client_id que hay que usar en la
+// autorización; el secreto puede venir vacío porque el cliente es público y
+// la protección es el PKCE.
+func (c *ClienteMCP) RegistrarCliente(ctx context.Context, registro, callbackURL string) (string, string, error) {
+	if !c.PermitirEndpointPrivado {
+		if _, err := URLPublicaValida(ctx, registro); err != nil {
+			AvisarEndpointRechazado(registro, err)
+			return "", "", err
+		}
+	}
+	if callbackURL == "" {
+		return "", "", errors.New("sin callback url no hay registro que hacer")
+	}
+
+	cuerpo, err := json.Marshal(map[string]any{
+		"client_name":                "Rous ✨",
+		"redirect_uris":              []string{callbackURL},
+		"grant_types":                []string{"authorization_code", "refresh_token"},
+		"response_types":             []string{"code"},
+		"token_endpoint_auth_method": "none",
+	})
+	if err != nil {
+		return "", "", err
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, registro, bytes.NewReader(cuerpo))
+	if err != nil {
+		return "", "", err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+
+	resp, err := c.http().Do(req)
+	if err != nil {
+		return "", "", fmt.Errorf("%w: no pude registrar el cliente: %v", ErrMCP, err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	datos, err := io.ReadAll(io.LimitReader(resp.Body, 32*1024))
+	if err != nil {
+		return "", "", err
+	}
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return "", "", fmt.Errorf("%w: el registro contestó %d: %s",
+			ErrMCP, resp.StatusCode, recortar(string(datos), 200))
+	}
+
+	var salida struct {
+		ClientID     string `json:"client_id"`
+		ClientSecret string `json:"client_secret"`
+	}
+	if err := json.Unmarshal(datos, &salida); err != nil {
+		return "", "", fmt.Errorf("%w: el registro no devolvió json: %s", ErrMCP, recortar(string(datos), 200))
+	}
+	if salida.ClientID == "" {
+		return "", "", fmt.Errorf("%w: el registro no devolvió client_id", ErrMCP)
+	}
+	return salida.ClientID, salida.ClientSecret, nil
+}
+
 func (c *ClienteMCP) pedirMetadata(ctx context.Context, destino string) (modelos.MetadataOAuth, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, destino, nil)
 	if err != nil {

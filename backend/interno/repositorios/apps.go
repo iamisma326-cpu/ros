@@ -345,22 +345,27 @@ func (r *RepoAgente) TomarEvento(ctx context.Context, id string) (bool, error) {
 
 func (r *RepoAgente) GuardarMetadataOAuth(ctx context.Context, endpoint string, m modelos.MetadataOAuth) error {
 	_, err := r.pool.Exec(ctx, `
-		insert into app_oauth_meta (endpoint, autorizar, token, scopes, descubierto_en, actualizado_en)
-		values ($1, $2, $3, $4, now(), now())
+		insert into app_oauth_meta (endpoint, autorizar, token, scopes, cliente_id, cliente_secreto, descubierto_en, actualizado_en)
+		values ($1, $2, $3, $4, $5, $6, now(), now())
 		on conflict (endpoint) do update set
 			autorizar = excluded.autorizar,
 			token = excluded.token,
 			scopes = excluded.scopes,
+			cliente_id = excluded.cliente_id,
+			cliente_secreto = excluded.cliente_secreto,
 			actualizado_en = now()`,
-		endpoint, m.AuthorizationEndpoint, m.TokenEndpoint, m.ScopesSupported)
+		endpoint, m.AuthorizationEndpoint, m.TokenEndpoint, m.ScopesSupported,
+		m.ClientID, m.ClientSecret)
 	return err
 }
 
 func (r *RepoAgente) MetadataOAuthDe(ctx context.Context, endpoint string) (modelos.MetadataOAuth, error) {
 	var m modelos.MetadataOAuth
 	err := r.pool.QueryRow(ctx, `
-		select autorizar, token, scopes from app_oauth_meta where endpoint = $1`,
-		endpoint).Scan(&m.AuthorizationEndpoint, &m.TokenEndpoint, &m.ScopesSupported)
+		select autorizar, token, scopes, coalesce(cliente_id,''), coalesce(cliente_secreto,'')
+		from app_oauth_meta where endpoint = $1`,
+		endpoint).Scan(&m.AuthorizationEndpoint, &m.TokenEndpoint, &m.ScopesSupported,
+		&m.ClientID, &m.ClientSecret)
 	if err != nil {
 		return modelos.MetadataOAuth{}, ErrSinConexion
 	}

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
@@ -176,13 +177,30 @@ func (s *ServicioApps) credsDe(slug string) *Credenciales {
 	return &c
 }
 
+// credencialesDeApp prefiere las credenciales fijas del entorno (GOOGLE_CLIENT_ID
+// y compañía) y si no hay, usa el cliente que Rous registró ante el servidor
+// MCP (Notion, Linear): el registro queda guardado en los metadatos OAuth.
+func (s *ServicioApps) credencialesDeApp(ctx context.Context, app App) *Credenciales {
+	if c := s.credsDe(app.Slug); c != nil {
+		return c
+	}
+	if app.Transporte != TransporteMCP {
+		return nil
+	}
+	meta, err := s.Almacen.MetadataOAuthDe(ctx, app.Endpoint)
+	if err != nil || meta.ClientID == "" {
+		return nil
+	}
+	return &Credenciales{ClienteID: meta.ClientID, ClienteSecreto: meta.ClientSecret}
+}
+
 func (s *ServicioApps) AutorizarURL(ctx context.Context, ownerID, slug string) (string, error) {
 	app, ok := AppPorSlug(slug)
 	if !ok {
 		return "", fmt.Errorf("no existe la app %q", slug)
 	}
 
-	creds := s.credsDe(app.Slug)
+	creds := s.credencialesDeApp(ctx, app)
 	if creds == nil {
 		return "", fmt.Errorf("%w: %s", ErrAppSinConfigurar, app.Slug)
 	}
@@ -231,6 +249,16 @@ func (s *ServicioApps) metadataDe(ctx context.Context, app App) (modelos.Metadat
 
 	meta, err := mcp.DescubrirOAuth(ctx, app.Endpoint)
 	if err == nil {
+		// Si el servidor lo permite, Rous se registra como cliente y deja el
+		// client_id guardado: así Notion y Linear no piden credenciales a mano.
+		if meta.ClientID == "" && meta.RegistrationEndpoint != "" {
+			if id, secreto, errReg := mcp.RegistrarCliente(ctx, meta.RegistrationEndpoint, s.CallbackURL); errReg == nil {
+				meta.ClientID, meta.ClientSecret = id, secreto
+				slog.Info("cliente oauth registrado", "app", app.Slug, "registro", meta.RegistrationEndpoint)
+			} else {
+				AvisarEndpointRechazado(meta.RegistrationEndpoint, errReg)
+			}
+		}
 		if errGuardar := s.Almacen.GuardarMetadataOAuth(ctx, app.Endpoint, meta); errGuardar != nil {
 			AvisarEndpointRechazado(app.Endpoint, errGuardar)
 		}
@@ -286,7 +314,7 @@ func (s *ServicioApps) Callback(ctx context.Context, code, state string) (modelo
 	if !ok {
 		return modelos.Conexion{}, fmt.Errorf("el state apunta a una app que ya no existe: %q", estado.Slug)
 	}
-	creds := s.credsDe(app.Slug)
+	creds := s.credencialesDeApp(ctx, app)
 	if creds == nil {
 		return modelos.Conexion{}, fmt.Errorf("%w: %s", ErrAppSinConfigurar, app.Slug)
 	}
@@ -479,7 +507,7 @@ func (s *ServicioApps) renovar(ctx context.Context, app App, conexion modelos.Co
 		return Tokens{}, errors.New("el proveedor no dio refresh_token: hay que reconectar")
 	}
 
-	creds := s.credsDe(app.Slug)
+	creds := s.credencialesDeApp(ctx, app)
 	if creds == nil {
 		return Tokens{}, fmt.Errorf("%w: %s", ErrAppSinConfigurar, app.Slug)
 	}
