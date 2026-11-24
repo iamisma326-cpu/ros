@@ -254,6 +254,11 @@ func (s *ServicioApps) urlDirecta(app App, creds *Credenciales, state, verificad
 		"code_challenge":        {DesafioPKCE(verificador)},
 		"code_challenge_method": {"S256"},
 	}
+	if app.Transporte == TransporteMCP {
+		// La especificación de MCP (RFC 8707) exige pedir el token ligado al
+		// recurso concreto; Notion lo rechaza sin este parámetro.
+		v.Set("resource", app.Endpoint)
+	}
 	if len(app.Scopes) > 0 {
 		v.Set("scope", strings.Join(app.Scopes, " "))
 	}
@@ -340,6 +345,9 @@ func (s *ServicioApps) canjear(ctx context.Context, app App, creds *Credenciales
 		"client_secret": {creds.ClienteSecreto},
 		"redirect_uri":  {redirectURI},
 		"code_verifier": {verificador},
+	}
+	if app.Transporte == TransporteMCP {
+		v.Set("resource", app.Endpoint)
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, app.Token,
@@ -498,6 +506,9 @@ func (s *ServicioApps) renovar(ctx context.Context, app App, conexion modelos.Co
 		"refresh_token": {viejos.RefreshToken},
 		"client_id":     {creds.ClienteID},
 		"client_secret": {creds.ClienteSecreto},
+	}
+	if app.Transporte == TransporteMCP {
+		v.Set("resource", app.Endpoint)
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, tokenURL,
