@@ -379,7 +379,9 @@ GET        /api/analitica/ventas
 Verificado en `ros_demo` con escritorio, tableta y móvil:
 
 - [x] Navegación agrupada, rutas `/inbox` y `/inbox/:jid`, badges y atajos.
-- [x] Migración `0036` aplicada en `ros_demo` y `ros_test`; pendiente producción.
+- [x] Migración `0036` aplicada en `ros_demo`, `ros_test` y **producción** (Neon
+      `ep-curly-morning-bczcrppn`): 221 conversaciones, 29 con sin leer, el trigger sobre
+      `messages` en pie y el backfill cubriendo los 50 chats con historial.
 - [x] Lista paginada con búsqueda, estados, etiquetas, sin leer, fijadas y contadores.
 - [x] Hilo con historial, burbujas, imágenes, archivos, audio, estados y fechas.
 - [x] Compositor con texto, adjuntos, nota de voz Ogg/Opus, emoji, nota interna y programación.
@@ -399,7 +401,17 @@ Verificado en `ros_demo` con escritorio, tableta y móvil:
 - [x] El flujo de eventos manda un evento inicial: sin él los proxies lo retenían y la
   interfaz se quedaba en «Reconectando…».
 - [x] La mascota flotante se aparta en la bandeja, donde tapaba el panel de contacto.
-- [ ] Envío real de texto, imagen y audio: falta volver a vincular WhatsApp.
+- [x] **Desplegado en producción** (26 nov 2026): backend con `railway up --ci` y web
+      con el push a `main`. La suite quedó encendida tras verificar con el flag apagado:
+      `crmSuite=false` devuelve la navegación clásica, `crmSuite=true` enciende la bandeja.
+      En producción se ven las 221 conversaciones reales y el CRM con 54 contactos.
+- [x] Lo que solo aparece con datos de verdad: los nombres que eran identificadores crudos
+      (`5191…@s.whatsapp.net`) se muestran con su número; los adjuntos que no se pueden
+      bajar salen como una tarjeta con la explicación y no como una imagen rota; y si
+      WhatsApp no está conectado, la bandeja lo dice arriba y enlaza a Canales.
+- [ ] Envío real de texto, imagen y audio: falta volver a vincular WhatsApp. En
+      producción `whatsmeow_sessions` está vacía, así que tampoco bajan los adjuntos
+      (116 filas en `wa_media`, ninguna con bytes). Es lo único que bloquea el envío.
 
 ### F2. CRM
 
@@ -426,10 +438,14 @@ Hecho:
       con el mismo nombre.
 - [x] **Asociación** de una empresa con un contacto, en ambos sentidos: desde la
       lista de contactos y desde la ficha de la empresa.
-- [x] Migración `0039_crm_empresas.sql` aplicada en `ros_demo` y `ros_test`; pendiente
-      producción.
+- [x] Migración `0039_crm_empresas.sql` aplicada en `ros_demo`, `ros_test` y **producción**.
 - [x] La bandeja enlaza con la ficha 360 del contacto («Ficha» en el panel de contacto).
 - [x] Pruebas Go del repositorio y del servicio, `tsc` y `vite build` en verde.
+- [x] **Las rutas viejas de «Ventas» ya no son la puerta de entrada**: `/ventas` lleva a
+      `/crm/embudo`, `/ventas/reportes` a `/analitica`, `/ventas/campanias` a
+      `/campanas` y `/ventas/secuencias` a `/secuencias`. Las páginas y las APIs viejas
+      siguen existiendo; con la suite apagada las direcciones viejas se quedan donde
+      estaban, porque el cambio de rutas llega con la suite y no antes.
 
 Pendiente:
 

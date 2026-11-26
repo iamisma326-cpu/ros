@@ -23,6 +23,7 @@ var ErrContactoNoExiste = errors.New("el contacto no existe")
 
 type Contacto struct {
 	JID       string
+	EmpresaID *string // A que empresa pertenece, si alguna.
 	Numero    string // E.164 con '+' y sin separadores. "" = no se sabe todavia.
 	Nombre    string
 	Alias     string
@@ -59,12 +60,12 @@ func NuevoRepoContactos(pool *pgxpool.Pool) *RepoContactos {
 }
 
 const columnasDeContacto = `jid, coalesce(num, ''), coalesce(nombre, ''), coalesce(alias, ''),
-	coalesce(notas, ''), bloqueado, recusa_marketing, campos, creado, actualizado`
+	coalesce(notas, ''), bloqueado, recusa_marketing, campos, creado, actualizado, empresa_id`
 
 func leerContacto(fila pgx.Row) (Contacto, error) {
 	var c Contacto
 	err := fila.Scan(&c.JID, &c.Numero, &c.Nombre, &c.Alias, &c.Notas,
-		&c.Bloqueado, &c.Recusa, &c.Campos, &c.Creado, &c.Actualizado)
+		&c.Bloqueado, &c.Recusa, &c.Campos, &c.Creado, &c.Actualizado, &c.EmpresaID)
 	return c, err
 }
 

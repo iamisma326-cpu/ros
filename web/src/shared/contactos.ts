@@ -4,6 +4,7 @@ import type { ActividadVentas, NegocioVentas } from './ventas';
 
 export interface ContactoDatos {
   jid: string;
+  empresaId?: string | null;
   numero: string;
   nombre: string;
   alias: string;

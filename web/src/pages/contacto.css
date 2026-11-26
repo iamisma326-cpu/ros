@@ -42,6 +42,20 @@
   color: var(--foreground);
 }
 
+/* La empresa del contacto, dentro de la ficha 360. */
+.contacto-empresa {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.contacto-empresa select {
+  max-width: 320px;
+}
+/* El botón de abrir la conversación va en la misma línea que el título. */
+.contacto-bloque h2 .ui-button {
+  margin-left: auto;
+}
+
 .contacto-rejilla {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -206,5 +220,23 @@
 @media (max-width: 640px) {
   .contacto-negocios li {
     grid-template-columns: 1fr auto;
+  }
+}
+
+/* El formulario de «nuevo negocio» dentro de la ficha. */
+.contacto-nuevo-negocio {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+.contacto-titulo-nota {
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 400;
+}
+@media (max-width: 640px) {
+  .contacto-nuevo-negocio {
+    grid-template-columns: 1fr;
   }
 }

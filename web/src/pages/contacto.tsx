@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, MessageSquare, UserRound } from '../components/icons';
+import { ArrowLeft, Briefcase, ListChecks, MessageSquare, UserRound } from '../components/icons';
 import { Button, Field, Input, Loading, Notice, Switch } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import { formatDateTime } from '../lib/date-format';
 import { navigate } from '../lib/navigation';
 import { nombreVisible, type FichaContacto } from '../shared/contactos';
-import { dinero } from '../shared/ventas';
+import { dinero, type EmbudoVentas } from '../shared/ventas';
 
 // La ficha del contacto: quien es, que se le vendio y si se le puede escribir.
 //
@@ -18,6 +18,19 @@ export function Contacto({ jid }: { jid: string }) {
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  // Empresa del contacto, tareas y conversación: lo que hace falta para que la
+  // ficha sea de verdad un 360 y no solo la ficha de contacto.
+  const [empresas, setEmpresas] = useState<{ id: string; nombre: string }[]>([]);
+  const [empresaId, setEmpresaId] = useState('');
+  const [tareas, setTareas] = useState<
+    { id: number; titulo: string; estado: string; vence?: string }[]
+  >([]);
+  const [guardandoEmpresa, setGuardandoEmpresa] = useState(false);
+  const [embudos, setEmbudos] = useState<EmbudoVentas[]>([]);
+  const [nuevoNegocio, setNuevoNegocio] = useState(false);
+  const [negocioTitulo, setNegocioTitulo] = useState('');
+  const [negocioValor, setNegocioValor] = useState('');
+  const [guardandoNegocio, setGuardandoNegocio] = useState(false);
 
   const [nombre, setNombre] = useState('');
   const [alias, setAlias] = useState('');
@@ -37,7 +50,20 @@ export function Contacto({ jid }: { jid: string }) {
       setNotas(datos.contacto.notas);
       setBloqueado(datos.contacto.bloqueado);
       setRecusa(Boolean(datos.contacto.recusa));
+      setEmpresaId(datos.contacto.empresaId ?? '');
       setError(null);
+      // La empresa y las tareas van aparte: si una de las dos falla, la ficha
+      // sigue mostrando el contacto en vez de quedarse en blanco.
+      const [listaEmpresas, listaTareas, listaEmbudos] = await Promise.allSettled([
+        api<{ empresas: { id: string; nombre: string }[] }>('/api/crm/empresas'),
+        api<{ tareas: { id: number; titulo: string; estado: string; vence?: string }[] }>(
+          `/api/tareas?contacto=${encodeURIComponent(jid)}`,
+        ),
+        api<{ embudos: EmbudoVentas[] }>('/api/ventas/embudos'),
+      ]);
+      if (listaEmpresas.status === 'fulfilled') setEmpresas(listaEmpresas.value.empresas ?? []);
+      if (listaTareas.status === 'fulfilled') setTareas(listaTareas.value.tareas ?? []);
+      if (listaEmbudos.status === 'fulfilled') setEmbudos(listaEmbudos.value.embudos ?? []);
     } catch (fallo) {
       setError(errorMessage(fallo));
     } finally {
@@ -48,6 +74,59 @@ export function Contacto({ jid }: { jid: string }) {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  const asignarEmpresa = async (empresa: string) => {
+    setGuardandoEmpresa(true);
+    setError(null);
+    try {
+      await api(`/api/crm/contactos/${encodeURIComponent(jid)}/empresa`, {
+        method: 'POST',
+        body: JSON.stringify({ empresaId: empresa }),
+      });
+    } catch (fallo) {
+      setError(errorMessage(fallo));
+      setEmpresaId(ficha?.contacto.empresaId ?? '');
+    } finally {
+      setGuardandoEmpresa(false);
+    }
+  };
+
+  const crearNegocio = async () => {
+    const embudo = embudos.find((item) => !item.archivado && item.etapas?.length);
+    const etapa = embudo?.etapas?.find((item) => !item.archivada);
+    if (!embudo || !etapa) {
+      setError('No hay ningún embudo con etapas para abrir el negocio.');
+      return;
+    }
+    const titulo = negocioTitulo.trim();
+    if (!titulo) return;
+    setGuardandoNegocio(true);
+    setError(null);
+    try {
+      const valor = Number(negocioValor.replace(',', '.'));
+      await api('/api/ventas/negocios', {
+        method: 'POST',
+        body: JSON.stringify({
+          embudoId: embudo.id,
+          etapaId: etapa.id,
+          contactoJid: jid,
+          titulo,
+          valorCentavos: Number.isFinite(valor) && valor > 0 ? Math.round(valor * 100) : null,
+          moneda: embudo.moneda || 'PEN',
+          campos: {},
+          origen: 'crm',
+        }),
+      });
+      setNegocioTitulo('');
+      setNegocioValor('');
+      setNuevoNegocio(false);
+      await cargar();
+    } catch (fallo) {
+      setError(errorMessage(fallo));
+    } finally {
+      setGuardandoNegocio(false);
+    }
+  };
 
   const guardar = async () => {
     setGuardando(true);
@@ -70,8 +149,8 @@ export function Contacto({ jid }: { jid: string }) {
   if (!ficha) {
     return (
       <section className="content-page secondary-page contacto-pagina">
-        <Button variant="outline" onClick={() => navigate('/ventas')}>
-          <ArrowLeft size={16} aria-hidden="true" /> Volver a ventas
+        <Button variant="outline" onClick={() => navigate('/crm/contactos')}>
+          <ArrowLeft size={16} aria-hidden="true" /> Volver al CRM
         </Button>
         <Notice kind="error">{error ?? 'No pude abrir el contacto.'}</Notice>
       </section>
@@ -83,8 +162,8 @@ export function Contacto({ jid }: { jid: string }) {
   return (
     <section className="content-page secondary-page contacto-pagina">
       <div className="contacto-cabecera">
-        <Button variant="outline" onClick={() => navigate('/ventas')}>
-          <ArrowLeft size={16} aria-hidden="true" /> Volver
+        <Button variant="outline" onClick={() => navigate('/crm/contactos')}>
+          <ArrowLeft size={16} aria-hidden="true" /> Volver al CRM
         </Button>
         <div>
           <h1 className="page-title">{nombreVisible(c)}</h1>
@@ -159,8 +238,89 @@ export function Contacto({ jid }: { jid: string }) {
 
       <section className="contacto-bloque">
         <h2>
-          <MessageSquare size={16} aria-hidden="true" /> Negocios ({ficha.negocios.length})
+          <Briefcase size={16} aria-hidden="true" /> Empresas{' '}
+          <span className="contacto-titulo-nota">de este contacto</span>
         </h2>
+        <div className="contacto-empresa">
+          <select
+            className="input"
+            aria-label="Empresa del contacto"
+            value={empresaId}
+            disabled={guardandoEmpresa}
+            onChange={(evento) => {
+              const valor = evento.target.value;
+              setEmpresaId(valor);
+              void asignarEmpresa(valor);
+            }}
+          >
+            <option value="">Sin empresa</option>
+            {empresas.map((empresa) => (
+              <option key={empresa.id} value={empresa.id}>
+                {empresa.nombre}
+              </option>
+            ))}
+          </select>
+          {guardandoEmpresa && <span className="contacto-vacia">Guardando…</span>}
+        </div>
+      </section>
+
+      <section className="contacto-bloque">
+        <h2>
+          <ListChecks size={16} aria-hidden="true" /> Tareas ({tareas.length})
+        </h2>
+        {tareas.length === 0 ? (
+          <p className="contacto-vacia">No hay tareas de este contacto.</p>
+        ) : (
+          <ul className="contacto-negocios">
+            {tareas.map((tarea) => (
+              <li key={tarea.id}>
+                <span className="contacto-negocio-titulo">{tarea.titulo}</span>
+                <span className="contacto-negocio-estado">{tarea.estado}</span>
+                {tarea.vence && (
+                  <span className="contacto-negocio-fecha">Vence {formatDateTime(tarea.vence)}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="contacto-bloque">
+        <h2>
+          <MessageSquare size={16} aria-hidden="true" /> Negocios ({ficha.negocios.length})
+          <Button
+            variant="outline"
+            size="sm"
+            aria-pressed={nuevoNegocio}
+            onClick={() => setNuevoNegocio((valor) => !valor)}
+          >
+            Nuevo negocio
+          </Button>
+        </h2>
+        {nuevoNegocio && (
+          <div className="contacto-nuevo-negocio">
+            <Input
+              aria-label="Título del negocio"
+              placeholder="Ej.: Pack mayorista de tazas"
+              value={negocioTitulo}
+              onChange={(evento) => setNegocioTitulo(evento.target.value)}
+              maxLength={160}
+            />
+            <Input
+              aria-label="Valor del negocio"
+              placeholder="Valor (opcional)"
+              inputMode="decimal"
+              value={negocioValor}
+              onChange={(evento) => setNegocioValor(evento.target.value)}
+            />
+            <Button
+              onClick={() => void crearNegocio()}
+              disabled={!negocioTitulo.trim() || guardandoNegocio}
+            >
+              {guardandoNegocio ? 'Abriendo…' : 'Abrir negocio'}
+            </Button>
+          </div>
+        )}
         {ficha.negocios.length === 0 ? (
           <p className="contacto-vacia">
             Todavia no hay ningun negocio. Se abre solo cuando escriba por WhatsApp.
@@ -190,7 +350,16 @@ export function Contacto({ jid }: { jid: string }) {
       </section>
 
       <section className="contacto-bloque">
-        <h2>Conversacion</h2>
+        <h2>
+          Conversacion
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate(`/inbox/${encodeURIComponent(c.jid)}`)}
+          >
+            Abrir en la bandeja
+          </Button>
+        </h2>
         {ficha.mensajes.length === 0 ? (
           <p className="contacto-vacia">Sin mensajes guardados.</p>
         ) : (

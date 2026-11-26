@@ -91,6 +91,7 @@ func (c *ControladorContactos) Actualizar(w http.ResponseWriter, r *http.Request
 func vistaFichaContacto(c repositorios.Contacto) map[string]any {
 	vista := map[string]any{
 		"jid":       c.JID,
+		"empresaId": c.EmpresaID,
 		"numero":    c.Numero,
 		"nombre":    c.Nombre,
 		"alias":     c.Alias,
