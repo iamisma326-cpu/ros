@@ -449,3 +449,37 @@
   color: var(--muted-foreground);
   font-size: 12px;
 }
+
+/* Los filtros de la agenda: vencimiento y negocio. */
+.tasks-filtros {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.tasks-filtro-grupo {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tasks-chip {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 12px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tasks-chip.is-active {
+  border-color: var(--accent);
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.tasks-filtro-negocio select {
+  min-width: 200px;
+  height: 34px;
+}

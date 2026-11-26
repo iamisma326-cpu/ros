@@ -124,3 +124,99 @@ func TestLaUltimaObservacionEsLaUltima(t *testing.T) {
 		t.Errorf("esperaba una clave y hay %d", len(todas))
 	}
 }
+
+// Los filtros de la agenda: por negocio y por vencimiento. Son los que
+// allowing decidir «qué vence hoy» y «de qué cliente es», sin leer la lista
+// entera.
+func TestLosFiltrosDeLaAgendaFiltranPorNegocioYVencimiento(t *testing.T) {
+	pool := abrirPool(t)
+	repo := repositorios.NuevoRepoAgente(pool)
+	ctx := context.Background()
+
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(),
+			`delete from tareas where owner_id = $1`, duenoDePrueba)
+	})
+
+	ayer := time.Now().Add(-48 * time.Hour)
+	hoy := time.Now().Add(3 * time.Hour)
+	manana := time.Now().Add(30 * time.Hour)
+
+	crear := func(titulo string, negocio *int64, vence *time.Time) {
+		t.Helper()
+		if _, err := repo.CrearTarea(ctx, modelos.Tarea{
+			OwnerID:   duenoDePrueba,
+			Titulo:    titulo,
+			Estado:    modelos.TareaPendiente,
+			Origen:    modelos.TareaManual,
+			NegocioID: negocio,
+			Vence:     vence,
+		}); err != nil {
+			t.Fatalf("no pude crear %q: %v", titulo, err)
+		}
+	}
+	// Un negocio de verdad: las tareas apuntan a uno con llave foranea. El
+	// embudo por defecto se siembra si no existe.
+	repoVentas := repositorios.NuevoRepoVentas(pool)
+	if _, err := repoVentas.Sembrar(ctx, duenoDePrueba, "PEN"); err != nil {
+		t.Skipf("no pude sembrar el embudo: %v", err)
+	}
+	embudo, err := repoVentas.EmbudoPorDefecto(ctx, duenoDePrueba)
+	if err != nil {
+		t.Skipf("no hay embudo por defecto: %v", err)
+	}
+	if len(embudo.Etapas) == 0 {
+		t.Skip("el embudo no tiene etapas")
+	}
+	var negocio int64
+	if err := pool.QueryRow(ctx, `
+		insert into negocios (owner_id, embudo_id, etapa_id, titulo, posicion)
+		values ($1, $2, $3, 'negocio de prueba', 0)
+		returning id`, duenoDePrueba, embudo.ID, embudo.Etapas[0].ID).Scan(&negocio); err != nil {
+		t.Fatalf("no pude crear el negocio: %v", err)
+	}
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(),
+			`delete from negocios where id = $1`, negocio)
+	})
+
+	crear("filtro vencida", &negocio, &ayer)
+	crear("filtro hoy", &negocio, &hoy)
+	crear("filtro manana", nil, &manana)
+	crear("filtro sin fecha", nil, nil)
+
+	titulos := func(filtro repositorios.FiltroTareas) []string {
+		t.Helper()
+		filas, err := repo.ListarTareasFiltradas(ctx, duenoDePrueba, filtro)
+		if err != nil {
+			t.Fatalf("no pude listar: %v", err)
+		}
+		salida := make([]string, 0, len(filas))
+		for _, f := range filas {
+			salida = append(salida, f.Titulo)
+		}
+		return salida
+	}
+
+	vencidas := titulos(repositorios.FiltroTareas{SoloAbiertas: true, Vencimiento: "vencidas"})
+	if len(vencidas) != 1 || vencidas[0] != "filtro vencida" {
+		t.Fatalf("las vencidas son %v", vencidas)
+	}
+
+	delNegocio := titulos(repositorios.FiltroTareas{SoloAbiertas: true, Negocios: []int64{negocio}})
+	if len(delNegocio) != 2 {
+		t.Fatalf("las del negocio son %v", delNegocio)
+	}
+
+	combinado := titulos(repositorios.FiltroTareas{
+		SoloAbiertas: true, Negocios: []int64{negocio}, Vencimiento: "hoy",
+	})
+	if len(combinado) != 1 || combinado[0] != "filtro hoy" {
+		t.Fatalf("negocio + hoy dan %v", combinado)
+	}
+
+	sinFecha := titulos(repositorios.FiltroTareas{SoloAbiertas: true, Vencimiento: "sin_fecha"})
+	if len(sinFecha) != 1 || sinFecha[0] != "filtro sin fecha" {
+		t.Fatalf("las sin fecha son %v", sinFecha)
+	}
+}

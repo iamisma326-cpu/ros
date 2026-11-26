@@ -135,6 +135,20 @@ func (r *RepoVentas) NegociosAbiertos(ctx context.Context, ownerID string, embud
 	return salida, filas.Err()
 }
 
+// NegocioPorID busca un negocio por su id interno. Es lo que usa la agenda
+// para poner el nombre del negocio al lado de la tarea.
+func (r *RepoVentas) NegocioPorID(ctx context.Context, ownerID string, id int64) (Negocio, error) {
+	ownerID = duenoDe(ownerID)
+	n, err := leerNegocio(r.pool.QueryRow(ctx, `
+		select `+columnasDeNegocio+`
+		from negocios n
+		where n.id = $1 and n.owner_id = $2`, id, ownerID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Negocio{}, ErrNegocioNoExiste
+	}
+	return n, err
+}
+
 func (r *RepoVentas) NegocioPorUUID(ctx context.Context, ownerID string, id uuid.UUID) (Negocio, error) {
 	ownerID = duenoDe(ownerID)
 	n, err := leerNegocio(r.pool.QueryRow(ctx, `

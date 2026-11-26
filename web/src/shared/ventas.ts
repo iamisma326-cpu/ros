@@ -31,6 +31,9 @@ export interface EmbudoVentas {
 
 export interface NegocioVentas {
   id: string;
+  // idInterno es el número con el que las tareas apuntan al negocio: lo
+  // necesita la agenda para filtrar por cliente.
+  idInterno?: number;
   embudoId: number;
   etapaId: number;
   contactoJid: string;

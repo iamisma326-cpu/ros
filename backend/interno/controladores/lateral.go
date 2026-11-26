@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -20,6 +21,8 @@ import (
 type ControladorLateral struct {
 	Repo    *repositorios.RepoAgente
 	OwnerID string
+	// Ventas sirve para poner el nombre del negocio al lado de sus tareas.
+	Ventas *repositorios.RepoVentas
 }
 
 func (c *ControladorLateral) Rutas(r chi.Router) {
@@ -55,7 +58,12 @@ func (c *ControladorLateral) dueno() string {
 }
 
 type tareaUI struct {
-	ID          string   `json:"id"`
+	ID string `json:"id"`
+	// Negocio y Vence sirven para filtrar la agenda: sin ellos no se puede
+	// agrupar por cliente ni decir «lo que vence hoy».
+	NegocioID   *int64   `json:"negocioId,omitempty"`
+	Negocio     string   `json:"negocio,omitempty"`
+	Vence       *string  `json:"vence,omitempty"`
 	Title       string   `json:"title"`
 	DoneWhen    string   `json:"doneWhen"`
 	Now         string   `json:"now"`
@@ -88,7 +96,28 @@ func estadoTareaUI(estado string) string {
 }
 
 func (c *ControladorLateral) Tareas(w http.ResponseWriter, r *http.Request) {
-	filas, err := c.Repo.ListarTareas(r.Context(), c.dueno(), "", true, 200)
+	// Los filtros de la agenda: estado, negocio (puede ser varios) y
+	// vencimiento. Lo que no viene, no filtra.
+	filtro := repositorios.FiltroTareas{
+		Estado:       strings.TrimSpace(r.URL.Query().Get("estado")),
+		SoloAbiertas: r.URL.Query().Get("abiertas") != "false",
+		Vencimiento:  strings.TrimSpace(r.URL.Query().Get("vencimiento")),
+		Limite:       200,
+	}
+	for _, bruto := range strings.Split(r.URL.Query().Get("negocio"), ",") {
+		bruto = strings.TrimSpace(bruto)
+		if bruto == "" {
+			continue
+		}
+		id, err := strconv.ParseInt(bruto, 10, 64)
+		if err != nil {
+			escribirError(w, http.StatusBadRequest, "negocio no valido: "+bruto)
+			return
+		}
+		filtro.Negocios = append(filtro.Negocios, id)
+	}
+
+	filas, err := c.Repo.ListarTareasFiltradas(r.Context(), c.dueno(), filtro)
 	if err != nil {
 		escribirError(w, http.StatusInternalServerError, "no pude leer las tareas: "+err.Error())
 		return
@@ -96,9 +125,34 @@ func (c *ControladorLateral) Tareas(w http.ResponseWriter, r *http.Request) {
 
 	salida := make([]tareaUI, 0, len(filas))
 	for _, t := range filas {
-		salida = append(salida, tareaAUITarea(t))
+		vista := tareaAUITarea(t)
+		if t.NegocioID != nil {
+			vista.NegocioID = t.NegocioID
+			if titulo, err := c.tituloNegocio(r, *t.NegocioID); err == nil {
+				vista.Negocio = titulo
+			}
+		}
+		if t.Vence != nil {
+			vence := t.Vence.UTC().Format(time.RFC3339Nano)
+			vista.Vence = &vence
+		}
+		salida = append(salida, vista)
 	}
 	escribirJSON(w, http.StatusOK, salida)
+}
+
+// tituloNegocio busca el nombre de un negocio del crm. Si no se encuentra, se
+// devuelve vacío sin fallar: la tarea se sigue mostrando, solo que sin el
+// nombre al lado.
+func (c *ControladorLateral) tituloNegocio(r *http.Request, id int64) (string, error) {
+	if c.Ventas == nil {
+		return "", nil
+	}
+	negocio, err := c.Ventas.NegocioPorID(r.Context(), c.dueno(), id)
+	if err != nil {
+		return "", err
+	}
+	return negocio.Titulo, nil
 }
 
 func tareaAUITarea(t modelos.Tarea) tareaUI {

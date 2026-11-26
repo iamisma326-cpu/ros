@@ -494,7 +494,10 @@ func vistaEtapa(e repositorios.Etapa) map[string]any {
 
 func vistaNegocio(n repositorios.Negocio) map[string]any {
 	return map[string]any{
-		"id":            n.UUID.String(),
+		"id": n.UUID.String(),
+		// idInterno es el número con el que las tareas y las empresas
+		// apuntan a un negocio. Sin él, la agenda no puede filtrar por cliente.
+		"idInterno":     n.ID,
 		"embudoId":      n.EmbudoID,
 		"etapaId":       n.EtapaID,
 		"contactoJid":   n.ContactoJID,

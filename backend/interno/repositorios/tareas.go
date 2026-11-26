@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -182,20 +184,76 @@ func (r *RepoAgente) RodarTarea(ctx context.Context, ownerID string, id int64, v
 	return escanearTarea(fila)
 }
 
+// ListarTareas devuelve las tareas del dueño sin filtros, para los que solo
+// quieren la lista abierta.
 func (r *RepoAgente) ListarTareas(ctx context.Context, ownerID, estado string, soloAbiertas bool, limite int) ([]modelos.Tarea, error) {
-	if limite <= 0 || limite > 100 {
+	return r.ListarTareasFiltradas(ctx, ownerID, FiltroTareas{
+		Estado: estado, SoloAbiertas: soloAbiertas, Limite: limite,
+	})
+}
+
+// FiltroTareas son los filtros de la agenda: por estado, por negocio y por
+// cuando vence. Vacío o desconocido = no filtra.
+type FiltroTareas struct {
+	Estado       string
+	SoloAbiertas bool
+	Negocios     []int64
+	Vencimiento  string
+	Limite       int
+}
+
+// ListarTareasFiltradas devuelve las tareas del dueño con los filtros de la
+// agenda: estado, negocio y vencimiento. Los negocios van en lista para poder
+// elegir más de uno.
+func (r *RepoAgente) ListarTareasFiltradas(ctx context.Context, ownerID string, filtro FiltroTareas) ([]modelos.Tarea, error) {
+	limite := filtro.Limite
+	if limite <= 0 || limite > 500 {
 		limite = 20
+	}
+
+	condiciones := []string{"owner_id = $1"}
+	args := []any{ownerID}
+	poner := func(sql string, valor any) {
+		args = append(args, valor)
+		condiciones = append(condiciones, fmt.Sprintf(sql, len(args)))
+	}
+	if filtro.Estado != "" {
+		poner("estado = $%d", filtro.Estado)
+	}
+	if filtro.SoloAbiertas {
+		condiciones = append(condiciones, "estado in ('pendiente', 'en-curso')")
+	}
+	if len(filtro.Negocios) > 0 {
+		marcas := make([]string, 0, len(filtro.Negocios))
+		for _, id := range filtro.Negocios {
+			args = append(args, id)
+			marcas = append(marcas, fmt.Sprintf("$%d", len(args)))
+		}
+		condiciones = append(condiciones, "negocio_id in ("+strings.Join(marcas, ",")+")")
+	}
+	switch filtro.Vencimiento {
+	case "vencidas":
+		condiciones = append(condiciones, "vence is not null and vence < now()")
+	case "hoy":
+		poner("vence >= $%d", inicioDelDia(time.Now()))
+		poner("vence < $%d", inicioDelDia(time.Now().AddDate(0, 0, 1)))
+	case "manana":
+		poner("vence >= $%d", inicioDelDia(time.Now().AddDate(0, 0, 1)))
+		poner("vence < $%d", inicioDelDia(time.Now().AddDate(0, 0, 2)))
+	case "semana":
+		poner("vence >= $%d", inicioDelDia(time.Now()))
+		poner("vence < $%d", inicioDelDia(time.Now().AddDate(0, 0, 7)))
+	case "sin_fecha":
+		condiciones = append(condiciones, "vence is null")
 	}
 
 	sql := `select ` + columnasTarea + `
 		from tareas
-		where owner_id = $1
-		  and ($2 = '' or estado = $2)
-		  and (not $3 or estado in ('pendiente', 'en-curso'))
+		where ` + strings.Join(condiciones, " and ") + `
 		order by (estado in ('pendiente', 'en-curso')) desc, vence nulls last, actualizada desc
-		limit $4`
-
-	filas, err := r.pool.Query(ctx, sql, ownerID, estado, soloAbiertas, limite)
+		limit $` + strconv.Itoa(len(args)+1)
+	args = append(args, limite)
+	filas, err := r.pool.Query(ctx, sql, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -286,4 +344,12 @@ func (r *RepoAgente) ObservacionesDeProgramacion(ctx context.Context, programaci
 		salida = append(salida, o)
 	}
 	return salida, filas.Err()
+}
+
+// inicioDelDia devuelve el primer instante del día en la zona horaria del
+// servidor: los filtros de «hoy» y «mañana» tienen que caer en el día que la
+// persona ve, no en el del UTC.
+func inicioDelDia(momento time.Time) time.Time {
+	anio, mes, dia := momento.Date()
+	return time.Date(anio, mes, dia, 0, 0, 0, 0, momento.Location())
 }

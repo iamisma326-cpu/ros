@@ -396,6 +396,7 @@ func main() {
 		Lateral: &controladores.ControladorLateral{
 			Repo:    repositorios.NuevoRepoAgente(pool),
 			OwnerID: conf.AgenteDueno,
+			Ventas:  repoVentas,
 		},
 		Habilidades: &controladores.ControladorHabilidades{
 			Directorio: conf.DirectorioHabilidades,

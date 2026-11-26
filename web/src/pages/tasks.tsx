@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
 import {
   CalendarClock,
@@ -23,6 +23,7 @@ import type {
   WorkspaceCommand,
 } from '../shared/contracts';
 import { taskHeadline, taskLabels } from '../shared/task-status';
+import type { TableroVentas } from '../shared/ventas';
 import { InlineName } from '../components/inline-name';
 import { WorkspaceCommandDialog, WorkspaceCommandLine } from '../components/workspace-command';
 import { pageDataCache } from '../lib/page-data-cache';
@@ -469,7 +470,28 @@ export function Scheduled({
   activity?: Activity[];
 }) {
   const schedules = usePageData<Schedule[]>('/api/schedules');
-  const tasks = usePageData<Task[]>('/api/tasks');
+  // Los filtros de la agenda: por cuando vence y de qué negocio es. La URL
+  // lleva los filtros para que la vista se pueda compartir tal cual.
+  const [vencimiento, setVencimiento] = useState('');
+  const [negocio, setNegocio] = useState('');
+  const consulta = useMemo(() => {
+    const params = new URLSearchParams();
+    if (vencimiento) params.set('vencimiento', vencimiento);
+    if (negocio) params.set('negocio', negocio);
+    const texto = params.toString();
+    return texto ? `/api/tasks?${texto}` : '/api/tasks';
+  }, [vencimiento, negocio]);
+  const tasks = usePageData<Task[]>(consulta);
+  const tablero = usePageData<TableroVentas>('/api/ventas/tablero');
+  const negocios = useMemo(() => {
+    const lista: { id: number; titulo: string }[] = [];
+    for (const columna of tablero.data?.columnas ?? []) {
+      for (const negocio of columna.negocios ?? []) {
+        if (negocio.idInterno) lista.push({ id: negocio.idInterno, titulo: negocio.titulo });
+      }
+    }
+    return lista;
+  }, [tablero.data]);
   const open = (tasks.data ?? []).filter((task) => !closed(task));
   const upcoming = (schedules.data ?? [])
     .filter((schedule) => schedule.enabled && schedule.nextRun)
@@ -494,6 +516,46 @@ export function Scheduled({
       {tasks.error && (
         <LoadError what="las tareas" refreshing={tasks.refreshing} retry={tasks.refresh} />
       )}
+      <div className="tasks-filtros">
+        <div className="tasks-filtro-grupo" role="group" aria-label="Filtrar por vencimiento">
+          {(
+            [
+              ['', 'Todas'],
+              ['vencidas', 'Vencidas'],
+              ['hoy', 'Hoy'],
+              ['manana', 'Mañana'],
+              ['semana', 'Esta semana'],
+              ['sin_fecha', 'Sin fecha'],
+            ] as const
+          ).map(([valor, etiqueta]) => (
+            <button
+              key={valor}
+              type="button"
+              className={`tasks-chip ${vencimiento === valor ? 'is-active' : ''}`}
+              aria-pressed={vencimiento === valor}
+              onClick={() => setVencimiento(valor)}
+            >
+              {etiqueta}
+            </button>
+          ))}
+        </div>
+        <label className="tasks-filtro-negocio">
+          <span className="sr-only">Filtrar por negocio</span>
+          <select
+            className="input"
+            value={negocio}
+            onChange={(evento) => setNegocio(evento.target.value)}
+          >
+            <option value="">Todos los negocios</option>
+            {negocios.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.titulo}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
       {open.length > 0 && (
         <div className="saved-plan-list open-task-list">
           {open.map((task) => (
