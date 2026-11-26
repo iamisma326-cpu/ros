@@ -1,5 +1,6 @@
 import type { JSX, SVGProps } from 'react';
 import {
+  Briefcase as LucideBriefcase,
   CreditCard as LucideCreditCard,
   FileAudio as LucideFileAudio,
   FileImage as LucideFileImage,
@@ -84,6 +85,7 @@ export const Blocks = n8n('blocks');
 export const Bold = n8n('text-b');
 export const Bot = n8n('robot');
 export const Brain = n8n('brain');
+export const Briefcase = lucide(LucideBriefcase);
 export const Bug = n8n('bug');
 export const CalendarClock = n8n('calendar');
 export const ChartColumn = n8n('chart-bars');

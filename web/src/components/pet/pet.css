@@ -10,13 +10,13 @@
   transition: opacity 160ms ease;
 }
 
-/* La bandeja es una mesa de trabajo de tres columnas: la mascota tapaba el
-   panel de contacto. Se aparta mientras la bandeja está montada. */
-html[data-bandeja='1'] .pet-root {
+/* Las mesas de trabajo (bandeja, CRM) tienen controles pegados a la derecha:
+   la mascota los tapaba. Quien monte una de esas páginas la aparta. */
+html[data-mascota-oculta='1'] .pet-root {
   opacity: 0;
 }
 
-html[data-bandeja='1'] .pet-anchor {
+html[data-mascota-oculta='1'] .pet-anchor {
   pointer-events: none;
 }
 

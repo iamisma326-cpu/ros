@@ -1,0 +1,365 @@
+/* El CRM: contactos, empresas y el embudo. */
+
+.crm-page {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.crm-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+}
+.crm-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.crm-tab:hover {
+  background: var(--hover);
+  color: var(--foreground);
+}
+.crm-tab.is-active {
+  border-color: var(--border);
+  background: var(--accent-soft);
+  color: var(--foreground);
+}
+
+.crm-section {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.crm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.crm-search {
+  position: relative;
+  display: flex;
+  min-width: 240px;
+  flex: 1 1 260px;
+  align-items: center;
+}
+.crm-search > svg {
+  position: absolute;
+  left: 10px;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+.crm-search input {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px 0 30px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+}
+.crm-search input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.crm-filtros {
+  display: flex;
+  gap: 6px;
+}
+.crm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11.5px;
+}
+.crm-chip:hover {
+  background: var(--hover);
+  color: var(--foreground);
+}
+.crm-chip.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--foreground);
+}
+
+.crm-cuenta {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+}
+
+.crm-contactos,
+.crm-empresas {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+}
+
+.crm-contacto {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+.crm-avatar {
+  display: grid;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--foreground);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.crm-contacto-datos {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+.crm-contacto-nombre {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+.crm-contacto-nombre:hover {
+  text-decoration: underline;
+}
+.crm-veto {
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  color: var(--muted-foreground);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.crm-contacto-meta {
+  display: flex;
+  min-width: 0;
+  gap: 10px;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+}
+.crm-contacto-ultimo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crm-contacto-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+}
+.crm-etiqueta {
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: var(--hover);
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+.crm-etiqueta-negocio {
+  background: var(--accent-soft);
+  color: var(--foreground);
+}
+.crm-contacto-lateral {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+.crm-no-leidos {
+  display: grid;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--accent-foreground, #fff);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.crm-empresa-select select {
+  height: 28px;
+  max-width: 190px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11.5px;
+}
+
+.crm-empresa-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+.crm-empresa-form > * {
+  min-width: 160px;
+  flex: 1 1 160px;
+}
+
+.crm-empresa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+.crm-empresa-nombre {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+.crm-empresa-nombre strong {
+  font-size: 13px;
+}
+.crm-empresa-nombre span {
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+}
+.crm-empresa-cuentas {
+  font-size: 11px !important;
+}
+.crm-icono-boton {
+  display: grid;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.crm-icono-boton:hover {
+  background: var(--hover);
+  color: var(--foreground);
+}
+.crm-empresa-contactos {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+.crm-empresa-contactos li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11.5px;
+}
+.crm-empresa-contactos button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+.crm-empresa-contactos button:hover {
+  text-decoration: underline;
+}
+.crm-empresa-contactos span {
+  color: var(--muted-foreground);
+}
+
+.crm-vacio {
+  margin: 8px 0;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.crm-vacio-chico {
+  margin: 2px 0;
+  font-size: 11.5px;
+}
+
+@media (max-width: 720px) {
+  .crm-contacto {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .crm-contacto-lateral {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .crm-empresa-select select {
+    max-width: none;
+    width: 100%;
+  }
+}

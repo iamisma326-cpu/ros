@@ -1,8 +1,10 @@
 import {
   Blocks,
+  Briefcase,
   CalendarClock,
   ChartColumn,
   Gauge,
+  Megaphone,
   MessageCircle,
   MessageSquareText,
   Send,
@@ -16,23 +18,63 @@ const channels = { path: '/channels', label: 'Canales', key: '4', icon: Send } a
 const apps = { path: '/apps', label: 'Apps', key: '5', icon: Blocks } as const;
 const skills = { path: '/skills', label: 'Habilidades', key: '6', icon: Sparkles } as const;
 const usage = { path: '/usage', label: 'Uso', key: '7', icon: Gauge } as const;
+const crm = { path: '/crm', label: 'CRM', key: '8', icon: Briefcase } as const;
+const campanas = { path: '/ventas/campanias', label: 'Campañas', key: '9', icon: Megaphone } as const;
+const analitica = { path: '/ventas/reportes', label: 'Analítica', key: '0', icon: ChartColumn } as const;
 const ventas = { path: '/ventas', label: 'Ventas', key: '8', icon: ChartColumn } as const;
 
 export const sidebarGroups = [
   { label: 'Atender', items: [chat, inbox, tasks] },
+  { label: 'Vender', items: [crm, campanas, analitica] },
   { label: 'Configurar', items: [channels, apps, skills, usage] },
 ] as const;
 
-export const sidebarItems = [chat, inbox, tasks, channels, apps, skills, usage] as const;
+export const sidebarItems = [
+  chat,
+  inbox,
+  tasks,
+  crm,
+  campanas,
+  analitica,
+  channels,
+  apps,
+  skills,
+  usage,
+] as const;
 
 // Navegación anterior, solo para el rollback de CRM_SUITE. Mantiene Ventas
 // visible y conserva sus atajos mientras la bandeja nueva no esté publicada.
 export const sidebarGroupsClasicos = [{ label: '', items: [chat, tasks, apps, channels, usage, ventas, skills] }] as const;
 export const sidebarItemsClasicos = [chat, tasks, apps, channels, usage, ventas, skills] as const;
-export const sidebarItemsTodos = [chat, inbox, tasks, channels, apps, skills, usage, ventas] as const;
+export const sidebarItemsTodos = [
+  chat,
+  inbox,
+  tasks,
+  crm,
+  campanas,
+  analitica,
+  channels,
+  apps,
+  skills,
+  usage,
+  ventas,
+] as const;
+
+// Rutas que existen aunque no tengan su propio botón en la barra: las
+// secciones del CRM y las pantallas viejas de ventas.
+const rutasSecundarias = [
+  '/crm',
+  '/crm/contactos',
+  '/crm/empresas',
+  '/crm/embudo',
+  '/ventas',
+  '/ventas/reportes',
+  '/ventas/secuencias',
+  '/ventas/campanias',
+];
 
 export function esRutaDeNavegacion(path: string) {
-  return sidebarItemsTodos.some((item) => item.path === path);
+  return sidebarItemsTodos.some((item) => item.path === path) || rutasSecundarias.includes(path);
 }
 
 export function navigationActive(path: string, itemPath: string) {

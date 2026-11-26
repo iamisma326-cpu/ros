@@ -388,6 +388,9 @@ func main() {
 		Contactos: &controladores.ControladorContactos{
 			Contactos: servContactos,
 		},
+		CRM: &controladores.ControladorCRM{
+			CRM: servicios.NuevoServicioCRM(repositorios.NuevoRepoCRM(pool)),
+		},
 		Historial: historialCtl,
 		Lateral: &controladores.ControladorLateral{
 			Repo:    repositorios.NuevoRepoAgente(pool),

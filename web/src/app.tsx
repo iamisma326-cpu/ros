@@ -5,6 +5,7 @@ import { Inbox } from './pages/inbox';
 import { Usage } from './pages/usage';
 import { Skills } from './pages/skills';
 import { Contacto } from './pages/contacto';
+import { Crm } from './pages/crm';
 import { Ventas } from './pages/ventas';
 import { VentasReportes } from './pages/ventas-reportes';
 import { VentasSecuencias } from './pages/ventas-secuencias';
@@ -416,6 +417,10 @@ function Workspace({
                 }
               />
             )}
+            {path === '/crm' && <Crm seccion="contactos" />}
+            {path === '/crm/contactos' && <Crm seccion="contactos" />}
+            {path === '/crm/empresas' && <Crm seccion="empresas" />}
+            {path === '/crm/embudo' && <Crm seccion="embudo" />}
             {path === '/usage' && <Usage />}
             {path === '/apps' && <Apps configuration={state?.configuration} onAsk={askInChat} />}
             {path === '/channels' && <Channels />}
@@ -926,6 +931,10 @@ export function App({ sessionState }: { sessionState: ReturnType<typeof useSessi
     if (path === '/app' && !sessionState.loading && sessionState.session?.user)
       replaceNavigation('/');
   }, [path, sessionState.loading, sessionState.session?.user?.id]);
+  // /crm es la entrada del CRM: la primera sección es la de contactos.
+  useEffect(() => {
+    if (path === '/crm') replaceNavigation('/crm/contactos');
+  }, [path]);
   // Rollback de la suite: la bandeja nueva desaparece y se vuelve al chat.
   useEffect(() => {
     if (

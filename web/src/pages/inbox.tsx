@@ -23,6 +23,7 @@ import {
   Square,
   Trash2,
   UserRound,
+  Users,
   X,
 } from '../components/icons';
 import {
@@ -357,9 +358,9 @@ export function Inbox({ jid }: { jid?: string }) {
   // La mascota flotante se aparta en la bandeja: con la columna de contacto
   // abierta tapaba el panel de tareas y notas.
   useEffect(() => {
-    document.documentElement.dataset.bandeja = '1';
+    document.documentElement.dataset.mascotaOculta = '1';
     return () => {
-      delete document.documentElement.dataset.bandeja;
+      delete document.documentElement.dataset.mascotaOculta;
     };
   }, []);
   const [contextoAbierto, setContextoAbierto] = useState(false);
@@ -1877,6 +1878,14 @@ export function Inbox({ jid }: { jid?: string }) {
               <Button variant="outline" size="sm" onClick={() => void alternarPausa()}>
                 <Clock size={14} aria-hidden="true" />
                 {detalle.conversacion.pausado ? 'Reanudar IA' : 'Pausar IA'}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate(`/contactos/${encodeURIComponent(detalle.contacto.jid)}`)}
+              >
+                <Users size={14} aria-hidden="true" />
+                Ficha
               </Button>
             </div>
 

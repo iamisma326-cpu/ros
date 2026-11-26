@@ -410,6 +410,36 @@ Verificado en `ros_demo` con escritorio, tableta y móvil:
 - Tareas reutilizando la Agenda; filtros por negocio y vencimiento.
 - Importación CSV con vista previa, deduplicación por teléfono y reporte de errores.
 
+#### Estado de F2 (26 nov 2026)
+
+Hecho:
+
+- [x] **Sección CRM** con tres pestañas: contactos, empresas y embudo. La barra lateral
+      gana el grupo «Vender» con CRM, Campañas y Analítica; «Ventas» deja de ser la
+      puerta de entrada.
+- [x] **Listado de contactos** (`/api/crm/contactos`): búsqueda por nombre, alias,
+      teléfono o empresa; filtros de sin leer, no escribir y con empresa; paginación;
+      y en cada fila las etiquetas, los negocios abiertos, lo último que se dijo y el
+      selector de empresa.
+- [x] **Empresas** (`/api/crm/empresas`): alta con nombre, identificación y sector;
+      búsqueda; archivo; lista de contactos de cada empresa. No se repiten dos empresas
+      con el mismo nombre.
+- [x] **Asociación** de una empresa con un contacto, en ambos sentidos: desde la
+      lista de contactos y desde la ficha de la empresa.
+- [x] Migración `0039_crm_empresas.sql` aplicada en `ros_demo` y `ros_test`; pendiente
+      producción.
+- [x] La bandeja enlaza con la ficha 360 del contacto («Ficha» en el panel de contacto).
+- [x] Pruebas Go del repositorio y del servicio, `tsc` y `vite build` en verde.
+
+Pendiente:
+
+- [ ] Ficha 360 con los negocios y las tareas dentro; hoy la ficha existe y abre, pero
+      no muestra la empresa ni la lista de tareas.
+- [ ] Embudo en lista (hoy solo en tablero) y creación de negocio desde el contacto o
+      desde la conversación.
+- [ ] Filtros de la Agenda por negocio y por vencimiento.
+- [ ] Importación CSV con vista previa, deduplicación por teléfono y reporte de errores.
+
 ### F3. Agentes
 
 - Lista con estado, número asignado, versión publicada y consumo.

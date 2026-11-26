@@ -29,6 +29,7 @@ type Dependencias struct {
 	WebhookMeta  *ControladorWebhookMeta
 	Ventas       *ControladorVentas
 	Contactos    *ControladorContactos
+	CRM          *ControladorCRM
 	Tareas       *ControladorTareas
 	Secuencias   *ControladorSecuencias
 	Campanias    *ControladorCampanias
@@ -122,6 +123,9 @@ func NuevoEnrutador(d Dependencias, origenes []string) chi.Router {
 		}
 		if d.Contactos != nil {
 			d.Contactos.Rutas(corta)
+		}
+		if d.CRM != nil {
+			d.CRM.Rutas(corta)
 		}
 		if d.Ventas != nil {
 			d.Ventas.Rutas(corta)
