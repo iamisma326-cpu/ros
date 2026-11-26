@@ -24,7 +24,7 @@ var ErrContactoNoExiste = errors.New("el contacto no existe")
 type Contacto struct {
 	JID       string
 	EmpresaID *string // A que empresa pertenece, si alguna.
-	Numero    string // E.164 con '+' y sin separadores. "" = no se sabe todavia.
+	Numero    string  // E.164 con '+' y sin separadores. "" = no se sabe todavia.
 	Nombre    string
 	Alias     string
 	Notas     string

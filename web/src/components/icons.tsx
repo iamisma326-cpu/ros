@@ -26,6 +26,7 @@ import {
   Repeat as LucideRepeat,
   Route as LucideRoute,
   Scan as LucideScan,
+  Upload as LucideUpload,
   Users as LucideUsers,
   Utensils as LucideUtensils,
   Webhook as LucideWebhook,
@@ -175,6 +176,7 @@ export const Trash2 = n8n('trash');
 export const Underline = n8n('text-underline');
 export const Undo2 = n8n('arrow-u-up-left');
 export const Unlink = n8n('link-slash');
+export const Upload = lucide(LucideUpload);
 export const UserRound = n8n('person');
 export const Workflow = n8n('workflow');
 export const Wrench = n8n('wrench');

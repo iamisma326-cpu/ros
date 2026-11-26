@@ -363,3 +363,84 @@
     width: 100%;
   }
 }
+
+/* La importación de CSV: vista previa, cuentas y filas saltadas. */
+.crm-importar {
+  max-width: 720px;
+}
+.crm-importar-accion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.crm-importar-estado {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.crm-importar-cuentas {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.crm-importar-cuentas span {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.crm-importar-cuentas span[data-tipo='nuevas'] {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+.crm-importar-cuentas span[data-tipo='error'] {
+  border-color: var(--destructive);
+  color: var(--destructive);
+}
+.crm-importar-tabla {
+  display: flex;
+  max-height: 320px;
+  flex-direction: column;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.crm-importar-fila {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 10px;
+  align-items: center;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.crm-importar-fila:last-child {
+  border-bottom: 0;
+}
+.crm-importar-fila[data-estado='error'] {
+  color: var(--destructive);
+}
+.crm-importar-problema,
+.crm-importar-nueva {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.crm-importar-pie {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.crm-importar-saltados {
+  display: flex;
+  max-height: 160px;
+  flex-direction: column;
+  overflow-y: auto;
+  gap: 3px;
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+@media (max-width: 640px) {
+  .crm-importar-fila {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+}

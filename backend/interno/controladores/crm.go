@@ -20,12 +20,18 @@ import (
 // ControladorCRM sirve el CRM.
 type ControladorCRM struct {
 	CRM *servicios.ServicioCRM
+	// RepoContactos es el mismo repositorio que usa /api/contactos: se
+	// necesita para leer los phones antes de importar y para dar de alta los
+	// contactos nuevos.
+	RepoContactos *repositorios.RepoContactos
 }
 
 // Rutas registra las rutas del CRM.
 func (c *ControladorCRM) Rutas(r chi.Router) {
 	r.Get("/api/crm/contactos", c.Contactos)
 	r.Post("/api/crm/contactos/{jid}/empresa", c.AsignarEmpresa)
+	r.Post("/api/crm/importar/vista", c.VistaImportacion)
+	r.Post("/api/crm/importar", c.Importar)
 	r.Get("/api/crm/empresas", c.Empresas)
 	r.Post("/api/crm/empresas", c.CrearEmpresa)
 	r.Patch("/api/crm/empresas/{id}", c.EditarEmpresa)
@@ -171,6 +177,58 @@ func (c *ControladorCRM) AsignarEmpresa(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	escribirJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+// VistaImportacion muestra qué se importaría de un CSV, sin escribir nada.
+func (c *ControladorCRM) VistaImportacion(w http.ResponseWriter, r *http.Request) {
+	var entrada struct {
+		Contenido string `json:"contenido"`
+	}
+	if err := leerJSON(r, &entrada); err != nil {
+		escribirError(w, http.StatusBadRequest, "cuerpo invalido")
+		return
+	}
+	importador, err := c.importador()
+	if err != nil {
+		escribirError(w, http.StatusServiceUnavailable, err.Error())
+		return
+	}
+	vista, err := importador.Vista(r.Context(), []byte(entrada.Contenido))
+	if err != nil {
+		escribirError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	escribirJSON(w, http.StatusOK, vista)
+}
+
+// Importar escribe los contactos del CSV que no estén repetidos.
+func (c *ControladorCRM) Importar(w http.ResponseWriter, r *http.Request) {
+	var entrada struct {
+		Contenido string `json:"contenido"`
+	}
+	if err := leerJSON(r, &entrada); err != nil {
+		escribirError(w, http.StatusBadRequest, "cuerpo invalido")
+		return
+	}
+	importador, err := c.importador()
+	if err != nil {
+		escribirError(w, http.StatusServiceUnavailable, err.Error())
+		return
+	}
+	resultado, err := importador.Importar(r.Context(), []byte(entrada.Contenido))
+	if err != nil {
+		escribirError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	escribirJSON(w, http.StatusOK, resultado)
+}
+
+// importador arma el importador con el repositorio de contactos.
+func (c *ControladorCRM) importador() (*servicios.ImportadorCSV, error) {
+	if c.Contactos == nil {
+		return nil, errors.New("no hay repositorio de contactos")
+	}
+	return &servicios.ImportadorCSV{Repo: c.RepoContactos}, nil
 }
 
 // responderErrorCRM traduce los errores del CRM a códigos HTTP.

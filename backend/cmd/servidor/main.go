@@ -389,7 +389,8 @@ func main() {
 			Contactos: servContactos,
 		},
 		CRM: &controladores.ControladorCRM{
-			CRM: servicios.NuevoServicioCRM(repositorios.NuevoRepoCRM(pool)),
+			CRM:           servicios.NuevoServicioCRM(repositorios.NuevoRepoCRM(pool)),
+			RepoContactos: repoContactos,
 		},
 		Historial: historialCtl,
 		Lateral: &controladores.ControladorLateral{

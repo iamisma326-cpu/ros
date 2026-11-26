@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Briefcase, Plus, Search, Trash2, Users } from '../components/icons';
+import { ImportarCsv } from '../components/importar-csv';
 import { Button, Field, Input, Loading, Notice } from '../components/ui';
 import { PageTitle } from '../components/page-title';
 import { api, errorMessage } from '../lib/api';
@@ -191,6 +192,7 @@ function Contactos() {
           />
         </div>
         <div className="crm-filtros">
+          <ImportarCsv onListo={() => void cargar()} />
           {(
             [
               ['todos', 'Todos'],
