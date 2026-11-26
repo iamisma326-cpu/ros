@@ -1,8 +1,19 @@
 # Plan de integración: Bandeja, CRM y Agentes en Rous ✨
 
-> **Estado:** propuesta de arquitectura y ejecución. No se ha modificado código de producto.
+> **Estado:** F0, F1 y F2 hechas y en producción. F3, F4 y F5 sin empezar. La parte de
+> F6 que depende de WhatsApp real está a la espera de vincular el número.
 > **Referencia:** `/home/isma/projects/DeskcommCRM-main` (MIT, Next.js + Supabase + WAHA).
 > **Destino:** `/home/isma/projects/agent-ep/ros` (Go + React/Vite + Postgres + whatsmeow/Meta).
+
+| Fase | Qué es | Dónde está |
+|---|---|---|
+| F0 | Base: navegación, suite de CRM encendida con bandera, rutas viejas redirigidas | Hecha y desplegada |
+| F1 | Bandeja: lista, conversación, tomar/soltar, notas, fijadas, actividad | Hecha y desplegada (falta el envío real: falta vincular el número) |
+| F2 | CRM: contactos, empresas, ficha 360, importador de CSV, embudo, agenda con filtros | Hecha y desplegada |
+| F3 | Agentes: varios agentes con versiones, herramientas y presupuesto | Sin empezar |
+| F4 | Conocimiento y casos: fuentes, fragmentos, enrutadores, seguimiento, casos | Sin empezar |
+| F5 | Canales y campañas: varias cuentas, plantillas, webhooks, automatizaciones | Sin empezar |
+| F6 | Cierre: analítica, seguridad, cutover | Parcial: la analítica se hizo en `/analitica`; falta la revisión y el cutover de la suite |
 
 ## 0. Resumen ejecutivo
 
@@ -457,10 +468,19 @@ Hecho:
       siguen existiendo; con la suite apagada las direcciones viejas se quedan donde
       estaban, porque el cambio de rutas llega con la suite y no antes.
 
-Pendiente:
-
-- [ ] Embudo en lista (hoy solo en tablero) y creación de negocio desde la conversación.
-- [ ] Filtros de la Agenda por negocio y por vencimiento.
+- [x] **Embudo en tablero y en lista**: el tablero sigue igual (arrastrar tarjetas de
+      una etapa a otra) y al lado hay una vista de lista, con una fila por negocio
+      —nombre, etapa, cliente, monto y estado— y filtro por etapa. El tablero
+      ahora manda el número interno del negocio, que es lo que usan las tareas
+      para apuntar a él.
+- [x] **Crear negocio desde la conversación**: con el cliente abierto en la bandeja
+      se abre un negocio sin salir del chat; solo se pone el título y, si se quiere,
+      el monto. Si no se pone título, el negocio se llama como el cliente. El
+      negocio entra en la primera etapa del embudo por defecto, que es donde
+      empieza cualquier venta (`POST /api/bandeja/{jid}/negocio`).
+- [x] **Agenda con filtros**: por vencimiento (todas, vencidas, hoy, mañana, esta
+      semana, sin fecha) y por negocio, combinables. Cada tarea muestra su negocio
+      al lado.
 
 ### F3. Agentes
 
