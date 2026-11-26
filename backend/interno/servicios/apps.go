@@ -610,8 +610,17 @@ func (s *ServicioApps) renovar(ctx context.Context, app App, conexion modelos.Co
 		return Tokens{}, err
 	}
 	if resp.StatusCode != http.StatusOK {
+		detalle := recortar(string(cuerpo), 300)
+		// El proveedor dice «invalid_grant» cuando el refresh token ya no
+		// sirve: hay que volver a conectar la app desde cero.
+		if strings.Contains(detalle, "invalid_grant") ||
+			strings.Contains(detalle, "invalid_client") {
+			return Tokens{}, fmt.Errorf(
+				"%w: el proveedor ya no acepta el refresh token (%s): hay que volver a conectar %s",
+				ErrAppSinConfigurar, detalle, app.Nombre)
+		}
 		return Tokens{}, fmt.Errorf("el proveedor devolvio %d al renovar: %s",
-			resp.StatusCode, recortar(string(cuerpo), 300))
+			resp.StatusCode, detalle)
 	}
 
 	nuevos, err := parsearTokens(cuerpo, s.ahora())
