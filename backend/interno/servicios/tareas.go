@@ -29,6 +29,7 @@ var (
 	ErrRecurrenciaInvalida = errors.New("la recurrencia tiene que ser ninguna, diaria, semanal o mensual")
 	ErrNegocioDeOtroDueno  = errors.New("ese negocio no es de este dueno")
 	ErrNegocioInvalido     = errors.New("el negocio no es un negocio")
+	ErrTareaContacto       = errors.New("el chat de la tarea no es una conversacion de WhatsApp")
 )
 
 // Tareas es lo que el servicio necesita del repositorio. Interface y no el
@@ -39,6 +40,7 @@ type Tareas interface {
 	CambiarEstadoTarea(ctx context.Context, ownerID string, id int64, estado string) (modelos.Tarea, error)
 	TareaPorID(ctx context.Context, ownerID string, id int64) (modelos.Tarea, error)
 	TareasDeNegocio(ctx context.Context, ownerID string, negocioID int64, soloAbiertas bool, limite int) ([]modelos.Tarea, error)
+	TareasDeContacto(ctx context.Context, ownerID, chatJID string, soloAbiertas bool, limite int) ([]modelos.Tarea, error)
 	TareasPorRecordar(ctx context.Context, ahora time.Time, limite int) ([]modelos.Tarea, error)
 	MarcarTareaRecordada(ctx context.Context, id int64, cuando time.Time) error
 	RodarTarea(ctx context.Context, ownerID string, id int64, vence time.Time) (modelos.Tarea, error)
@@ -86,6 +88,7 @@ type NuevaTarea struct {
 	Vence       *time.Time
 	Recurrencia string
 	NegocioUUID string
+	ChatJID     string
 	Origen      string
 }
 
@@ -130,6 +133,12 @@ func (s *ServicioTareas) Crear(ctx context.Context, entrada NuevaTarea) (modelos
 		}
 		id := negocio.ID
 		t.NegocioID = &id
+	}
+	if chat := strings.TrimSpace(entrada.ChatJID); chat != "" {
+		if !EsChatDePersona(chat) {
+			return modelos.Tarea{}, ErrTareaContacto
+		}
+		t.ChatJID = chat
 	}
 
 	return s.Repo.CrearTarea(ctx, t)
@@ -345,6 +354,15 @@ func (s *ServicioTareas) DelNegocio(ctx context.Context, referencia string, solo
 		return nil, err
 	}
 	return s.Repo.TareasDeNegocio(ctx, s.dueno(), negocio.ID, soloAbiertas, limite)
+}
+
+// DelContacto son las tareas de una conversacion, para la ficha de la bandeja.
+func (s *ServicioTareas) DelContacto(ctx context.Context, chatJID string, soloAbiertas bool, limite int) ([]modelos.Tarea, error) {
+	chatJID = strings.TrimSpace(chatJID)
+	if !EsChatDePersona(chatJID) {
+		return nil, ErrTareaContacto
+	}
+	return s.Repo.TareasDeContacto(ctx, s.dueno(), chatJID, soloAbiertas, limite)
 }
 
 func noEsTarea(err error) error {

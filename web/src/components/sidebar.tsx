@@ -8,31 +8,41 @@ import { currentTheme, setTheme, subscribeTheme } from '../lib/theme';
 import {
   isEditingTarget,
   navigationShortcut,
+  navigationActive,
   shortcutLabel,
+  sidebarGroups,
+  sidebarGroupsClasicos,
   sidebarItems,
+  sidebarItemsClasicos,
 } from '../lib/navigation';
 
 export function Sidebar({
   path,
   unreadCount = 0,
   unreadPending = false,
+  inboxUnread = 0,
   presence,
   onToggle,
   onNavigate,
   account,
   actionsRef,
+  crmSuite = true,
 }: {
   path: string;
   unreadCount?: number;
   unreadPending?: boolean;
+  inboxUnread?: number;
   presence?: 'working' | 'waiting';
   onToggle(): void;
   onNavigate(path: string): void;
   account?: AccountControls;
   actionsRef?: Ref<HTMLDivElement>;
+  crmSuite?: boolean;
 }) {
   const [hints, setHints] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const grupos = crmSuite ? sidebarGroups : sidebarGroupsClasicos;
+  const secciones = crmSuite ? sidebarItems : sidebarItemsClasicos;
   const unreadLabel =
     unreadCount > 99
       ? 'Más de 99 mensajes sin leer'
@@ -63,6 +73,14 @@ export function Sidebar({
   const statusDot = presence ? (
     <span className="chat-status-dot" data-state={presence} aria-hidden="true" />
   ) : null;
+  const inboxBadge = inboxUnread ? (
+    <span className="chat-unread-badge inbox-unread-badge" aria-hidden="true">
+      {inboxUnread > 99 ? '99+' : inboxUnread}
+    </span>
+  ) : null;
+  const inboxLabel = `Bandeja, ${inboxUnread} ${inboxUnread === 1 ? 'conversación sin leer' : 'conversaciones sin leer'}`;
+  const labelFor = (itemPath: string, label: string) =>
+    itemPath === '/' ? chatLabel : itemPath === '/inbox' && inboxUnread ? inboxLabel : label;
   const mobileTrigger = useRef<HTMLButtonElement>(null);
   const mobileSheet = useRef<HTMLDialogElement>(null);
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => 'light');
@@ -121,7 +139,7 @@ export function Sidebar({
       );
     const down = (event: KeyboardEvent) => {
       const eventPath = event.composedPath();
-      const action = navigationShortcut(event, mac);
+      const action = navigationShortcut(event, mac, crmSuite);
       const composerNavigation =
         action?.type === 'navigate' &&
         event.target instanceof Element &&
@@ -215,66 +233,81 @@ export function Sidebar({
           <span>Rous ✨</span>
         </a>
       </div>
-      <nav className="main-nav" aria-label="Navegación principal" id="sidebar-navigation">
-        <ul
-          onKeyDown={(event) => {
-            if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-            const links = Array.from(event.currentTarget.querySelectorAll('a'));
-            const index = links.indexOf(document.activeElement as HTMLAnchorElement);
-            const next =
-              event.key === 'Home'
-                ? 0
-                : event.key === 'End'
-                  ? links.length - 1
-                  : event.key === 'ArrowDown' || event.key === 'ArrowRight'
-                    ? (index + 1) % links.length
-                    : event.key === 'ArrowUp' || event.key === 'ArrowLeft'
-                      ? (index - 1 + links.length) % links.length
-                      : -1;
-            if (next < 0) return;
-            event.preventDefault();
-            links[next]?.focus();
-          }}
-        >
-          {sidebarItems.map((item) => {
-            const Icon = item.icon;
-            const label = desktop ? shortcutLabel(item.key, mac) : undefined;
-            return (
-              <li key={item.path}>
-                <Tooltip content={item.label} shortcut={label} side="right" forceOpen={hints}>
-                  <a
-                    href={item.path}
-                    aria-label={item.path === '/' ? chatLabel : item.label}
-                    aria-current={path === item.path ? 'page' : undefined}
-                    aria-keyshortcuts={
-                      desktop ? `${mac ? 'Meta' : 'Control'}+${item.key}` : undefined
-                    }
-                    className={`nav-link ${path === item.path ? 'nav-link-active' : ''}`}
-                    onClick={(event) => {
-                      if (
-                        event.metaKey ||
-                        event.ctrlKey ||
-                        event.shiftKey ||
-                        event.altKey ||
-                        event.button !== 0
-                      )
-                        return;
-                      event.preventDefault();
-                      onNavigate(item.path);
-                    }}
-                  >
-                    <span className="nav-icon">
-                      <Icon size={20} solid={path === item.path} aria-hidden="true" />
-                      {item.path === '/' && unreadBadge}
-                      {item.path === '/' && statusDot}
-                    </span>
-                    <span className="nav-label">{item.label}</span>
-                  </a>
-                </Tooltip>
-              </li>
-            );
-          })}
-        </ul>
+      <nav
+        className="main-nav"
+        aria-label="Navegación principal"
+        id="sidebar-navigation"
+        onKeyDown={(event) => {
+          if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+          const links = Array.from(event.currentTarget.querySelectorAll('a'));
+          const index = links.indexOf(document.activeElement as HTMLAnchorElement);
+          const next =
+            event.key === 'Home'
+              ? 0
+              : event.key === 'End'
+                ? links.length - 1
+                : event.key === 'ArrowDown' || event.key === 'ArrowRight'
+                  ? (index + 1) % links.length
+                  : event.key === 'ArrowUp' || event.key === 'ArrowLeft'
+                    ? (index - 1 + links.length) % links.length
+                    : -1;
+          if (next < 0) return;
+          event.preventDefault();
+          links[next]?.focus();
+        }}
+      >
+        {grupos.map((group) => (
+          <div className="nav-group" key={group.label || 'principal'}>
+            {group.label && <p className="nav-group-label">{group.label}</p>}
+            <ul>
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const label = desktop ? shortcutLabel(item.key, mac) : undefined;
+                const active = navigationActive(path, item.path);
+                return (
+                  <li key={item.path}>
+                    <Tooltip
+                      content={labelFor(item.path, item.label)}
+                      shortcut={label}
+                      side="right"
+                      forceOpen={hints}
+                    >
+                      <a
+                        href={item.path}
+                        aria-label={labelFor(item.path, item.label)}
+                        aria-current={active ? 'page' : undefined}
+                        aria-keyshortcuts={
+                          desktop ? `${mac ? 'Meta' : 'Control'}+${item.key}` : undefined
+                        }
+                        className={`nav-link ${active ? 'nav-link-active' : ''}`}
+                        onClick={(event) => {
+                          if (
+                            event.metaKey ||
+                            event.ctrlKey ||
+                            event.shiftKey ||
+                            event.altKey ||
+                            event.button !== 0
+                          )
+                            return;
+                          event.preventDefault();
+                          onNavigate(item.path);
+                        }}
+                      >
+                        <span className="nav-icon">
+                          <Icon size={20} solid={active} aria-hidden="true" />
+                          {item.path === '/' && unreadBadge}
+                          {item.path === '/' && statusDot}
+                          {item.path === '/inbox' && inboxBadge}
+                        </span>
+                        <span className="nav-label">{item.label}</span>
+                      </a>
+                    </Tooltip>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
       </nav>
       <div className="mobile-top-bar">
         <a
@@ -325,15 +358,16 @@ export function Sidebar({
         >
           <div className="mobile-sheet-body" tabIndex={-1}>
             <nav className="mobile-sections" aria-label="Secciones">
-              {sidebarItems.map((item) => {
+              {secciones.map((item) => {
                 const Icon = item.icon;
+                const active = navigationActive(path, item.path);
                 return (
                   <a
                     key={item.path}
                     href={item.path}
-                    className="mobile-section"
-                    aria-label={item.path === '/' ? chatLabel : item.label}
-                    aria-current={path === item.path ? 'page' : undefined}
+                    className={`mobile-section ${active ? 'mobile-section-active' : ''}`}
+                    aria-label={labelFor(item.path, item.label)}
+                    aria-current={active ? 'page' : undefined}
                     onClick={(event) => {
                       if (
                         event.metaKey ||
@@ -349,10 +383,11 @@ export function Sidebar({
                     }}
                   >
                     <span className="nav-icon">
-                      <Icon size={20} solid={path === item.path} aria-hidden="true" />
+                      <Icon size={20} solid={active} aria-hidden="true" />
                     </span>
                     <span>{item.label}</span>
                     {item.path === '/' && unreadBadge}
+                    {item.path === '/inbox' && inboxBadge}
                   </a>
                 );
               })}

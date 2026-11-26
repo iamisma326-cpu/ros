@@ -194,6 +194,9 @@ func mimeSeguro(nombre string, datos []byte, declarado string) string {
 			tipo = base
 		}
 	}
+	if tipo == "application/ogg" {
+		tipo = "audio/ogg"
+	}
 	if tipo == "text/html" || tipo == "image/svg+xml" || tipo == "application/xhtml+xml" {
 		return "text/plain; charset=utf-8"
 	}

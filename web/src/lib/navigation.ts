@@ -1,14 +1,43 @@
-import { Blocks, CalendarClock, ChartColumn, Gauge, MessageCircle, Send, Sparkles } from '../components/icons';
+import {
+  Blocks,
+  CalendarClock,
+  ChartColumn,
+  Gauge,
+  MessageCircle,
+  MessageSquareText,
+  Send,
+  Sparkles,
+} from '../components/icons';
 
-export const sidebarItems = [
-  { path: '/', label: 'Chat', key: '1', icon: MessageCircle },
-  { path: '/tasks', label: 'Agenda', key: '2', icon: CalendarClock },
-  { path: '/apps', label: 'Apps', key: '3', icon: Blocks },
-  { path: '/channels', label: 'Canales', key: '4', icon: Send },
-  { path: '/usage', label: 'Uso', key: '5', icon: Gauge },
-  { path: '/ventas', label: 'Ventas', key: '6', icon: ChartColumn },
-  { path: '/skills', label: 'Habilidades', key: '7', icon: Sparkles },
+const chat = { path: '/', label: 'Chat', key: '1', icon: MessageCircle } as const;
+const inbox = { path: '/inbox', label: 'Bandeja', key: '2', icon: MessageSquareText } as const;
+const tasks = { path: '/tasks', label: 'Agenda', key: '3', icon: CalendarClock } as const;
+const channels = { path: '/channels', label: 'Canales', key: '4', icon: Send } as const;
+const apps = { path: '/apps', label: 'Apps', key: '5', icon: Blocks } as const;
+const skills = { path: '/skills', label: 'Habilidades', key: '6', icon: Sparkles } as const;
+const usage = { path: '/usage', label: 'Uso', key: '7', icon: Gauge } as const;
+const ventas = { path: '/ventas', label: 'Ventas', key: '8', icon: ChartColumn } as const;
+
+export const sidebarGroups = [
+  { label: 'Atender', items: [chat, inbox, tasks] },
+  { label: 'Configurar', items: [channels, apps, skills, usage] },
 ] as const;
+
+export const sidebarItems = [chat, inbox, tasks, channels, apps, skills, usage] as const;
+
+// Navegación anterior, solo para el rollback de CRM_SUITE. Mantiene Ventas
+// visible y conserva sus atajos mientras la bandeja nueva no esté publicada.
+export const sidebarGroupsClasicos = [{ label: '', items: [chat, tasks, apps, channels, usage, ventas, skills] }] as const;
+export const sidebarItemsClasicos = [chat, tasks, apps, channels, usage, ventas, skills] as const;
+export const sidebarItemsTodos = [chat, inbox, tasks, channels, apps, skills, usage, ventas] as const;
+
+export function esRutaDeNavegacion(path: string) {
+  return sidebarItemsTodos.some((item) => item.path === path);
+}
+
+export function navigationActive(path: string, itemPath: string) {
+  return path === itemPath || (itemPath !== '/' && path.startsWith(itemPath + '/'));
+}
 
 type NavigationGuard = (path: string, proceed: () => void) => boolean;
 let navigationGuard: NavigationGuard | null = null;
@@ -170,6 +199,7 @@ export function navigationShortcut(
     'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey' | 'key' | 'repeat' | 'isComposing'
   >,
   mac = /Mac|iPhone|iPad/.test(navigator.platform),
+  crmSuite = true,
 ) {
   if (
     !isPrimaryModifier(event, mac) ||
@@ -181,7 +211,7 @@ export function navigationShortcut(
     return null;
   const key = event.key.toLowerCase();
   if (key === 'b') return { type: 'sidebar' } as const;
-  const item = sidebarItems.find((entry) => entry.key === key);
+  const item = (crmSuite ? sidebarItems : sidebarItemsClasicos).find((entry) => entry.key === key);
   return item ? ({ type: 'navigate', path: item.path } as const) : null;
 }
 

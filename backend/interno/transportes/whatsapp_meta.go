@@ -268,15 +268,18 @@ func (w *WhatsAppMeta) EnviarArchivo(ctx context.Context, jid, nombre, mime stri
 	}
 
 	tipo := "document"
-	if strings.HasPrefix(mime, "image/") {
+	switch {
+	case strings.HasPrefix(mime, "image/"):
 		tipo = "image"
+	case strings.HasPrefix(mime, "audio/"):
+		tipo = "audio"
 	}
-	contenido := map[string]any{
-		"id":       subida.ID,
-		"filename": nombre,
-	}
-	if pie != "" {
-		contenido["caption"] = pie
+	contenido := map[string]any{"id": subida.ID}
+	if tipo != "audio" {
+		contenido["filename"] = nombre
+		if pie != "" {
+			contenido["caption"] = pie
+		}
 	}
 	mensaje := map[string]any{
 		"messaging_product": "whatsapp",

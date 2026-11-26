@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 
@@ -659,6 +660,7 @@ type entradaProgramacion struct {
 	TimeZone         *string `json:"timeZone"`
 	Enabled          *bool   `json:"enabled"`
 	ExpectedRevision *int64  `json:"expectedRevision"`
+	ChatJID          *string `json:"chatJid"`
 }
 
 func resolverTiempos(kind, cron, runAt, zona string, ahora time.Time) (tipo, cronLimpio string,
@@ -792,6 +794,16 @@ func (c *ControladorLateral) CrearProgramacion(w http.ResponseWriter, r *http.Re
 		escribirError(w, http.StatusBadRequest, "escribe qué debe hacer la programación")
 		return
 	}
+	if utf8.RuneCountInString(instruccion) > 4000 {
+		escribirError(w, http.StatusBadRequest, "el mensaje pasa de 4000 caracteres")
+		return
+	}
+
+	chatJID := textoDe(in.ChatJID)
+	if chatJID != "" && !servicios.EsChatDePersona(chatJID) {
+		escribirError(w, http.StatusBadRequest, "el mensaje programado solo se puede enviar a una persona")
+		return
+	}
 
 	zona := textoDe(in.TimeZone)
 	if zona == "" {
@@ -809,15 +821,26 @@ func (c *ControladorLateral) CrearProgramacion(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	hilo, err := c.Repo.AsegurarHiloWeb(r.Context(), c.dueno())
-	if err != nil {
-		escribirError(w, http.StatusInternalServerError, "no pude abrir el chat: "+err.Error())
-		return
+	var hilo modelos.Hilo
+	var err error
+	if chatJID != "" {
+		hilo, err = c.Repo.HiloDeChat(r.Context(), c.dueno(), chatJID)
+		if err != nil {
+			escribirError(w, http.StatusInternalServerError, "no pude abrir la conversación: "+err.Error())
+			return
+		}
+	} else {
+		hilo, err = c.Repo.AsegurarHiloWeb(r.Context(), c.dueno())
+		if err != nil {
+			escribirError(w, http.StatusInternalServerError, "no pude abrir el chat: "+err.Error())
+			return
+		}
 	}
 
 	id, err := c.Repo.CrearProgramacion(r.Context(), modelos.Programacion{
 		OwnerID:     c.dueno(),
 		HiloID:      hilo.ID,
+		ChatJID:     chatJID,
 		Nombre:      nombre,
 		Instruccion: instruccion,
 		Cron:        cron,

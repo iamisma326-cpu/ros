@@ -1,30 +1,45 @@
 package controladores
 
 import (
-	"net/url"
+	"strings"
 	"testing"
+
+	"ros/backend/interno/servicios"
 )
 
-func TestJIDDecodificado(t *testing.T) {
-	casos := map[string]string{
-		"243735216566499%40lid":        "243735216566499@lid",
-		"51934707514%40s.whatsapp.net": "51934707514@s.whatsapp.net",
-		"51934707514@s.whatsapp.net":   "51934707514@s.whatsapp.net",
+func TestElCsvEscapaTextoYMedia(t *testing.T) {
+	mensajes := []servicios.MensajeBandeja{
+		{
+			Momento: "2026-11-26T10:00:00Z", DesdeMi: true, Tipo: "texto",
+			Texto: "Hola, \"equipo\"\nsegunda línea", Estado: "leido",
+		},
+		{
+			Momento: "2026-11-26T10:01:00Z", Tipo: "audio",
+			Media: &servicios.MediaBandeja{Tipo: "audio", MIME: "audio/ogg", Nombre: "nota.ogg"},
+		},
+		{
+			Momento: "2026-11-26T10:02:00Z", Tipo: "texto", Texto: "=2+2",
+		},
 	}
 
-	for entrada, esperado := range casos {
-		obtenido, err := url.PathUnescape(entrada)
-		if err != nil {
-			t.Fatalf("%q dio error: %v", entrada, err)
-		}
-		if obtenido != esperado {
-			t.Errorf("%q -> %q, queria %q", entrada, obtenido, esperado)
-		}
+	datos, err := csvDeConversacion(mensajes)
+	if err != nil {
+		t.Fatal(err)
 	}
-}
-
-func TestJIDDobleDecodificadoNoRompe(t *testing.T) {
-	if _, err := url.PathUnescape("243735%2540lid"); err != nil {
-		t.Fatalf("no deberia fallar: %v", err)
+	texto := string(datos)
+	if !strings.HasPrefix(texto, "\xEF\xBB\xBF") {
+		t.Fatal("falta la marca UTF-8 para Excel")
+	}
+	if !strings.Contains(texto, `"Hola, ""equipo""`+"\n"+`segunda línea"`) {
+		t.Fatalf("el texto no salió escapado: %q", texto)
+	}
+	if !strings.Contains(texto, "saliente,texto") {
+		t.Fatalf("falta la dirección saliente: %q", texto)
+	}
+	if !strings.Contains(texto, "entrante,audio,,,,nota.ogg,audio/ogg,") {
+		t.Fatalf("falta la fila del audio: %q", texto)
+	}
+	if !strings.Contains(texto, "'=2+2") {
+		t.Fatalf("la fórmula no salió neutralizada: %q", texto)
 	}
 }

@@ -32,6 +32,7 @@
     "lottie-web": "5.13.0",
     "lucide-react": "^1.61.0",
     "mammoth": "1.13.0",
+    "opus-recorder": "^8.0.5",
     "pdfjs-dist": "6.4.299",
     "posthog-js": "1.438.5",
     "qrcode.react": "4.2.0",

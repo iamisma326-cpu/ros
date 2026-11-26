@@ -234,7 +234,8 @@ func main() {
 	}
 
 	mensajes := &controladores.ControladorMensajes{
-		WA: wa, Mensajes: repoMensajes, Difusor: difusor,
+		WA: wa, Mensajes: repoMensajes, Media: servMedia.Repo,
+		Contactos: servContactos, Difusor: difusor,
 	}
 	ingesta := &servicios.Ingesta{WA: wa, Mensajes: repoMensajes, Difusor: difusor,
 		Nombres: servNombres, Media: servMedia, Turnos: servTurnos,
@@ -306,11 +307,10 @@ func main() {
 		OwnerID:    conf.AgenteDueno,
 	}
 
-	bandeja := &controladores.ControladorBandeja{
-		Bandeja:  servicios.NuevoServicioBandeja(pool),
-		Mensajes: repoMensajes,
-		Nombres:  servNombres,
-	}
+	servBandeja := servicios.NuevoServicioBandeja(repositorios.NuevoRepoBandeja(pool))
+	servBandeja.Contactos = servContactos
+	servBandeja.OwnerID = conf.AgenteDueno
+	bandeja := &controladores.ControladorBandeja{Bandeja: servBandeja}
 
 	transcripcion := servicios.NuevaTranscripcion(
 		conf.GroqClave, conf.TranscripcionModelo, conf.TranscripcionIdioma)
@@ -346,6 +346,7 @@ func main() {
 			Confianza:           repositorios.NuevoRepoConfianza(pool),
 			ModoDev:             os.Getenv("ROS_MODO_DEV") == "true",
 			IntegracionesListas: appsCtl != nil,
+			CRMSuite:            conf.CRMSuite,
 			Transcripcion:       transcripcion,
 		},
 		Voz: &controladores.ControladorVoz{

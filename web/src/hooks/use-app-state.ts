@@ -173,6 +173,7 @@ export function useAppState(
     try {
       const data = JSON.parse(event.data) as {
         type: string;
+        jid?: string;
         threadId?: string;
         turnId?: string;
         text?: string;
@@ -189,6 +190,10 @@ export function useAppState(
       if (data.type === 'refresh') {
         pageDataCache.revalidateActive();
         void refresh();
+      }
+      if (data.type === 'mensaje') {
+        window.dispatchEvent(new CustomEvent('ros:mensaje', { detail: data }));
+        pageDataCache.revalidateActive();
       }
       if (
         data.type === 'delta' &&

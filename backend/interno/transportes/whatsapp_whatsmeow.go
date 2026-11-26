@@ -2,6 +2,7 @@ package transportes
 
 import (
 	"context"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -268,9 +269,13 @@ func (w *WhatsAppWhatsmeow) EnviarArchivo(ctx context.Context, chatJID, nombre, 
 	}
 
 	esImagen := strings.HasPrefix(mime, "image/")
+	esAudio := strings.HasPrefix(mime, "audio/")
 	clase := whatsmeow.MediaDocument
-	if esImagen {
+	switch {
+	case esImagen:
 		clase = whatsmeow.MediaImage
+	case esAudio:
+		clase = whatsmeow.MediaAudio
 	}
 
 	subido, err := w.cliente.Upload(ctx, datos, clase)
@@ -282,7 +287,8 @@ func (w *WhatsAppWhatsmeow) EnviarArchivo(ctx context.Context, chatJID, nombre, 
 		nombre = "archivo"
 	}
 	msg := &waE2E.Message{}
-	if esImagen {
+	switch {
+	case esImagen:
 		msg.ImageMessage = &waE2E.ImageMessage{
 			Caption:       proto.String(pie),
 			Mimetype:      proto.String(mime),
@@ -293,7 +299,19 @@ func (w *WhatsAppWhatsmeow) EnviarArchivo(ctx context.Context, chatJID, nombre, 
 			FileSHA256:    subido.FileSHA256,
 			FileLength:    proto.Uint64(uint64(len(datos))),
 		}
-	} else {
+	case esAudio:
+		msg.AudioMessage = &waE2E.AudioMessage{
+			Mimetype:      proto.String(mime),
+			URL:           proto.String(subido.URL),
+			DirectPath:    proto.String(subido.DirectPath),
+			MediaKey:      subido.MediaKey,
+			FileEncSHA256: subido.FileEncSHA256,
+			FileSHA256:    subido.FileSHA256,
+			FileLength:    proto.Uint64(uint64(len(datos))),
+			Seconds:       proto.Uint32(segundosDeOgg(datos)),
+			PTT:           proto.Bool(true),
+		}
+	default:
 		msg.DocumentMessage = &waE2E.DocumentMessage{
 			Title:         proto.String(nombre),
 			FileName:      proto.String(nombre),
@@ -313,6 +331,41 @@ func (w *WhatsAppWhatsmeow) EnviarArchivo(ctx context.Context, chatJID, nombre, 
 		return "", fmt.Errorf("SendMessage(archivo): %w", err)
 	}
 	return resp.ID, nil
+}
+
+// segundosDeOgg saca la duración del último granule de un Ogg/Opus. Si el
+// archivo no es Ogg devuelve 0 y WhatsApp lo reproduce igual.
+func segundosDeOgg(datos []byte) uint32 {
+	var muestras uint64
+	for i := 0; i+27 <= len(datos); {
+		if string(datos[i:i+4]) != "OggS" {
+			break
+		}
+		granule := binary.LittleEndian.Uint64(datos[i+6 : i+14])
+		if granule != ^uint64(0) && granule > muestras {
+			muestras = granule
+		}
+		segmentos := int(datos[i+26])
+		if i+27+segmentos > len(datos) {
+			break
+		}
+		cuerpo := 0
+		for j := 0; j < segmentos; j++ {
+			cuerpo += int(datos[i+27+j])
+		}
+		if i+27+segmentos+cuerpo > len(datos) {
+			break
+		}
+		i += 27 + segmentos + cuerpo
+	}
+	if muestras == 0 {
+		return 0
+	}
+	segundos := muestras / 48000
+	if segundos > uint64(^uint32(0)) {
+		return ^uint32(0)
+	}
+	return uint32(segundos)
 }
 
 func (w *WhatsAppWhatsmeow) Reaccionar(ctx context.Context, chatJID, msgID, emoji string) error {

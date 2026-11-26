@@ -511,20 +511,55 @@ input[type='range']:disabled {
   pointer-events: none;
 }
 .main-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: static;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  margin: 20px 0 12px;
+  padding: 0;
+  transform: none;
+}
+.main-nav::-webkit-scrollbar {
+  display: none;
+}
+.nav-group {
   display: grid;
-  gap: 4px;
-  position: absolute;
-  top: 50%;
-  inset-inline: 12px;
-  transform: translateY(-50%);
+  gap: 2px;
 }
 .main-nav ul {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
+  gap: 2px;
   list-style: none;
   padding: 0;
   margin: 0;
+}
+.nav-group-label {
+  margin: 0 0 4px;
+  padding: 0 22px;
+  color: var(--muted-foreground);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+.sidebar-collapsed .nav-group-label {
+  height: 1px;
+  margin: 6px 14px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--border);
+  color: transparent;
+  font-size: 0;
+}
+.sidebar-collapsed .main-nav {
+  margin-top: 20px;
 }
 .nav-link {
   position: relative;

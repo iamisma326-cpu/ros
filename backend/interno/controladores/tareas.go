@@ -59,6 +59,7 @@ func (c *ControladorTareas) Listar(w http.ResponseWriter, r *http.Request) {
 	}
 	abiertas := r.URL.Query().Get("abiertas") != "false"
 	negocio := strings.TrimSpace(r.URL.Query().Get("negocio"))
+	contacto := strings.TrimSpace(r.URL.Query().Get("contacto"))
 
 	var (
 		tareas []modelos.Tarea
@@ -66,6 +67,8 @@ func (c *ControladorTareas) Listar(w http.ResponseWriter, r *http.Request) {
 	)
 	if negocio != "" {
 		tareas, err = c.Tareas.DelNegocio(r.Context(), negocio, abiertas, 100)
+	} else if contacto != "" {
+		tareas, err = c.Tareas.DelContacto(r.Context(), contacto, abiertas, 100)
 	} else {
 		tareas, err = c.Tareas.Listar(r.Context(), abiertas, 100)
 	}
@@ -90,6 +93,7 @@ func (c *ControladorTareas) Crear(w http.ResponseWriter, r *http.Request) {
 		Vence       string `json:"vence"`
 		Recurrencia string `json:"recurrencia"`
 		Negocio     string `json:"negocio"`
+		ChatJID     string `json:"chatJid"`
 	}
 	if err := leerJSON(r, &entrada); err != nil {
 		escribirError(w, http.StatusBadRequest, "cuerpo invalido")
@@ -108,6 +112,7 @@ func (c *ControladorTareas) Crear(w http.ResponseWriter, r *http.Request) {
 		Vence:       vence,
 		Recurrencia: entrada.Recurrencia,
 		NegocioUUID: entrada.Negocio,
+		ChatJID:     entrada.ChatJID,
 	})
 	if err != nil {
 		responderErrorTareas(w, err)
@@ -230,6 +235,7 @@ func vistaTarea(t modelos.Tarea) map[string]any {
 		"cerrada":     t.Cerrada,
 		"creada":      t.Creada,
 		"negocioId":   t.NegocioID,
+		"chatJid":     t.ChatJID,
 		"recurrencia": t.Recurrencia,
 		"recordada":   t.Recordada,
 	}
@@ -242,6 +248,8 @@ func responderErrorTareas(w http.ResponseWriter, err error) {
 		escribirError(w, http.StatusBadRequest, "la tarea necesita un titulo")
 	case errors.Is(err, servicios.ErrRecurrenciaInvalida):
 		escribirError(w, http.StatusBadRequest, "la recurrencia tiene que ser ninguna, diaria, semanal o mensual")
+	case errors.Is(err, servicios.ErrTareaContacto):
+		escribirError(w, http.StatusBadRequest, "ese chat no es una conversacion de WhatsApp")
 	case errors.Is(err, servicios.ErrTareaNoExiste), errors.Is(err, repositorios.ErrEtapaNoExiste),
 		errors.Is(err, repositorios.ErrNegocioNoExiste):
 		escribirError(w, http.StatusNotFound, "esa tarea no existe")

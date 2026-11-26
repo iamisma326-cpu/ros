@@ -125,6 +125,10 @@ func (r *repoDeTareas) TareasDeNegocio(_ context.Context, _ string, _ int64, _ b
 	return r.tareas, nil
 }
 
+func (r *repoDeTareas) TareasDeContacto(_ context.Context, _, _ string, _ bool, _ int) ([]modelos.Tarea, error) {
+	return r.tareas, nil
+}
+
 func (r *repoDeTareas) TareasPorRecordar(_ context.Context, ahora time.Time, _ int) ([]modelos.Tarea, error) {
 	var salida []modelos.Tarea
 	for _, t := range r.tareas {

@@ -138,6 +138,8 @@ type Tarea struct {
 	Recordada *time.Time
 	// Recurrencia es 'ninguna', 'diaria', 'semanal' o 'mensual'.
 	Recurrencia string
+	// ChatJID ata la tarea a una conversacion de WhatsApp. Vacío = tarea suelta.
+	ChatJID string
 }
 
 // Las recurrencias que existen. Una sola lista, la misma que usa el check de la

@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft } from './components/icons';
 import { Chat } from './pages/chat';
+import { Inbox } from './pages/inbox';
 import { Usage } from './pages/usage';
 import { Skills } from './pages/skills';
 import { Contacto } from './pages/contacto';
@@ -14,6 +15,7 @@ import { Channels } from './pages/channels';
 import { Scheduled } from './pages/tasks';
 import { useAppState } from './hooks/use-app-state';
 import { useChatUnread } from './hooks/use-chat-unread';
+import { useInboxUnread } from './hooks/use-inbox-unread';
 import { useBrowserNotifications } from './hooks/use-browser-notifications';
 import { prefetchPageData } from './hooks/use-page-data';
 import { Button, Notice } from './components/ui';
@@ -30,7 +32,7 @@ import { DesktopUpdateToast } from './components/desktop-update-toast';
 import { SidebarToggle } from './components/sidebar-toggle';
 import { FeedbackDialog } from './components/feedback';
 import { createFeedbackCapture } from './lib/feedback-capture';
-import { navigate, replaceNavigation, sidebarItems, subscribeNavigation } from './lib/navigation';
+import { esRutaDeNavegacion, navigate, replaceNavigation, subscribeNavigation } from './lib/navigation';
 import { appPagePath } from './shared/app-links';
 import { readUiPreference, writeUiPreference } from './lib/ui-preferences';
 import type { AccountPreferences, AccountUpdate, SessionResponse } from './shared/account';
@@ -160,6 +162,7 @@ function Workspace({
   for (const hilo of threads.threads) titulosDeHilos.current.set(hilo.id, hilo.title);
   const unreadTotal = threads.threads.reduce((total, thread) => total + (thread.unread ?? 0), 0);
   const unread = useChatUnread(session.user!.id, state);
+  const inboxUnread = useInboxUnread();
   useBrowserNotifications(session.user!.id, state);
   useSavedDateFormat();
   useBrowserTimeZone();
@@ -242,7 +245,7 @@ function Workspace({
   }
   return (
     <div
-      className={`app-shell ${collapsed ? 'sidebar-collapsed' : ''} ${entering ? 'shell-entering' : ''} ${settingsPage(path) ? 'settings-open' : ''} ${path === '/' ? 'chat-open' : ''}`}
+      className={`app-shell ${collapsed ? 'sidebar-collapsed' : ''} ${entering ? 'shell-entering' : ''} ${settingsPage(path) ? 'settings-open' : ''} ${path === '/' ? 'chat-open' : ''} ${path.startsWith('/inbox') ? 'inbox-open' : ''}`}
     >
       <a href="#workspace" className="skip-link">
         Ir al contenido
@@ -252,6 +255,7 @@ function Workspace({
         <Sidebar
           path={path}
           unreadCount={unreadTotal || unread.count}
+          inboxUnread={inboxUnread}
           unreadPending={unread.pending}
           presence={
             !connected
@@ -267,6 +271,7 @@ function Workspace({
           onNavigate={navigate}
           account={account}
           actionsRef={setMobileActions}
+          crmSuite={session.capabilities.crmSuite !== false}
         />
       )}
       <div className="workspace-frame">
@@ -403,6 +408,14 @@ function Workspace({
                 </div>
               )}
             </div>
+            {session.capabilities.crmSuite !== false &&
+              (path === '/inbox' || path.startsWith('/inbox/')) && (
+              <Inbox
+                jid={
+                  path.startsWith('/inbox/') ? decodeURIComponent(path.slice('/inbox/'.length)) : undefined
+                }
+              />
+            )}
             {path === '/usage' && <Usage />}
             {path === '/apps' && <Apps configuration={state?.configuration} onAsk={askInChat} />}
             {path === '/channels' && <Channels />}
@@ -425,7 +438,8 @@ function Workspace({
               !path.startsWith('/contactos/') &&
               !path.startsWith('/ventas/') &&
               !path.startsWith('/negocios/') &&
-              !sidebarItems.some((item) => item.path === path) && (
+              !path.startsWith('/inbox') &&
+              !esRutaDeNavegacion(path) && (
                 <div className="empty-state">
                   <h1>Esta página no existe.</h1>
                   <Button variant="outline" onClick={() => navigate('/')}>
@@ -832,7 +846,7 @@ function AccountApp({
           ? '/'
           : (secure && (path !== '/browser' || session.capabilities.developer)) ||
               settingsPage(path) ||
-              sidebarItems.some((item) => item.path === path)
+              esRutaDeNavegacion(path)
             ? path
             : '/not-found',
     );
@@ -912,6 +926,14 @@ export function App({ sessionState }: { sessionState: ReturnType<typeof useSessi
     if (path === '/app' && !sessionState.loading && sessionState.session?.user)
       replaceNavigation('/');
   }, [path, sessionState.loading, sessionState.session?.user?.id]);
+  // Rollback de la suite: la bandeja nueva desaparece y se vuelve al chat.
+  useEffect(() => {
+    if (
+      sessionState.session?.capabilities.crmSuite === false &&
+      (path === '/inbox' || path.startsWith('/inbox/'))
+    )
+      replaceNavigation('/');
+  }, [path, sessionState.session?.capabilities.crmSuite]);
   useEffect(
     () =>
       onFeedbackRequested(() => {

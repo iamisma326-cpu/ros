@@ -71,6 +71,9 @@ importers:
       mammoth:
         specifier: 1.13.0
         version: 1.13.0
+      opus-recorder:
+        specifier: ^8.0.5
+        version: 8.0.5
       pdfjs-dist:
         specifier: 6.4.299
         version: 6.4.299
@@ -1457,6 +1460,9 @@ packages:
 
   option@0.2.4:
     resolution: {integrity: sha512-pkEqbDyl8ou5cpq+VsnQbe/WlEy5qS7xPzMS1U55OCG9KPvwFD46zDbxQIj3egJSFc3D+XhYOPUzz49zQAVy7A==}
+
+  opus-recorder@8.0.5:
+    resolution: {integrity: sha512-tBRXc9Btds7i3bVfA7d5rekAlyOcfsivt5vSIXHxRV1Oa+s6iXFW8omZ0Lm3ABWotVcEyKt96iIIUcgbV07YOw==}
 
   orderedmap@2.1.1:
     resolution: {integrity: sha512-TvAWxi0nDe1j/rtMcWcIj94+Ffe6n7zhow33h40SKxmsmozs6dz/e+EajymfoFcHd7sxNn8yHM8839uixMOV6g==}
@@ -3268,6 +3274,8 @@ snapshots:
       regex-recursion: 6.0.2
 
   option@0.2.4: {}
+
+  opus-recorder@8.0.5: {}
 
   orderedmap@2.1.1: {}
 

@@ -16,7 +16,8 @@ import (
 var ErrTareaNoExiste = errors.New("la tarea no existe")
 
 const columnasTarea = `id, owner_id, titulo, detalle, estado, origen,
-	vence, cerrada, creada, actualizada, negocio_id, recordada, recurrencia`
+	vence, cerrada, creada, actualizada, negocio_id, recordada, recurrencia,
+	coalesce(chat_jid, '') as chat_jid`
 
 func escanearTarea(fila interface {
 	Scan(dest ...any) error
@@ -24,7 +25,7 @@ func escanearTarea(fila interface {
 	var t modelos.Tarea
 	err := fila.Scan(&t.ID, &t.OwnerID, &t.Titulo, &t.Detalle, &t.Estado, &t.Origen,
 		&t.Vence, &t.Cerrada, &t.Creada, &t.Actualizada,
-		&t.NegocioID, &t.Recordada, &t.Recurrencia)
+		&t.NegocioID, &t.Recordada, &t.Recurrencia, &t.ChatJID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return modelos.Tarea{}, ErrTareaNoExiste
 	}
@@ -37,10 +38,10 @@ func (r *RepoAgente) CrearTarea(ctx context.Context, t modelos.Tarea) (modelos.T
 		recurrencia = modelos.RecurrenciaNinguna
 	}
 	fila := r.pool.QueryRow(ctx, `
-		insert into tareas (owner_id, titulo, detalle, estado, origen, vence, negocio_id, recurrencia)
-		values ($1, $2, $3, $4, $5, $6, $7, $8)
+		insert into tareas (owner_id, titulo, detalle, estado, origen, vence, negocio_id, recurrencia, chat_jid)
+		values ($1, $2, $3, $4, $5, $6, $7, $8, nullif($9, ''))
 		returning `+columnasTarea,
-		t.OwnerID, t.Titulo, t.Detalle, t.Estado, t.Origen, t.Vence, t.NegocioID, recurrencia)
+		t.OwnerID, t.Titulo, t.Detalle, t.Estado, t.Origen, t.Vence, t.NegocioID, recurrencia, t.ChatJID)
 	return escanearTarea(fila)
 }
 
@@ -64,6 +65,37 @@ func (r *RepoAgente) CambiarTarea(ctx context.Context, ownerID string, id int64,
 		returning `+columnasTarea,
 		ownerID, id, titulo, detalle, vence, recurrencia)
 	return escanearTarea(fila)
+}
+
+// TareasDeContacto son las tareas abiertas de una conversacion. El limite y el
+// orden son los mismos que en la ficha del negocio.
+func (r *RepoAgente) TareasDeContacto(ctx context.Context, ownerID, chatJID string,
+	soloAbiertas bool, limite int) ([]modelos.Tarea, error) {
+	if limite <= 0 || limite > 200 {
+		limite = 50
+	}
+	filas, err := r.pool.Query(ctx, `
+		select `+columnasTarea+`
+		from tareas
+		where owner_id = $1 and chat_jid = $2
+		  and (not $3 or estado in ('pendiente', 'en-curso'))
+		order by (estado in ('pendiente', 'en-curso')) desc, vence nulls last, id desc
+		limit $4`,
+		ownerID, chatJID, soloAbiertas, limite)
+	if err != nil {
+		return nil, err
+	}
+	defer filas.Close()
+
+	var salida []modelos.Tarea
+	for filas.Next() {
+		t, err := escanearTarea(filas)
+		if err != nil {
+			return nil, err
+		}
+		salida = append(salida, t)
+	}
+	return salida, filas.Err()
 }
 
 // TareasDeNegocio devuelve las tareas de un negocio, abiertas primero y luego

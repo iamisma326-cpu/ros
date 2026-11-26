@@ -15,6 +15,7 @@ export function subscribeAppEvents(
   let source: EventSource | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let delay = 1000;
+  let abierto = false;
   function current() {
     const session = sessionStore.getSnapshot();
     return (
@@ -36,6 +37,7 @@ export function subscribeAppEvents(
   function connect() {
     if (!current()) return;
     source?.close();
+    abierto = false;
     const events = new EventSource(`/api/events?account=${encodeURIComponent(owner)}`);
     source = events;
     const accepted = () => current() && source === events;
@@ -43,6 +45,7 @@ export function subscribeAppEvents(
       if (!accepted()) return;
       clearRetry();
       delay = 1000;
+      abierto = true;
       handlers.open();
     };
     events.onerror = () => {
@@ -52,7 +55,16 @@ export function subscribeAppEvents(
       if (events.readyState === EventSource.CLOSED) schedule();
     };
     events.onmessage = (event) => {
-      if (accepted()) handlers.message(event);
+      if (!accepted()) return;
+      // El primer mensaje prueba que el flujo vive aunque el proxy no haya
+      // reenviado las cabeceras: sin esto la interfaz queda en "reconectando".
+      if (!abierto) {
+        abierto = true;
+        clearRetry();
+        delay = 1000;
+        handlers.open();
+      }
+      handlers.message(event);
     };
   }
   function dispose() {

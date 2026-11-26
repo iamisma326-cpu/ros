@@ -1,5 +1,6 @@
 {
   "/": "Chat",
+  "/inbox": "Bandeja",
   "/tasks": "Scheduled",
   "/apps": "Apps",
   "/channels": "Channels",
