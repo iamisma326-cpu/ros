@@ -441,6 +441,16 @@ Hecho:
 - [x] Migración `0039_crm_empresas.sql` aplicada en `ros_demo`, `ros_test` y **producción**.
 - [x] La bandeja enlaza con la ficha 360 del contacto («Ficha» en el panel de contacto).
 - [x] Pruebas Go del repositorio y del servicio, `tsc` y `vite build` en verde.
+- [x] **Ficha 360 completa**: datos, empresa (y se cambia desde ahí), tareas, negocios,
+      conversación y actividad, con un botón para abrir el negocio desde la ficha y otro
+      para abrir la conversación en la bandeja. El backend responde la empresa del
+      contacto (`empresaId`).
+- [x] **Importación de CSV** (`/api/crm/importar/vista` y `/api/crm/importar`): vista
+      previa obligatoria antes de escribir, deduplicación por teléfono contra la base y
+      dentro del mismo archivo, cabeceras reconocidas por contenido y en cualquier
+      orden, coma o punto y coma, y reporte final línea por línea de lo importado y lo
+      saltado. Probado contra datos reales de producción: detecta el contacto que ya
+      existe sin escribir nada.
 - [x] **Las rutas viejas de «Ventas» ya no son la puerta de entrada**: `/ventas` lleva a
       `/crm/embudo`, `/ventas/reportes` a `/analitica`, `/ventas/campanias` a
       `/campanas` y `/ventas/secuencias` a `/secuencias`. Las páginas y las APIs viejas
@@ -449,12 +459,8 @@ Hecho:
 
 Pendiente:
 
-- [ ] Ficha 360 con los negocios y las tareas dentro; hoy la ficha existe y abre, pero
-      no muestra la empresa ni la lista de tareas.
-- [ ] Embudo en lista (hoy solo en tablero) y creación de negocio desde el contacto o
-      desde la conversación.
+- [ ] Embudo en lista (hoy solo en tablero) y creación de negocio desde la conversación.
 - [ ] Filtros de la Agenda por negocio y por vencimiento.
-- [ ] Importación CSV con vista previa, deduplicación por teléfono y reporte de errores.
 
 ### F3. Agentes
 
