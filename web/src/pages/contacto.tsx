@@ -25,6 +25,9 @@ export function Contacto({ jid }: { jid: string }) {
   const [tareas, setTareas] = useState<
     { id: number; titulo: string; estado: string; vence?: string }[]
   >([]);
+  // Las tareas solo existen para chats de persona: en un grupo el backend lo
+  // dice y mejor se cuenta, que si no parece que no hay ninguna.
+  const [tareasAviso, setTareasAviso] = useState('');
   const [guardandoEmpresa, setGuardandoEmpresa] = useState(false);
   const [embudos, setEmbudos] = useState<EmbudoVentas[]>([]);
   const [nuevoNegocio, setNuevoNegocio] = useState(false);
@@ -62,7 +65,12 @@ export function Contacto({ jid }: { jid: string }) {
         api<{ embudos: EmbudoVentas[] }>('/api/ventas/embudos'),
       ]);
       if (listaEmpresas.status === 'fulfilled') setEmpresas(listaEmpresas.value.empresas ?? []);
-      if (listaTareas.status === 'fulfilled') setTareas(listaTareas.value.tareas ?? []);
+      if (listaTareas.status === 'fulfilled') {
+        setTareas(listaTareas.value.tareas ?? []);
+        setTareasAviso('');
+      } else {
+        setTareasAviso(errorMessage(listaTareas.reason));
+      }
       if (listaEmbudos.status === 'fulfilled') setEmbudos(listaEmbudos.value.embudos ?? []);
     } catch (fallo) {
       setError(errorMessage(fallo));
@@ -268,7 +276,9 @@ export function Contacto({ jid }: { jid: string }) {
         <h2>
           <ListChecks size={16} aria-hidden="true" /> Tareas ({tareas.length})
         </h2>
-        {tareas.length === 0 ? (
+        {tareasAviso ? (
+          <p className="contacto-vacia">{tareasAviso}</p>
+        ) : tareas.length === 0 ? (
           <p className="contacto-vacia">No hay tareas de este contacto.</p>
         ) : (
           <ul className="contacto-negocios">
