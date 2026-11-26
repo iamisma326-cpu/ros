@@ -18,6 +18,9 @@ import (
 
 type ControladorBandeja struct {
 	Bandeja *servicios.ServicioBandeja
+	// Ventas abre negocios desde la conversación: el que está en la bandeja
+	// no tiene por qué saber de embudos.
+	Ventas *servicios.ServicioVentas
 }
 
 func (c *ControladorBandeja) Rutas(r chi.Router) {
@@ -34,6 +37,7 @@ func (c *ControladorBandeja) Rutas(r chi.Router) {
 	r.Post("/api/bandeja/{jid}/fijar", c.Fijar)
 	r.Post("/api/bandeja/{jid}/posponer", c.Posponer)
 	r.Post("/api/bandeja/{jid}/nota", c.AgregarNota)
+	r.Post("/api/bandeja/{jid}/negocio", c.CrearNegocio)
 	r.Delete("/api/bandeja/{jid}/notas/{id}", c.BorrarNota)
 	r.Post("/api/bandeja/{jid}/etiquetas", c.GuardarEtiquetas)
 	r.Get("/api/bandeja/{jid}/exportar", c.Exportar)
@@ -377,4 +381,33 @@ func responderErrorBandeja(w http.ResponseWriter, err error) {
 	default:
 		escribirError(w, http.StatusInternalServerError, err.Error())
 	}
+}
+
+
+// CrearNegocio abre un negocio para el contacto de esta conversacion. Quien
+// llama solo pone el titulo: el embudo y la etapa los pone el sistema.
+func (c *ControladorBandeja) CrearNegocio(w http.ResponseWriter, r *http.Request) {
+	if c.Ventas == nil {
+		escribirError(w, http.StatusNotImplemented, "sin servicio de ventas")
+		return
+	}
+	var entrada struct {
+		Titulo        string `json:"titulo"`
+		ValorCentavos *int64 `json:"valorCentavos"`
+	}
+	if err := leerJSON(r, &entrada); err != nil {
+		escribirError(w, http.StatusBadRequest, "cuerpo invalido")
+		return
+	}
+	negocio, err := c.Ventas.CrearDesdeConversacion(r.Context(), jidDe(r), entrada.Titulo, entrada.ValorCentavos)
+	if err != nil {
+		escribirError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	escribirJSON(w, http.StatusCreated, map[string]any{
+		"ok":       true,
+		"negocio":  negocio.Titulo,
+		"id":       negocio.ID,
+		"uuid":     negocio.UUID.String(),
+	})
 }

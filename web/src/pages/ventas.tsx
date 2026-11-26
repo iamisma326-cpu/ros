@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ChartColumn,
   Check,
+  LayoutGrid,
+  List,
   Megaphone,
   Plus,
   Send,
@@ -39,6 +41,10 @@ export function Ventas() {
   const [perder, setPerder] = useState<{ negocio: string; etapaId: number } | null>(null);
   const [ajustesAbiertos, setAjustesAbiertos] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  // El embudo se puede ver de dos formas: el tablero para mover tarjetas y la
+  // lista para leer y comparar de un vistazo.
+  const [vista, setVista] = useState<'tablero' | 'lista'>('tablero');
+  const [etapaFiltro, setEtapaFiltro] = useState('');
 
   const datos = tablero.data;
 
@@ -95,6 +101,24 @@ export function Ventas() {
           </p>
         </div>
         <div className="ventas-acciones">
+          <div className="ventas-vista" role="group" aria-label="Forma de ver el embudo">
+            <button
+              type="button"
+              className={`ventas-vista-boton ${vista === 'tablero' ? 'is-active' : ''}`}
+              aria-pressed={vista === 'tablero'}
+              onClick={() => setVista('tablero')}
+            >
+              <LayoutGrid size={16} aria-hidden="true" /> Tablero
+            </button>
+            <button
+              type="button"
+              className={`ventas-vista-boton ${vista === 'lista' ? 'is-active' : ''}`}
+              aria-pressed={vista === 'lista'}
+              onClick={() => setVista('lista')}
+            >
+              <List size={16} aria-hidden="true" /> Lista
+            </button>
+          </div>
           <Button onClick={() => setAjustesAbiertos(true)} variant="ghost">
             <Settings size={16} aria-hidden="true" /> Etapas
           </Button>
@@ -122,6 +146,73 @@ export function Ventas() {
         </Notice>
       )}
 
+      {vista === 'lista' && (
+        <section className="ventas-lista-zona">
+          <div className="ventas-lista-filtros">
+            <label className="ventas-lista-filtro">
+              <span className="sr-only">Filtrar por etapa</span>
+              <select
+                className="input"
+                value={etapaFiltro}
+                onChange={(evento) => setEtapaFiltro(evento.target.value)}
+              >
+                <option value="">Todas las etapas</option>
+                {datos.columnas.map((columna) => (
+                  <option key={columna.etapa.id} value={columna.etapa.id}>
+                    {columna.etapa.nombre}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <table className="ventas-lista">
+            <thead>
+              <tr>
+                <th scope="col">Negocio</th>
+                <th scope="col">Etapa</th>
+                <th scope="col">Cliente</th>
+                <th scope="col">Monto</th>
+                <th scope="col">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {datos.columnas
+                .flatMap((columna) =>
+                  columna.negocios.map((negocio) => ({ negocio, etapa: columna.etapa })),
+                )
+                .filter((fila) => !etapaFiltro || String(fila.etapa.id) === etapaFiltro)
+                .map((fila) => (
+                  <tr key={fila.negocio.id}>
+                    <td>
+                      <button
+                        type="button"
+                        className="ventas-lista-titulo"
+                        onClick={() => setDetalle(fila.negocio.id)}
+                      >
+                        {fila.negocio.titulo}
+                      </button>
+                    </td>
+                    <td>
+                      <span className="ventas-lista-etapa" data-tipo={fila.etapa.tipo}>
+                        {fila.etapa.nombre}
+                      </span>
+                    </td>
+                    <td className="ventas-lista-contacto">{fila.negocio.contactoJid}</td>
+                    <td className="ventas-lista-monto">
+                      {dinero(fila.negocio.valorCentavos, fila.negocio.moneda)}
+                    </td>
+                    <td className="ventas-lista-estado">{fila.negocio.estado}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+          {datos.columnas.every((columna) => !columna.negocios.length) && (
+            <p className="muted">No hay negocios en el embudo todavía.</p>
+          )}
+        </section>
+      )}
+
+      {vista === 'tablero' && (
       <div className="ventas-tablero" role="list" aria-label="Negocios por etapa">
         {datos.columnas.map((columna) => (
           <section
@@ -191,6 +282,7 @@ export function Ventas() {
           </section>
         ))}
       </div>
+      )}
 
       <NuevoNegocioDialog
         abierto={nuevoAbierto}

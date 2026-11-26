@@ -24,6 +24,9 @@ var (
 	ErrNegocioYaCerrado  = errors.New("el negocio ya esta cerrado asi")
 	ErrNotaVacia         = errors.New("la nota esta vacia")
 	ErrNoSeCreaPerdido   = errors.New("no se crea un negocio ya perdido: crealo y despues marcalo como perdido, con su motivo")
+	// ErrSinEtapaDeEntrada: el embudo no tiene ninguna etapa en la que un
+	// negocio nuevo pueda entrar.
+	ErrSinEtapaDeEntrada = errors.New("el embudo no tiene una etapa donde abrir el negocio")
 )
 
 type ServicioVentas struct {
@@ -179,6 +182,40 @@ func (s *ServicioVentas) Ficha(ctx context.Context, id uuid.UUID) (FichaNegocio,
 		Contacto:    contacto,
 		Actividades: actividades,
 	}, nil
+}
+
+// CrearDesdeConversacion abre un negocio para el contacto de una conversacion,
+// sin que quien llama tenga que saber de embudos ni de etapas: el negocio
+// entra en la primera etapa del embudo por defecto, que es donde empieza
+// cualquier venta.
+func (s *ServicioVentas) CrearDesdeConversacion(ctx context.Context, contactoJID, titulo string, valorCentavos *int64) (repositorios.Negocio, error) {
+	embudo, err := s.Repo.EmbudoPorDefecto(ctx, s.dueno())
+	if err != nil {
+		return repositorios.Negocio{}, err
+	}
+	etapaID := int64(0)
+	for _, e := range embudo.Etapas {
+		if e.Archivada {
+			continue
+		}
+		if e.Tipo == "ganado" || e.Tipo == "perdido" {
+			continue
+		}
+		etapaID = e.ID
+		break
+	}
+	if etapaID == 0 {
+		return repositorios.Negocio{}, ErrSinEtapaDeEntrada
+	}
+	return s.Crear(ctx, EntradaNegocio{
+		EmbudoID:      embudo.ID,
+		EtapaID:       etapaID,
+		ContactoJID:   contactoJID,
+		Titulo:        titulo,
+		ValorCentavos: valorCentavos,
+		Moneda:        embudo.Moneda,
+		Origen:        "bandeja",
+	})
 }
 
 func (s *ServicioVentas) Crear(ctx context.Context, entrada EntradaNegocio) (repositorios.Negocio, error) {

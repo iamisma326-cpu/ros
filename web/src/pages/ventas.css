@@ -360,3 +360,91 @@
 .ventas-enlace:hover {
   text-decoration-thickness: 2px;
 }
+
+/* El embudo en lista: para leer los negocios de un vistazo. */
+.ventas-vista {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.ventas-vista-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  cursor: pointer;
+}
+.ventas-vista-boton.is-active {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.ventas-lista-zona {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ventas-lista-filtros {
+  display: flex;
+  justify-content: flex-end;
+}
+.ventas-lista-filtro select {
+  min-width: 200px;
+  height: 34px;
+}
+.ventas-lista {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.ventas-lista th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.ventas-lista td {
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.ventas-lista-titulo {
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  padding: 0;
+}
+.ventas-lista-titulo:hover {
+  text-decoration: underline;
+}
+.ventas-lista-etapa {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 70%, transparent);
+  font-size: 12px;
+}
+.ventas-lista-etapa[data-tipo='ganado'] {
+  background: color-mix(in srgb, var(--success) 18%, transparent);
+}
+.ventas-lista-etapa[data-tipo='perdido'] {
+  background: color-mix(in srgb, var(--destructive) 16%, transparent);
+}
+.ventas-lista-monto {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ventas-lista-contacto {
+  color: var(--muted-foreground);
+}

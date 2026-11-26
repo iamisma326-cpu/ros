@@ -1548,3 +1548,15 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Abrir un negocio con el cliente de la conversación. */
+.inbox-negocio-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.inbox-negocio-acciones {
+  display: flex;
+  gap: 8px;
+}

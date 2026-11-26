@@ -310,7 +310,7 @@ func main() {
 	servBandeja := servicios.NuevoServicioBandeja(repositorios.NuevoRepoBandeja(pool))
 	servBandeja.Contactos = servContactos
 	servBandeja.OwnerID = conf.AgenteDueno
-	bandeja := &controladores.ControladorBandeja{Bandeja: servBandeja}
+	bandeja := &controladores.ControladorBandeja{Bandeja: servBandeja, Ventas: servVentas}
 
 	transcripcion := servicios.NuevaTranscripcion(
 		conf.GroqClave, conf.TranscripcionModelo, conf.TranscripcionIdioma)

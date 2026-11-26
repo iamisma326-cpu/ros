@@ -321,3 +321,60 @@ func TestElValorNuloNoEsCero(t *testing.T) {
 		t.Fatalf("los totales de PEN suman %d, esperaba 0", primera.Totales["PEN"])
 	}
 }
+
+// Abrir un negocio desde una conversacion: quien llama no sabe de embudos ni
+// de etapas, y el negocio tiene que salir en la primera etapa, abierto y con el
+// contacto pegado.
+func TestNegocioDesdeConversacionEntraEnLaPrimeraEtapa(t *testing.T) {
+	servicio, owner, limpiar := servicioDeVentasDePrueba(t)
+	defer limpiar()
+	ctx := context.Background()
+
+	if _, err := servicio.Sembrar(ctx); err != nil {
+		t.Fatalf("sembrar: %v", err)
+	}
+	contacto := "51999998877@s.whatsapp.net"
+
+	negocio, err := servicio.CrearDesdeConversacion(ctx, contacto, "Venta desde el chat", nil)
+	if err != nil {
+		t.Fatalf("no pude abrir el negocio: %v", err)
+	}
+	if negocio.ContactoJID != contacto {
+		t.Errorf("el negocio quedo con otro contacto: %q", negocio.ContactoJID)
+	}
+	if negocio.Titulo != "Venta desde el chat" {
+		t.Errorf("el titulo quedo %q", negocio.Titulo)
+	}
+	if negocio.Estado != "abierto" {
+		t.Errorf("el negocio quedo %q, deberia estar abierto", negocio.Estado)
+	}
+	if negocio.Origen != "bandeja" {
+		t.Errorf("el origen quedo %q", negocio.Origen)
+	}
+
+	tablero, err := servicio.Tablero(ctx, 0)
+	if err != nil {
+		t.Fatalf("tablero: %v", err)
+	}
+	primera := tablero.Columnas[0]
+	if primera.Etapa.Nombre == "" {
+		t.Fatal("el embudo no tiene columnas")
+	}
+	if negocio.EtapaID != primera.Etapa.ID {
+		t.Errorf("el negocio entro en la etapa %d y la primera es %d", negocio.EtapaID, primera.Etapa.ID)
+	}
+	if len(primera.Negocios) != 1 {
+		t.Errorf("la primera etapa tiene %d negocios, deberia tener 1", len(primera.Negocios))
+	}
+
+	// Sin titulo, el negocio se llama como el contacto: siempre hay algo que
+	// leer en el tablero.
+	sinTitulo, err := servicio.CrearDesdeConversacion(ctx, contacto, "  ", nil)
+	if err != nil {
+		t.Fatalf("no pude abrir el negocio sin titulo: %v", err)
+	}
+	if sinTitulo.Titulo == "" {
+		t.Error("el negocio sin titulo quedo sin nombre")
+	}
+	_ = owner
+}

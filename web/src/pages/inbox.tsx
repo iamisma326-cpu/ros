@@ -389,6 +389,10 @@ export function Inbox({ jid }: { jid?: string }) {
   const [whatsappEstado, setWhatsappEstado] = useState<string | null>(null);
   const [nota, setNota] = useState('');
   const [nuevaEtiqueta, setNuevaEtiqueta] = useState('');
+  // Abrir un negocio con el cliente que se está viendo en la conversación.
+  const [negocioAbierto, setNegocioAbierto] = useState(false);
+  const [negocioTitulo, setNegocioTitulo] = useState('');
+  const [negocioValor, setNegocioValor] = useState('');
   const [accion, setAccion] = useState('');
   const scroller = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
@@ -1114,6 +1118,33 @@ export function Inbox({ jid }: { jid?: string }) {
     }
     setNuevaEtiqueta('');
     await guardarEtiquetas([...detalle.conversacion.etiquetas, limpia]);
+  }
+
+  // Abre un negocio para el contacto de esta conversacion. El titulo se
+  // inventa el sistema si se deja en blanco: el nombre del contacto.
+  async function abrirNegocio() {
+    if (!jid) return;
+    setAccion('negocio');
+    setAviso('');
+    const valor = negocioValor.trim();
+    try {
+      await api(`/api/bandeja/${encodeURIComponent(jid)}/negocio`, {
+        method: 'POST',
+        body: JSON.stringify({
+          titulo: negocioTitulo.trim(),
+          valorCentavos: valor ? Math.round(Number(valor) * 100) : null,
+        }),
+      });
+      setNegocioTitulo('');
+      setNegocioValor('');
+      setNegocioAbierto(false);
+      setRecargaDetalle((valor) => valor + 1);
+      emitInboxChange();
+    } catch (fallo) {
+      setAviso(fallo instanceof Error ? fallo.message : 'No pude abrir el negocio.');
+    } finally {
+      setAccion('');
+    }
   }
 
   async function agregarNota() {
@@ -2096,6 +2127,54 @@ export function Inbox({ jid }: { jid?: string }) {
                 </ul>
               ) : (
                 <p className="inbox-context-muted">Aún no hay un negocio abierto.</p>
+              )}
+              {negocioAbierto ? (
+                <form
+                  className="inbox-negocio-form"
+                  onSubmit={(evento) => {
+                    evento.preventDefault();
+                    void abrirNegocio();
+                  }}
+                >
+                  <input
+                    className="input"
+                    placeholder="¿Qué se está vendiendo?"
+                    value={negocioTitulo}
+                    onChange={(evento) => setNegocioTitulo(evento.target.value)}
+                    aria-label="Título del negocio"
+                  />
+                  <input
+                    className="input"
+                    placeholder="Monto (opcional)"
+                    inputMode="decimal"
+                    value={negocioValor}
+                    onChange={(evento) => setNegocioValor(evento.target.value)}
+                    aria-label="Monto del negocio"
+                  />
+                  <div className="inbox-negocio-acciones">
+                    <Button type="submit" size="sm" disabled={accion === 'negocio'}>
+                      {accion === 'negocio' ? 'Abriendo…' : 'Abrir negocio'}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setNegocioAbierto(false)}
+                    >
+                      Cancelar
+                    </Button>
+                  </div>
+                </form>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setNegocioAbierto(true)}
+                >
+                  <Plus size={15} aria-hidden="true" />
+                  Abrir negocio
+                </Button>
               )}
             </section>
 
