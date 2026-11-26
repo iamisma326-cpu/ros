@@ -225,7 +225,7 @@ func (c *ControladorCRM) Importar(w http.ResponseWriter, r *http.Request) {
 
 // importador arma el importador con el repositorio de contactos.
 func (c *ControladorCRM) importador() (*servicios.ImportadorCSV, error) {
-	if c.Contactos == nil {
+	if c.RepoContactos == nil {
 		return nil, errors.New("no hay repositorio de contactos")
 	}
 	return &servicios.ImportadorCSV{Repo: c.RepoContactos}, nil
