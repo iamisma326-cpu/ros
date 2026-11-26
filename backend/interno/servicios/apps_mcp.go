@@ -21,6 +21,13 @@ const VersionMCP = "2025-06-18"
 
 var ErrMCP = errors.New("el servidor mcp no respondio bien")
 
+// ErrHerramienta dice que el servidor MCP respondió y que lo que falló fue
+// la llamada: arguments que no valen, una herramienta que no existe, un
+// permiso que falta. La conexión está viva, así que no se puede marcar como
+// rota: si se marcara, la interfazDiría que Notion está caído cuando lo que
+// pasa es que la petición estaba mal.
+var ErrHerramienta = errors.New("la herramienta no pudo hacer lo que se le pidió")
+
 type ClienteMCP struct {
 	HTTP                    *http.Client
 	Ahora                   func() time.Time
@@ -256,7 +263,7 @@ func (c *ClienteMCP) LlamarCon(ctx context.Context, endpoint, token, auth, nombr
 	}
 	texto := strings.Join(partes, "\n\n")
 	if salida.EsError {
-		return texto, fmt.Errorf("%w: la herramienta %q fallo: %s", ErrMCP, nombre, recortar(texto, 300))
+		return texto, fmt.Errorf("%w: %w: la herramienta %q fallo: %s", ErrMCP, ErrHerramienta, nombre, recortar(texto, 300))
 	}
 	if texto == "" {
 		return "la herramienta no devolvio texto", nil

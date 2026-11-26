@@ -2,6 +2,7 @@ package servicios
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -128,9 +129,15 @@ func (a *AdaptadorApps) LlamarApp(ctx context.Context, ownerID, slug, herramient
 					herramienta, argumentos)
 			}
 		}
-		_ = a.Almacen.MarcarError(ctx, conexion.ID, err.Error())
+		// Si el servidor respondió y lo que falló fue la llamada, la conexión
+		// sigue en pie: marcarla como rota daría una alarms falsa.
+		if !errors.Is(err, ErrHerramienta) {
+			_ = a.Almacen.MarcarError(ctx, conexion.ID, err.Error())
+		}
 		return "", fmt.Errorf("%s no pudo hacer %q: %s", app.Nombre, herramienta, recortar(err.Error(), 200))
 	}
+	// Una llamada que sí salió borra el error viejo: la conexión está sana.
+	_ = a.Almacen.MarcarError(ctx, conexion.ID, "")
 	return salida, nil
 }
 

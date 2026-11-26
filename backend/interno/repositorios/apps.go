@@ -351,8 +351,14 @@ func (r *RepoAgente) GuardarMetadataOAuth(ctx context.Context, endpoint string, 
 			autorizar = excluded.autorizar,
 			token = excluded.token,
 			scopes = excluded.scopes,
-			cliente_id = excluded.cliente_id,
-			cliente_secreto = excluded.cliente_secreto,
+			cliente_id = case
+				when excluded.cliente_id = '' then app_oauth_meta.cliente_id
+				else excluded.cliente_id
+			end,
+			cliente_secreto = case
+				when excluded.cliente_id = '' then app_oauth_meta.cliente_secreto
+				else excluded.cliente_secreto
+			end,
 			actualizado_en = now()`,
 		endpoint, m.AuthorizationEndpoint, m.TokenEndpoint, m.ScopesSupported,
 		m.ClientID, m.ClientSecret)

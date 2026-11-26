@@ -279,6 +279,24 @@ func (s *ServicioApps) metadataDe(ctx context.Context, app App) (modelos.Metadat
 		mcp = &ClienteMCP{PermitirEndpointPrivado: s.PermitirEndpointPrivado}
 	}
 
+	// Lo que ya está guardado manda. El cliente que se registró ante el
+	// servidor MCP es el dueño de los tokens ya emitidos: si se registra uno
+	// nuevo, el refresh_token deja de valer en esa casa ("client id mismatch")
+	// y la conexión se queda muerta sin aviso. Por eso, si hay un cliente
+	// guardado, no se vuelve a registrar: solo se refrescan los endpoints.
+	guardada, errGuardada := s.Almacen.MetadataOAuthDe(ctx, app.Endpoint)
+	if errGuardada == nil && guardada.ClientID != "" {
+		meta, err := mcp.DescubrirOAuth(ctx, app.Endpoint)
+		if err != nil {
+			return guardada, nil
+		}
+		meta.ClientID, meta.ClientSecret = guardada.ClientID, guardada.ClientSecret
+		if errGuardar := s.Almacen.GuardarMetadataOAuth(ctx, app.Endpoint, meta); errGuardar != nil {
+			AvisarEndpointRechazado(app.Endpoint, errGuardar)
+		}
+		return meta, nil
+	}
+
 	meta, err := mcp.DescubrirOAuth(ctx, app.Endpoint)
 	if err == nil {
 		// Si el servidor lo permite, Rous se registra como cliente y deja el
@@ -297,12 +315,11 @@ func (s *ServicioApps) metadataDe(ctx context.Context, app App) (modelos.Metadat
 		return meta, nil
 	}
 
-	guardada, errGuardada := s.Almacen.MetadataOAuthDe(ctx, app.Endpoint)
-	if errGuardada != nil {
-		return modelos.MetadataOAuth{}, fmt.Errorf(
-			"no pude descubrir los endpoints oauth de %s: %w", app.Nombre, err)
+	if errGuardada == nil {
+		return guardada, nil
 	}
-	return guardada, nil
+	return modelos.MetadataOAuth{}, fmt.Errorf(
+		"no pude descubrir los endpoints oauth de %s: %w", app.Nombre, err)
 }
 
 func (s *ServicioApps) urlDirecta(app App, creds *Credenciales, state, verificador string) string {
@@ -539,11 +556,9 @@ func (s *ServicioApps) renovar(ctx context.Context, app App, conexion modelos.Co
 		return Tokens{}, errors.New("el proveedor no dio refresh_token: hay que reconectar")
 	}
 
-	creds := s.credencialesDeApp(ctx, app)
-	if creds == nil {
-		return Tokens{}, fmt.Errorf("%w: %s", ErrAppSinConfigurar, app.Slug)
-	}
-
+	// El servidor MCP se consulta primero: es lo que registra el cliente si
+	// todavía no hay uno y lo que dice dónde está el endpoint de tokens. Sin
+	// esto, una app que se conectó con cliente dinámico no renueva nunca.
 	autorizar, tokenURL := app.Autorizar, app.Token
 	if app.Transporte == TransporteMCP && autorizar == "" {
 		meta, err := s.metadataDe(ctx, app)
@@ -553,6 +568,11 @@ func (s *ServicioApps) renovar(ctx context.Context, app App, conexion modelos.Co
 		autorizar, tokenURL = meta.AuthorizationEndpoint, meta.TokenEndpoint
 	}
 	_ = autorizar
+
+	creds := s.credencialesDeApp(ctx, app)
+	if creds == nil {
+		return Tokens{}, fmt.Errorf("%w: %s", ErrAppSinConfigurar, app.Slug)
+	}
 
 	if !s.PermitirEndpointPrivado {
 		if _, err := URLPublicaValida(ctx, tokenURL); err != nil {
