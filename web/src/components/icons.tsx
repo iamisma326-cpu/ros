@@ -8,6 +8,7 @@ import {
   FileVideo as LucideFileVideo,
   Gamepad2 as LucideGamepad2,
   Hand as LucideHand,
+  ImageOff as LucideImageOff,
   Heart as LucideHeart,
   Highlighter as LucideHighlighter,
   KeyRound as LucideKeyRound,
@@ -181,6 +182,7 @@ export const X = n8n('x');
 export const Zap = n8n('lightning');
 
 export const CreditCard = lucide(LucideCreditCard);
+export const ImageOff = lucide(LucideImageOff);
 export const Megaphone = lucide(LucideMegaphone);
 export const FileAudio = lucide(LucideFileAudio);
 export const FileImage = lucide(LucideFileImage);

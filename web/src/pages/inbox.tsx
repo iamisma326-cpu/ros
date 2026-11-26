@@ -13,6 +13,7 @@ import {
   Ellipsis,
   Filter,
   Flag,
+  ImageOff,
   MessageSquareText,
   Mic,
   Paperclip,
@@ -283,6 +284,21 @@ function etiquetaEstado(estado: Estado) {
   return 'Abierta';
 }
 
+// En los datos reales hay conversaciones cuyo nombre es el identificador
+// crudo («5191…@s.whatsapp.net»). Eso no le dice nada a nadie: se muestra el
+// número, que al menos se puede leer y buscar.
+function nombreBonito(nombre: string, numero?: string): string {
+  const limpio = (nombre || '').trim();
+  if (limpio && !limpio.includes('@')) return limpio;
+  const digitos = (numero || limpio).replace(/\D/g, '');
+  if (!digitos) return limpio || 'Conversación sin nombre';
+  if (digitos.length === 11 && digitos.startsWith('51')) {
+    return `+${digitos.slice(0, 2)} ${digitos.slice(2)}`;
+  }
+  if (digitos.length >= 8) return `+${digitos}`;
+  return limpio || 'Conversación sin nombre';
+}
+
 function esImagen(media?: Media) {
   return Boolean(media && (media.tipo === 'imagen' || media.mime.startsWith('image/')));
 }
@@ -365,6 +381,12 @@ export function Inbox({ jid }: { jid?: string }) {
   }, []);
   const [contextoAbierto, setContextoAbierto] = useState(false);
   const [modoNota, setModoNota] = useState(false);
+  // Los adjuntos que no se pudieron bajar: se muestran como una tarjeta con
+  // explicación, no como una imagen rota.
+  const [adjuntosFallidos, setAdjuntosFallidos] = useState<Record<string, string>>({});
+  // Estado del canal de WhatsApp: si no está conectado se avisa arriba, porque
+  // si no la bandeja parece simplesmente muerta.
+  const [whatsappEstado, setWhatsappEstado] = useState<string | null>(null);
   const [nota, setNota] = useState('');
   const [nuevaEtiqueta, setNuevaEtiqueta] = useState('');
   const [accion, setAccion] = useState('');
@@ -379,6 +401,21 @@ export function Inbox({ jid }: { jid?: string }) {
     const timer = window.setTimeout(() => setBusquedaAplicada(busqueda.trim()), 250);
     return () => window.clearTimeout(timer);
   }, [busqueda]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api<{ channels?: { provider: string; connectionState?: string }[] }>('/api/channel-settings', {
+      signal: controller.signal,
+    })
+      .then((datos) => {
+        const canal = datos.channels?.find((item) => item.provider === 'whatsapp');
+        setWhatsappEstado(canal?.connectionState ?? null);
+      })
+      .catch(() => {
+        /* si no se puede saber, no se molesta al usuario con un aviso */
+      });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1140,6 +1177,22 @@ export function Inbox({ jid }: { jid?: string }) {
           </span>
         </header>
 
+        {whatsappEstado && whatsappEstado !== 'connected' && (
+          <div className="inbox-aviso-canal">
+            <Notice kind="info">
+              WhatsApp no está conectado: se puede leer el historial, pero no
+              mandar mensajes ni bajar adjuntos.{' '}
+              <button
+                type="button"
+                className="inbox-aviso-enlace"
+                onClick={() => navigate('/channels')}
+              >
+                Conectar WhatsApp
+              </button>
+            </Notice>
+          </div>
+        )}
+
         <div className="inbox-tabs" role="group" aria-label="Filtrar por estado">
           {estados.map((item) => (
             <button
@@ -1285,7 +1338,7 @@ export function Inbox({ jid }: { jid?: string }) {
                         </span>
                         <span className="inbox-row-body">
                           <span className="inbox-row-top">
-                            <strong>{fila.nombre}</strong>
+                            <strong>{nombreBonito(fila.nombre, fila.numero)}</strong>
                             <time dateTime={fila.ultimoMomento}>{fechaCorta(fila.ultimoMomento)}</time>
                           </span>
                           <span className="inbox-row-preview">
@@ -1378,10 +1431,13 @@ export function Inbox({ jid }: { jid?: string }) {
                 <ArrowLeft size={18} aria-hidden="true" />
               </button>
               <span className="inbox-avatar is-small" aria-hidden="true">
-                {iniciales(detalle.conversacion.nombre, detalle.conversacion.numero)}
+                {iniciales(
+                    nombreBonito(detalle.conversacion.nombre, detalle.conversacion.numero),
+                    detalle.conversacion.numero,
+                  )}
               </span>
               <div className="inbox-thread-title">
-                <h2>{detalle.conversacion.nombre}</h2>
+                <h2>{nombreBonito(detalle.conversacion.nombre, detalle.conversacion.numero)}</h2>
                 <p>
                   {numeroVisible({
                     numero: detalle.conversacion.numero,
@@ -1585,7 +1641,10 @@ export function Inbox({ jid }: { jid?: string }) {
                     >
                       {!mensaje.desdeMi && (
                         <span className="inbox-avatar is-tiny" aria-hidden="true">
-                          {iniciales(detalle.conversacion.nombre, detalle.conversacion.numero)}
+                          {iniciales(
+                    nombreBonito(detalle.conversacion.nombre, detalle.conversacion.numero),
+                    detalle.conversacion.numero,
+                  )}
                         </span>
                       )}
                       <div className="inbox-bubble">
@@ -1599,7 +1658,29 @@ export function Inbox({ jid }: { jid?: string }) {
                             target="_blank"
                             rel="noreferrer"
                           >
-                            <img src={urlMedia} alt={mensaje.media.nombre || 'Imagen adjunta'} />
+                            {adjuntosFallidos[mensaje.msgId] ? (
+                              <span className="inbox-media-fallido">
+                                <ImageOff size={18} aria-hidden="true" />
+                                <span>
+                                  <strong>
+                                    {mensaje.media.nombre || 'Imagen adjunta'}
+                                  </strong>
+                                  <small>{adjuntosFallidos[mensaje.msgId]}</small>
+                                </span>
+                              </span>
+                            ) : (
+                              <img
+                                src={urlMedia}
+                                alt={mensaje.media.nombre || 'Imagen adjunta'}
+                                onError={() =>
+                                  setAdjuntosFallidos((valor) => ({
+                                    ...valor,
+                                    [mensaje.msgId]:
+                                      'No se pudo descargar. Se necesita WhatsApp vinculado.',
+                                  }))
+                                }
+                              />
+                            )}
                           </a>
                         )}
                         {mensaje.media && esAudio(mensaje.media) && (

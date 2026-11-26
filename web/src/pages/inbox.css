@@ -1531,3 +1531,20 @@
   color: var(--muted-foreground);
   font-size: 10px;
 }
+
+/* El aviso de WhatsApp desconectado, arriba de la lista. */
+.inbox-aviso-canal {
+  margin: 0 14px 10px;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.inbox-aviso-enlace {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
