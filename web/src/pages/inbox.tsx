@@ -364,6 +364,7 @@ export function Inbox({ jid }: { jid?: string }) {
     };
   }, []);
   const [contextoAbierto, setContextoAbierto] = useState(false);
+  const [modoNota, setModoNota] = useState(false);
   const [nota, setNota] = useState('');
   const [nuevaEtiqueta, setNuevaEtiqueta] = useState('');
   const [accion, setAccion] = useState('');
@@ -637,6 +638,27 @@ export function Inbox({ jid }: { jid?: string }) {
       window.setTimeout(() => composer.current?.focus(), 0);
     } catch (fallo) {
       setAviso(fallo instanceof Error ? fallo.message : 'No pude enviar el mensaje.');
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  async function guardarNota() {
+    const cuerpo = texto.trim();
+    if (!jid || !cuerpo || enviando) return;
+    setEnviando(true);
+    setAviso('');
+    try {
+      await api(`/api/bandeja/${encodeURIComponent(jid)}/nota`, {
+        method: 'POST',
+        body: JSON.stringify({ texto: cuerpo }),
+      });
+      setTexto('');
+      setRecargaDetalle((valor) => valor + 1);
+      emitInboxChange();
+      window.setTimeout(() => composer.current?.focus(), 0);
+    } catch (fallo) {
+      setAviso(fallo instanceof Error ? fallo.message : 'No pude guardar la nota.');
     } finally {
       setEnviando(false);
     }
@@ -1651,18 +1673,23 @@ export function Inbox({ jid }: { jid?: string }) {
                   rows={1}
                   value={texto}
                   aria-label={`Escribir a ${detalle.conversacion.nombre}`}
-                  placeholder={`Escribe a ${detalle.conversacion.nombre}…`}
-                  onChange={(event) => setTexto(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (
-                      event.key === 'Enter' &&
-                      !event.shiftKey &&
-                      !event.nativeEvent.isComposing
-                    ) {
-                      event.preventDefault();
-                      void enviar();
-                    }
-                  }}
+                      onChange={(event) => setTexto(event.target.value)}
+                  placeholder={
+                modoNota
+                  ? 'Escribe una nota interna…'
+                  : `Escribe a ${detalle.conversacion.nombre || 'este contacto'}…`
+              }
+              onKeyDown={(event) => {
+                if (
+                  event.key === 'Enter' &&
+                  !event.shiftKey &&
+                  !event.nativeEvent.isComposing
+                ) {
+                  event.preventDefault();
+                  if (modoNota) void guardarNota();
+                  else void enviar();
+                }
+              }}
                 />
                 {adjunto && (
                   <div className="inbox-adjunto">
@@ -1806,7 +1833,7 @@ export function Inbox({ jid }: { jid?: string }) {
                           <span>Programar</span>
                         </button>
                         <span className="inbox-composer-hint">
-                          Enter envía · Shift + Enter salta de línea
+                          {modoNota ? 'Enter guarda la nota' : 'Enter envía · Shift + Enter salta de línea'}
                         </span>
                       </>
                     )}
@@ -1814,17 +1841,37 @@ export function Inbox({ jid }: { jid?: string }) {
                   <Button
                     type="button"
                     size="sm"
-                    onClick={() => void enviar()}
-                    disabled={(!texto.trim() && !adjunto) || enviando || grabando || preparandoAudio}
+                    variant={modoNota ? 'outline' : 'ghost'}
+                    aria-pressed={modoNota}
+                    onClick={() => setModoNota((valor) => !valor)}
+                    disabled={enviando || grabando || preparandoAudio}
+                  >
+                    <FileText size={15} aria-hidden="true" />
+                    Nota
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => void (modoNota ? guardarNota() : enviar())}
+                    disabled={
+                      (modoNota ? !texto.trim() : !texto.trim() && !adjunto) ||
+                      enviando ||
+                      grabando ||
+                      preparandoAudio
+                    }
                   >
                     <Send size={15} aria-hidden="true" />
                     {enviando
-                      ? 'Enviando…'
-                      : adjunto
-                        ? adjunto.type.startsWith('audio/')
-                          ? 'Enviar audio'
-                          : 'Enviar archivo'
-                        : 'Enviar'}
+                      ? modoNota
+                        ? 'Guardando…'
+                        : 'Enviando…'
+                      : modoNota
+                        ? 'Guardar nota'
+                        : adjunto
+                          ? adjunto.type.startsWith('audio/')
+                            ? 'Enviar audio'
+                            : 'Enviar archivo'
+                          : 'Enviar'}
                   </Button>
                 </div>
               </footer>
@@ -1873,11 +1920,20 @@ export function Inbox({ jid }: { jid?: string }) {
             <div className="inbox-context-actions">
               <Button variant="outline" size="sm" onClick={() => void alternarFijada()}>
                 <Flag size={14} aria-hidden="true" />
-                {detalle.conversacion.fijada ? 'Soltar' : 'Fijar'}
+                {detalle.conversacion.fijada ? 'Desfijar' : 'Fijar'}
               </Button>
-              <Button variant="outline" size="sm" onClick={() => void alternarPausa()}>
+              <Button
+                variant="outline"
+                size="sm"
+                aria-label={
+                  detalle.conversacion.pausado
+                    ? 'Devolver la conversación a la IA'
+                    : 'Tomar la conversación: la IA deja de contestar'
+                }
+                onClick={() => void alternarPausa()}
+              >
                 <Clock size={14} aria-hidden="true" />
-                {detalle.conversacion.pausado ? 'Reanudar IA' : 'Pausar IA'}
+                {detalle.conversacion.pausado ? 'Soltar a la IA' : 'Tomar'}
               </Button>
               <Button
                 variant="outline"
@@ -1959,6 +2015,28 @@ export function Inbox({ jid }: { jid?: string }) {
                 </ul>
               ) : (
                 <p className="inbox-context-muted">Aún no hay un negocio abierto.</p>
+              )}
+            </section>
+
+            <section className="inbox-context-section">
+              <h3>Actividad reciente</h3>
+              {detalle.mensajes.length ? (
+                <ul className="inbox-actividad">
+                  {detalle.mensajes.slice(-5).map((mensaje) => (
+                    <li key={mensaje.id}>
+                      <span className={mensaje.desdeMi ? 'es-mio' : 'es-otro'}>
+                        {mensaje.desdeMi ? 'Tú' : (detalle.contacto.nombre || 'Ellos')}
+                      </span>
+                      <p>
+                        {mensaje.texto ||
+                          (mensaje.tipo === 'audio' ? 'Nota de voz' : `Mensaje de ${mensaje.tipo}`)}
+                      </p>
+                      <time dateTime={mensaje.momento}>{fechaHora(mensaje.momento)}</time>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="inbox-context-muted">Todavía no hay mensajes.</p>
               )}
             </section>
 

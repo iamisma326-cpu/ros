@@ -19,8 +19,8 @@ const apps = { path: '/apps', label: 'Apps', key: '5', icon: Blocks } as const;
 const skills = { path: '/skills', label: 'Habilidades', key: '6', icon: Sparkles } as const;
 const usage = { path: '/usage', label: 'Uso', key: '7', icon: Gauge } as const;
 const crm = { path: '/crm', label: 'CRM', key: '8', icon: Briefcase } as const;
-const campanas = { path: '/ventas/campanias', label: 'Campañas', key: '9', icon: Megaphone } as const;
-const analitica = { path: '/ventas/reportes', label: 'Analítica', key: '0', icon: ChartColumn } as const;
+const campanas = { path: '/campanas', label: 'Campañas', key: '9', icon: Megaphone } as const;
+const analitica = { path: '/analitica', label: 'Analítica', key: '0', icon: ChartColumn } as const;
 const ventas = { path: '/ventas', label: 'Ventas', key: '8', icon: ChartColumn } as const;
 
 export const sidebarGroups = [
@@ -67,10 +67,9 @@ const rutasSecundarias = [
   '/crm/contactos',
   '/crm/empresas',
   '/crm/embudo',
-  '/ventas',
-  '/ventas/reportes',
-  '/ventas/secuencias',
-  '/ventas/campanias',
+  '/analitica',
+  '/campanas',
+  '/secuencias',
 ];
 
 export function esRutaDeNavegacion(path: string) {
