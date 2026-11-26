@@ -18,10 +18,19 @@ type AvisosTope interface {
 	MarcarAvisoTope(ctx context.Context, clave, zona string) error
 }
 
+// ResolutorDeAgentes resuelve qué agente atiende una conversación. Lo
+// cumple el servicio de agentes; nil = el agente del entorno, como antes.
+type ResolutorDeAgentes interface {
+	PerfilDeConversacion(ctx context.Context, chatJID string) (*PerfilAgente, error)
+}
+
 type ServicioTurnos struct {
 	Repo  *repositorios.RepoAgente
 	WA    canal.Transporte
 	Armar func() *Agente
+	// Agentes resuelve el agente de cada conversación. Si es nil, todos los
+	// chats usan el agente del entorno.
+	Agentes ResolutorDeAgentes
 
 	OwnerID              string
 	GastoMaximoDiarioUSD float64
@@ -160,6 +169,26 @@ func (s *ServicioTurnos) zona() string {
 	return "America/Lima"
 }
 
+// anotarAgente deja en el turno que agente y que version lo atendieron.
+// Sin esto no hay forma de atribuir el gasto ni de comparar versiones.
+func (s *ServicioTurnos) anotarAgente(ctx context.Context, turnoID int64, perfil *PerfilAgente) {
+	if s.Agentes == nil || perfil == nil {
+		return
+	}
+	anotador, ok := s.Agentes.(AnotadorDeTurno)
+	if !ok {
+		return
+	}
+	if err := anotador.AnotarAgenteEnTurno(ctx, turnoID, perfil.AgenteID, perfil.Version.ID, perfil.Version.Numero); err != nil {
+		slog.Error("no pude anotar el agente en el turno", "error", err)
+	}
+}
+
+// AnotadorDeTurno es el que sabe escribir en el turno que agente lo atendio.
+type AnotadorDeTurno interface {
+	AnotarAgenteEnTurno(ctx context.Context, turnoID, agenteID, versionID int64, versionNumero int) error
+}
+
 func (s *ServicioTurnos) avisarTope(ctx context.Context, gastado float64) {
 	if s.Aviso == nil {
 		return
@@ -268,6 +297,26 @@ func (s *ServicioTurnos) ejecutar(ctx context.Context, t modelos.Turno) {
 		t.Error = "no pude resolver el chat del hilo"
 		_ = s.Repo.Terminar(ctx, t)
 		return
+	}
+
+	// El agente de esta conversacion: su prompt, su modelo, sus
+	// herramientas y su tope de gasto.
+	if s.Agentes != nil {
+		perfil, err := s.Agentes.PerfilDeConversacion(ctx, chatJID)
+		if err != nil {
+			slog.Error("no pude resolver el agente de la conversacion", "error", err)
+		} else if perfil != nil {
+			if perfil.Detenido {
+				// El agente esta pausado o archivado: no contesta.
+				t.Estado = modelos.TurnoHecho
+				t.Error = "el agente de esta conversacion esta pausado"
+				_ = s.Repo.Terminar(ctx, t)
+				slog.Info("turno sin responder: agente pausado", "agente", perfil.Nombre)
+				return
+			}
+			agente = agente.ConPerfil(perfil)
+			s.anotarAgente(ctx, t.ID, perfil)
+		}
 	}
 
 	canalTurno := t.Canal

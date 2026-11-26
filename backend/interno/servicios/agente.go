@@ -186,6 +186,102 @@ type Agente struct {
 	Zona           string
 	LimiteVueltas  int
 	GastoMaximoUSD float64
+	// Perfil es la configuración viva del agente que atiende esta
+	// conversación: su prompt, su modelo, sus herramientas y su tope de
+	// gasto. Nil = el agente del entorno, como siempre.
+	Perfil *PerfilAgente
+	// HerramientasProhibidas se quedan fuera aunque el perfil las pida. Lo
+	// usa el panel de prueba: ahí no se manda nada por WhatsApp.
+	HerramientasProhibidas []string
+	// ColectorEventos recibe los eventos del turno en vez de guardarlos.
+	// El panel de prueba los usa para taught la traza sin ensuciar la base.
+	ColectorEventos func(modelos.EventoTurno)
+}
+
+// ejecutorFiltrado deja pasar solo las herramientas que el agente tiene
+// permitidas. Un agente de soporte no tiene por qué ver la herramienta de
+// campañas: si el modelo la pide, se le dice que no.
+type ejecutorFiltrado struct {
+	base       EjecutorHerramientas
+	permitidas map[string]bool
+	prohibidas map[string]bool
+}
+
+func (e *ejecutorFiltrado) dejaPasar(nombre string) bool {
+	if e.prohibidas[nombre] {
+		return false
+	}
+	if e.permitidas == nil {
+		return true
+	}
+	return e.permitidas[nombre]
+}
+
+func (e *ejecutorFiltrado) Definiciones() []DefinicionHerramienta {
+	todas := e.base.Definiciones()
+	salida := make([]DefinicionHerramienta, 0, len(todas))
+	for _, d := range todas {
+		if e.dejaPasar(d.Nombre) {
+			salida = append(salida, d)
+		}
+	}
+	return salida
+}
+
+func (e *ejecutorFiltrado) Ejecutar(ctx context.Context, nombre string, args json.RawMessage) (string, error) {
+	if !e.dejaPasar(nombre) {
+		return "", fmt.Errorf("la herramienta %q no está habilitada para este agente", nombre)
+	}
+	return e.base.Ejecutar(ctx, nombre, args)
+}
+
+// herramientasDelPerfil devuelve el ejecutor con las herramientas del agente.
+// Lista vacía = todas las que haya. Las prohibidas se quitan siempre: ganan
+// sobre cualquier permiso.
+func (a *Agente) herramientasDelPerfil(ejecutor EjecutorHerramientas) EjecutorHerramientas {
+	var permitidas map[string]bool
+	if a.Perfil != nil && len(a.Perfil.Version.Herramientas) > 0 {
+		permitidas = make(map[string]bool, len(a.Perfil.Version.Herramientas))
+		for _, nombre := range a.Perfil.Version.Herramientas {
+			permitidas[strings.TrimSpace(nombre)] = true
+		}
+	}
+	var prohibidas map[string]bool
+	if len(a.HerramientasProhibidas) > 0 {
+		prohibidas = make(map[string]bool, len(a.HerramientasProhibidas))
+		for _, nombre := range a.HerramientasProhibidas {
+			prohibidas[strings.TrimSpace(nombre)] = true
+		}
+	}
+	if permitidas == nil && prohibidas == nil {
+		return ejecutor
+	}
+	return &ejecutorFiltrado{base: ejecutor, permitidas: permitidas, prohibidas: prohibidas}
+}
+
+// ConPerfil devuelve una copia del agente con la configuración de un agente
+// concreto. Copia y no muta: el agente del entorno lo comparten todos los
+// chats y cada uno puede estar hablando con un agente distinto.
+func (a *Agente) ConPerfil(perfil *PerfilAgente) *Agente {
+	copia := *a
+	copia.Perfil = perfil
+	return &copia
+}
+
+// modeloDelPerfil devuelve el cliente LLM con el modelo del agente, si el
+// cliente sabe cambiar de modelo.
+func (a *Agente) modeloDelPerfil() ClienteLLM {
+	if a.Perfil == nil {
+		return a.LLM
+	}
+	modelo := strings.TrimSpace(a.Perfil.Version.Modelo)
+	if modelo == "" {
+		return a.LLM
+	}
+	if conModelo, ok := a.LLM.(ClienteLLMConModelo); ok {
+		return conModelo.ConModelo(modelo, a.Perfil.Version.Temperatura)
+	}
+	return a.LLM
 }
 
 type EntradaAgente struct {
@@ -221,6 +317,17 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 	if limite <= 0 {
 		limite = 8
 	}
+	topeGasto := a.GastoMaximoUSD
+	llm := a.LLM
+	if a.Perfil != nil {
+		if a.Perfil.Version.MaxPasos > 0 {
+			limite = a.Perfil.Version.MaxPasos
+		}
+		if a.Perfil.Version.TopeCosto > 0 {
+			topeGasto = a.Perfil.Version.TopeCosto
+		}
+		llm = a.modeloDelPerfil()
+	}
 
 	var respuesta, estado string
 	var pregunta modelos.Pregunta
@@ -229,6 +336,7 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 	if err != nil {
 		return res, err
 	}
+	ejecutor = a.herramientasDelPerfil(ejecutor)
 
 	ctxPrompt := ContextoPrompt{
 		NombreDueno: a.NombreDueno,
@@ -238,6 +346,10 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 		Apps:        appsParaElPrompt(apps),
 		Canal:       in.Canal,
 		EstadoApp:   a.estadoDeLaApp(ctx, in, wa, len(apps)),
+	}
+	if a.Perfil != nil {
+		ctxPrompt.NombreAgente = a.Perfil.Nombre
+		ctxPrompt.Instrucciones = strings.TrimSpace(a.Perfil.Version.Prompt)
 	}
 	if a.Conversaciones != nil && !in.EsSubagente {
 		dueno := in.OwnerID
@@ -278,16 +390,16 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 			return res, err
 		}
 
-		if a.GastoMaximoUSD > 0 && res.CosteUSD >= a.GastoMaximoUSD && res.CosteUSD > 0 {
+		if topeGasto > 0 && res.CosteUSD >= topeGasto && res.CosteUSD > 0 {
 			a.anotar(ctx, in.TurnoID, modelos.EventoTurno{
 				Tipo: modelos.EventoError,
 				Contenido: fmt.Sprintf("turno cortado: gastó %.4f USD, tope %.4f",
-					res.CosteUSD, a.GastoMaximoUSD),
+					res.CosteUSD, topeGasto),
 			})
 			return res, nil
 		}
 
-		resp, err := a.LLM.Completar(ctx, mensajes, ejecutor.Definiciones())
+		resp, err := llm.Completar(ctx, mensajes, ejecutor.Definiciones())
 		if err != nil {
 			a.anotar(ctx, in.TurnoID, modelos.EventoTurno{
 				Tipo: modelos.EventoError, Contenido: err.Error(),
@@ -330,11 +442,11 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 			continue
 		}
 
-		if a.GastoMaximoUSD > 0 && res.CosteUSD >= a.GastoMaximoUSD {
+		if topeGasto > 0 && res.CosteUSD >= topeGasto {
 			a.anotar(ctx, in.TurnoID, modelos.EventoTurno{
 				Tipo: modelos.EventoError,
 				Contenido: fmt.Sprintf("turno cortado: gastó %.4f USD, tope %.4f",
-					res.CosteUSD, a.GastoMaximoUSD),
+					res.CosteUSD, topeGasto),
 			})
 			return res, nil
 		}
@@ -392,7 +504,7 @@ func (a *Agente) contestarSinHerramientas(ctx context.Context, mensajes []Mensaj
 			"herramientas. No escribas una lista de lo que falta hacer ni pidas herramientas nuevas. " +
 			"Si algo quedó incompleto, entrega lo que sí tienes y dilo en una sola frase al final.",
 	})
-	resp, err := a.LLM.Completar(ctx, cierre, nil)
+	resp, err := a.modeloDelPerfil().Completar(ctx, cierre, nil)
 	if err != nil {
 		a.anotar(ctx, turnoID, modelos.EventoTurno{
 			Tipo: modelos.EventoError, Contenido: "no pude cerrar el turno: " + err.Error(),
@@ -577,10 +689,14 @@ func (a *Agente) ejecutarHerramienta(ctx context.Context, ejecutor EjecutorHerra
 }
 
 func (a *Agente) anotar(ctx context.Context, turnoID int64, e modelos.EventoTurno) {
+	e.TurnoID = turnoID
+	if a.ColectorEventos != nil {
+		a.ColectorEventos(e)
+		return
+	}
 	if a.Repo == nil {
 		return
 	}
-	e.TurnoID = turnoID
 	if err := a.Repo.AnotarEvento(context.WithoutCancel(ctx), e); err != nil {
 		slog.Warn("no pude anotar el evento del turno", "error", err)
 	}

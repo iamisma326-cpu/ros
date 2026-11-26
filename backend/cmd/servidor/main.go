@@ -203,8 +203,16 @@ func main() {
 
 	modeloSvc := nuevoServicioModelos(conf, pool)
 
-	servTurnos := armarAgente(conf, pool, wa, telegram, difusor, modeloSvc, servVentas, servContactos,
+	servTurnos, armar := armarAgente(conf, pool, wa, telegram, difusor, modeloSvc, servVentas, servContactos,
 		servReportes, servTareas, servSecuencias, servCampanias)
+
+	// Los agentes: varios agentes de IA, cada uno con su prompt, su modelo y
+	// su presupuesto. El motor de turnos los busca por conversación.
+	servAgentes := servicios.NuevoServicioAgentes(repositorios.NuevoRepoAgentes(pool), conf.AgenteDueno)
+	servAgentes.Armar = armar
+	if servTurnos != nil {
+		servTurnos.Agentes = servAgentes
+	}
 	if servTurnos != nil {
 		go servTurnos.Correr(ctx)
 
@@ -392,6 +400,13 @@ func main() {
 			CRM:           servicios.NuevoServicioCRM(repositorios.NuevoRepoCRM(pool)),
 			RepoContactos: repoContactos,
 		},
+		Agentes: &controladores.ControladorAgentes{
+			Agentes: servAgentes,
+			Herramientas: func() []herramientas.CatalogoHerramienta {
+				return herramientas.CatalogoDeHerramientas(conf.DirectorioHabilidades)
+			},
+			Probar: servAgentes.Probar,
+		},
 		Historial: historialCtl,
 		Lateral: &controladores.ControladorLateral{
 			Repo:    repositorios.NuevoRepoAgente(pool),
@@ -440,11 +455,11 @@ func armarAgente(conf *configuracion.Configuracion, pool *pgxpool.Pool,
 	servReportes *servicios.ServicioReportes,
 	servTareas servicios.AlmacenTareas,
 	servSecuencias *servicios.ServicioSecuencias,
-	servCampanias *servicios.ServicioCampanias) *servicios.ServicioTurnos {
+	servCampanias *servicios.ServicioCampanias) (*servicios.ServicioTurnos, func() *servicios.Agente) {
 
 	if !conf.AgenteActivo {
 		slog.Info("agente apagado (AGENTE_ACTIVO != true)")
-		return nil
+		return nil, nil
 	}
 
 	var fijo servicios.ClienteLLM
@@ -465,7 +480,7 @@ func armarAgente(conf *configuracion.Configuracion, pool *pgxpool.Pool,
 	}
 	if fijo == nil && modeloSvc == nil {
 		slog.Error("AGENTE_ACTIVO=true pero no hay clave del modelo ni bóveda; el agente queda apagado")
-		return nil
+		return nil, nil
 	}
 
 	var cliente servicios.ClienteLLM = fijo
@@ -526,7 +541,7 @@ func armarAgente(conf *configuracion.Configuracion, pool *pgxpool.Pool,
 		Aviso:                repo,
 		ChatAviso:            conf.AgenteAvisoChat,
 		Intervalo:            2 * time.Second,
-	}
+	}, armar
 }
 
 type credencialesDelEntorno struct{}

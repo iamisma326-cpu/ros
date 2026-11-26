@@ -84,6 +84,10 @@ type ContextoPrompt struct {
 	Conversaciones int
 	Conversacion   string
 	EstadoApp      *EstadoDeLaApp
+	// NombreAgente e Instrucciones son la configuracion del agente que
+	// atiende este turno: quien habla y con que instrucciones.
+	NombreAgente  string
+	Instrucciones string
 }
 
 func ArmarSystemPrompt(ctx ContextoPrompt) string {
@@ -107,6 +111,25 @@ func ArmarSystemPrompt(ctx ContextoPrompt) string {
 	return strings.Join(partes, "\n\n")
 }
 
+// bloqueAgente dice quien es el agente de este turno y que instrucciones
+// tiene. Las instrucciones del agente van antes que las del resto: son las
+// que mandan sobre como habla.
+func bloqueAgente(ctx ContextoPrompt) string {
+	if ctx.NombreAgente == "" && ctx.Instrucciones == "" {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("### Tu rol\n\n")
+	if ctx.NombreAgente != "" {
+		fmt.Fprintf(&b, "Ahora eres **%s**.\n\n", ctx.NombreAgente)
+	}
+	if ctx.Instrucciones != "" {
+		b.WriteString(ctx.Instrucciones)
+		b.WriteString("\n")
+	}
+	return b.String()
+}
+
 func bloqueVariables(ctx ContextoPrompt) string {
 	var b strings.Builder
 
@@ -118,6 +141,11 @@ func bloqueVariables(ctx ContextoPrompt) string {
 
 	if ctx.NombreDueno != "" {
 		fmt.Fprintf(&b, "Le hablas a %s.\n", ctx.NombreDueno)
+	}
+
+	if bloque := bloqueAgente(ctx); bloque != "" {
+		b.WriteString("\n")
+		b.WriteString(bloque)
 	}
 
 	if ctx.Conversaciones > 0 {

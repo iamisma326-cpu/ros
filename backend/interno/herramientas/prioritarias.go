@@ -459,6 +459,26 @@ func descripcionDeHabilidad(ruta string) string {
 	return ""
 }
 
+// CatalogoDeHerramientas devuelve el catalogo de herramientas que puede usar
+// un agente, con su nombre y su descripcion. Lo usa el editor de agentes para
+// que se elijan a mano. No necesita una conexion viva: solo registra las
+// herramientas, no las ejecuta.
+func CatalogoDeHerramientas(directorio string) []CatalogoHerramienta {
+	registrar := RegistrarParaTurno(directorio)
+	ejecutor := registrar(servicios.ContextoHerramientas{})
+	salida := make([]CatalogoHerramienta, 0)
+	for _, d := range ejecutor.Definiciones() {
+		salida = append(salida, CatalogoHerramienta{Nombre: d.Nombre, Descripcion: d.Descripcion})
+	}
+	return salida
+}
+
+// CatalogoHerramienta es una herramienta del catalogo.
+type CatalogoHerramienta struct {
+	Nombre      string
+	Descripcion string
+}
+
 func RegistrarParaTurno(directorio string) func(servicios.ContextoHerramientas) servicios.EjecutorHerramientas {
 	return func(ch servicios.ContextoHerramientas) servicios.EjecutorHerramientas {
 		r := NuevoRegistro().ConCatalogo(directorio)

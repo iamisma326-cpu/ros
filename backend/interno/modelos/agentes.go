@@ -1,0 +1,84 @@
+package modelos
+
+import (
+	"time"
+
+	"github.com/google/uuid"
+)
+
+// Los agentes de IA: varios, cada uno con su prompt, su modelo, sus
+// herramientas y su presupuesto. Rous tenía uno solo, fijo en el entorno.
+//
+// Las versiones son inmutables: editar crea una versión nueva y publicar
+// mueve un puntero. Así se puedeComparer lo que se cambió y volver atrás.
+
+const (
+	AgenteActivo    = "activo"
+	AgentePausado   = "pausado"
+	AgenteArchivado = "archivado"
+
+	VersionBorrador  = "borrador"
+	VersionPublicada = "publicada"
+	VersionArchivada = "archivada"
+)
+
+// Agente es un agente de IA con su estado y su consumo.
+type Agente struct {
+	ID          int64
+	UUID        uuid.UUID
+	OwnerID     string
+	Nombre      string
+	Descripcion string
+	Color       string
+	Estado      string
+	EsDefecto   bool
+	PublicadoID *int64
+	Creado      time.Time
+	Actualizado time.Time
+
+	// Datos que no están en la tabla pero que la lista necesita:
+	// cuántas conversaciones atiende, cuánto gastó y qué versión está viva.
+	Versiones        int
+	Asignadas        int
+	Turnos           int
+	CosteUSD         float64
+	CosteMesUSD      float64
+	UltimoUso        *time.Time
+	VersionPublicada *VersionAgente
+}
+
+// VersionAgente es una versión inmutable de la configuración de un agente.
+type VersionAgente struct {
+	ID          int64
+	AgenteID    int64
+	Numero      int
+	Estado      string
+	Prompt      string
+	Proveedor   string
+	Modelo      string
+	Temperatura float64
+	MaxPasos    int
+	TopeTokens  int
+	TopeCosto   float64
+	// Herramientas y habilidades son listas de nombres. Vacío = todas las
+	// disponibles: es lo que quiere la mayoría de las veces.
+	Herramientas []string
+	Habilidades  []string
+	// Disparadores dice cuándo entra este agente: por palabra clave, por
+	// etiqueta, por horario... Handoff dice a quién se le pasa el chat.
+	Disparadores map[string]any
+	Handoff      map[string]any
+	Creado       time.Time
+	Publicado    time.Time
+}
+
+// ConsumoAgente es lo que un agente gastó en una ventana de tiempo.
+type ConsumoAgente struct {
+	Turnos         int
+	Tokens         int64
+	CosteUSD       float64
+	TurnosFallidos int
+	LatenciaMs     int64
+	Desde          time.Time
+	Hasta          time.Time
+}

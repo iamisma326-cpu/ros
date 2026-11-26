@@ -43,6 +43,37 @@ func (c *ClienteConSeleccion) Completar(ctx context.Context, mensajes []MensajeL
 	return cliente.Completar(ctx, mensajes, herramientas)
 }
 
+// ConModelo devuelve un cliente que fuerza un modelo, sin tocar la
+// seleccion automatica: el agente que lo pide manda sobre el catálogo.
+func (c *ClienteConSeleccion) ConModelo(modelo string, temperatura float64) ClienteLLM {
+	return &clienteModeloForzado{seleccion: c, modelo: modelo, temperatura: temperatura}
+}
+
+// clienteModeloForzado usa la configuracion que se resuelve (clave, base URL)
+// pero con otro modelo.
+type clienteModeloForzado struct {
+	seleccion   *ClienteConSeleccion
+	modelo      string
+	temperatura float64
+}
+
+func (c *clienteModeloForzado) Completar(ctx context.Context, mensajes []MensajeLLM,
+	herramientas []DefinicionHerramienta) (RespuestaLLM, error) {
+	config, err := c.seleccion.config(ctx)
+	if err != nil {
+		return c.seleccion.Completar(ctx, mensajes, herramientas)
+	}
+	config.Modelo = c.modelo
+	cliente, err := c.seleccion.para(config)
+	if err != nil {
+		return c.seleccion.Completar(ctx, mensajes, herramientas)
+	}
+	if conModelo, ok := cliente.(ClienteLLMConModelo); ok {
+		cliente = conModelo.ConModelo(c.modelo, c.temperatura)
+	}
+	return cliente.Completar(ctx, mensajes, herramientas)
+}
+
 func (c *ClienteConSeleccion) Coste(r RespuestaLLM) float64 {
 	c.mu.Lock()
 	cliente := c.cliente

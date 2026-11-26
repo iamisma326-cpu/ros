@@ -1,0 +1,454 @@
+package servicios
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"ros/backend/interno/canal"
+	"ros/backend/interno/modelos"
+	"ros/backend/interno/repositorios"
+)
+
+// Los agentes de IA.
+//
+// Un agente es un nombre, un estado y una configuración viva: la versión
+// publicada. Editar no reescribe nada: crea una versión nueva. Publicar mueve
+// un puntero. Volver atrás es publicar una versión vieja.
+//
+// No hay usuarios ni roles: todos los agentes son del dueño. Lo que los
+// distingue es para quién hablan, con qué prompt, con qué modelo, con qué
+// herramientas y hasta cuánto pueden gastar.
+
+var (
+	// ErrNombreAgenteVacio = un agente sin nombre no se puede distinguir de
+	// otro en la lista.
+	ErrNombreAgenteVacio = errors.New("el agente necesita un nombre")
+	// ErrAgenteYaExiste = dos agentes con el mismo nombre se confunden al
+	// hablar de «el agente de ventas».
+	ErrAgenteYaExiste = errors.New("ya hay un agente con ese nombre")
+	// ErrAgenteArchivado = un agente archivado no se edita.
+	ErrAgenteArchivado = errors.New("el agente está archivado")
+	// ErrVersionNoPublicada = el agente todavía no tiene versión publicada.
+	ErrVersionNoPublicada = errors.New("el agente todavía no tiene una versión publicada")
+)
+
+// ServicioAgentes es el servicio de los agentes y sus versiones.
+type ServicioAgentes struct {
+	Repo    *repositorios.RepoAgentes
+	OwnerID string
+	// Armar construye el agente del entorno: el que hace las llamadas al
+	// modelo. El panel de prueba lo usa con la configuración del agente que
+	// se está probando.
+	Armar func() *Agente
+}
+
+// herramientasQueNoSePrueban son las que tienen efecto en el mundo: mandar
+// un WhatsApp, agendar un envío, reaccionar, mandar un correo. En el panel
+// de prueba no se enseñan: ahí se prueba la respuesta, no se manda nada.
+var herramientasQueNoSePrueban = []string{
+	"send_message",
+	"enviar_mensaje",
+	"schedule_message",
+	"schedule_create",
+	"react_to_message",
+	"enviar_correo",
+	"share_file",
+}
+
+func NuevoServicioAgentes(repo *repositorios.RepoAgentes, ownerID string) *ServicioAgentes {
+	if ownerID == "" {
+		ownerID = "dueno"
+	}
+	return &ServicioAgentes{Repo: repo, OwnerID: ownerID}
+}
+
+// VersionNueva es la configuración que se guarda en una versión.
+type VersionNueva struct {
+	Prompt      string
+	Proveedor   string
+	Modelo      string
+	Temperatura float64
+	MaxPasos    int
+	TopeTokens  int
+	TopeCosto   float64
+	// Herramientas y habilidades vacías significan «todas las que haya».
+	// Con nombre, solo esas: el resto no se le enseña al modelo.
+	Herramientas []string
+	Habilidades  []string
+	Disparadores map[string]any
+	Handoff      map[string]any
+}
+
+// PruebaAgente es el resultado del panel de prueba: una conversación
+// simulada que no manda nada por WhatsApp.
+type PruebaAgente struct {
+	Respuesta     string
+	Herramientas  []string
+	TokensEntrada int64
+	TokensSalida  int64
+	CosteUSD      float64
+	Vueltas       int
+}
+
+// PerfilAgente es la configuración viva de un agente: lo que el motor necesita
+// saber para atender una conversación.
+type PerfilAgente struct {
+	AgenteID int64
+	Nombre   string
+	Version  modelos.VersionAgente
+	// Detenido está a true cuando el agente está pausado o archivado: el
+	// motor no responde con ese agente.
+	Detenido bool
+}
+
+// Listar devuelve los agentes con su estado y su consumo. Si la cuenta
+// todavía no tiene ninguno, se siembra el principal: Rous siempre tiene que
+// poder contestar.
+func (s *ServicioAgentes) Listar(ctx context.Context) ([]modelos.Agente, error) {
+	if s.Repo == nil {
+		return nil, errors.New("no hay repositorio de agentes")
+	}
+	lista, err := s.Repo.Listar(ctx, s.OwnerID)
+	if err != nil {
+		return nil, err
+	}
+	if len(lista) > 0 {
+		return lista, nil
+	}
+	if _, err := s.sembrarPrincipal(ctx); err != nil {
+		return nil, err
+	}
+	return s.Repo.Listar(ctx, s.OwnerID)
+}
+
+// sembrarPrincipal crea el agente principal de la cuenta.
+func (s *ServicioAgentes) sembrarPrincipal(ctx context.Context) (modelos.Agente, error) {
+	agente, err := s.Repo.Crear(ctx, modelos.Agente{
+		OwnerID:     s.OwnerID,
+		Nombre:      "Rous",
+		Descripcion: "El agente principal: responde en la bandeja.",
+		Estado:      modelos.AgenteActivo,
+		EsDefecto:   true,
+	})
+	if err != nil {
+		return modelos.Agente{}, err
+	}
+	// La primera versión nace con el prompt en blanco: el agente del entorno
+	// sigue mandando hasta que se publique uno propio.
+	if _, err := s.Repo.CrearVersion(ctx, modelos.VersionAgente{
+		AgenteID: agente.ID,
+		Estado:   modelos.VersionBorrador,
+	}); err != nil {
+		return modelos.Agente{}, err
+	}
+	return agente, nil
+}
+
+// Crear da de alta un agente con su primera versión en borrador.
+func (s *ServicioAgentes) Crear(ctx context.Context, nombre, descripcion, color string) (modelos.Agente, error) {
+	if s.Repo == nil {
+		return modelos.Agente{}, errors.New("no hay repositorio de agentes")
+	}
+	nombre = strings.TrimSpace(nombre)
+	if nombre == "" {
+		return modelos.Agente{}, ErrNombreAgenteVacio
+	}
+	agente, err := s.Repo.Crear(ctx, modelos.Agente{
+		OwnerID:     s.OwnerID,
+		Nombre:      nombre,
+		Descripcion: strings.TrimSpace(descripcion),
+		Color:       strings.TrimSpace(color),
+		Estado:      modelos.AgenteActivo,
+	})
+	if err != nil {
+		if esViolationDeNombre(err) {
+			return modelos.Agente{}, ErrAgenteYaExiste
+		}
+		return modelos.Agente{}, err
+	}
+	if _, err := s.Repo.CrearVersion(ctx, modelos.VersionAgente{
+		AgenteID: agente.ID,
+		Estado:   modelos.VersionBorrador,
+	}); err != nil {
+		return modelos.Agente{}, err
+	}
+	return s.Repo.PorID(ctx, s.OwnerID, agente.ID)
+}
+
+// esViolationDeNombre detecta el error de Postgres cuando el nombre del
+// agente ya existe: el índice es único por cuenta.
+func esViolationDeNombre(err error) bool {
+	return err != nil && strings.Contains(err.Error(), "agentes_nombre_unico")
+}
+
+// PorID devuelve un agente de la cuenta.
+func (s *ServicioAgentes) PorID(ctx context.Context, id int64) (modelos.Agente, error) {
+	if s.Repo == nil {
+		return modelos.Agente{}, errors.New("no hay repositorio de agentes")
+	}
+	return s.Repo.PorID(ctx, s.OwnerID, id)
+}
+
+// Actualizar cambia los datos del agente (nombre, descripción, color, estado).
+func (s *ServicioAgentes) Actualizar(ctx context.Context, id int64, cambio repositorios.CambioAgente) (modelos.Agente, error) {
+	if s.Repo == nil {
+		return modelos.Agente{}, errors.New("no hay repositorio de agentes")
+	}
+	actual, err := s.Repo.PorID(ctx, s.OwnerID, id)
+	if err != nil {
+		return modelos.Agente{}, err
+	}
+	if actual.Estado == modelos.AgenteArchivado {
+		return modelos.Agente{}, ErrAgenteArchivado
+	}
+	if cambio.Nombre != nil {
+		*cambio.Nombre = strings.TrimSpace(*cambio.Nombre)
+		if *cambio.Nombre == "" {
+			return modelos.Agente{}, ErrNombreAgenteVacio
+		}
+	}
+	if cambio.Estado != nil {
+		estado := strings.TrimSpace(*cambio.Estado)
+		if estado != modelos.AgenteActivo && estado != modelos.AgentePausado {
+			return modelos.Agente{}, fmt.Errorf("estado de agente desconocido: %q", estado)
+		}
+		*cambio.Estado = estado
+	}
+	agente, err := s.Repo.Actualizar(ctx, s.OwnerID, id, cambio)
+	if err != nil && esViolationDeNombre(err) {
+		return modelos.Agente{}, ErrAgenteYaExiste
+	}
+	return agente, err
+}
+
+// Archivar retira al agente de la operación sin borrar su historial.
+func (s *ServicioAgentes) Archivar(ctx context.Context, id int64) error {
+	if s.Repo == nil {
+		return errors.New("no hay repositorio de agentes")
+	}
+	return s.Repo.Archivar(ctx, s.OwnerID, id)
+}
+
+// Versiones devuelve el historial del agente: de la más nueva a la más vieja.
+func (s *ServicioAgentes) Versiones(ctx context.Context, id int64) ([]modelos.VersionAgente, error) {
+	if s.Repo == nil {
+		return nil, errors.New("no hay repositorio de agentes")
+	}
+	if _, err := s.Repo.PorID(ctx, s.OwnerID, id); err != nil {
+		return nil, err
+	}
+	return s.Repo.Versiones(ctx, id)
+}
+
+// GuardarVersion crea una versión nueva. Las versiones no se editan: si
+// quieres cambiar algo, creas otra.
+func (s *ServicioAgentes) GuardarVersion(ctx context.Context, agenteID int64, entrada VersionNueva) (modelos.VersionAgente, error) {
+	if s.Repo == nil {
+		return modelos.VersionAgente{}, errors.New("no hay repositorio de agentes")
+	}
+	if _, err := s.Repo.PorID(ctx, s.OwnerID, agenteID); err != nil {
+		return modelos.VersionAgente{}, err
+	}
+	version := modelos.VersionAgente{
+		AgenteID:     agenteID,
+		Estado:       modelos.VersionBorrador,
+		Prompt:       entrada.Prompt,
+		Proveedor:    strings.TrimSpace(entrada.Proveedor),
+		Modelo:       strings.TrimSpace(entrada.Modelo),
+		Temperatura:  entrada.Temperatura,
+		MaxPasos:     entrada.MaxPasos,
+		TopeTokens:   entrada.TopeTokens,
+		TopeCosto:    entrada.TopeCosto,
+		Herramientas: entrada.Herramientas,
+		Habilidades:  entrada.Habilidades,
+		Disparadores: entrada.Disparadores,
+		Handoff:      entrada.Handoff,
+	}
+	if version.Temperatura <= 0 {
+		version.Temperatura = 0.7
+	}
+	if version.MaxPasos <= 0 {
+		version.MaxPasos = 8
+	}
+	return s.Repo.CrearVersion(ctx, version)
+}
+
+// Publicar hace viva una versión: mueve el puntero del agente.
+func (s *ServicioAgentes) Publicar(ctx context.Context, agenteID, versionID int64) (modelos.VersionAgente, error) {
+	if s.Repo == nil {
+		return modelos.VersionAgente{}, errors.New("no hay repositorio de agentes")
+	}
+	version, err := s.Repo.Publicar(ctx, s.OwnerID, agenteID, versionID)
+	if err != nil {
+		return modelos.VersionAgente{}, err
+	}
+	// Al publicar, las versiones que estaban en borrador se descartan: no
+	// pueden quedar dos verdades a la vez.
+	return version, nil
+}
+
+// Rollback vuelve a una versión anterior. La versión vieja se vuelve a
+// publicar tal cual: el historial no se reescribe.
+func (s *ServicioAgentes) Rollback(ctx context.Context, agenteID, versionID int64) (modelos.VersionAgente, error) {
+	if s.Repo == nil {
+		return modelos.VersionAgente{}, errors.New("no hay repositorio de agentes")
+	}
+	version, err := s.Repo.VersionPorID(ctx, agenteID, versionID)
+	if err != nil {
+		return modelos.VersionAgente{}, err
+	}
+	if version.Estado == modelos.VersionBorrador {
+		return modelos.VersionAgente{}, fmt.Errorf("la versión %d nunca se publicó: publícala antes de volver a ella", version.Numero)
+	}
+	return s.Repo.Publicar(ctx, s.OwnerID, agenteID, versionID)
+}
+
+// Runs lista las últimas ejecuciones del agente con su traza.
+func (s *ServicioAgentes) Runs(ctx context.Context, agenteID int64, limite int) ([]repositorios.TurnoAgente, error) {
+	if s.Repo == nil {
+		return nil, errors.New("no hay repositorio de agentes")
+	}
+	if _, err := s.Repo.PorID(ctx, s.OwnerID, agenteID); err != nil {
+		return nil, err
+	}
+	return s.Repo.Runs(ctx, agenteID, limite)
+}
+
+// Consumo cuenta lo que el agente gastó. Sin fechas, el mes en curso.
+func (s *ServicioAgentes) Consumo(ctx context.Context, agenteID int64, desde, hasta time.Time) (modelos.ConsumoAgente, error) {
+	if s.Repo == nil {
+		return modelos.ConsumoAgente{}, errors.New("no hay repositorio de agentes")
+	}
+	if _, err := s.Repo.PorID(ctx, s.OwnerID, agenteID); err != nil {
+		return modelos.ConsumoAgente{}, err
+	}
+	if hasta.IsZero() {
+		hasta = time.Now()
+	}
+	if desde.IsZero() {
+		desde = time.Date(hasta.Year(), hasta.Month(), 1, 0, 0, 0, 0, hasta.Location())
+	}
+	return s.Repo.Consumo(ctx, agenteID, desde, hasta)
+}
+
+// Asignar deja que un agente atienda una conversación.
+func (s *ServicioAgentes) Asignar(ctx context.Context, chatJID string, agenteID int64) error {
+	if s.Repo == nil {
+		return errors.New("no hay repositorio de agentes")
+	}
+	return s.Repo.Asignar(ctx, s.OwnerID, chatJID, agenteID)
+}
+
+// PerfilDeConversacion resuelve qué agente atiende una conversación y con
+// qué versión. Si no hay ninguno con versión publicada, devuelve nil: el
+// motor sigue con el agente del entorno, como hasta ahora.
+func (s *ServicioAgentes) PerfilDeConversacion(ctx context.Context, chatJID string) (*PerfilAgente, error) {
+	if s.Repo == nil {
+		return nil, nil
+	}
+	agente, err := s.Repo.AgenteDeConversacion(ctx, s.OwnerID, chatJID)
+	if err != nil {
+		if errors.Is(err, repositorios.ErrAgenteNoExiste) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	perfil := &PerfilAgente{AgenteID: agente.ID, Nombre: agente.Nombre}
+	if agente.Estado == modelos.AgenteArchivado || agente.Estado == modelos.AgentePausado {
+		perfil.Detenido = true
+		return perfil, nil
+	}
+	version, err := s.Repo.VersionPublicada(ctx, agente.ID)
+	if err != nil {
+		if errors.Is(err, repositorios.ErrVersionNoExiste) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	perfil.Version = version
+	return perfil, nil
+}
+
+// Probar corre una conversación simulada con la configuración del agente:
+// es el panel de prueba. No manda nada por WhatsApp ni agenda nada, y la
+// traza se queda en memoria en vez de ensuciar la base.
+//
+// Se puede probar una versión que no está publicada (un borrador) o la que
+// está viva (versionID en cero).
+func (s *ServicioAgentes) Probar(ctx context.Context, agenteID, versionID int64, mensaje string) (PruebaAgente, error) {
+	if s.Repo == nil {
+		return PruebaAgente{}, errors.New("no hay repositorio de agentes")
+	}
+	if s.Armar == nil {
+		return PruebaAgente{}, errors.New("no hay modelo configurado")
+	}
+	agente, err := s.Repo.PorID(ctx, s.OwnerID, agenteID)
+	if err != nil {
+		return PruebaAgente{}, err
+	}
+	var version modelos.VersionAgente
+	if versionID > 0 {
+		version, err = s.Repo.VersionPorID(ctx, agenteID, versionID)
+	} else {
+		version, err = s.Repo.VersionPublicada(ctx, agenteID)
+		if err != nil {
+			return PruebaAgente{}, ErrVersionNoPublicada
+		}
+	}
+	if err != nil {
+		return PruebaAgente{}, err
+	}
+
+	base := s.Armar()
+	if base == nil {
+		return PruebaAgente{}, errors.New("no hay modelo configurado")
+	}
+	perfil := &PerfilAgente{AgenteID: agente.ID, Nombre: agente.Nombre, Version: version}
+	simulado := base.ConPerfil(perfil)
+	simulado.HerramientasProhibidas = herramientasQueNoSePrueban
+
+	var herramientas []string
+	simulado.ColectorEventos = func(e modelos.EventoTurno) {
+		if e.Herramienta != "" {
+			herramientas = append(herramientas, e.Herramienta)
+		}
+	}
+
+	res, err := simulado.Ejecutar(ctx, EntradaAgente{
+		Instruccion: mensaje,
+		OwnerID:     s.OwnerID,
+		Canal:       modelos.CanalWeb,
+	}, canal.NuevoTransporteSimulado())
+	if err != nil {
+		return PruebaAgente{}, err
+	}
+	return PruebaAgente{
+		Respuesta:     res.Respuesta,
+		Herramientas:  herramientas,
+		TokensEntrada: res.TokensEntrada,
+		TokensSalida:  res.TokensSalida,
+		CosteUSD:      res.CosteUSD,
+		Vueltas:       res.Vueltas,
+	}, nil
+}
+
+// AnotarAgenteEnTurno deja en el turno qué agente y qué versión lo
+// atendieron. Sin esto el consumo de los agentes no se puede atribuir.
+func (s *ServicioAgentes) AnotarAgenteEnTurno(ctx context.Context, turnoID, agenteID, versionID int64, versionNumero int) error {
+	if s.Repo == nil {
+		return errors.New("no hay repositorio de agentes")
+	}
+	return s.Repo.AsignarTurno(ctx, turnoID, agenteID, versionID, versionNumero)
+}
+
+// AgenteDeConversacion dice qué agente atiende una conversación, para
+// mostrarlo en la bandeja.
+func (s *ServicioAgentes) AgenteDeConversacion(ctx context.Context, chatJID string) (modelos.Agente, error) {
+	if s.Repo == nil {
+		return modelos.Agente{}, repositorios.ErrAgenteNoExiste
+	}
+	return s.Repo.AgenteDeConversacion(ctx, s.OwnerID, chatJID)
+}

@@ -53,6 +53,13 @@ type ClienteLLM interface {
 	Completar(ctx context.Context, mensajes []MensajeLLM, herramientas []DefinicionHerramienta) (RespuestaLLM, error)
 }
 
+// ClienteLLMConModelo es un cliente que sabe hacer una copia suya con otro
+// modelo. Lo usan los agentes: cada uno puede hablar con un modelo distinto
+// sin que el resto de la app se entere.
+type ClienteLLMConModelo interface {
+	ConModelo(modelo string, temperatura float64) ClienteLLM
+}
+
 type DefinicionHerramienta struct {
 	Nombre      string
 	Descripcion string
@@ -77,19 +84,50 @@ func (c *ClienteOpenAICompatible) espera(intento int) time.Duration {
 
 var ErrSinLLM = errors.New("no hay clave del modelo configurada")
 
+// visionState es lo que se aprende del proveedor: un modelo de texto puro
+// devuelve 400 en cuanto ve una imagen, y no tiene sentido gastar esa
+// llamada en cada mensaje con foto. Va aparte para que las copias del
+// cliente (una por agente) compartan lo aprendido.
+type visionState struct {
+	mu        sync.Mutex
+	sinVision bool
+}
+
 type ClienteOpenAICompatible struct {
-	c      *openai.Client
-	modelo string
-	// sinVision se aprende del primer rechazo: un modelo de texto puro
-	// devuelve 400 en cuanto ve una imagen, y no tiene sentido gastar esa
-	// llamada en cada mensaje con foto
-	sinVision         bool
-	muVision          sync.Mutex
+	c                 *openai.Client
+	modelo            string
+	vision            *visionState
 	maximo            int
 	esperaDeReintento time.Duration
 
 	PrecioEntradaUSD float64
 	PrecioSalidaUSD  float64
+
+	// temperatura a cero no se manda: el proveedor pone la suya. Solo se
+	// manda cuando el agente la fija.
+	temperatura *float64
+}
+
+// ConModelo devuelve una copia del cliente que habla con otro modelo. Es una
+// copia, no un cambio: el cliente original sigue como estaba.
+func (c *ClienteOpenAICompatible) ConModelo(modelo string, temperatura float64) ClienteLLM {
+	cliente := &ClienteOpenAICompatible{
+		c:                 c.c,
+		modelo:            c.modelo,
+		vision:            c.vision,
+		maximo:            c.maximo,
+		esperaDeReintento: c.esperaDeReintento,
+		PrecioEntradaUSD:  c.PrecioEntradaUSD,
+		PrecioSalidaUSD:   c.PrecioSalidaUSD,
+	}
+	if strings.TrimSpace(modelo) != "" {
+		cliente.modelo = modelo
+	}
+	if temperatura > 0 {
+		valor := temperatura
+		cliente.temperatura = &valor
+	}
+	return cliente
 }
 
 func NuevoClienteLLM(cfg ConfigLLM) (*ClienteOpenAICompatible, error) {
@@ -114,6 +152,7 @@ func NuevoClienteLLM(cfg ConfigLLM) (*ClienteOpenAICompatible, error) {
 	return &ClienteOpenAICompatible{
 		c:                openai.NewClientWithConfig(conf),
 		modelo:           modelo,
+		vision:           &visionState{},
 		maximo:           maximo,
 		PrecioEntradaUSD: cfg.PrecioEntradaUSD,
 		PrecioSalidaUSD:  cfg.PrecioSalidaUSD,
@@ -180,6 +219,9 @@ func (c *ClienteOpenAICompatible) Completar(ctx context.Context, mensajes []Mens
 		MaxTokens: c.maximo,
 		Messages:  aMensajesOpenAI(mensajes),
 	}
+	if c.temperatura != nil {
+		peticion.Temperature = float32(*c.temperatura)
+	}
 	// si ya sabemos que este modelo no ve, ni se intenta: se manda el texto
 	if c.noVeImagenes() && peticionTieneImagenes(peticion) {
 		peticion.Messages = sinPartesDeImagen(peticion.Messages)
@@ -241,15 +283,21 @@ func (c *ClienteOpenAICompatible) Completar(ctx context.Context, mensajes []Mens
 }
 
 func (c *ClienteOpenAICompatible) noVeImagenes() bool {
-	c.muVision.Lock()
-	defer c.muVision.Unlock()
-	return c.sinVision
+	if c.vision == nil {
+		return false
+	}
+	c.vision.mu.Lock()
+	defer c.vision.mu.Unlock()
+	return c.vision.sinVision
 }
 
 func (c *ClienteOpenAICompatible) apuntarSinVision() {
-	c.muVision.Lock()
-	defer c.muVision.Unlock()
-	c.sinVision = true
+	if c.vision == nil {
+		return
+	}
+	c.vision.mu.Lock()
+	defer c.vision.mu.Unlock()
+	c.vision.sinVision = true
 }
 
 func (c *ClienteOpenAICompatible) Coste(r RespuestaLLM) float64 {
