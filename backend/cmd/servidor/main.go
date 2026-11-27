@@ -448,6 +448,10 @@ func main() {
 		Conocimiento: &controladores.ControladorConocimiento{Conocimiento: servConocimiento},
 		Plantillas:   &controladores.ControladorPlantillas{Plantillas: servPlantillas},
 		Horario:      &controladores.ControladorHorario{Repo: repoHorarios, OwnerID: conf.AgenteDueno},
+		Analitica: &controladores.ControladorAnalitica{
+			Repo: repositorios.NuevoRepoAnalitica(pool), OwnerID: conf.AgenteDueno,
+			Zona: conf.AgenteZona,
+		},
 		Enrutadores: &controladores.ControladorEnrutadores{
 			Repo:  repositorios.NuevoRepoAgentes(pool),
 			Owner: conf.AgenteDueno,
