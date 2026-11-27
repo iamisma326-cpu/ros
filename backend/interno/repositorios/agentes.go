@@ -32,7 +32,7 @@ func NuevoRepoAgentes(pool *pgxpool.Pool) *RepoAgentes { return &RepoAgentes{poo
 
 const columnasAgente = `
   a.id, a.uuid, a.owner_id, a.nombre, a.descripcion, a.color, a.estado,
-  a.es_defecto, a.publicado_id, a.creado, a.actualizado`
+  a.es_defecto, a.prioridad, a.publicado_id, a.creado, a.actualizado`
 
 const columnasVersion = `
   v.id, v.agente_id, v.numero, v.estado, v.prompt, v.proveedor, v.modelo,
@@ -43,7 +43,7 @@ func leerAgente(row pgx.Row) (modelos.Agente, error) {
 	var a modelos.Agente
 	var uuidRaw uuid.UUID
 	err := row.Scan(&a.ID, &uuidRaw, &a.OwnerID, &a.Nombre, &a.Descripcion, &a.Color,
-		&a.Estado, &a.EsDefecto, &a.PublicadoID, &a.Creado, &a.Actualizado)
+		&a.Estado, &a.EsDefecto, &a.Prioridad, &a.PublicadoID, &a.Creado, &a.Actualizado)
 	if err != nil {
 		return modelos.Agente{}, err
 	}
@@ -80,17 +80,20 @@ func leerVersion(row pgx.Row) (modelos.VersionAgente, error) {
 
 // Listar devuelve los agentes de la cuenta con su estado y su consumo. La
 // lista tiene que poder decir «cuánto gastó este agente» sin que la interfaz
-// haga cuentas.
+// haga cuentas. Las pruebas del panel no cuentan: no son gasto de nadie.
 func (r *RepoAgentes) Listar(ctx context.Context, ownerID string) ([]modelos.Agente, error) {
 	filas, err := r.pool.Query(ctx, `
 		select `+columnasAgente+`,
 		  (select count(*) from agente_versiones v where v.agente_id = a.id),
 		  (select count(*) from conversations c where c.agente_id = a.id),
-		  (select count(*) from turnos t where t.agente_id = a.id),
-		  (select coalesce(sum(t.coste_usd), 0) from turnos t where t.agente_id = a.id),
+		  (select count(*) from turnos t where t.agente_id = a.id and t.origen <> 'prueba'),
 		  (select coalesce(sum(t.coste_usd), 0) from turnos t
-		     where t.agente_id = a.id and t.creado > now() - interval '30 days'),
-		  (select max(t.creado) from turnos t where t.agente_id = a.id)
+		     where t.agente_id = a.id and t.origen <> 'prueba'),
+		  (select coalesce(sum(t.coste_usd), 0) from turnos t
+		     where t.agente_id = a.id and t.origen <> 'prueba'
+		       and t.creado > now() - interval '30 days'),
+		  (select max(t.creado) from turnos t
+		     where t.agente_id = a.id and t.origen <> 'prueba')
 		from agentes a
 		where a.owner_id = $1
 		order by a.es_defecto desc, a.nombre asc`, ownerID)
@@ -104,7 +107,7 @@ func (r *RepoAgentes) Listar(ctx context.Context, ownerID string) ([]modelos.Age
 		var a modelos.Agente
 		var uuidRaw uuid.UUID
 		if err := filas.Scan(&a.ID, &uuidRaw, &a.OwnerID, &a.Nombre, &a.Descripcion, &a.Color,
-			&a.Estado, &a.EsDefecto, &a.PublicadoID, &a.Creado, &a.Actualizado,
+			&a.Estado, &a.EsDefecto, &a.Prioridad, &a.PublicadoID, &a.Creado, &a.Actualizado,
 			&a.Versiones, &a.Asignadas, &a.Turnos, &a.CosteUSD, &a.CosteMesUSD, &a.UltimoUso); err != nil {
 			return nil, err
 		}
@@ -168,6 +171,7 @@ type CambioAgente struct {
 	Color       *string
 	Estado      *string
 	EsDefecto   *bool
+	Prioridad   *int
 }
 
 // Actualizar cambia los datos del agente. La versión publicada no se toca
@@ -192,6 +196,9 @@ func (r *RepoAgentes) Actualizar(ctx context.Context, ownerID string, id int64, 
 	if cambio.EsDefecto != nil {
 		a.EsDefecto = *cambio.EsDefecto
 	}
+	if cambio.Prioridad != nil {
+		a.Prioridad = *cambio.Prioridad
+	}
 	if a.EsDefecto {
 		// solo puede haber un agente por defecto: se aparta el que lo era.
 		if _, err := r.pool.Exec(ctx, `
@@ -203,9 +210,9 @@ func (r *RepoAgentes) Actualizar(ctx context.Context, ownerID string, id int64, 
 	_, err = r.pool.Exec(ctx, `
 		update agentes set
 		  nombre = $2, descripcion = $3, color = $4, estado = $5,
-		  es_defecto = $6, actualizado = now()
+		  es_defecto = $6, prioridad = $8, actualizado = now()
 		where id = $1 and owner_id = $7`,
-		id, a.Nombre, a.Descripcion, a.Color, a.Estado, a.EsDefecto, ownerID)
+		id, a.Nombre, a.Descripcion, a.Color, a.Estado, a.EsDefecto, ownerID, a.Prioridad)
 	if err != nil {
 		return modelos.Agente{}, err
 	}
@@ -441,7 +448,8 @@ func (r *RepoAgentes) ConversacionesDeAgente(ctx context.Context, agenteID int64
 }
 
 // Consumo cuenta lo que un agente gastó en una ventana. Sin ventana se toma
-// el mes en curso.
+// el mes en curso. Las pruebas del panel no cuentan: no las pidió ningún
+// cliente, y si contaran, probar un prompt subiría la factura de la cuenta.
 func (r *RepoAgentes) Consumo(ctx context.Context, agenteID int64, desde, hasta time.Time) (modelos.ConsumoAgente, error) {
 	var consumo modelos.ConsumoAgente
 	consumo.Desde = desde
@@ -452,7 +460,7 @@ func (r *RepoAgentes) Consumo(ctx context.Context, agenteID int64, desde, hasta 
 		       count(*) filter (where estado = 'failed'),
 		       coalesce(avg(latencia_ms), 0)
 		from turnos
-		where agente_id = $1 and creado between $2 and $3`,
+		where agente_id = $1 and creado between $2 and $3 and origen <> 'prueba'`,
 		agenteID, desde, hasta).Scan(&consumo.Turnos, &consumo.Tokens, &consumo.CosteUSD,
 		&consumo.TurnosFallidos, &consumo.LatenciaMs)
 	return consumo, err
@@ -476,6 +484,8 @@ type TurnoAgente struct {
 	Creado        time.Time
 	Terminado     *time.Time
 	Herramientas  []string
+	// Origen distingue una prueba del panel de una conversación real.
+	Origen string
 }
 
 // Runs lista las últimas ejecuciones de un agente.
@@ -487,7 +497,7 @@ func (r *RepoAgentes) Runs(ctx context.Context, agenteID int64, limite int) ([]T
 		select t.id, coalesce(c.chat_jid, ''), coalesce(t.agente_id, 0),
 		       t.version_numero, t.estado, t.instruccion, t.respuesta, t.error,
 		       t.tokens_entrada, t.tokens_salida, t.coste_usd, t.latencia_ms,
-		       t.canal, t.creado, t.terminado, t.herramientas
+		       t.canal, t.creado, t.terminado, t.herramientas, t.origen
 		from turnos t
 		left join hilos h on h.id = t.hilo_id
 		left join conversations c on c.chat_jid = h.chat_jid
@@ -504,7 +514,7 @@ func (r *RepoAgentes) Runs(ctx context.Context, agenteID int64, limite int) ([]T
 		var t TurnoAgente
 		if err := filas.Scan(&t.ID, &t.Conversacion, &t.AgenteID, &t.VersionNumero, &t.Estado,
 			&t.Instruccion, &t.Respuesta, &t.Error, &t.TokensEntrada, &t.TokensSalida,
-			&t.CosteUSD, &t.LatenciaMs, &t.Canal, &t.Creado, &t.Terminado, &t.Herramientas); err != nil {
+			&t.CosteUSD, &t.LatenciaMs, &t.Canal, &t.Creado, &t.Terminado, &t.Herramientas, &t.Origen); err != nil {
 			return nil, err
 		}
 		lista = append(lista, t)

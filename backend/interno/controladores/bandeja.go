@@ -383,7 +383,6 @@ func responderErrorBandeja(w http.ResponseWriter, err error) {
 	}
 }
 
-
 // CrearNegocio abre un negocio para el contacto de esta conversacion. Quien
 // llama solo pone el titulo: el embudo y la etapa los pone el sistema.
 func (c *ControladorBandeja) CrearNegocio(w http.ResponseWriter, r *http.Request) {
@@ -405,9 +404,9 @@ func (c *ControladorBandeja) CrearNegocio(w http.ResponseWriter, r *http.Request
 		return
 	}
 	escribirJSON(w, http.StatusCreated, map[string]any{
-		"ok":       true,
-		"negocio":  negocio.Titulo,
-		"id":       negocio.ID,
-		"uuid":     negocio.UUID.String(),
+		"ok":      true,
+		"negocio": negocio.Titulo,
+		"id":      negocio.ID,
+		"uuid":    negocio.UUID.String(),
 	})
 }

@@ -149,6 +149,9 @@ interface Conversacion {
   ultimoTexto: string;
   ultimoMomento: string;
   ultimoDeMi: boolean;
+  /** Qué agente atiende esta conversación. Sin asignar, el agente por defecto. */
+  agenteId: number | null;
+  agenteNombre: string;
 }
 
 interface Detalle {
@@ -391,6 +394,8 @@ export function Inbox({ jid }: { jid?: string }) {
   const [nuevaEtiqueta, setNuevaEtiqueta] = useState('');
   // Abrir un negocio con el cliente que se está viendo en la conversación.
   const [negocioAbierto, setNegocioAbierto] = useState(false);
+  // Los agentes de IA y cuál atiende esta conversación.
+  const [agentes, setAgentes] = useState<{ id: number; nombre: string; esDefecto: boolean }[]>([]);
   const [negocioTitulo, setNegocioTitulo] = useState('');
   const [negocioValor, setNegocioValor] = useState('');
   const [accion, setAccion] = useState('');
@@ -485,6 +490,20 @@ export function Inbox({ jid }: { jid?: string }) {
       });
     return () => controller.abort();
   }, [jid, recargaDetalle]);
+
+  useEffect(() => {
+    let vivo = true;
+    api<{ agentes: { id: number; nombre: string; esDefecto: boolean }[] }>('/api/agentes')
+      .then((datos) => {
+        if (vivo) setAgentes(datos.agentes ?? []);
+      })
+      .catch(() => {
+        /* si no hay agentes, el panel sigue igual */
+      });
+    return () => {
+      vivo = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!jid) return;
@@ -1118,6 +1137,25 @@ export function Inbox({ jid }: { jid?: string }) {
     }
     setNuevaEtiqueta('');
     await guardarEtiquetas([...detalle.conversacion.etiquetas, limpia]);
+  }
+
+  // Cambia el agente que atiende esta conversación. Con el valor en cero
+  // vuelve el agente por defecto.
+  async function cambiarAgente(agenteId: number) {
+    if (!jid) return;
+    setAccion('agente');
+    setAviso('');
+    try {
+      await api('/api/agentes/asignar', {
+        method: 'POST',
+        body: JSON.stringify({ chatJid: jid, agenteId }),
+      });
+      setRecargaDetalle((valor) => valor + 1);
+    } catch (fallo) {
+      setAviso(fallo instanceof Error ? fallo.message : 'No pude cambiar el agente.');
+    } finally {
+      setAccion('');
+    }
   }
 
   // Abre un negocio para el contacto de esta conversacion. El titulo se
@@ -2177,6 +2215,33 @@ export function Inbox({ jid }: { jid?: string }) {
                 </Button>
               )}
             </section>
+
+            {agentes.length > 0 && (
+              <section className="inbox-context-section">
+                <h3>Agente</h3>
+                <label className="inbox-agente">
+                  <span className="sr-only">Agente que atiende esta conversación</span>
+                  <select
+                    className="input"
+                    value={detalle.conversacion.agenteId ?? 0}
+                    disabled={accion === 'agente'}
+                    onChange={(evento) => void cambiarAgente(Number(evento.target.value))}
+                  >
+                    <option value={0}>Agente por defecto</option>
+                    {agentes.map((agente) => (
+                      <option key={agente.id} value={agente.id}>
+                        {agente.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {detalle.conversacion.agenteNombre && (
+                  <p className="inbox-context-muted">
+                    Ahora mismo contesta {detalle.conversacion.agenteNombre}.
+                  </p>
+                )}
+              </section>
+            )}
 
             <section className="inbox-context-section">
               <h3>Actividad reciente</h3>

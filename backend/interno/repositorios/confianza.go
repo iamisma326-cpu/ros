@@ -50,6 +50,7 @@ func (r *RepoConfianza) Turnos(ctx context.Context, ownerID string, antesDe *tim
 		from turnos t
 		join hilos h on h.id = t.hilo_id
 		where h.owner_id = $1
+		  and t.origen <> 'prueba'
 		  and ($2::timestamptz is null or (t.creado, t.id) < ($2::timestamptz, $3::bigint))
 		order by t.creado desc, t.id desc
 		limit $4`, ownerID, antesDe, antesID, limite)
@@ -104,7 +105,7 @@ func (r *RepoConfianza) GastoPorDia(ctx context.Context, ownerID string, desde t
 		       sum(t.coste_usd)::float8
 		from turnos t
 		join hilos h on h.id = t.hilo_id
-		where h.owner_id = $1 and t.creado >= $2
+		where h.owner_id = $1 and t.creado >= $2 and t.origen <> 'prueba'
 		group by 1`, ownerID, desde)
 	if err != nil {
 		return nil, err
@@ -131,7 +132,7 @@ func (r *RepoConfianza) Resumen(ctx context.Context, ownerID string, desde time.
 		select count(*), coalesce(sum(t.coste_usd), 0)::float8
 		from turnos t
 		join hilos h on h.id = t.hilo_id
-		where h.owner_id = $1 and t.creado >= $2`, ownerID, desde).
+		where h.owner_id = $1 and t.creado >= $2 and t.origen <> 'prueba'`, ownerID, desde).
 		Scan(&turnos, &coste)
 	if err != nil {
 		return 0, 0, 0, err
@@ -141,7 +142,8 @@ func (r *RepoConfianza) Resumen(ctx context.Context, ownerID string, desde time.
 		from eventos_turno e
 		join turnos t on t.id = e.turno_id
 		join hilos h on h.id = t.hilo_id
-		where h.owner_id = $1 and t.creado >= $2 and e.tipo = 'herramienta'`, ownerID, desde).
+		where h.owner_id = $1 and t.creado >= $2 and e.tipo = 'herramienta'
+		  and t.origen <> 'prueba'`, ownerID, desde).
 		Scan(&acciones)
 	return turnos, acciones, coste, err
 }

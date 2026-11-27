@@ -1,5 +1,6 @@
 import {
   Blocks,
+  Bot,
   Briefcase,
   CalendarClock,
   ChartColumn,
@@ -22,11 +23,12 @@ const crm = { path: '/crm', label: 'CRM', key: '8', icon: Briefcase } as const;
 const campanas = { path: '/campanas', label: 'Campañas', key: '9', icon: Megaphone } as const;
 const analitica = { path: '/analitica', label: 'Analítica', key: '0', icon: ChartColumn } as const;
 const ventas = { path: '/ventas', label: 'Ventas', key: '8', icon: ChartColumn } as const;
+const agentes = { path: '/agentes', label: 'Agentes IA', key: 'a', icon: Bot } as const;
 
 export const sidebarGroups = [
   { label: 'Atender', items: [chat, inbox, tasks] },
   { label: 'Vender', items: [crm, campanas, analitica] },
-  { label: 'Configurar', items: [channels, apps, skills, usage] },
+  { label: 'Configurar', items: [agentes, channels, apps, skills, usage] },
 ] as const;
 
 export const sidebarItems = [
@@ -36,6 +38,7 @@ export const sidebarItems = [
   crm,
   campanas,
   analitica,
+  agentes,
   channels,
   apps,
   skills,

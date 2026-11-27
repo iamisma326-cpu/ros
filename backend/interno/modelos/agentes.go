@@ -32,6 +32,9 @@ type Agente struct {
 	Color       string
 	Estado      string
 	EsDefecto   bool
+	// Prioridad desempata cuando dos agentes se activan con el mismo
+	// disparador. Número más alto gana. 0 = el orden de siempre.
+	Prioridad   int
 	PublicadoID *int64
 	Creado      time.Time
 	Actualizado time.Time
@@ -70,6 +73,24 @@ type VersionAgente struct {
 	Handoff      map[string]any
 	Creado       time.Time
 	Publicado    time.Time
+}
+
+// TurnoDePrueba es la ejecución del panel de prueba, ya terminada. Se guarda
+// como cualquier turno para poder comparar dos versiones del mismo agente,
+// pero con origen «prueba» para que no cuente como gasto real.
+type TurnoDePrueba struct {
+	AgenteID      int64
+	VersionID     int64
+	VersionNumero int
+	Instruccion   string
+	Respuesta     string
+	Error         string
+	TokensEntrada int64
+	TokensSalida  int64
+	CosteUSD      float64
+	LatenciaMs    int
+	Herramientas  []string
+	Eventos       []EventoTurno
 }
 
 // ConsumoAgente es lo que un agente gastó en una ventana de tiempo.

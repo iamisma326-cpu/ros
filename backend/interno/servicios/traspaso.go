@@ -1,0 +1,98 @@
+package servicios
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"strings"
+	"time"
+
+	"ros/backend/interno/modelos"
+)
+
+// El traspaso: pasar una conversación de la IA a una persona.
+//
+// No levanta un turno. El cliente ya tiene su respuesta (el aviso) y el modelo
+// no tiene nada que decidir: dejar que conteste «vale, te paso» después del
+// aviso sería contestar dos veces lo mismo.
+
+// textoDeTraspasoPorDefecto es lo que se dice cuando el agente no configuró
+// un mensaje. Callarse del todo sería peor: el cliente quedaría mirando una
+// conversación que se apagó sin explicación.
+const textoDeTraspasoPorDefecto = "Te paso con una persona que te oriente."
+
+func (s *ServicioTurnos) traspasar(ctx context.Context, chatJID string, t Traspaso) {
+	aviso := strings.TrimSpace(t.Mensaje)
+	if aviso == "" {
+		aviso = textoDeTraspasoPorDefecto
+	}
+
+	var msgID string
+	if s.WA != nil {
+		id, err := s.WA.Enviar(ctx, chatJID, aviso)
+		if err != nil {
+			// El traspaso sigue: si el aviso no sale, el dueño tiene que
+			// enterarse del chat igual, no quedarse esperando al modelo.
+			slog.Error("no pude avisar del traspaso", "chat", chatJID, "error", err)
+		} else {
+			msgID = id
+		}
+	}
+
+	s.guardarAvisoDeTraspaso(ctx, chatJID, aviso, msgID)
+
+	if t.PausarIA {
+		motivo := "traspaso: pidió una persona"
+		if t.Palabra != "" {
+			motivo = fmt.Sprintf("traspaso por «%s»", t.Palabra)
+		}
+		switch {
+		case s.Pausador == nil:
+			slog.Warn("traspaso sin pausador: la conversación quedó sin pausar", "chat", chatJID)
+		default:
+			if err := s.Pausador.Pausar(ctx, chatJID, s.OwnerID, true, motivo); err != nil {
+				slog.Error("no pude pausar la conversación tras el traspaso", "chat", chatJID, "error", err)
+			}
+		}
+	}
+
+	// La pantalla tiene que enterarse de que el chat cambió de manos: sin
+	// esto, el panel sigue diciendo «la IA contesta» hasta que alguien
+	// recarga.
+	if s.Difusor != nil {
+		s.Difusor.Publicar(Difusion{Tipo: "refresh"})
+	}
+	slog.Info("traspaso a una persona", "chat", chatJID, "palabra", t.Palabra, "pausar", t.PausarIA)
+}
+
+// guardarAvisoDeTraspaso deja el aviso en el hilo, igual que cualquier
+// mensaje que sale de aquí. Si no se guardara, la conversación tendría un
+// hueco: el cliente respondió a algo que no existe en el historial.
+func (s *ServicioTurnos) guardarAvisoDeTraspaso(ctx context.Context, chatJID, texto, msgID string) {
+	if s.Mensajes == nil {
+		return
+	}
+	guardado := msgID
+	if guardado == "" {
+		guardado = fmt.Sprintf("traspaso-%d", time.Now().UnixNano())
+	}
+	fila, _, err := s.Mensajes.Guardar(ctx, modelos.Mensaje{
+		MsgID:       guardado,
+		ChatJID:     chatJID,
+		DesdeMi:     true,
+		Momento:     time.Now().UTC(),
+		Tipo:        "texto",
+		Texto:       texto,
+		OrigenDatos: "traspaso",
+	})
+	if err != nil {
+		slog.Warn("no pude guardar el aviso del traspaso", "chat", chatJID, "error", err)
+		return
+	}
+	if s.Difusor != nil {
+		s.Difusor.Publicar(Difusion{Tipo: "mensaje", Dato: map[string]any{
+			"ID": fila, "MsgID": msgID, "ChatJID": chatJID,
+			"DesdeMi": true, "Texto": texto, "Tipo": "texto",
+		}})
+	}
+}

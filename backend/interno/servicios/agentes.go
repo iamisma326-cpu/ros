@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -91,6 +92,9 @@ type PruebaAgente struct {
 	TokensSalida  int64
 	CosteUSD      float64
 	Vueltas       int
+	// TurnoID es la prueba ya guardada. Sirve para abrir su traza y para
+	// compararla con la de otra versión del mismo agente.
+	TurnoID int64
 }
 
 // PerfilAgente es la configuración viva de un agente: lo que el motor necesita
@@ -411,12 +415,15 @@ func (s *ServicioAgentes) Probar(ctx context.Context, agenteID, versionID int64,
 	simulado.HerramientasProhibidas = herramientasQueNoSePrueban
 
 	var herramientas []string
+	var eventos []modelos.EventoTurno
 	simulado.ColectorEventos = func(e modelos.EventoTurno) {
+		eventos = append(eventos, e)
 		if e.Herramienta != "" {
 			herramientas = append(herramientas, e.Herramienta)
 		}
 	}
 
+	empezado := time.Now()
 	res, err := simulado.Ejecutar(ctx, EntradaAgente{
 		Instruccion: mensaje,
 		OwnerID:     s.OwnerID,
@@ -425,14 +432,45 @@ func (s *ServicioAgentes) Probar(ctx context.Context, agenteID, versionID int64,
 	if err != nil {
 		return PruebaAgente{}, err
 	}
-	return PruebaAgente{
+
+	prueba := PruebaAgente{
 		Respuesta:     res.Respuesta,
 		Herramientas:  herramientas,
 		TokensEntrada: res.TokensEntrada,
 		TokensSalida:  res.TokensSalida,
 		CosteUSD:      res.CosteUSD,
 		Vueltas:       res.Vueltas,
-	}, nil
+	}
+
+	// La prueba se guarda como un turno más para poder comparar dos versiones
+	// y justificar por qué se publicó una. El origen «prueba» es lo que impide
+	// que cuente como gasto: no la pidió ningún cliente.
+	hilo, err := s.Repo.HiloDePrueba(ctx, s.OwnerID, agente.ID)
+	if err != nil {
+		slog.Warn("no pude guardar la prueba del agente", "agente", agente.ID, "error", err)
+		return prueba, nil
+	}
+	id, err := s.Repo.GuardarTurnoDePrueba(ctx, s.OwnerID, hilo.ID, modelos.TurnoDePrueba{
+		AgenteID:      agente.ID,
+		VersionID:     version.ID,
+		VersionNumero: version.Numero,
+		Instruccion:   mensaje,
+		Respuesta:     prueba.Respuesta,
+		TokensEntrada: prueba.TokensEntrada,
+		TokensSalida:  prueba.TokensSalida,
+		CosteUSD:      prueba.CosteUSD,
+		LatenciaMs:    int(time.Since(empezado).Milliseconds()),
+		Herramientas:  herramientas,
+		Eventos:       eventos,
+	})
+	if err != nil {
+		// La respuesta ya existe: perderla porque no se pudo archivar sería
+		// quitarle al dueño lo que acaba de pedir.
+		slog.Warn("no pude archivar la prueba del agente", "agente", agente.ID, "error", err)
+		return prueba, nil
+	}
+	prueba.TurnoID = id
+	return prueba, nil
 }
 
 // AnotarAgenteEnTurno deja en el turno qué agente y qué versión lo

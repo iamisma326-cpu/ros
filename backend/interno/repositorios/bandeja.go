@@ -82,6 +82,10 @@ type Conversacion struct {
 	UltimoMomento  time.Time
 	UltimoDeMi     bool
 	Creado         time.Time
+	// AgenteID y AgenteNombre dicen qué agente atiende esta conversación.
+	// AgenteID en cero = el agente por defecto.
+	AgenteID     *int64
+	AgenteNombre string
 }
 
 type MediaMensaje struct {
@@ -263,13 +267,16 @@ func (r *RepoBandeja) PorJID(ctx context.Context, chatJID string) (Conversacion,
 	err := r.pool.QueryRow(ctx, `
     select `+columnasConversacion+`,
            coalesce(ct.alias, ''), coalesce(ct.notas, ''), coalesce(ct.bloqueado, false),
-           ct.recusa_marketing, coalesce(c.pausado_motivo, ''), c.creado
+           ct.recusa_marketing, coalesce(c.pausado_motivo, ''), c.creado,
+           c.agente_id, coalesce(ag.nombre, '')
     `+baseConversaciones+`
+    left join agentes ag on ag.id = c.agente_id
     where c.chat_jid = $1`, chatJID).
 		Scan(&c.ChatJID, &c.Nombre, &c.Numero, &c.Estado, &c.NoLeidos,
 			&c.UltimoTexto, &c.UltimoMomento, &c.UltimoDeMi, &c.Pausado,
 			&c.Fijada, &c.PospuestoHasta, &c.Etiquetas,
-			&c.Alias, &c.NotasContacto, &c.Bloqueado, &c.Recusa, &c.PausadoMotivo, &c.Creado)
+			&c.Alias, &c.NotasContacto, &c.Bloqueado, &c.Recusa, &c.PausadoMotivo, &c.Creado,
+			&c.AgenteID, &c.AgenteNombre)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Conversacion{}, pgx.ErrNoRows
 	}

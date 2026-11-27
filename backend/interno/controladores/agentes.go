@@ -126,6 +126,10 @@ func (c *ControladorAgentes) Detalle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	vista := vistaAgente(agente)
+	// En el detalle, «versiones» es la lista; en la lista es un numero. Por
+	// eso el numero se llama distinto.
+	vista["totalVersiones"] = vista["versiones"]
+	delete(vista, "versiones")
 	vista["versiones"] = vistasVersiones(versiones)
 	escribirJSON(w, http.StatusOK, vista)
 }
@@ -145,6 +149,7 @@ func (c *ControladorAgentes) Editar(w http.ResponseWriter, r *http.Request) {
 		Color       *string `json:"color"`
 		Estado      *string `json:"estado"`
 		EsDefecto   *bool   `json:"esDefecto"`
+		Prioridad   *int    `json:"prioridad"`
 	}
 	if err := leerJSON(r, &entrada); err != nil {
 		escribirError(w, http.StatusBadRequest, "cuerpo invalido: "+err.Error())
@@ -156,6 +161,7 @@ func (c *ControladorAgentes) Editar(w http.ResponseWriter, r *http.Request) {
 		Color:       entrada.Color,
 		Estado:      entrada.Estado,
 		EsDefecto:   entrada.EsDefecto,
+		Prioridad:   entrada.Prioridad,
 	})
 	if err != nil {
 		responderErrorAgentes(w, err)
@@ -312,6 +318,7 @@ func (c *ControladorAgentes) ProbarAgente(w http.ResponseWriter, r *http.Request
 		"tokensSalida":  prueba.TokensSalida,
 		"costeUSD":      prueba.CosteUSD,
 		"vueltas":       prueba.Vueltas,
+		"turnoId":       prueba.TurnoID,
 	})
 }
 
@@ -351,6 +358,7 @@ func (c *ControladorAgentes) Runs(w http.ResponseWriter, r *http.Request) {
 			"terminado":     run.Terminado,
 			"herramientas":  run.Herramientas,
 			"version":       run.VersionNumero,
+			"origen":        run.Origen,
 		}
 		salida = append(salida, vista)
 	}
@@ -456,6 +464,7 @@ func vistaAgente(a modelos.Agente) map[string]any {
 		"color":       a.Color,
 		"estado":      a.Estado,
 		"esDefecto":   a.EsDefecto,
+		"prioridad":   a.Prioridad,
 		"versiones":   a.Versiones,
 		"asignadas":   a.Asignadas,
 		"turnos":      a.Turnos,

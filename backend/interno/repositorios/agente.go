@@ -183,6 +183,7 @@ func (r *RepoAgente) GastoDeHoy(ctx context.Context, ownerID, zona string) (floa
 		from turnos t
 		join hilos h on h.id = t.hilo_id
 		where h.owner_id = $1
+		  and t.origen <> 'prueba'
 		  and t.creado >= date_trunc('day', now() at time zone $2) at time zone $2`,
 		ownerID, zona).Scan(&total)
 	return total, err
@@ -207,6 +208,7 @@ func (r *RepoAgente) GastoDesglosado(ctx context.Context, ownerID, zona string) 
 		from turnos t
 		join hilos h on h.id = t.hilo_id
 		where h.owner_id = $1
+		  and t.origen <> 'prueba'
 		  and t.creado >= date_trunc('day', now() at time zone $2) at time zone $2`,
 		ownerID, zona).Scan(&g.Turnos, &g.TurnosFallidos,
 		&g.TokensEntrada, &g.TokensSalida, &g.CosteUSD)
@@ -231,7 +233,7 @@ func (r *RepoAgente) Estadisticas(ctx context.Context, ownerID string) (Estadist
 			coalesce(sum(t.coste_usd) filter (where t.creado >= current_date), 0)
 		from turnos t
 		join hilos h on h.id = t.hilo_id
-		where h.owner_id = $1`, ownerID).
+		where h.owner_id = $1 and t.origen <> 'prueba'`, ownerID).
 		Scan(&e.Turnos, &e.EnCola, &e.Fallidos, &e.GastoHoy)
 	if err != nil {
 		return e, err
@@ -294,7 +296,7 @@ func (r *RepoAgente) TurnosRecientes(ctx context.Context, ownerID string, limite
 		       t.pregunta, t.esperando_desde
 		from turnos t
 		join hilos h on h.id = t.hilo_id
-		where h.owner_id = $1
+		where h.owner_id = $1 and t.origen <> 'prueba'
 		order by t.creado desc
 		limit $2`, ownerID, limite)
 	if err != nil {

@@ -5,6 +5,8 @@ web/node_modules/
 # construccion
 dist/
 web/dist/
+web/tsconfig.tsbuildinfo
+*.tsbuildinfo
 
 # binarios go
 backend/servidor

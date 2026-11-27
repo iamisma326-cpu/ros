@@ -475,8 +475,8 @@ func CatalogoDeHerramientas(directorio string) []CatalogoHerramienta {
 
 // CatalogoHerramienta es una herramienta del catalogo.
 type CatalogoHerramienta struct {
-	Nombre      string
-	Descripcion string
+	Nombre      string `json:"nombre"`
+	Descripcion string `json:"descripcion"`
 }
 
 func RegistrarParaTurno(directorio string) func(servicios.ContextoHerramientas) servicios.EjecutorHerramientas {

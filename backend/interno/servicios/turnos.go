@@ -40,6 +40,18 @@ type ServicioTurnos struct {
 	Difusor              *Difusor
 	Intervalo            time.Duration
 	EsperaMaxima         time.Duration
+
+	// Mensajes y Pausador solo se usan para el traspaso a una persona: hay
+	// que guardar el aviso y dejar la conversación callada. Sin ellos el
+	// traspaso se hace a medias, así que se avisa en el log.
+	Mensajes RegistroDeMensajes
+	Pausador PausadorDeConversaciones
+}
+
+// PausadorDeConversaciones deja la IA callada en un chat. Lo cumple el
+// repositorio de la bandeja.
+type PausadorDeConversaciones interface {
+	Pausar(ctx context.Context, chatJID, ownerID string, pausado bool, motivo string) error
 }
 
 func (s *ServicioTurnos) EncolarMensaje(ctx context.Context, chatJID, msgID, texto string) (bool, error) {
@@ -60,6 +72,31 @@ func (s *ServicioTurnos) EncolarMensaje(ctx context.Context, chatJID, msgID, tex
 	}
 	if hilo.Pausado {
 		return false, nil
+	}
+
+	// Las reglas del agente: quién atiende este chat y si hay que pasarlo a
+	// una persona. Va antes de reanudar una pregunta viva porque «quiero
+	// hablar con alguien» tiene que ganarle a la pregunta pendiente.
+	if s.Agentes != nil {
+		if enrutador, ok := s.Agentes.(EnrutadorDeConversaciones); ok {
+			evaluada, err := enrutador.EvaluarEntrada(ctx, chatJID, texto)
+			if err != nil {
+				slog.Error("no pude evaluar las reglas del agente", "chat", chatJID, "error", err)
+			} else {
+				if evaluada.AgenteAsignado != 0 {
+					// La bandeja tiene que ver el agente nuevo sin recargar.
+					slog.Info("agente asignado por sus disparadores", "chat", chatJID,
+						"agente", evaluada.AgenteNombre)
+					if s.Difusor != nil {
+						s.Difusor.Publicar(Difusion{Tipo: "refresh"})
+					}
+				}
+				if evaluada.Traspaso != nil {
+					s.traspasar(ctx, chatJID, *evaluada.Traspaso)
+					return false, nil
+				}
+			}
+		}
 	}
 
 	if esperando, ok, errEsp := s.Repo.PreguntaViva(ctx, hilo.ID); errEsp != nil {

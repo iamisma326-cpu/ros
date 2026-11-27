@@ -1560,3 +1560,8 @@
   display: flex;
   gap: 8px;
 }
+
+/* El agente que atiende la conversación. */
+.inbox-agente select {
+  width: 100%;
+}

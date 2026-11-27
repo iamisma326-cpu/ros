@@ -81,6 +81,10 @@ type ConversacionBandeja struct {
 	UltimoTexto    string   `json:"ultimoTexto"`
 	UltimoMomento  string   `json:"ultimoMomento"`
 	UltimoDeMi     bool     `json:"ultimoDeMi"`
+	// AgenteID y AgenteNombre: qué agente atiende esta conversación. Si no
+	// hay ninguno asignado, atiende el agente por defecto.
+	AgenteID     *int64 `json:"agenteId"`
+	AgenteNombre string `json:"agenteNombre"`
 }
 
 type MediaBandeja struct {
@@ -256,6 +260,7 @@ func (s *ServicioBandeja) Detalle(ctx context.Context, chatJID string, limite in
 			NoLeidos: c.NoLeidos, Pausado: c.Pausado, Fijada: c.Fijada, PausadoMotivo: c.PausadoMotivo,
 			PospuestoHasta: fechaOpcional(c.PospuestoHasta), Etiquetas: listaSegura(c.Etiquetas),
 			UltimoTexto: c.UltimoTexto, UltimoMomento: fechaISO(c.UltimoMomento), UltimoDeMi: c.UltimoDeMi,
+			AgenteID: c.AgenteID, AgenteNombre: c.AgenteNombre,
 		},
 		Contacto: ContactoBandeja{
 			JID: c.ChatJID, Nombre: c.Nombre, Numero: c.Numero, Alias: c.Alias,

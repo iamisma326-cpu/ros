@@ -212,6 +212,10 @@ func main() {
 	servAgentes.Armar = armar
 	if servTurnos != nil {
 		servTurnos.Agentes = servAgentes
+		// El traspaso a una persona necesita guardar su aviso y dejar la
+		// conversación callada. Sin estas dos piezas queda a medias.
+		servTurnos.Mensajes = repoMensajes
+		servTurnos.Pausador = repositorios.NuevoRepoBandeja(pool)
 	}
 	if servTurnos != nil {
 		go servTurnos.Correr(ctx)
