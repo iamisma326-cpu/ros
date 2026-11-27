@@ -480,6 +480,9 @@ func main() {
 		Horario:      &controladores.ControladorHorario{Repo: repoHorarios, OwnerID: conf.AgenteDueno},
 		Webhooks:     &controladores.ControladorWebhooks{Webhooks: servWebhooks},
 		Cuentas:      &controladores.ControladorCuentas{Cuentas: servCuentas},
+		Automatizaciones: &controladores.ControladorAutomatizaciones{
+			Automatizaciones: servAutomatizaciones,
+		},
 		Analitica: &controladores.ControladorAnalitica{
 			Repo: repositorios.NuevoRepoAnalitica(pool), OwnerID: conf.AgenteDueno,
 			Zona: conf.AgenteZona,
