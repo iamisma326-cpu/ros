@@ -79,20 +79,24 @@ func (c *ControladorCampanias) Crear(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var pedido struct {
-		Nombre    string           `json:"nombre"`
-		Plantilla string           `json:"plantilla"`
-		Filtros   filtrosDelPedido `json:"filtros"`
-		PorMinuto int              `json:"porMinuto"`
+		Nombre        string           `json:"nombre"`
+		Plantilla     string           `json:"plantilla"`
+		Filtros       filtrosDelPedido `json:"filtros"`
+		PorMinuto     int              `json:"porMinuto"`
+		PlantillaWAID int64            `json:"plantillaWaId"`
+		VariablesWA   []string         `json:"variablesWa"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&pedido); err != nil {
 		escribirError(w, http.StatusBadRequest, "no entiendo el pedido")
 		return
 	}
 	creada, err := c.Campanias.Crear(r.Context(), servicios.NuevaCampania{
-		Nombre:    pedido.Nombre,
-		Plantilla: pedido.Plantilla,
-		Filtros:   pedido.Filtros.aRepositorio(),
-		PorMinuto: pedido.PorMinuto,
+		Nombre:        pedido.Nombre,
+		Plantilla:     pedido.Plantilla,
+		Filtros:       pedido.Filtros.aRepositorio(),
+		PorMinuto:     pedido.PorMinuto,
+		PlantillaWAID: pedido.PlantillaWAID,
+		VariablesWA:   pedido.VariablesWA,
 	})
 	if err != nil {
 		responderErrorCampanias(w, err)
@@ -126,10 +130,12 @@ func (c *ControladorCampanias) Editar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var pedido struct {
-		Nombre    *string           `json:"nombre"`
-		Plantilla *string           `json:"plantilla"`
-		Filtros   *filtrosDelPedido `json:"filtros"`
-		PorMinuto *int              `json:"porMinuto"`
+		Nombre        *string           `json:"nombre"`
+		Plantilla     *string           `json:"plantilla"`
+		Filtros       *filtrosDelPedido `json:"filtros"`
+		PorMinuto     *int              `json:"porMinuto"`
+		PlantillaWAID *int64            `json:"plantillaWaId"`
+		VariablesWA   *[]string         `json:"variablesWa"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&pedido); err != nil {
 		escribirError(w, http.StatusBadRequest, "no entiendo el pedido")
@@ -137,6 +143,7 @@ func (c *ControladorCampanias) Editar(w http.ResponseWriter, r *http.Request) {
 	}
 	entrada := servicios.CambioCampaniaEntrada{
 		Nombre: pedido.Nombre, Plantilla: pedido.Plantilla, PorMinuto: pedido.PorMinuto,
+		PlantillaWAID: pedido.PlantillaWAID, VariablesWA: pedido.VariablesWA,
 	}
 	if pedido.Filtros != nil {
 		filtros := pedido.Filtros.aRepositorio()
@@ -305,17 +312,20 @@ func idDeCampania(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
 
 func vistaCampania(c repositorios.Campania) map[string]any {
 	return map[string]any{
-		"id":             c.UUID.String(),
-		"nombre":         c.Nombre,
-		"estado":         c.Estado,
-		"plantilla":      c.Plantilla,
-		"filtros":        c.Filtros,
-		"porMinuto":      c.PorMinuto,
-		"programadoPara": c.ProgramadoPara,
-		"motivoPausa":    c.MotivoPausa,
-		"cuentas":        c.Cuentas,
-		"creado":         c.Creado,
-		"actualizado":    c.Actualizado,
+		"id":                c.UUID.String(),
+		"nombre":            c.Nombre,
+		"estado":            c.Estado,
+		"plantilla":         c.Plantilla,
+		"filtros":           c.Filtros,
+		"porMinuto":         c.PorMinuto,
+		"programadoPara":    c.ProgramadoPara,
+		"motivoPausa":       c.MotivoPausa,
+		"cuentas":           c.Cuentas,
+		"plantillaWaId":     c.PlantillaWAID,
+		"plantillaWaNombre": c.PlantillaWANombre,
+		"variablesWa":       listaSeguraDeTexto(c.VariablesWA),
+		"creado":            c.Creado,
+		"actualizado":       c.Actualizado,
 	}
 }
 

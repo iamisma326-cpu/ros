@@ -285,6 +285,8 @@ func main() {
 		repositorios.NuevoRepoPlantillas(pool), conf.AgenteDueno)
 	servPlantillas.WA = wa
 	servPlantillas.Mensajes = repoMensajes
+	// las campañas con plantilla se validan contra el catálogo
+	servCampanias.Plantillas = servPlantillas
 
 	mensajes := &controladores.ControladorMensajes{
 		WA: wa, Mensajes: repoMensajes, Media: servMedia.Repo,

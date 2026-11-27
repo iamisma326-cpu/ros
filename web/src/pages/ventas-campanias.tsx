@@ -37,6 +37,9 @@ import type { EmbudoVentas } from '../shared/ventas';
 interface BorradorDeCampania {
   nombre: string;
   plantilla: string;
+  /** 0 = campaña de texto libre: solo llega a quien escribió en las 24 h. */
+  plantillaWaId: number;
+  variablesWa: string;
   porMinuto: number;
   etapas: number[];
   dias: number;
@@ -46,6 +49,8 @@ interface BorradorDeCampania {
 const BORRADOR_VACIO: BorradorDeCampania = {
   nombre: '',
   plantilla: '',
+  plantillaWaId: 0,
+  variablesWa: '',
   porMinuto: 6,
   etapas: [],
   dias: 0,
@@ -68,6 +73,8 @@ function borradorDe(campania: Campania): BorradorDeCampania {
   return {
     nombre: campania.nombre,
     plantilla: campania.plantilla,
+    plantillaWaId: campania.plantillaWaId ?? 0,
+    variablesWa: (campania.variablesWa ?? []).join(', '),
     porMinuto: campania.porMinuto,
     etapas: campania.filtros.etapas ?? [],
     dias: campania.filtros.dias ?? 0,
@@ -427,6 +434,20 @@ function EditorDeCampania({
   const [previa, setPrevia] = useState<PreviaDeCampania | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // el catálogo de plantillas de Meta: sin él no se puede elegir ninguna
+  const [plantillasWA, setPlantillasWA] = useState<
+    { id: number; nombre: string; variables: number; estado: string }[]
+  >([]);
+
+  useEffect(() => {
+    api<{ plantillas: { id: number; nombre: string; variables: number; estado: string }[] }>(
+      '/api/plantillas',
+    )
+      .then((datos) => setPlantillasWA(datos.plantillas ?? []))
+      .catch(() => {
+        /* sin catálogo se puede seguir con texto libre */
+      });
+  }, []);
 
   useEffect(() => {
     if (!abierta) return;
@@ -464,6 +485,11 @@ function EditorDeCampania({
         plantilla: borrador.plantilla,
         filtros,
         porMinuto: Number(borrador.porMinuto) || 6,
+        plantillaWaId: borrador.plantillaWaId || 0,
+        variablesWa: borrador.variablesWa
+          .split(',')
+          .map((valor) => valor.trim())
+          .filter(Boolean),
       };
       if (abierta === 'nueva') {
         await api('/api/ventas/campanias', { method: 'POST', body: JSON.stringify(cuerpo) });
@@ -517,6 +543,55 @@ function EditorDeCampania({
             </p>
           )
         )}
+
+        <fieldset className="campanias-filtros">
+          <legend>Plantilla de WhatsApp (opcional)</legend>
+          <p className="campanias-tenue">
+            Sin plantilla, el mensaje de arriba solo llega a quien te escribió en las últimas 24
+            horas: WhatsApp no deja otra cosa. Con plantilla aprobada le llega a todos.
+          </p>
+          <Field label="Plantilla">
+            <select
+              className="input"
+              value={borrador.plantillaWaId || ''}
+              onChange={(evento) => {
+                const id = Number(evento.target.value) || 0;
+                const plantilla = plantillasWA.find((una) => una.id === id);
+                setBorrador((actual) => ({
+                  ...actual,
+                  plantillaWaId: id,
+                  variablesWa: new Array(plantilla?.variables ?? 0).fill('').join(', '),
+                }));
+              }}
+            >
+              <option value="">Sin plantilla (texto libre)</option>
+              {plantillasWA
+                .filter((una) => una.estado !== 'rechazada')
+                .map((una) => (
+                  <option key={una.id} value={una.id}>
+                    {una.nombre}
+                  </option>
+                ))}
+            </select>
+          </Field>
+          {borrador.plantillaWaId > 0 && (
+            <Field label="Variables (separadas por coma)">
+              <Input
+                value={borrador.variablesWa}
+                placeholder="{{nombre}}, A-123"
+                onChange={(evento) =>
+                  setBorrador((actual) => ({ ...actual, variablesWa: evento.target.value }))
+                }
+              />
+            </Field>
+          )}
+          {borrador.plantillaWaId > 0 && (
+            <p className="campanias-tenue">
+              Cada variable admite {'{{nombre}}'} y se rellena por cliente. La plantilla se puede
+              enviar fuera de las 24 horas.
+            </p>
+          )}
+        </fieldset>
 
         <fieldset className="campanias-filtros">
           <legend>A quién le llega</legend>

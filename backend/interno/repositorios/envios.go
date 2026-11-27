@@ -123,8 +123,15 @@ type Campania struct {
 	MotivoPausa    string             `json:"motivoPausa"`
 	FallosSeguidos int                `json:"fallosSeguidos"`
 	Cuentas        CuentasDeCampania  `json:"cuentas"`
-	Creado         time.Time          `json:"creado"`
-	Actualizado    time.Time          `json:"actualizado"`
+	// PlantillaWA es la plantilla aprobada por Meta, si la campaña usa una.
+	// Con plantilla se puede mandar fuera de la ventana de 24 horas; sin ella,
+	// solo a quien escribió en las últimas 24 horas.
+	PlantillaWAID     *int64    `json:"plantillaWaId"`
+	PlantillaWANombre string    `json:"plantillaWaNombre"`
+	PlantillaWAIdioma string    `json:"plantillaWaIdioma"`
+	VariablesWA       []string  `json:"variablesWa"`
+	Creado            time.Time `json:"creado"`
+	Actualizado       time.Time `json:"actualizado"`
 }
 
 // Destinatario es una fila de la audiencia: a quien, en que quedo y por que.
@@ -156,6 +163,10 @@ type CambioCampania struct {
 	Estado         *string
 	MotivoPausa    *string
 	FallosSeguidos *int
+	// PlantillaWAID nil = no la toques; 0 = quitar la plantilla (volver a
+	// texto libre).
+	PlantillaWAID *int64
+	VariablesWA   *[]string
 }
 
 // CambioDestinatario: nil = no lo toques.
@@ -169,13 +180,18 @@ type CambioDestinatario struct {
 
 const columnasDeCampania = `e.id, e.uuid, e.nombre, e.estado, e.plantilla, e.filtros::text,
 	e.por_minuto, e.programado_para, coalesce(e.motivo_pausa, ''), e.fallos_seguidos,
-	e.creado, e.actualizado`
+	e.plantilla_id, coalesce(p.nombre, ''), coalesce(p.idioma, 'es'),
+	coalesce(e.plantilla_variables, '[]'::jsonb)::text, e.creado, e.actualizado`
 
 const cuentasDeCampania = `coalesce(c.total, 0), coalesce(c.pendientes, 0), coalesce(c.enviados, 0),
 	coalesce(c.excluidos, 0), coalesce(c.fallidos, 0)`
 
 // El lateral y no cinco subconsultas en el select: se recorre la tabla una vez
 // por campania en vez de cinco.
+// El nombre y el idioma de la plantilla se leen del catálogo: la campaña
+// guarda el id, y copiar el nombre sería tener dos verdades.
+const lateralPlantilla = `left join mensaje_plantillas p on p.id = e.plantilla_id`
+
 const lateralCuentas = `left join lateral (
 		select count(*) as total,
 		       count(*) filter (where d.estado = 'pendiente') as pendientes,
@@ -189,14 +205,18 @@ func escanearCampania(fila interface {
 	Scan(dest ...any) error
 }) (Campania, error) {
 	var c Campania
-	var filtros string
+	var filtros, variables string
 	err := fila.Scan(&c.ID, &c.UUID, &c.Nombre, &c.Estado, &c.Plantilla, &filtros,
 		&c.PorMinuto, &c.ProgramadoPara, &c.MotivoPausa, &c.FallosSeguidos,
+		&c.PlantillaWAID, &c.PlantillaWANombre, &c.PlantillaWAIdioma, &variables,
 		&c.Creado, &c.Actualizado,
 		&c.Cuentas.Total, &c.Cuentas.Pendientes, &c.Cuentas.Enviados,
 		&c.Cuentas.Excluidos, &c.Cuentas.Fallidos)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Campania{}, ErrCampaniaNoExiste
+	}
+	if err == nil && variables != "" {
+		_ = json.Unmarshal([]byte(variables), &c.VariablesWA)
 	}
 	if err != nil {
 		return Campania{}, err
@@ -209,6 +229,7 @@ func (r *RepoVentas) Campanias(ctx context.Context, ownerID string) ([]Campania,
 	filas, err := r.pool.Query(ctx, `
 		select `+columnasDeCampania+`, `+cuentasDeCampania+`
 		from envios e
+		`+lateralPlantilla+`
 		`+lateralCuentas+`
 		where e.owner_id = $1
 		order by e.creado desc`, duenoDe(ownerID))
@@ -232,6 +253,7 @@ func (r *RepoVentas) CampaniaPorUUID(ctx context.Context, ownerID string, id uui
 	return escanearCampania(r.pool.QueryRow(ctx, `
 		select `+columnasDeCampania+`, `+cuentasDeCampania+`
 		from envios e
+		`+lateralPlantilla+`
 		`+lateralCuentas+`
 		where e.uuid = $1 and e.owner_id = $2`, id, duenoDe(ownerID)))
 }
@@ -242,13 +264,30 @@ func (r *RepoVentas) CrearCampania(ctx context.Context, c Campania) (Campania, e
 	// listas de columnas es tener dos sitios donde desincronizarse
 	return escanearCampania(r.pool.QueryRow(ctx, `
 		with e as (
-			insert into envios (owner_id, nombre, plantilla, filtros, por_minuto, estado)
-			values ($1, $2, $3, $4::jsonb, $5, 'borrador')
+			insert into envios (owner_id, nombre, plantilla, filtros, por_minuto, estado,
+			                    plantilla_id, plantilla_variables)
+			values ($1, $2, $3, $4::jsonb, $5, 'borrador', $6, $7::jsonb)
 			returning *
 		)
 		select `+columnasDeCampania+`, `+cuentasDeCampania+`
-		from e `+lateralCuentas,
-		duenoDe(c.OwnerID), c.Nombre, c.Plantilla, c.Filtros.texto(), porMinutoDe(c)))
+		from e
+		`+lateralPlantilla+`
+		`+lateralCuentas,
+		duenoDe(c.OwnerID), c.Nombre, c.Plantilla, c.Filtros.texto(), porMinutoDe(c),
+		c.PlantillaWAID, variablesDe(c)))
+}
+
+// variablesDe serializa las variables de la plantilla. Nil y vacío son lo
+// mismo: una plantilla sin huecos.
+func variablesDe(c Campania) string {
+	if len(c.VariablesWA) == 0 {
+		return "[]"
+	}
+	datos, err := json.Marshal(c.VariablesWA)
+	if err != nil {
+		return "[]"
+	}
+	return string(datos)
 }
 
 // porMinutoDe aplica el valor de fabrica. El CHECK de la tabla ya exige 1..20,
@@ -291,6 +330,21 @@ func (r *RepoVentas) CambiarCampania(ctx context.Context, ownerID string, id uui
 	}
 	if c.FallosSeguidos != nil {
 		poner("fallos_seguidos = $%d", *c.FallosSeguidos)
+	}
+	if c.PlantillaWAID != nil {
+		if *c.PlantillaWAID == 0 {
+			// sin argumento: null no necesita un hueco en la consulta
+			etiquetas = append(etiquetas, "plantilla_id = null")
+		} else {
+			poner("plantilla_id = $%d", *c.PlantillaWAID)
+		}
+	}
+	if c.VariablesWA != nil {
+		datos, err := json.Marshal(*c.VariablesWA)
+		if err != nil {
+			return Campania{}, err
+		}
+		poner("plantilla_variables = $%d::jsonb", string(datos))
 	}
 
 	if len(etiquetas) == 0 {
@@ -522,6 +576,7 @@ func (r *RepoVentas) CampaniasProgramadas(ctx context.Context, ahora time.Time, 
 	filas, err := r.pool.Query(ctx, `
 		select `+columnasDeCampania+`, `+cuentasDeCampania+`
 		from envios e
+		`+lateralPlantilla+`
 		`+lateralCuentas+`
 		where e.estado = 'programado' and e.programado_para is not null and e.programado_para <= $1
 		order by e.programado_para
@@ -547,6 +602,7 @@ func (r *RepoVentas) CampaniasEnCurso(ctx context.Context) ([]Campania, error) {
 	filas, err := r.pool.Query(ctx, `
 		select `+columnasDeCampania+`, `+cuentasDeCampania+`
 		from envios e
+		`+lateralPlantilla+`
 		`+lateralCuentas+`
 		where e.estado = 'en_curso'
 		order by e.id`)

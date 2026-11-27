@@ -84,10 +84,13 @@ type RepositorioCampanias interface {
 // recusa). Pedirle la ficha a cada contacto seria una consulta por destinatario
 // para decidir algo que la previa ya tiene en la mano.
 type ServicioCampanias struct {
-	Repo    RepositorioCampanias
-	OwnerID string
-	Zona    string
-	Ahora   func() time.Time
+	// Plantillas es el catálogo de plantillas de Meta: una campaña con
+	// plantilla se valida contra él antes de salir.
+	Plantillas *ServicioPlantillas
+	Repo       RepositorioCampanias
+	OwnerID    string
+	Zona       string
+	Ahora      func() time.Time
 }
 
 func NuevoServicioCampanias(repo RepositorioCampanias, ownerID, zona string) *ServicioCampanias {
@@ -377,6 +380,10 @@ type NuevaCampania struct {
 	Plantilla string
 	Filtros   repositorios.FiltrosDeAudiencia
 	PorMinuto int
+	// PlantillaWAID es la plantilla aprobada por Meta. 0 = campaña de texto
+	// libre, que solo llega a quien escribió en las últimas 24 horas.
+	PlantillaWAID int64
+	VariablesWA   []string
 }
 
 func (s *ServicioCampanias) Crear(ctx context.Context, entrada NuevaCampania) (repositorios.Campania, error) {
@@ -390,12 +397,21 @@ func (s *ServicioCampanias) Crear(ctx context.Context, entrada NuevaCampania) (r
 	if entrada.PorMinuto < 0 || entrada.PorMinuto > 20 {
 		return repositorios.Campania{}, ErrRitmoInvalido
 	}
+	var plantillaID *int64
+	if entrada.PlantillaWAID > 0 {
+		if err := s.validarPlantillaWA(ctx, entrada.PlantillaWAID, entrada.VariablesWA); err != nil {
+			return repositorios.Campania{}, err
+		}
+		plantillaID = &entrada.PlantillaWAID
+	}
 	return s.Repo.CrearCampania(ctx, repositorios.Campania{
-		OwnerID:   s.dueno(),
-		Nombre:    nombre,
-		Plantilla: strings.TrimSpace(entrada.Plantilla),
-		Filtros:   conContactosNormalizados(entrada.Filtros),
-		PorMinuto: entrada.PorMinuto,
+		OwnerID:       s.dueno(),
+		Nombre:        nombre,
+		Plantilla:     strings.TrimSpace(entrada.Plantilla),
+		Filtros:       conContactosNormalizados(entrada.Filtros),
+		PorMinuto:     entrada.PorMinuto,
+		PlantillaWAID: plantillaID,
+		VariablesWA:   entrada.VariablesWA,
 	})
 }
 
@@ -404,6 +420,9 @@ type CambioCampaniaEntrada struct {
 	Plantilla *string
 	Filtros   *repositorios.FiltrosDeAudiencia
 	PorMinuto *int
+	// PlantillaWAID 0 = quitar la plantilla y volver a texto libre.
+	PlantillaWAID *int64
+	VariablesWA   *[]string
 }
 
 // Editar solo deja tocar una campania que no salio a la calle.
@@ -434,6 +453,15 @@ func (s *ServicioCampanias) Editar(ctx context.Context, id uuid.UUID, entrada Ca
 	}
 	if entrada.PorMinuto != nil && (*entrada.PorMinuto < 1 || *entrada.PorMinuto > 20) {
 		return repositorios.Campania{}, ErrRitmoInvalido
+	}
+	if entrada.PlantillaWAID != nil && *entrada.PlantillaWAID > 0 {
+		variables := []string{}
+		if entrada.VariablesWA != nil {
+			variables = *entrada.VariablesWA
+		}
+		if err := s.validarPlantillaWA(ctx, *entrada.PlantillaWAID, variables); err != nil {
+			return repositorios.Campania{}, err
+		}
 	}
 	if entrada.Filtros != nil {
 		normalizados := conContactosNormalizados(*entrada.Filtros)
@@ -697,4 +725,29 @@ func (s *ServicioCampanias) cerrarSiNoQuedaNadie(ctx context.Context, c reposito
 		return repositorios.Campania{}, fmt.Errorf("%w (de %s a terminado)", ErrTransicionInvalida, c.Estado)
 	}
 	return s.mover(ctx, c, repositorios.CampaniaTerminado, repositorios.CambioCampania{})
+}
+
+// validarPlantillaWA comprueba que la plantilla existe, que Meta la aprobó y
+// que se rellenan todos sus huecos.
+//
+// Se valida al crear y no al enviar porque una campaña con la plantilla mal es
+// una campaña que falla en el mensaje 300 de 400, con la mitad de los clientes
+// ya atendidos.
+func (s *ServicioCampanias) validarPlantillaWA(ctx context.Context, id int64,
+	variables []string) error {
+
+	if s.Plantillas == nil {
+		return errors.New("las plantillas no están disponibles")
+	}
+	plantilla, err := s.Plantillas.PorID(ctx, id)
+	if err != nil {
+		return errors.New("esa plantilla no existe")
+	}
+	if plantilla.Estado == "rechazada" {
+		return errors.New("esa plantilla fue rechazada por Meta")
+	}
+	if _, err := Render(plantilla.Cuerpo, variables); err != nil {
+		return fmt.Errorf("la plantilla pide más variables: %w", err)
+	}
+	return nil
 }

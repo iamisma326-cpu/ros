@@ -33,6 +33,10 @@ export interface Campania {
   nombre: string;
   estado: EstadoDeCampania;
   plantilla: string;
+  /** Plantilla aprobada por Meta, si la campaña usa una. */
+  plantillaWaId?: number | null;
+  plantillaWaNombre?: string;
+  variablesWa?: string[];
   filtros: FiltrosDeCampania;
   porMinuto: number;
   programadoPara: string | null;

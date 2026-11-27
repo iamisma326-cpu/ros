@@ -175,8 +175,7 @@ func (m *MotorCampanias) avanzar(ctx context.Context, c repositorios.Campania, a
 			continue
 		}
 
-		mensaje := Rellenar(c.Plantilla, d.Nombre)
-		msgID, err := m.WA.Enviar(ctx, d.JID, mensaje)
+		msgID, err := m.enviarA(ctx, c, d.ContactoDeCampania)
 		if err != nil {
 			fallos++
 			if errMarcar := m.marcar(ctx, d.ID, repositorios.CambioDestinatario{
@@ -222,7 +221,7 @@ func (m *MotorCampanias) avanzar(ctx context.Context, c repositorios.Campania, a
 				DesdeMi:     true,
 				Momento:     momento,
 				Tipo:        "texto",
-				Texto:       mensaje,
+				Texto:       Rellenar(c.Plantilla, d.Nombre),
 				OrigenDatos: "campania",
 			}); err != nil {
 				slog.Warn("no pude guardar el mensaje de la campania", "msg", msgID, "error", err)
@@ -273,4 +272,33 @@ func duenoDeCampania(s *ServicioCampanias) string {
 		return "dueno"
 	}
 	return s.dueno()
+}
+
+// enviarA manda el mensaje de la campaña a un destinatario.
+//
+// Con plantilla aprobada se manda la plantilla, que es lo único que WhatsApp
+// acepta fuera de las 24 horas. Sin plantilla se manda el texto de siempre, y
+// eso solo llega a quien escribió en el último día.
+func (m *MotorCampanias) enviarA(ctx context.Context, c repositorios.Campania,
+	d repositorios.ContactoDeCampania) (string, error) {
+
+	mensaje := Rellenar(c.Plantilla, d.Nombre)
+
+	if c.PlantillaWAID == nil || *c.PlantillaWAID == 0 {
+		return m.WA.Enviar(ctx, d.JID, mensaje)
+	}
+	enviador, ok := m.WA.(canal.EnviadorDePlantillas)
+	if !ok {
+		// el canal no tiene plantillas (WhatsApp por QR, Telegram): se manda el
+		// texto, que es lo que el cliente puede leer
+		return m.WA.Enviar(ctx, d.JID, mensaje)
+	}
+
+	// las variables admiten {{nombre}} igual que el cuerpo: el dueño escribe
+	// una vez y cada cliente recibe lo suyo
+	variables := make([]string, 0, len(c.VariablesWA))
+	for _, variable := range c.VariablesWA {
+		variables = append(variables, Rellenar(variable, d.Nombre))
+	}
+	return enviador.EnviarPlantilla(ctx, d.JID, c.PlantillaWANombre, c.PlantillaWAIdioma, variables)
 }

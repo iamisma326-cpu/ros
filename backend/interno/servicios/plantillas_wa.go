@@ -115,6 +115,11 @@ func (s *ServicioPlantillas) Crear(ctx context.Context, nombre, cuerpo, categori
 	})
 }
 
+// PorID lee una plantilla del catálogo. Lo usa el validador de campañas.
+func (s *ServicioPlantillas) PorID(ctx context.Context, id int64) (modelos.PlantillaWhatsApp, error) {
+	return s.Repo.PorID(ctx, s.OwnerID, id)
+}
+
 func (s *ServicioPlantillas) Borrar(ctx context.Context, id int64) error {
 	return s.Repo.Borrar(ctx, s.OwnerID, id)
 }
