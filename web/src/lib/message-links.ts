@@ -19,7 +19,23 @@ const connectionPath =
   /^\/apps\?connect=[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const e2eConsentPath =
   /^\/e2e\/connect\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
-const renamedPaths = new Map([['/trust', '/usage']]);
+/**
+ * Direcciones que cambiaron de sitio cuando las áreas se convirtieron en
+ * pestañas. Un enlace escrito antes («/plantillas») tiene que seguir llevando
+ * a la persona a la misma pantalla: ahora vive en «/channels/plantillas».
+ */
+const renamedPaths = new Map<string, string>([
+  ['/trust', '/usage'],
+  ['/plantillas', '/channels/plantillas'],
+  ['/campanas', '/crm/campanas'],
+  ['/automatizaciones', '/agentes/reglas'],
+  ['/enrutadores', '/agentes/enrutadores'],
+  ['/conocimiento', '/agentes/conocimiento'],
+  ['/casos', '/agentes/casos'],
+  ['/cuentas', '/channels/cuentas'],
+  ['/analitica', '/panel/ventas'],
+  ['/ventas', '/panel/ventas'],
+]);
 const localPath = /^\/api\/artifacts\/[A-Za-z0-9_-]+\/?$/;
 const appLabel = /^Connect [\p{L}\p{N}][\p{L}\p{N} .&()+-]{0,79}$/u;
 

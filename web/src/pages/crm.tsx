@@ -1,21 +1,25 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Briefcase, Plus, Search, Trash2, Users } from '../components/icons';
+import { Plus, Search, Trash2 } from '../components/icons';
 import { ImportarCsv } from '../components/importar-csv';
 import { Button, Field, Input, Loading, Notice } from '../components/ui';
 import { PageTitle } from '../components/page-title';
+import { Pestanas } from '../components/pestanas';
 import { api, errorMessage } from '../lib/api';
-import { navigate } from '../lib/navigation';
+import { navigate, seccionesPorDestino } from '../lib/navigation';
 import { Ventas } from './ventas';
+import { VentasCampanias } from './ventas-campanias';
+import { VentasSecuencias } from './ventas-secuencias';
 import './crm.css';
 
 // El CRM: la lista de contactos con su contexto y las empresas a las que
 // pertenecen.
 //
-// Tres secciones: contactos, empresas y el embudo (que es el tablero de
-// ventas de siempre). Cada contacto lleva su empresa, sus etiquetas, lo que
-// tiene sin leer y los negocios abiertos, para no tener que abrirlo todo.
+// Cinco secciones: contactos, empresas, el embudo (que es el tablero de
+// ventas de siempre), el seguimiento y las campañas. Cada contacto lleva su
+// empresa, sus etiquetas, lo que tiene sin leer y los negocios abiertos, para
+// no tener que abrirlo todo.
 
-export type SeccionCrm = 'contactos' | 'empresas' | 'embudo';
+export type SeccionCrm = 'contactos' | 'empresas' | 'embudo' | 'secuencias' | 'campanas';
 
 interface ContactoCrm {
   jid: string;
@@ -63,53 +67,36 @@ export function Crm({ seccion }: { seccion: SeccionCrm }) {
     };
   }, []);
 
+  const secciones = seccionesPorDestino.get('/crm/contactos') ?? [];
+  const rutaDeSeccion = (nombre: SeccionCrm) => `/crm/${nombre}`;
+
   return (
-    <div className="crm-page">
-      <PageTitle path="/crm" />
-      <nav className="crm-tabs" aria-label="Secciones del CRM">
-        <a
-          href="/crm/contactos"
-          className={`crm-tab ${seccion === 'contactos' ? 'is-active' : ''}`}
-          aria-current={seccion === 'contactos' ? 'page' : undefined}
-          onClick={(event) => {
-            event.preventDefault();
-            navigate('/crm/contactos');
-          }}
-        >
-          <Users size={15} aria-hidden="true" />
-          Contactos
-        </a>
-        <a
-          href="/crm/empresas"
-          className={`crm-tab ${seccion === 'empresas' ? 'is-active' : ''}`}
-          aria-current={seccion === 'empresas' ? 'page' : undefined}
-          onClick={(event) => {
-            event.preventDefault();
-            navigate('/crm/empresas');
-          }}
-        >
-          <Briefcase size={15} aria-hidden="true" />
-          Empresas
-        </a>
-        <a
-          href="/crm/embudo"
-          className={`crm-tab ${seccion === 'embudo' ? 'is-active' : ''}`}
-          aria-current={seccion === 'embudo' ? 'page' : undefined}
-          onClick={(event) => {
-            event.preventDefault();
-            navigate('/crm/embudo');
-          }}
-        >
-          Embudo
-        </a>
-      </nav>
-      {seccion === 'contactos' ? (
-        <Contactos />
-      ) : seccion === 'empresas' ? (
-        <Empresas />
-      ) : (
-        <Ventas />
-      )}
+    <div className="hub">
+      <div className="hub-barra">
+        <Pestanas
+          secciones={secciones}
+          actual={rutaDeSeccion(seccion)}
+          etiqueta="Apartados del CRM"
+        />
+      </div>
+      <div className="crm-page">
+        {(seccion === 'contactos' || seccion === 'empresas') && (
+          <header className="page-heading secondary-heading">
+            <PageTitle path={rutaDeSeccion(seccion)} />
+          </header>
+        )}
+        {seccion === 'contactos' ? (
+          <Contactos />
+        ) : seccion === 'empresas' ? (
+          <Empresas />
+        ) : seccion === 'secuencias' ? (
+          <VentasSecuencias />
+        ) : seccion === 'campanas' ? (
+          <VentasCampanias />
+        ) : (
+          <Ventas />
+        )}
+      </div>
     </div>
   );
 }

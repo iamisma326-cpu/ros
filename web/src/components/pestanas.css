@@ -1,0 +1,83 @@
+/* La barra de pestañas de un área.
+ *
+ * Se pega arriba del contenido, bajo el título de la pantalla, y se queda ahí
+ * al hacer scroll: en el CRM hay cinco pestañas y en los agentes cinco, y sin
+ * esto habría que volver arriba para cambiar de aparto. */
+
+.pestanas {
+  width: 100%;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 0 var(--page-inline);
+}
+
+.pestanas-lista {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--border);
+}
+
+.pestanas-lista::-webkit-scrollbar {
+  display: none;
+}
+
+.pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  padding: 9px 12px 10px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted-foreground);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color 120ms ease,
+    border-color 120ms ease;
+}
+
+.pestana:hover {
+  color: var(--foreground);
+}
+
+.pestana.es-activa {
+  color: var(--foreground);
+  border-bottom-color: var(--accent);
+}
+
+.pestana:focus-visible {
+  outline: 2px solid var(--focus-border);
+  outline-offset: -2px;
+  border-radius: 6px 6px 0 0;
+}
+
+.pestana-contador {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--surface-inset);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pestana.es-activa .pestana-contador {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+@media (max-width: 640px) {
+  .pestana {
+    padding: 8px 9px 9px;
+    font-size: 13px;
+  }
+}

@@ -1,0 +1,26 @@
+/* Las áreas con pestañas.
+ *
+ * La barra va pegada arriba del contenido y se queda al hacer scroll: en el
+ * CRM hay cinco apartados y en los agentes otros cinco, y sin esto habría que
+ * volver arriba para cambiar de apartado. */
+
+.hub {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.hub-barra {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  background: var(--canvas);
+  padding-top: 8px;
+}
+
+/* El contenido del área no vuelve a poner su propio relleno arriba del
+ * todo: la barra ya ocupa ese sitio. */
+.hub > .content-page,
+.hub > .crm-page {
+  padding-top: 16px;
+}

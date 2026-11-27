@@ -38,6 +38,10 @@
   --sidebar: #f6f0e6;
   --surface: var(--gray-0);
   --surface-overlay: var(--gray-0);
+  /* La tarjeta: la superficie que dibuja un panel. Existía el nombre en
+   * varias hojas (`var(--card)`) y el token no estaba, así que el fondo de
+   * esas cajas quedaba transparente. */
+  --card: var(--surface);
   --surface-subtle: var(--gray-15);
   --surface-inset: var(--gray-20);
   --hover: var(--gray-20);
@@ -183,6 +187,7 @@
   --sidebar: #1f1a15;
   --surface: #211c17;
   --surface-overlay: #262019;
+  --card: var(--surface);
   --surface-subtle: #241f19;
   --surface-inset: #2c2620;
   --hover: #2c2620;

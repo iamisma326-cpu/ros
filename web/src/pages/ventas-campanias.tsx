@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Plus, Users, X } from '../components/icons';
+import { Plus, Users, X } from '../components/icons';
 import {
   Button,
   Checkbox,
@@ -12,7 +12,6 @@ import {
   Notice,
 } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
-import { navigate } from '../lib/navigation';
 import {
   avanceDeLaCampania,
   duracionDeLaCampania,
@@ -182,9 +181,6 @@ export function VentasCampanias() {
   return (
     <section className="content-page secondary-page campanias-page">
       <div className="campanias-cabecera">
-        <Button variant="ghost" onClick={() => navigate('/ventas')}>
-          <ArrowLeft size={16} aria-hidden="true" /> Tablero
-        </Button>
         <Button onClick={() => setEditando('nueva')}>
           <Plus size={16} aria-hidden="true" /> Nueva campaña
         </Button>

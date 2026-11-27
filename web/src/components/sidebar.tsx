@@ -8,7 +8,7 @@ import { currentTheme, setTheme, subscribeTheme } from '../lib/theme';
 import {
   isEditingTarget,
   navigationShortcut,
-  navigationActive,
+  destinoActivo,
   shortcutLabel,
   sidebarGroups,
   sidebarGroupsClasicos,
@@ -263,7 +263,7 @@ export function Sidebar({
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const label = desktop ? shortcutLabel(item.key, mac) : undefined;
-                const active = navigationActive(path, item.path);
+                const active = destinoActivo(path, item);
                 return (
                   <li key={item.path}>
                     <Tooltip
@@ -360,7 +360,7 @@ export function Sidebar({
             <nav className="mobile-sections" aria-label="Secciones">
               {secciones.map((item) => {
                 const Icon = item.icon;
-                const active = navigationActive(path, item.path);
+                const active = destinoActivo(path, item);
                 return (
                   <a
                     key={item.path}

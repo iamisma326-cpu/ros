@@ -28,6 +28,8 @@ import './pages/tasks.css';
 import './pages/memory.css';
 import './pages/usage.css';
 import './pages/skills.css';
+import './pages/paginas.css';
+import './pages/hubs.css';
 import './pages/contacto.css';
 import './pages/negocio.css';
 import './pages/ventas-reportes.css';

@@ -1624,3 +1624,24 @@
 .inbox-bubble-reenviar:hover {
   color: var(--foreground);
 }
+
+/* El formulario de la plantilla de WhatsApp.
+ *
+ * El número del hueco va en una etiqueta y no en `{{1}}`: dos llaves en
+ * medio de una frase se leen como ruido. */
+.inbox-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.inbox-campo > span {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.inbox-variable {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

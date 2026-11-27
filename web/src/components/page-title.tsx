@@ -1,19 +1,18 @@
-import { sidebarItems } from '../lib/navigation';
+import { titulosDePantalla } from '../lib/navigation';
 
-// Ventas ya no vive en la navegacion, pero sus pantallas siguen accesibles
-// mientras el CRM nuevo termina de reemplazarlas.
-const legacyTitles = { '/ventas': 'Ventas' } as const;
-
-export function PageTitle({
-  path,
-}: {
-  path: (typeof sidebarItems)[number]['path'] | keyof typeof legacyTitles;
-}) {
-  const item = sidebarItems.find((entry) => entry.path === path);
-  const label = item?.label ?? legacyTitles[path as keyof typeof legacyTitles];
+/**
+ * El título de una pantalla.
+ *
+ * Ya no sale del destino de la barra: una entrada de la barra es un ÁREA y el
+ * área tiene varias pestañas, cada una con su propia pantalla y su propio
+ * título. Por eso el título se busca en `titulosDePantalla` y, si no está, se
+ * escribe explícitamente con `titulo`.
+ */
+export function PageTitle({ path, titulo }: { path: string; titulo?: string }) {
+  const texto = titulo ?? titulosDePantalla[path] ?? path;
   return (
     <div className="page-title-row">
-      <h1 className="page-title">{label}</h1>
+      <h1 className="page-title">{texto}</h1>
     </div>
   );
 }

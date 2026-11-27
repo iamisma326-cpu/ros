@@ -134,6 +134,10 @@ export function Agentes() {
       const datos = await api<{ agentes: Agente[] }>('/api/agentes');
       setAgentes(datos.agentes ?? []);
       setError(null);
+      // Si no hay nada abierto se abre el primero. La pantalla es lista +
+      // detalle: dejarla con el detalle vacío solo adivinaba a lo que había
+      // que hacer, y llenaba media pantalla de nada.
+      setSeleccion((actual) => actual ?? datos.agentes?.[0]?.id ?? null);
     } catch (fallo) {
       setError(errorMessage(fallo));
     } finally {
@@ -916,7 +920,12 @@ export function Agentes() {
         ) : (
           <div className="agentes-editor agentes-editor-vacio">
             <Bot size={32} aria-hidden="true" />
-            <p>Elige un agente para ver su configuración, o crea uno nuevo.</p>
+            <p>No hay ningún agente todavía.</p>
+            <p className="muted">
+              Un agente es el que responde en tu lugar: le escribes cómo debe contestar, qué
+              puede consultar y cuándo pasar la conversación a una persona. Crea el primero con
+              «Nuevo agente».
+            </p>
           </div>
         )}
       </div>

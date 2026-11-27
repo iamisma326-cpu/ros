@@ -5,11 +5,11 @@ import { PageTitle } from '../components/page-title';
 import { api, errorMessage } from '../lib/api';
 import './automatizaciones.css';
 
-// Las automatizaciones del dueño.
+// Las reglas del dueño.
 //
-// «Si el cliente dice esto, haz lo otro». No gastan un token porque son reglas:
-// una regla que depende del modelo deja de ser una regla. Las que decides qué
-// agente atiende son los enrutadores, no esto.
+// «Si el cliente dice esto, haz lo otro». No gastan un token porque son
+// reglas: una regla que depende del modelo deja de ser una regla. Las que
+// deciden qué agente atiende son los enrutadores, no esto.
 
 interface Automatizacion {
   id: number;
@@ -25,6 +25,30 @@ interface Automatizacion {
 interface Accion {
   [clave: string]: string;
 }
+
+/** Cómo se llama el valor que pide cada acción. */
+const VALOR_DE: Record<string, { etiqueta: string; ejemplo: string; pista: string }> = {
+  etiquetar: {
+    etiqueta: 'Etiqueta',
+    ejemplo: 'pidio-precio',
+    pista: 'La etiqueta que se le pone al chat. Sirve para filtrar la bandeja después.',
+  },
+  pausar: {
+    etiqueta: 'Motivo de la pausa',
+    ejemplo: 'pidió hablar con una persona',
+    pista: 'El motivo se le enseña al cliente cuando se pausa la IA.',
+  },
+  abrir_caso: {
+    etiqueta: 'Resumen para quien lo tome',
+    ejemplo: 'pidió precio de un pedido grande',
+    pista: 'Lo que verá la persona que abra el caso.',
+  },
+  responder: {
+    etiqueta: 'Texto de la respuesta',
+    ejemplo: 'Te paso el catálogo en un momento.',
+    pista: 'Se manda tal cual, sin mirar nada más.',
+  },
+};
 
 export function Automatizaciones() {
   const [reglas, setReglas] = useState<Automatizacion[]>([]);
@@ -67,7 +91,7 @@ export function Automatizaciones() {
       setNombre('');
       setPalabras('');
       setValor('');
-      setAviso(`«${creada.nombre}» creada y activa.`);
+      setAviso(`Regla «${creada.nombre}» creada y activa.`);
       await cargar();
     } catch (fallo) {
       setError(errorMessage(fallo));
@@ -89,43 +113,60 @@ export function Automatizaciones() {
   async function borrar(regla: Automatizacion) {
     try {
       await api(`/api/automatizaciones/${regla.id}`, { method: 'DELETE' });
-      setAviso(`«${regla.nombre}» borrada.`);
+      setAviso(`Regla «${regla.nombre}» borrada.`);
       await cargar();
     } catch (fallo) {
       setError(errorMessage(fallo));
     }
   }
 
+  const valorDe = VALOR_DE[accion] ?? {
+    etiqueta: 'Valor',
+    ejemplo: '',
+    pista: 'Es lo que se le pasa a la acción.',
+  };
+
   return (
-    <section className="automatizaciones">
-      <PageTitle path="/automatizaciones" />
-      <p className="muted">
-        Reglas que se cumplen solas cuando un cliente escribe: etiquetar, pausar la IA, abrir un
-        caso o contestar un texto fijo. Se evalúan antes que los enrutadores y no gastan un token.
+    <section className="content-page secondary-page pagina">
+      <header className="page-heading secondary-heading">
+        <PageTitle path="/agentes/reglas" />
+      </header>
+
+      <p className="pagina-bajada">
+        Si el cliente escribe esto, haz lo otro. <strong>No gastan tokens</strong>: son reglas, no
+        preguntas al modelo. Se evalúan antes que los enrutadores, así que una regla gana siempre.
       </p>
 
       {error && <Notice kind="error">{error}</Notice>}
       {aviso && <Notice kind="success">{aviso}</Notice>}
 
-      <article className="automatizaciones-alta">
-        <h2>
-          <Plus size={16} aria-hidden="true" /> Nueva automatización
-        </h2>
-        <Field label="Nombre">
-          <Input
-            value={nombre}
-            placeholder="Clientes que preguntan precio"
-            onChange={(evento) => setNombre(evento.target.value)}
-          />
-        </Field>
-        <Field label="Cuando el mensaje diga (separadas por coma)">
-          <Input
-            value={palabras}
-            placeholder="precio, catálogo, cuánto cuesta"
-            onChange={(evento) => setPalabras(evento.target.value)}
-          />
-        </Field>
-        <div className="automatizaciones-fila">
+      <div className="pagina-columnas">
+        <article className="panel">
+          <div className="panel-cabecera">
+            <h2 className="panel-titulo">
+              <Plus size={16} aria-hidden="true" /> Nueva regla
+            </h2>
+          </div>
+
+          <Field label="Nombre" hint="Para que la reconozcas en la lista. Solo lo ves tú.">
+            <Input
+              value={nombre}
+              placeholder="Clientes que preguntan precio"
+              onChange={(evento) => setNombre(evento.target.value)}
+            />
+          </Field>
+
+          <Field
+            label="Cuando el mensaje diga"
+            hint="Palabras sueltas, separadas por comas. Se comparan enteras y sin tildes: «precio» no salta con «precios»."
+          >
+            <Input
+              value={palabras}
+              placeholder="precio, catálogo, cuánto cuesta"
+              onChange={(evento) => setPalabras(evento.target.value)}
+            />
+          </Field>
+
           <Field label="Entonces">
             <select
               className="input"
@@ -139,83 +180,94 @@ export function Automatizaciones() {
               ))}
             </select>
           </Field>
-          <Field
-            label={
-              accion === 'etiquetar'
-                ? 'Etiqueta'
-                : accion === 'pausar'
-                  ? 'Motivo de la pausa'
-                  : accion === 'abrir_caso'
-                    ? 'Resumen para quien lo tome'
-                    : 'Texto de la respuesta'
-            }
-          >
+
+          <Field label={valorDe.etiqueta} hint={valorDe.pista}>
             <Input
               value={valor}
-              placeholder={
-                accion === 'etiquetar'
-                  ? 'pidio-precio'
-                  : accion === 'responder'
-                    ? 'Te paso el catálogo en un momento.'
-                    : 'pidió precio'
-              }
+              placeholder={valorDe.ejemplo}
               onChange={(evento) => setValor(evento.target.value)}
             />
           </Field>
-        </div>
-        {accion === 'responder' && (
-          <Notice kind="info">
-            Contesta sola al cliente. Úsalo solo con información que no cambia: lo que el agente
-            diría con contexto, aquí se dice sin mirar nada.
-          </Notice>
-        )}
-        <Button
-          onClick={() => void crear()}
-          disabled={!nombre.trim() || !palabras.trim() || !valor.trim()}
-        >
-          <Plus size={16} aria-hidden="true" /> Crear
-        </Button>
-      </article>
 
-      <article className="automatizaciones-lista">
-        <h2>
-          <Workflow size={16} aria-hidden="true" /> Automatizaciones
-        </h2>
-        {cargando ? (
-          <Loading />
-        ) : reglas.length === 0 ? (
-          <p className="muted">
-            Ninguna todavía. Nada que etiquete, pause ni conteste sin que lo decida la IA.
-          </p>
-        ) : (
-          <ul>
-            {reglas.map((regla) => (
-              <li key={regla.id}>
-                <div className="automatizaciones-datos">
-                  <strong>{regla.nombre}</strong>
-                  <small>
-                    si dice «{regla.palabras.join('», «')}» → {acciones[regla.accion] ?? regla.accion}
+          {accion === 'responder' && (
+            <Notice kind="info">
+              Contesta sola al cliente. Úsalo solo con información que no cambia: lo que el agente
+              diría con contexto, aquí se dice sin mirar nada.
+            </Notice>
+          )}
+
+          <Button
+            onClick={() => void crear()}
+            disabled={!nombre.trim() || !palabras.trim() || !valor.trim()}
+          >
+            <Plus size={16} aria-hidden="true" /> Crear regla
+          </Button>
+        </article>
+
+        <article className="panel">
+          <div className="panel-cabecera">
+            <h2 className="panel-titulo">
+              <Workflow size={16} aria-hidden="true" /> Tus reglas
+            </h2>
+            <span className="panel-cifra">
+              {reglas.length} {reglas.length === 1 ? 'regla' : 'reglas'}
+            </span>
+          </div>
+
+          {cargando ? (
+            <Loading />
+          ) : reglas.length === 0 ? (
+            <div className="vacio">
+              <strong>No hay ninguna regla</strong>
+              <p>
+                Mientras no haya ninguna, nada etiqueta, pausa ni conteste sin que lo decida la IA.
+              </p>
+            </div>
+          ) : (
+            <ul className="fichas">
+              {reglas.map((regla) => (
+                <li key={regla.id} className="ficha">
+                  <div className="ficha-cabecera">
+                    <span className="ficha-titulo">
+                      {regla.nombre}
+                      <span
+                        className={`insignia insignia-${regla.activo ? 'ok' : 'neutra'}`}
+                      >
+                        {regla.activo ? 'Activa' : 'Apagada'}
+                      </span>
+                    </span>
+                    <div className="ficha-acciones">
+                      <Button size="sm" variant="ghost" onClick={() => void alternar(regla)}>
+                        {regla.activo ? 'Apagar' : 'Encender'}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={`Borrar la regla ${regla.nombre}`}
+                        onClick={() => void borrar(regla)}
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </div>
+                  <p className="ficha-texto">
+                    Si el cliente dice {regla.palabras.map((p) => `«${p}»`).join(', ')} →{' '}
+                    <strong>{acciones[regla.accion] ?? regla.accion}</strong>
                     {regla.valor ? `: ${regla.valor}` : ''}
-                  </small>
-                  <small>
+                  </p>
+                  <span className="ficha-meta">
                     {regla.veces === 0
-                      ? 'no se disparó nunca'
-                      : `${regla.veces} ${regla.veces === 1 ? 'vez' : 'veces'}`}
-                  </small>
-                </div>
-                <div className="automatizaciones-acciones">
-                  <Button size="sm" variant="ghost" onClick={() => void alternar(regla)}>
-                    {regla.activo ? 'Activa' : 'Apagada'}
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => void borrar(regla)}>
-                    <Trash2 size={14} aria-hidden="true" />
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </article>
+                      ? 'todavía no se ha disparado'
+                      : `se ha disparado ${regla.veces} ${
+                          regla.veces === 1 ? 'vez' : 'veces'
+                        }`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </article>
+      </div>
     </section>
   );
 }

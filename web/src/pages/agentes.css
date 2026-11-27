@@ -80,6 +80,12 @@
   min-height: 320px;
   color: var(--muted-foreground);
   gap: 10px;
+  max-width: 460px;
+  margin-inline: auto;
+  text-align: center;
+}
+.agentes-editor-vacio p {
+  margin: 0;
 }
 
 .agente-editor-cabecera {

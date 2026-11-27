@@ -1418,6 +1418,15 @@ input[type='range']:disabled {
 .empty-state .button {
   margin-top: 8px;
 }
+/* Texto de apoyo: Aquarium, agentes, agenda y ventas lo piden con esta clase
+ * desde hace tiempo y no estaba definida en ningún sitio, así que se pintaba
+ * como cuerpo de texto normal (negro, 16px) en medio de una pantalla de 13. */
+.muted {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
 .resource-row {
   display: flex;
   align-items: center;
@@ -2153,6 +2162,19 @@ input[type='range']:disabled {
   text-align: center;
 }
 
+/* La barra de la web es un raíl de 84px: los rótulos de grupo no caben
+ * nunca, ni siquiera con la barra «desplegada» (el ancho es el mismo y solo
+ * cambia la tipografía). Se quedan en una línea que separa los grupos, como
+ * en la aplicación de escritorio. Sin esto se leía «ATENDEF» y «CONECTA». */
+:root:not([data-desktop='true']) .sidebar .nav-group-label {
+  height: 1px;
+  margin: 6px 14px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--border);
+  color: transparent;
+  font-size: 0;
+}
 .sidebar,
 .sidebar-collapsed .sidebar {
   width: var(--rail-width);

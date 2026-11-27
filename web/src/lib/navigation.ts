@@ -4,111 +4,288 @@ import {
   Briefcase,
   CalendarClock,
   ChartColumn,
+  CircleCheck,
+  FileSpreadsheet,
+  FileText,
+  Filter,
   Gauge,
+  ListOrdered,
   Megaphone,
   MessageCircle,
-  CircleCheck,
-  FileText,
-  Webhook,
   MessageSquareText,
   Route,
   Send,
   Sparkles,
   Users,
+  Webhook,
   Workflow,
+  type IconComponent,
 } from '../components/icons';
 
-const chat = { path: '/', label: 'Chat', key: '1', icon: MessageCircle } as const;
-const inbox = { path: '/inbox', label: 'Bandeja', key: '2', icon: MessageSquareText } as const;
-const tasks = { path: '/tasks', label: 'Agenda', key: '3', icon: CalendarClock } as const;
-const channels = { path: '/channels', label: 'Canales', key: '4', icon: Send } as const;
-const apps = { path: '/apps', label: 'Apps', key: '5', icon: Blocks } as const;
-const skills = { path: '/skills', label: 'Habilidades', key: '6', icon: Sparkles } as const;
-const usage = { path: '/usage', label: 'Uso', key: '7', icon: Gauge } as const;
-const crm = { path: '/crm', label: 'CRM', key: '8', icon: Briefcase } as const;
-const campanas = { path: '/campanas', label: 'Campañas', key: '9', icon: Megaphone } as const;
-const analitica = { path: '/analitica', label: 'Analítica', key: '0', icon: ChartColumn } as const;
-const ventas = { path: '/ventas', label: 'Ventas', key: '8', icon: ChartColumn } as const;
-const agentes = { path: '/agentes', label: 'Agentes IA', key: 'a', icon: Bot } as const;
-const enrutadores = { path: '/enrutadores', label: 'Enrutadores', key: 'e', icon: Route } as const;
-const casos = { path: '/casos', label: 'Casos', key: 'c', icon: CircleCheck } as const;
-const conocimiento = { path: '/conocimiento', label: 'Conocimiento', key: 'k', icon: FileText } as const;
-const cuentas = { path: '/cuentas', label: 'Cuentas', key: 'y', icon: Users } as const;
-const automatizaciones = {
-  path: '/automatizaciones',
-  label: 'Automatizaciones',
-  key: 'u',
-  icon: Workflow,
-} as const;
-const webhooks = { path: '/webhooks', label: 'Webhooks', key: 'h', icon: Webhook } as const;
-const panel = { path: '/panel', label: 'Panel', key: 'p', icon: ChartColumn } as const;
-const plantillas = { path: '/plantillas', label: 'Plantillas WA', key: 'w', icon: MessageSquareText } as const;
+/**
+ * La navegación: pocas entradas, cada una con pestañas.
+ *
+ * Antes de esto la barra tenía diecinueve destinos sueltos —uno por lo que se
+ * puede pantallas— y todo lo nuevo (agentes, reglas, enrutadores, casos,
+ * conocimiento, plantillas, cuentas) llegó como una fila de iconos más. Una
+ * barra con trece elementos de la misma altura deja de ser un mapa: pasa a
+ * ser una lista de la que hay que acordarse.
+ *
+ * Ahora cada ÁREA es una entrada y las pantallas que la componen son pestañas
+ * dentro de ella. El cansancio estaba en el número de iconos, no en el número
+ * de cosas que se pueden hacer: eso no ha cambiado, pero la barra se lee.
+ *
+ * `path` es la primera pestaña (a dónde se entra) y `secciones` son las demás.
+ * Cada sección tiene su propia dirección: la pestaña activa se puede compartir
+ * por enlace y el botón de atrás del navegador funciona.
+ */
+export interface SeccionDeNavegacion {
+  path: string;
+  label: string;
+  icon?: IconComponent;
+}
 
-export const sidebarGroups = [
-  { label: 'Atender', items: [panel, chat, inbox, plantillas, tasks] },
-  { label: 'Vender', items: [crm, campanas, analitica] },
-  { label: 'Automatizar', items: [agentes, enrutadores, automatizaciones, casos, conocimiento] },
-  { label: 'Configurar', items: [channels, cuentas, apps, skills, webhooks, usage] },
-] as const;
+export interface DestinoDeNavegacion {
+  path: string;
+  label: string;
+  /** Atajo de teclado:⌘/Ctrl + letra. */
+  key: string;
+  icon: IconComponent;
+  /** Prefijos con los que la entrada se marca activa (los hubs tienen varias rutas). */
+  prefijos?: string[];
+  /** Las pestañas del hub. */
+  secciones?: SeccionDeNavegacion[];
+}
 
-export const sidebarItems = [
+const chat: DestinoDeNavegacion = {
+  path: '/',
+  label: 'Chat',
+  key: '1',
+  icon: MessageCircle,
+};
+
+const inbox: DestinoDeNavegacion = {
+  path: '/inbox',
+  label: 'Bandeja',
+  key: '2',
+  icon: MessageSquareText,
+};
+
+const tasks: DestinoDeNavegacion = {
+  path: '/tasks',
+  label: 'Agenda',
+  key: '3',
+  icon: CalendarClock,
+};
+
+const panel: DestinoDeNavegacion = {
+  path: '/panel',
+  label: 'Panel',
+  key: 'p',
+  icon: ChartColumn,
+  prefijos: ['/panel'],
+  secciones: [
+    { path: '/panel', label: 'Resumen', icon: ChartColumn },
+    { path: '/panel/ventas', label: 'Reportes de ventas', icon: FileSpreadsheet },
+    // `/usage` conserva su dirección de siempre: hay mensajes guardados y
+    // enlaces sueltos que la apuntan, y renombrarla rompía los dos.
+    { path: '/usage', label: 'Consumo', icon: Gauge },
+  ],
+};
+
+const crm: DestinoDeNavegacion = {
+  path: '/crm/contactos',
+  label: 'CRM',
+  key: '8',
+  icon: Briefcase,
+  prefijos: ['/crm'],
+  secciones: [
+    { path: '/crm/contactos', label: 'Contactos', icon: Users },
+    { path: '/crm/empresas', label: 'Empresas', icon: Briefcase },
+    { path: '/crm/embudo', label: 'Embudo', icon: Filter },
+    { path: '/crm/secuencias', label: 'Seguimiento', icon: ListOrdered },
+    { path: '/crm/campanas', label: 'Campañas', icon: Megaphone },
+  ],
+};
+
+const agentes: DestinoDeNavegacion = {
+  path: '/agentes',
+  label: 'Agentes',
+  key: 'a',
+  icon: Bot,
+  prefijos: ['/agentes'],
+  secciones: [
+    { path: '/agentes', label: 'Agentes', icon: Bot },
+    { path: '/agentes/conocimiento', label: 'Conocimiento', icon: FileText },
+    { path: '/agentes/reglas', label: 'Reglas', icon: Workflow },
+    { path: '/agentes/enrutadores', label: 'Enrutadores', icon: Route },
+    { path: '/agentes/casos', label: 'Casos', icon: CircleCheck },
+  ],
+};
+
+const canales: DestinoDeNavegacion = {
+  path: '/channels',
+  label: 'Canales',
+  key: '4',
+  icon: Send,
+  prefijos: ['/channels'],
+  secciones: [
+    { path: '/channels', label: 'Conexiones', icon: Send },
+    { path: '/channels/cuentas', label: 'Cuentas', icon: Users },
+    { path: '/channels/plantillas', label: 'Plantillas', icon: MessageSquareText },
+  ],
+};
+
+const apps: DestinoDeNavegacion = {
+  path: '/apps',
+  label: 'Apps',
+  key: '5',
+  icon: Blocks,
+};
+
+const skills: DestinoDeNavegacion = {
+  path: '/skills',
+  label: 'Habilidades',
+  key: '6',
+  icon: Sparkles,
+};
+
+const webhooks: DestinoDeNavegacion = {
+  path: '/webhooks',
+  label: 'Webhooks',
+  key: 'h',
+  icon: Webhook,
+};
+
+export const sidebarGroups: { label: string; items: DestinoDeNavegacion[] }[] = [
+  { label: 'Atender', items: [chat, inbox, tasks] },
+  { label: 'Vender', items: [panel, crm] },
+  { label: 'Automatizar', items: [agentes] },
+  { label: 'Conectar', items: [canales, apps, skills, webhooks] },
+];
+
+export const sidebarItems: DestinoDeNavegacion[] = [
+  chat,
+  inbox,
+  tasks,
   panel,
-  chat,
-  inbox,
-  tasks,
   crm,
-  campanas,
-  analitica,
   agentes,
-  enrutadores,
-  casos,
-  conocimiento,
-  automatizaciones,
-  plantillas,
+  canales,
+  apps,
+  skills,
   webhooks,
-  cuentas,
-  channels,
-  apps,
-  skills,
-  usage,
-] as const;
+];
 
-// Navegación anterior, solo para el rollback de CRM_SUITE. Mantiene Ventas
-// visible y conserva sus atajos mientras la bandeja nueva no esté publicada.
-export const sidebarGroupsClasicos = [{ label: '', items: [chat, tasks, apps, channels, usage, ventas, skills] }] as const;
-export const sidebarItemsClasicos = [chat, tasks, apps, channels, usage, ventas, skills] as const;
-export const sidebarItemsTodos = [
-  chat,
-  inbox,
-  tasks,
-  crm,
-  campanas,
-  analitica,
-  channels,
-  apps,
-  skills,
-  usage,
-  ventas,
-] as const;
+/**
+ * Las direcciones de las pestañas de cada hub, en el orden en que se ven.
+ *
+ * Las usan la barra (para saber cuál está activa) y las páginas (para
+ * dibujar su propia barra de pestañas sin volver a escribir la lista).
+ */
+export const seccionesPorDestino = new Map<string, SeccionDeNavegacion[]>(
+  sidebarItems
+    .filter((destino) => destino.secciones?.length)
+    .map((destino) => [destino.path, destino.secciones!]),
+);
 
-// Rutas que existen aunque no tengan su propio botón en la barra: las
-// secciones del CRM y las pantallas viejas de ventas.
-const rutasSecundarias = [
+/**
+ * Títulos de pantalla.
+ *
+ * El título ya no sale del destino de la barra: una entrada de la barra es un
+ * área, y el área tiene cinco pestañas que son cinco pantallas distintas. El
+ * título es de la PESTAÑA, y por eso vive aquí y no en `page-title.tsx`.
+ */
+export const titulosDePantalla: Record<string, string> = {
+  '/panel': 'Resumen del negocio',
+  '/panel/ventas': 'Reportes de ventas',
+  '/usage': 'Consumo',
+  '/crm/contactos': 'Contactos',
+  '/crm/empresas': 'Empresas',
+  '/crm/embudo': 'Embudo',
+  '/crm/secuencias': 'Seguimiento',
+  '/crm/campanas': 'Campañas',
+  '/ventas': 'Embudo',
+  '/agentes': 'Agentes',
+  '/agentes/conocimiento': 'Conocimiento',
+  '/agentes/reglas': 'Reglas',
+  '/agentes/enrutadores': 'Enrutadores',
+  '/agentes/casos': 'Casos',
+  '/channels': 'Conexiones',
+  '/channels/cuentas': 'Cuentas',
+  '/channels/plantillas': 'Plantillas de WhatsApp',
+  '/inbox': 'Bandeja',
+  '/tasks': 'Agenda',
+  '/apps': 'Apps',
+  '/skills': 'Habilidades',
+  '/webhooks': 'Webhooks',
+  '/contactos': 'Contacto',
+};
+
+/**
+ * Las direcciones viejas, y a dónde van.
+ *
+ * Cada pantalla que se movió dentro de un área deja esta dirección detrás.
+ * No es una cortesía: hay enlaces guardados en chats, en documentación
+ * escrita a mano y en el `README` de la gente. Quien tiene la dirección
+ * escrita llega a la pantalla; quien no, ni nota que existió.
+ */
+export const rutasViejas: Record<string, string> = {
+  '/plantillas': '/channels/plantillas',
+  '/cuentas': '/channels/cuentas',
+  '/casos': '/agentes/casos',
+  '/conocimiento': '/agentes/conocimiento',
+  '/automatizaciones': '/agentes/reglas',
+  '/enrutadores': '/agentes/enrutadores',
+  '/analitica': '/panel/ventas',
+  '/campanas': '/crm/campanas',
+  '/secuencias': '/crm/secuencias',
+  '/crm': '/crm/contactos',
+  '/ventas': '/crm/embudo',
+  '/ventas/reportes': '/panel/ventas',
+  '/ventas/campanias': '/crm/campanas',
+  '/ventas/secuencias': '/crm/secuencias',
+};
+
+/**
+ * Todas las direcciones que dibujan una pantalla.
+ *
+ * Antes esta lista era una copia de la barra y se quedó corta: las pantallas
+ * nuevas no estaban, y por eso `/plantillas` pintaba la pantalla de plantillas
+ * Y ADEMÁS el «esta página no existe» encima. La lista sale ahora de los
+ * propios destinos, así que añadir una pantalla nueva es añadirla a la lista.
+ */
+const rutasDePantalla: string[] = [
+  ...sidebarItems.map((destino) => destino.path),
+  ...sidebarItems.flatMap((destino) => (destino.secciones ?? []).map((seccion) => seccion.path)),
+  ...Object.keys(rutasViejas),
   '/crm',
-  '/crm/contactos',
-  '/crm/empresas',
-  '/crm/embudo',
-  '/analitica',
-  '/campanas',
-  '/secuencias',
+  '/inbox',
+  '/tasks',
+  '/apps',
+  '/channels',
+  '/skills',
+  '/usage',
+  '/webhooks',
+  '/contactos',
 ];
 
 export function esRutaDeNavegacion(path: string) {
-  return sidebarItemsTodos.some((item) => item.path === path) || rutasSecundarias.includes(path);
+  return rutasDePantalla.includes(path) || path.startsWith('/inbox/') || path.startsWith('/contactos/');
 }
 
-export function navigationActive(path: string, itemPath: string) {
-  return path === itemPath || (itemPath !== '/' && path.startsWith(itemPath + '/'));
+/**
+ * Si un destino de la barra está activo en esta ruta.
+ *
+ * Un hub está activo en CUALQUIERA de sus pestañas, y también en las
+ * direcciones viejas que llevan a una de ellas (la redirección es un
+ * `replaceState`, hay un instante en que la barra puede pintar la vieja).
+ */
+export function destinoActivo(path: string, destino: DestinoDeNavegacion): boolean {
+  if (path === destino.path) return true;
+  if (destino.prefijos?.some((prefijo) => path === prefijo || path.startsWith(`${prefijo}/`)))
+    return true;
+  return destino.secciones?.some((seccion) => seccion.path === path) ?? false;
 }
 
 type NavigationGuard = (path: string, proceed: () => void) => boolean;
@@ -144,10 +321,10 @@ function observeHistory(listener: () => void) {
       replaceState.call(
         history,
         {
-          ...state,
+          ...(state as Record<string, unknown>),
           rosNavigationIndex:
-            typeof state?.rosNavigationIndex === 'number'
-              ? state.rosNavigationIndex
+            typeof (state as { rosNavigationIndex?: unknown })?.rosNavigationIndex === 'number'
+              ? (state as { rosNavigationIndex: number }).rosNavigationIndex
               : navigationIndex(),
         },
         unused,
@@ -170,7 +347,7 @@ function observeHistory(listener: () => void) {
   observers.listeners.add(listener);
   return () => {
     if (!observers.listeners.delete(listener)) return;
-    if (!observers.listeners.size) observers.stop();
+    if (observers.listeners.size) observers.stop();
   };
 }
 
@@ -254,12 +431,12 @@ export function isEditingTarget(target: EventTarget | null): boolean {
         'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="searchbox"], [role="combobox"]',
       ),
     ) ||
-      isEditingTarget(target.shadowRoot?.activeElement ?? null))
+    isEditingTarget(target.shadowRoot?.activeElement ?? null))
   );
 }
 
 export function isPrimaryModifier(
-  event: Pick<KeyboardEvent, 'metaKey' | 'ctrlKey'>,
+  event: Pick<MouseEvent, 'metaKey' | 'ctrlKey'>,
   mac = /Mac|iPhone|iPad/.test(navigator.platform),
 ) {
   return mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
@@ -322,3 +499,57 @@ export function returnToChat(
     if (!window.closed) window.location.replace('/');
   }, 0);
 }
+
+// Navegación anterior, solo para el rollback de CRM_SUITE. Mantiene Ventas
+// visible y conserva sus atajos mientras la bandeja nueva no esté publicada.
+const chatClasico: DestinoDeNavegacion = { path: '/', label: 'Chat', key: '1', icon: MessageCircle };
+const tasksClasico: DestinoDeNavegacion = {
+  path: '/tasks',
+  label: 'Agenda',
+  key: '3',
+  icon: CalendarClock,
+};
+const appsClasico: DestinoDeNavegacion = { path: '/apps', label: 'Apps', key: '5', icon: Blocks };
+const channelsClasico: DestinoDeNavegacion = {
+  path: '/channels',
+  label: 'Canales',
+  key: '4',
+  icon: Send,
+};
+const usageClasico: DestinoDeNavegacion = { path: '/usage', label: 'Uso', key: '7', icon: Gauge };
+const ventasClasico: DestinoDeNavegacion = {
+  path: '/ventas',
+  label: 'Ventas',
+  key: '8',
+  icon: ChartColumn,
+};
+const skillsClasico: DestinoDeNavegacion = {
+  path: '/skills',
+  label: 'Habilidades',
+  key: '6',
+  icon: Sparkles,
+};
+
+export const sidebarGroupsClasicos: { label: string; items: DestinoDeNavegacion[] }[] = [
+  {
+    label: '',
+    items: [
+      chatClasico,
+      tasksClasico,
+      appsClasico,
+      channelsClasico,
+      usageClasico,
+      ventasClasico,
+      skillsClasico,
+    ],
+  },
+];
+export const sidebarItemsClasicos: DestinoDeNavegacion[] = [
+  chatClasico,
+  tasksClasico,
+  appsClasico,
+  channelsClasico,
+  usageClasico,
+  ventasClasico,
+  skillsClasico,
+];

@@ -12,6 +12,10 @@
 >
 > **Estado de producción:** backend desplegado y sano; las trece rutas nuevas responden 401
 > (existen, piden sesión) y ninguna 404. Frontend con todas las pantallas nuevas en 200.
+>
+> **Después de esa medición**, la web se reorganizó: la barra lateral pasó de diecinueve
+> destinos a diez áreas con pestañas y las pantallas nuevas se redibujaron con una maqueta
+> compartida. está en §5-bis y §5-ter, y en `web/src/lib/navigation.ts`.
 
 ---
 
@@ -53,7 +57,7 @@ con un WhatsApp de verdad en producción: la última vez que se miró (26 nov 20
 - Se crea solo un turno; el agente del negocio contesta en segundos.
 - En la burbuja de la respuesta aparece la palomita de entregado.
 - En `/panel` sube el número de mensajes de hoy y el de turnos.
-- En `/cuentas` aparece una cuenta «WhatsApp (QR)» con 1 conversación.
+- En **Canales › Cuentas** aparece una cuenta «WhatsApp (QR)» con 1 conversación.
 
 **Si algo falla, dónde mirar.** En este orden: `/channels` (¿la sesión sigue conectada?), los
 registros del servicio en Railway (`railway logs --service ros-backend`), `/agentes` (¿hay un
@@ -95,14 +99,14 @@ que hoy solo existe en el código.
   `conversations.cuenta_id` los liga y la bandeja filtra por cuenta, pero el runtime tiene **un**
   worker de whatsmeow y **una** configuración de Meta. Para dos números hacen falta: una sesión
   por cuenta en `whatsmeow_sessions`, un worker por sesión, y que el envío elija el transporte
-  mirando `conversations.cuenta_id`. La pantalla `/cuentas` lo dice en voz alta en vez de
+  mirando `conversations.cuenta_id`. La pantalla **Canales › Cuentas** lo dice en voz alta en vez de
   aparentar que ya está.
 - **Mapeo del `phone_number_id` de Meta.** El webhook de Meta trae `metadata.phone_number_id` y
   el evento no lo lleva al servicio: con dos números de Meta las conversaciones caen en la
   primera cuenta. Es un cambio pequeño (`canal.Evento` gana el campo y la ingesta lo usa) pero
   sin él el multi-cuenta de Meta es cosmético.
 - **Sincronización de plantillas con Meta.** El estado (`borrador`, `aprobada`, `rechazada`) se
-  marca a mano en `/plantillas`. Meta es la verdad y habría que leerla: `GET
+  marca a mano en **Canales › Plantillas**. Meta es la verdad y habría que leerla: `GET
   /{waba-id}/message_templates`. Hoy una plantilla aprobada en Meta se queda en «borrador» aquí
   hasta que alguien la cambia a mano, y `meta_id` nunca se rellena.
 - **Salud de la sesión.** Hay estado conectado/desconectado, pero no un aviso cuando la sesión se
@@ -221,31 +225,122 @@ Esto se hace en una sesión de 40 minutos y deja el producto probado de punta a 
 
 **Con el número vinculado y un chat real abierto:**
 
-1. `/agentes` → abre «Rous» → pestaña **Conocimiento** → sube `Manual de envíos` con el texto
+1. **Agentes** → abre «Rous» → pestaña **Conocimiento** → sube `Manual de envíos` con el texto
    «Los envíos a Trujillo tardan 48 horas» → **Indexar** → márcala en el agente → guarda la
    versión y **publícala**.
 2. Desde el otro teléfono: «¿cuánto tarda el envío a Trujillo?». Tiene que contestar con el dato
    y la traza del turno tiene que mostrar el evento `conocimiento` con el fragmento.
-3. Desde el otro teléfono: «quiero hablar con una persona». Se abre un caso en `/casos`, el chat
-   queda en pausa con motivo y el cliente recibe el aviso.
-4. `/automatizaciones` → crea «pidió precio» con la palabra `precio` y la acción `etiquetar`
+3. Desde el otro teléfono: «quiero hablar con una persona». Se abre un caso en **Agentes ›
+   Casos**, el chat queda en pausa con motivo y el cliente recibe el aviso.
+4. **Agentes › Reglas** → crea «pidió precio» con la palabra `precio` y la acción `etiquetar`
    `pidio-precio` → escribe «precio» desde el otro teléfono → la etiqueta aparece en la bandeja.
-5. `/enrutadores` → activa el horario de atención con el mensaje «estamos cerrados» y una franja
-   que ahora esté cerrada → escribe desde el otro teléfono → el aviso sale **una vez**.
-6. `/webhooks` → crea uno apuntando a `https://webhook.site/<tu-id>` con todos los eventos →
+5. **Agentes › Enrutadores** → activa el horario de atención con el mensaje «estamos cerrados» y
+   una franja que ahora esté cerrada → escribe desde el otro teléfono → el aviso sale **una vez**.
+6. **Webhooks** → crea uno apuntando a `https://webhook.site/<tu-id>` con todos los eventos →
    escribe desde el otro teléfono → en la página de webhook.site aparece el JSON con
    `X-Ros-Firma`.
-7. `/plantillas` → crea una plantilla `pedido_en_camino` con `{{1}}` y `{{2}}`, estado
-   «aprobada» (esto es un atajo: en Meta tiene que estar aprobada de verdad) → en la bandeja, con
-   la ventana cerrada, **Plantilla WA** → sale y queda en el hilo.
-8. `/campanas` → nueva campaña con esa plantilla, variables `{{nombre}}, A-123` → previa → inicia
-   con ritmo bajo → mira cómo salen y cómo el `webhook.site` recibe `campania.terminada`.
-9. `/inbox` → selecciona tres chats → **Pausar IA** → los tres se pausan; **Etiquetar** `prueba`
+7. **Canales › Plantillas** → crea una plantilla `pedido_en_camino` con dos huecos (los botones
+   «+ 1» y «+ 2» los ponen solos), estado «aprobada» (esto es un atajo: en Meta tiene que estar
+   aprobada de verdad) → en la bandeja, con la ventana cerrada, **Plantilla WA** → sale y queda en
+   el hilo.
+8. **CRM › Campañas** → nueva campaña con esa plantilla, variables `{{nombre}}, A-123` → previa →
+   inicia con ritmo bajo → mira cómo salen y cómo el `webhook.site` recibe `campania.terminada`.
+9. **Bandeja** → selecciona tres chats → **Pausar IA** → los tres se pausan; **Etiquetar** `prueba`
    → se suma a las etiquetas que ya tenían.
-10. `/panel` → los números del día cuadran con lo que acabas de hacer.
+10. **Panel › Resumen** → los números del día cuadran con lo que acabas de hacer.
 
 **Lo que hay que anotar de cada paso:** si falló, el error exacto y en qué pantalla. Con eso se
 abren las tareas de §1 y §2 con nombre y apellidos.
+
+---
+
+## 5-bis. La navegación: de trece iconos a diez áreas (hecho)
+
+> **Qué cambió.** La barra lateral tenía diecinueve destinos y las pantallas nuevas llegaron
+> como una fila de iconos más: Panel, Chat, Bandeja, Plantillas WA, Agenda, CRM, Campañas,
+> Analítica, Agentes IA, Enrutadores, Automatizaciones, Casos… Once de ellos se veían sin
+> ver más y la barra ya no era un mapa: era una lista de la que había que acordarse. Con todo el
+> trabajo de la tanda anterior (plantillas, reglas, enrutadores, casos, conocimiento, cuentas),
+> la barra había crecido hasta esconder la mitad de lo que había detrás.
+
+**Ahora cada área es una entrada y sus pantallas son pestañas dentro de ella:**
+
+| Entrada | Pestañas | Dirección |
+|---|---|---|
+| **Chat** | — | `/` |
+| **Bandeja** | — | `/inbox` |
+| **Agenda** | — | `/tasks` |
+| **Panel** | Resumen · Reportes de ventas · Consumo | `/panel`, `/panel/ventas`, `/usage` |
+| **CRM** | Contactos · Empresas · Embudo · Seguimiento · Campañas | `/crm/...` |
+| **Agentes** | Agentes · Conocimiento · Reglas · Enrutadores · Casos | `/agentes/...` |
+| **Canales** | Conexiones · Cuentas · Plantillas | `/channels/...` |
+| **Apps** | — | `/apps` |
+| **Habilidades** | — | `/skills` |
+| **Webhooks** | — | `/webhooks` |
+
+Diez entradas. Lo que se puede hacer no ha cambiado: ha cambiado dónde se busca.
+
+**Por qué pestañas y no más apartados.** Un apartado por pantalla obligaba a recordar en qué
+pantalla estaba cada cosa; una pestaña pone lo relacionado junto y deja la barra con una altura
+que se lee de un vistazo. La barra de pestañas se queda pegada arriba al hacer scroll, que es
+lo único que hace falta cuando hay cinco apartados en la misma área.
+
+**Las direcciones viejas siguen vivas.** `/plantillas`, `/automatizaciones`, `/enrutadores`,
+`/cuentas`, `/conocimiento`, `/casos`, `/analitica`, `/campanas`, `/ventas` y compañía
+redirigen a su sitio nuevo (`rutasViejas`, en `web/src/lib/navigation.ts`): quien tenga una de
+esas direcciones escrita —en un chat, en un documento, en un enlace— llega igual a la pantalla.
+Las tablas nuevas de la bandeja (`/bandeja/plantillas`) no cambian de sitio.
+
+**De paso se arregló el 404 que se pintaba encima.** La lista de «esto es una pantalla» era una
+copia de la barra y se había quedado corta: `/plantillas` pintaba la pantalla de plantillas Y
+ADEMÁS el «esta página no existe» encima. Ahora la lista sale de los propios destinos
+(`esRutaDeNavegacion`), así que añadir una pantalla nueva es añadirla a la lista.
+
+---
+
+## 5-ter. El diseño de las pantallas nuevas (hecho)
+
+Las seis pantallas de esta tanda (plantillas, reglas, conocimiento, cuentas, casos, enrutadores)
+venían con su propia copia de la misma maqueta: una tarjeta con el mismo borde, el mismo ancho
+de 900px y el mismo fondo. **El fondo era `var(--card)`, un token que no existe en el tema**, así
+que las cajas salían transparentes; y el texto de apoyo usaba una clase `.muted` que tampoco
+estaba definida en ningún sitio, de modo que se pintaba como cuerpo de texto normal (negro,
+16px) en mitad de una pantalla de 13px.
+
+**Lo que hay ahora:**
+
+- Un sistema visual compartido (`web/src/pages/paginas.css`): cabecera con título y bajada,
+  tarjetas (`.panel`), lista de fichas (`.ficha`), insignias de estado (`.insignia`), estados
+  vacíos (`.vacio`) y las opciones con su explicación (`.opciones`). Las seis pantallas usan las
+  mismas piezas, para que el ojo no tenga que aprender una forma nueva cada vez.
+- El token `--card` existe (`--surface`), y `.muted` está definida en `styles.css`: las tres
+  pantallas que ya la usaban (agentes, agenda y ventas) también salen bien.
+- Los huecos de una plantilla se ven como una etiqueta con su número (`1`, `2`) y no como
+  `{{1}}` en mitad de una frase. El formulario trae botones «+ 1», «+ 2», «+ 3» que meten el
+  hueco en el punto del cursor, y una previa a la izquierda con el texto tal y como lo verá el
+  cliente.
+- Los estados de la interfaz se escriben como los escribe una persona: «Abierto», «En curso»,
+> «Resuelto», «Aprobada», «Borrador». Antes se veían los valores crudos de la base
+> (`abierto`, `en_curso`, `aprobada`).
+- Los textos se reescribieron: cada pantalla dice qué es, qué pasa si no hay nada y qué hacer
+> después. La copia va en segunda persona y sin jerga de la base de datos.
+
+**Tres huecos que también se taparon al mirar las pantallas:**
+
+- **Agentes** abría en blanco con la mitad de la pantalla vacía («Elige un agente…»). Ahora
+  se abre el primero que hay: la pantalla es lista + detalle, y el detalle vacío no le decía
+  nada a nadie. El que no encuentra nada (no hay agentes) recibe un texto que explica qué es
+  un agente, no una pista de un desplegable.
+- **Casos** mostraba dos cajas vacías compitiendo por el espacio —«No hay casos con este
+  filtro» a la izquierda y «Elige un caso» a la derecha—. Ahora hay una sola, centrada, que
+  explica qué es un caso y cuándo aparece.
+- **Enrutadores**: los días de la semana salían en columna, uno debajo de otro, y parecían
+  un desplegable roto; y la zona horaria era un campo de texto donde una mayúscula de más
+  descuadraba el horario. Ahora los días van en fila y la zona es una lista.
+
+**Lo que NO se hizo (y sigue en la lista):** las pantallas nuevas no tienen todavía pruebas de
+interfaz (no hay Playwright en este repositorio), y no se ha mirado la bandeja con mil
+conversaciones. Eso está en §3.4 y §3.7.
 
 ---
 

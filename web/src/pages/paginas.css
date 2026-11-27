@@ -1,0 +1,341 @@
+/* El sistema visual de las pantallas de gestión (plantillas, reglas,
+ * enrutadores, conocimiento, cuentas, casos…).
+ *
+ * Antes cada pantalla traía su propia copia de la misma maqueta: tarjetas con
+ * el mismo borde, el mismo ancho de 900px y el mismo fondo —además `var(--card)`,
+ * que no existe en el tema, así que el fondo acababa transparente y las cajas
+ * se leían planas—. Aquí todo sale de tokens que existen de verdad.
+ *
+ * La idea es simple: una pantalla es una cabecera (título, bajada, acciones),
+ * un cuerpo con las tarjetas, y dentro de las tarjetas una lista de fichas.
+ * Las mismas piezas en todas las pantallas, para que el ojo no tenga que
+ * aprender una forma nueva cada vez.
+ */
+
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* El título y la bajada son una sola cosa: la separación la pone el `gap` de
+ * la página, no un margen de 32px debajo de la cabecera. */
+.pagina > .page-heading {
+  margin-bottom: 0;
+  min-height: 0;
+}
+
+.pagina-bajada {
+  margin: 0;
+  max-width: 68ch;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.pagina-bajada strong {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+/* Dos columnas: lo que se escribe a la izquierda, lo que ya existe a la
+ * derecha. En pantallas estrechas se apilan. */
+.pagina-columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .pagina-columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.panel {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.panel-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.panel-titulo {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.panel-titulo svg {
+  color: var(--muted-foreground);
+}
+
+.panel-cifra {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+/* La lista de lo que ya existe: una tarjeta por cosa. */
+.fichas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.ficha-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ficha-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.ficha-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+}
+
+.ficha-texto {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ficha-acciones {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+/* Las insignias de estado: aprobado, borrador, activa, apagada. */
+.insignia {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: var(--radius-full);
+  border: 1px solid transparent;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.insignia-ok {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.insignia-aviso {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.insignia-error {
+  background: var(--error-soft);
+  color: var(--error);
+}
+
+.insignia-neutra {
+  background: var(--surface-inset);
+  color: var(--text-secondary);
+}
+
+.insignia-acento {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Los huecos de una plantilla: `{{1}}` se ve como una etiqueta con su número,
+ * no como dos llaves sueltas en mitad de una frase. */
+.hueco {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 19px;
+  padding: 0 6px;
+  margin: 0 1px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  vertical-align: 1px;
+}
+
+/* Cuando no hay nada todavía: se dice qué pasa si no hay nada y qué hacer. */
+.vacio {
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  padding: 26px 20px;
+  text-align: center;
+  color: var(--muted-foreground);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.vacio strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.vacio p {
+  margin: 0;
+  max-width: 46ch;
+  margin-inline: auto;
+}
+
+/* La pista de debajo de un campo. */
+.pista {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+/* Un botón que parece un botón: los «+1», «+2» que meten un hueco. */
+.marcador {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+}
+
+.marcador:hover {
+  background: var(--surface-inset);
+  color: var(--foreground);
+}
+
+.marcadores {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Un grupo de opciones con su explicación: se usa donde un `select` a secas
+ * obliga a adivinar qué significa cada valor (categorías, estados…). */
+.opciones {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.opciones-titulo {
+  padding: 0;
+  margin-bottom: 2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background 120ms ease;
+}
+
+.opcion:hover {
+  background: var(--surface-subtle);
+}
+
+.opcion.es-activa {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.opcion input {
+  margin: 2px 0 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.opcion-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.opcion-texto strong {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.opcion-texto small {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}

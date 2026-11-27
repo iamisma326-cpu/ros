@@ -46,6 +46,22 @@ const DIAS = [
   { valor: 0, nombre: 'D' },
 ];
 
+/**
+ * Zonas horarias. Escribirlas a mano era una forma de escribir mal: una
+ * mayúscula de más y el horario salía desplazado, y el error se veía tres
+ * meses después, con el cambio de hora.
+ */
+const ZONAS = [
+  { valor: 'America/Lima', nombre: 'Lima' },
+  { valor: 'America/Bogota', nombre: 'Bogotá' },
+  { valor: 'America/Mexico_City', nombre: 'Ciudad de México' },
+  { valor: 'America/Santiago', nombre: 'Santiago' },
+  { valor: 'America/Caracas', nombre: 'Caracas' },
+  { valor: 'America/New_York', nombre: 'Nueva York' },
+  { valor: 'America/Madrid', nombre: 'Madrid' },
+  { valor: 'UTC', nombre: 'UTC' },
+];
+
 const HORARIO_INICIAL: Horario = {
   activo: false,
   zona: 'America/Lima',
@@ -245,10 +261,13 @@ export function Enrutadores() {
   }
 
   return (
-    <section className="enrutadores">
-      <PageTitle path="/enrutadores" />
-      <p className="muted">
-        Deciden qué agente atiende cada conversación antes que los disparadores del propio agente.
+    <section className="content-page secondary-page pagina enrutadores">
+      <header className="page-heading secondary-heading">
+        <PageTitle path="/agentes/enrutadores" />
+      </header>
+      <p className="pagina-bajada">
+        Deciden qué agente atiende cada conversación, antes incluso de que el agente vea el
+        mensaje.
       </p>
 
       {error && <Notice kind="error">{error}</Notice>}
@@ -283,10 +302,17 @@ export function Enrutadores() {
             />
           </Field>
           <Field label="Zona">
-            <Input
+            <select
+              className="input"
               value={horario.zona ?? 'America/Lima'}
               onChange={(evento) => setHorario({ ...horario, zona: evento.target.value })}
-            />
+            >
+              {ZONAS.map((zona) => (
+                <option key={zona.valor} value={zona.valor}>
+                  {zona.nombre} ({zona.valor})
+                </option>
+              ))}
+            </select>
           </Field>
         </div>
         <div className="enrutador-dias">
@@ -348,10 +374,12 @@ export function Enrutadores() {
       {cargando ? (
         <Loading />
       ) : enrutadores.length === 0 ? (
-        <p className="muted">
-          Sin enrutadores, cada conversación la atiende el agente que tenga asignado o el de por
-          defecto.
-        </p>
+        <div className="vacio">
+          <strong>No hay enrutadores</strong>
+          <p>
+            Cada conversación la atiende el agente que tenga asignado o el de por defecto.
+          </p>
+        </div>
       ) : (
         enrutadores.map((enrutador) => {
           const borrador = borradorDe(enrutador.id);
@@ -397,7 +425,7 @@ export function Enrutadores() {
               </header>
 
               {enrutador.reglas.length === 0 ? (
-                <p className="muted">Este enrutador todavía no tiene reglas.</p>
+                <p className="pista">Este enrutador todavía no tiene reglas.</p>
               ) : (
                 <ul className="enrutador-reglas">
                   {enrutador.reglas.map((regla) => (

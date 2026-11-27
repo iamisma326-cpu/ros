@@ -1,114 +1,21 @@
-/* Conocimiento: alta, lista de fuentes y prueba de búsqueda. */
-
-.conocimiento {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 24px clamp(16px, 3vw, 32px) 48px;
-  max-width: 980px;
-}
-
-.conocimiento article {
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--card);
-  padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.conocimiento h2 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.conocimiento-fila {
-  display: flex;
-  gap: 12px;
-  align-items: flex-end;
-  flex-wrap: wrap;
-}
-
-.conocimiento-fila .field {
-  flex: 1;
-  min-width: 200px;
-}
+/* Conocimiento: las fuentes y el probador de búsqueda.
+ *
+ * Lo común (tarjetas, fichas, vacíos) vive en `paginas.css`. */
 
 .conocimiento-texto {
-  min-height: 150px;
+  min-height: 130px;
   resize: vertical;
   font-family: inherit;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
-.conocimiento-lista ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.conocimiento-buscar {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.conocimiento-lista li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--muted);
+  align-items: flex-end;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
-.conocimiento-datos {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.conocimiento-datos small {
-  font-size: 12px;
-  color: var(--muted-foreground);
-  overflow-wrap: anywhere;
-}
-
-.conocimiento-acciones {
-  display: flex;
-  gap: 8px;
-}
-
-.conocimiento-fragmentos {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.conocimiento-fragmentos li {
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 10px 12px;
-}
-
-.conocimiento-cita {
-  font-size: 11px;
-  color: var(--muted-foreground);
-  font-variant-numeric: tabular-nums;
-}
-
-.conocimiento-fragmentos p {
-  margin: 6px 0 0;
-  font-size: 13px;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+.conocimiento-buscar .field {
+  flex: 1 1 280px;
 }

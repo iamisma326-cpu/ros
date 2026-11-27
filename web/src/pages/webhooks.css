@@ -4,14 +4,12 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 24px clamp(16px, 3vw, 32px) 48px;
-  max-width: 900px;
 }
 
 .webhooks article {
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: var(--card);
+  background: var(--surface);
   padding: 16px 18px;
   display: flex;
   flex-direction: column;

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ChartColumn, Download } from '../components/icons';
+import { ChartColumn, Download } from '../components/icons';
 import { Button, Field, Input, Loading, Notice } from '../components/ui';
 import { api, apiResponse, errorMessage } from '../lib/api';
-import { navigate } from '../lib/navigation';
 import { money } from '../lib/money';
 import { dinero } from '../shared/ventas';
 import {
@@ -138,15 +137,12 @@ export function VentasReportes() {
     <section className="content-page secondary-page reportes-page">
       <div className="reportes-cabecera">
         <div>
-          <h1 className="page-title">Reportes</h1>
+          <h1 className="page-title">Reportes de ventas</h1>
           <p className="reportes-resumen">
             {resumen ? `${resumen.periodo.desde.slice(0, 10)} → ${finInclusivo(resumen.periodo.hasta)}` : ''}
           </p>
         </div>
         <div className="reportes-acciones">
-          <Button variant="ghost" onClick={() => navigate('/ventas')}>
-            <ArrowLeft size={16} aria-hidden="true" /> Tablero
-          </Button>
           <Button variant="ghost" onClick={() => void descargar()}>
             <Download size={16} aria-hidden="true" /> CSV
           </Button>

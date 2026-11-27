@@ -119,9 +119,11 @@ export function Webhooks() {
   }
 
   return (
-    <section className="webhooks">
-      <PageTitle path="/webhooks" />
-      <p className="muted">
+    <section className="content-page secondary-page pagina webhooks">
+      <header className="page-heading secondary-heading">
+        <PageTitle path="/webhooks" />
+      </header>
+      <p className="pagina-bajada">
         Avisa a otro sistema cuando llega un mensaje, se abre un caso o termina una campaña. Cada
         entrega se firma con HMAC-SHA256 en la cabecera <code>X-Ros-Firma</code>, y se reintenta
         cinco veces si el receptor no responde.
@@ -186,7 +188,10 @@ export function Webhooks() {
         {cargando ? (
           <Loading />
         ) : webhooks.length === 0 ? (
-          <p className="muted">Todavía no hay webhooks: nada sale de aquí hacia otros sistemas.</p>
+          <div className="vacio">
+            <strong>Todavía no hay webhooks</strong>
+            <p>Nada sale de aquí hacia otros sistemas.</p>
+          </div>
         ) : (
           <ul>
             {webhooks.map((webhook) => (
@@ -214,7 +219,7 @@ export function Webhooks() {
                 {abierto === webhook.id && (
                   <ul className="webhooks-entregas">
                     {entregas.length === 0 ? (
-                      <li className="muted">Sin entregas todavía.</li>
+                      <li className="pista">Sin entregas todavía.</li>
                     ) : (
                       entregas.map((entrega) => (
                         <li key={entrega.id}>

@@ -32,13 +32,11 @@ interface Fragmento {
   ranking: number;
 }
 
-function estadoLegible(fuente: Fuente): string {
-  if (fuente.estado === 'indexado') {
-    return `${fuente.fragmentos} fragmento${fuente.fragmentos === 1 ? '' : 's'}`;
-  }
-  if (fuente.estado === 'error') return fuente.motivo || 'error al indexar';
-  return 'sin indexar';
-}
+const ESTADOS: Record<Fuente['estado'], { nombre: string; insignia: string }> = {
+  indexado: { nombre: 'Indexada', insignia: 'ok' },
+  error: { nombre: 'Error', insignia: 'error' },
+  pendiente: { nombre: 'Sin indexar', insignia: 'aviso' },
+};
 
 export function Conocimiento() {
   const [fuentes, setFuentes] = useState<Fuente[]>([]);
@@ -79,7 +77,7 @@ export function Conocimiento() {
       setNombre('');
       setUrl('');
       setContenido('');
-      setAviso(`«${fuente.nombre}» creada. Ahora hay que indexarla.`);
+      setAviso(`«${fuente.nombre}» añadida. Ahora hay que indexarla.`);
       await cargar();
     } catch (fallo) {
       setError(errorMessage(fallo));
@@ -130,21 +128,27 @@ export function Conocimiento() {
   }
 
   return (
-    <section className="conocimiento">
-      <PageTitle path="/conocimiento" />
-      <p className="muted">
-        Los documentos que los agentes pueden citar. Se buscan por texto, sin claves externas ni
-        vectores: lo que no está aquí, el agente no lo sabe.
+    <section className="content-page secondary-page pagina">
+      <header className="page-heading secondary-heading">
+        <PageTitle path="/agentes/conocimiento" />
+      </header>
+
+      <p className="pagina-bajada">
+        Los documentos que tus agentes pueden citar. Se buscan por texto, sin claves externas ni
+        vectores: <strong>lo que no está aquí, el agente no lo sabe</strong>.
       </p>
 
       {error && <Notice kind="error">{error}</Notice>}
       {aviso && <Notice kind="success">{aviso}</Notice>}
 
-      <article className="conocimiento-alta">
-        <h2>
-          <Plus size={16} aria-hidden="true" /> Nueva fuente
-        </h2>
-        <div className="conocimiento-fila">
+      <div className="pagina-columnas">
+        <article className="panel">
+          <div className="panel-cabecera">
+            <h2 className="panel-titulo">
+              <Plus size={16} aria-hidden="true" /> Nueva fuente
+            </h2>
+          </div>
+
           <Field label="Nombre">
             <Input
               value={nombre}
@@ -152,89 +156,138 @@ export function Conocimiento() {
               onChange={(evento) => setNombre(evento.target.value)}
             />
           </Field>
-          <Field label="De dónde sale">
-            <select
-              className="input"
-              value={tipo}
-              onChange={(evento) => setTipo(evento.target.value as 'texto' | 'url')}
-            >
-              <option value="texto">Pego el texto</option>
-              <option value="url">Desde una URL (https)</option>
-            </select>
-          </Field>
+
+          <fieldset className="opciones">
+            <legend className="opciones-titulo">De dónde sale</legend>
+            <label className={`opcion ${tipo === 'texto' ? 'es-activa' : ''}`}>
+              <input
+                type="radio"
+                name="conocimiento-tipo"
+                checked={tipo === 'texto'}
+                onChange={() => setTipo('texto')}
+              />
+              <span className="opcion-texto">
+                <strong>Texto pegado</strong>
+                <small>Políticas, preguntas frecuentes, lo que se te ocurre.</small>
+              </span>
+            </label>
+            <label className={`opcion ${tipo === 'url' ? 'es-activa' : ''}`}>
+              <input
+                type="radio"
+                name="conocimiento-tipo"
+                checked={tipo === 'url'}
+                onChange={() => setTipo('url')}
+              />
+              <span className="opcion-texto">
+                <strong>Desde una URL</strong>
+                <small>Se descarga y se lee como texto. Los PDF todavía no.</small>
+              </span>
+            </label>
+          </fieldset>
+
+          {tipo === 'url' ? (
+            <Field label="Dirección">
+              <Input
+                value={url}
+                placeholder="https://mi-negocio.com/envios"
+                onChange={(evento) => setUrl(evento.target.value)}
+              />
+            </Field>
+          ) : (
+            <Field label="Texto">
+              <textarea
+                className="input conocimiento-texto"
+                value={contenido}
+                placeholder="Pega aquí las políticas, las preguntas frecuentes o el manual."
+                onChange={(evento) => setContenido(evento.target.value)}
+              />
+            </Field>
+          )}
+
+          <Button onClick={() => void crear()} disabled={!nombre.trim()}>
+            <Plus size={16} aria-hidden="true" /> Añadir fuente
+          </Button>
+        </article>
+
+        <article className="panel">
+          <div className="panel-cabecera">
+            <h2 className="panel-titulo">
+              <FileText size={16} aria-hidden="true" /> Fuentes
+            </h2>
+            <span className="panel-cifra">
+              {fuentes.length} {fuentes.length === 1 ? 'fuente' : 'fuentes'}
+            </span>
+          </div>
+
+          {cargando ? (
+            <Loading />
+          ) : fuentes.length === 0 ? (
+            <div className="vacio">
+              <strong>Todavía no hay ninguna fuente</strong>
+              <p>
+                Un agente sin fuentes contesta con lo que sabe y con sus herramientas, pero no cita
+                nada.
+              </p>
+            </div>
+          ) : (
+            <ul className="fichas">
+              {fuentes.map((fuente) => {
+                const estado = ESTADOS[fuente.estado] ?? ESTADOS.pendiente;
+                return (
+                  <li key={fuente.id} className="ficha">
+                    <div className="ficha-cabecera">
+                      <span className="ficha-titulo">
+                        {fuente.nombre}
+                        <span className={`insignia insignia-${estado.insignia}`}>
+                          {estado.nombre}
+                        </span>
+                      </span>
+                      <div className="ficha-acciones">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => void indexar(fuente)}
+                          disabled={ocupada === fuente.id}
+                        >
+                          <RefreshCw size={14} aria-hidden="true" />
+                          {fuente.estado === 'indexado' ? 'Reindexar' : 'Indexar'}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`Borrar ${fuente.nombre}`}
+                          onClick={() => void borrar(fuente)}
+                        >
+                          <Trash2 size={14} aria-hidden="true" />
+                        </Button>
+                      </div>
+                    </div>
+                    <span className="ficha-meta">
+                      {fuente.tipo === 'url' ? fuente.url : 'texto pegado'}
+                      {fuente.estado === 'indexado'
+                        ? ` · ${fuente.fragmentos} fragmento${fuente.fragmentos === 1 ? '' : 's'}`
+                        : fuente.estado === 'error' && fuente.motivo
+                          ? ` · ${fuente.motivo}`
+                          : ' · sin indexar'}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </article>
+      </div>
+
+      <article className="panel">
+        <div className="panel-cabecera">
+          <h2 className="panel-titulo">
+            <Search size={16} aria-hidden="true" /> Probar una búsqueda
+          </h2>
         </div>
-        {tipo === 'url' ? (
-          <Field label="Dirección">
-            <Input
-              value={url}
-              placeholder="https://mi-negocio.com/envios"
-              onChange={(evento) => setUrl(evento.target.value)}
-            />
-          </Field>
-        ) : (
-          <Field label="Texto">
-            <textarea
-              className="input conocimiento-texto"
-              value={contenido}
-              placeholder="Pega aquí las políticas, preguntas frecuentes o el manual."
-              onChange={(evento) => setContenido(evento.target.value)}
-            />
-          </Field>
-        )}
-        <Button onClick={() => void crear()} disabled={!nombre.trim()}>
-          <Plus size={16} aria-hidden="true" /> Añadir
-        </Button>
-      </article>
-
-      <article className="conocimiento-lista">
-        <h2>
-          <FileText size={16} aria-hidden="true" /> Fuentes
-        </h2>
-        {cargando ? (
-          <Loading />
-        ) : fuentes.length === 0 ? (
-          <p className="muted">
-            Todavía no hay fuentes. Un agente sin fuentes contesta con lo que sabe y con sus
-            herramientas, pero no cita nada.
-          </p>
-        ) : (
-          <ul>
-            {fuentes.map((fuente) => (
-              <li key={fuente.id}>
-                <div className="conocimiento-datos">
-                  <strong>{fuente.nombre}</strong>
-                  <small>
-                    {fuente.tipo === 'url' ? fuente.url : 'texto pegado'} ·{' '}
-                    {estadoLegible(fuente)}
-                  </small>
-                </div>
-                <div className="conocimiento-acciones">
-                  <Button
-                    variant="secondary"
-                    onClick={() => void indexar(fuente)}
-                    disabled={ocupada === fuente.id}
-                  >
-                    <RefreshCw size={14} aria-hidden="true" />
-                    {fuente.estado === 'indexado' ? 'Reindexar' : 'Indexar'}
-                  </Button>
-                  <Button variant="ghost" onClick={() => void borrar(fuente)}>
-                    <Trash2 size={14} aria-hidden="true" /> Borrar
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </article>
-
-      <article className="conocimiento-probar">
-        <h2>
-          <Search size={16} aria-hidden="true" /> Probar una búsqueda
-        </h2>
-        <p className="muted">
+        <p className="pista">
           Lo que saldría para una pregunta. No gasta un turno ni una llamada al modelo.
         </p>
-        <div className="conocimiento-fila">
+        <div className="conocimiento-buscar">
           <Field label="Pregunta">
             <Input
               value={consulta}
@@ -251,15 +304,18 @@ export function Conocimiento() {
         </div>
         {fragmentos !== null &&
           (fragmentos.length === 0 ? (
-            <p className="muted">Ningún fragmento coincide. El agente diría que no lo sabe.</p>
+            <div className="vacio">
+              <strong>Ningún fragmento coincide</strong>
+              <p>El agente dirá que no lo sabe.</p>
+            </div>
           ) : (
-            <ul className="conocimiento-fragmentos">
+            <ul className="fichas">
               {fragmentos.map((fragmento, indice) => (
-                <li key={fragmento.id}>
-                  <span className="conocimiento-cita">
-                    [K{indice + 1}] {fragmento.fuente} · fragmento {fragmento.ordinal + 1}
+                <li key={fragmento.id} className="ficha">
+                  <span className="ficha-meta">
+                    [{`K${indice + 1}`}] {fragmento.fuente} · fragmento {fragmento.ordinal + 1}
                   </span>
-                  <p>{fragmento.texto}</p>
+                  <p className="ficha-texto">{fragmento.texto}</p>
                 </li>
               ))}
             </ul>

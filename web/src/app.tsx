@@ -2,26 +2,17 @@ import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import { ArrowLeft } from './components/icons';
 import { Chat } from './pages/chat';
 import { Inbox } from './pages/inbox';
-import { Usage } from './pages/usage';
 import { Skills } from './pages/skills';
 import { Contacto } from './pages/contacto';
 import { Crm } from './pages/crm';
-import { Agentes } from './pages/agentes';
-import { Enrutadores } from './pages/enrutadores';
-import { Casos } from './pages/casos';
-import { Conocimiento } from './pages/conocimiento';
-import { Plantillas } from './pages/plantillas';
-import { Analitica } from './pages/analitica';
+import { AgentesHub, CanalesHub, PanelHub } from './pages/hubs';
 import { Webhooks } from './pages/webhooks';
-import { Automatizaciones } from './pages/automatizaciones';
-import { Cuentas } from './pages/cuentas';
 import { Ventas } from './pages/ventas';
 import { VentasReportes } from './pages/ventas-reportes';
 import { VentasSecuencias } from './pages/ventas-secuencias';
 import { VentasCampanias } from './pages/ventas-campanias';
 import { NegocioFicha } from './pages/negocio';
 import { Apps } from './pages/apps';
-import { Channels } from './pages/channels';
 import { Scheduled } from './pages/tasks';
 import { useAppState } from './hooks/use-app-state';
 import { useChatUnread } from './hooks/use-chat-unread';
@@ -42,7 +33,13 @@ import { DesktopUpdateToast } from './components/desktop-update-toast';
 import { SidebarToggle } from './components/sidebar-toggle';
 import { FeedbackDialog } from './components/feedback';
 import { createFeedbackCapture } from './lib/feedback-capture';
-import { esRutaDeNavegacion, navigate, replaceNavigation, subscribeNavigation } from './lib/navigation';
+import {
+  esRutaDeNavegacion,
+  navigate,
+  replaceNavigation,
+  rutasViejas,
+  subscribeNavigation,
+} from './lib/navigation';
 import { appPagePath } from './shared/app-links';
 import { readUiPreference, writeUiPreference } from './lib/ui-preferences';
 import type { AccountPreferences, AccountUpdate, SessionResponse } from './shared/account';
@@ -430,18 +427,27 @@ function Workspace({
             {path === '/crm/contactos' && <Crm seccion="contactos" />}
             {path === '/crm/empresas' && <Crm seccion="empresas" />}
             {path === '/crm/embudo' && <Crm seccion="embudo" />}
-            {path === '/agentes' && <Agentes />}
-            {path === '/enrutadores' && <Enrutadores />}
-            {path === '/casos' && <Casos />}
-            {path === '/conocimiento' && <Conocimiento />}
-            {path === '/plantillas' && <Plantillas />}
-            {path === '/panel' && <Analitica />}
+            {path === '/crm/secuencias' && <Crm seccion="secuencias" />}
+            {path === '/crm/campanas' && <Crm seccion="campanas" />}
+            {path === '/panel' && <PanelHub seccion="resumen" path={path} />}
+            {path === '/panel/ventas' && <PanelHub seccion="ventas" path={path} />}
+            {path === '/agentes' && <AgentesHub seccion="agentes" path={path} />}
+            {path === '/agentes/conocimiento' && (
+              <AgentesHub seccion="conocimiento" path={path} />
+            )}
+            {path === '/agentes/reglas' && <AgentesHub seccion="reglas" path={path} />}
+            {path === '/agentes/enrutadores' && (
+              <AgentesHub seccion="enrutadores" path={path} />
+            )}
+            {path === '/agentes/casos' && <AgentesHub seccion="casos" path={path} />}
+            {path === '/channels' && <CanalesHub seccion="conexiones" path={path} />}
+            {path === '/channels/cuentas' && <CanalesHub seccion="cuentas" path={path} />}
+            {path === '/channels/plantillas' && (
+              <CanalesHub seccion="plantillas" path={path} />
+            )}
             {path === '/webhooks' && <Webhooks />}
-            {path === '/automatizaciones' && <Automatizaciones />}
-            {path === '/cuentas' && <Cuentas />}
-            {path === '/usage' && <Usage />}
+            {path === '/usage' && <PanelHub seccion="consumo" path={path} />}
             {path === '/apps' && <Apps configuration={state?.configuration} onAsk={askInChat} />}
-            {path === '/channels' && <Channels />}
             {path === '/skills' && <Skills />}
             {path === '/ventas' && <Ventas />}
             {path === '/ventas/reportes' && <VentasReportes />}
@@ -928,15 +934,6 @@ function AccountApp({
   );
 }
 
-// Rutas de la sección «Ventas» que quedaron atrás cuando el CRM entró. Cada
-// una tiene ahora un sitio propio y más corto.
-const rutasViejas: Record<string, string> = {
-  '/ventas': '/crm/embudo',
-  '/ventas/reportes': '/analitica',
-  '/ventas/campanias': '/campanas',
-  '/ventas/secuencias': '/secuencias',
-};
-
 export function App({ sessionState }: { sessionState: ReturnType<typeof useSession> }) {
   const [path, setPath] = useState(window.location.pathname);
   const [feedbackRequest, setFeedbackRequest] = useState(0);
@@ -961,12 +958,12 @@ export function App({ sessionState }: { sessionState: ReturnType<typeof useSessi
     if (path === '/app' && !sessionState.loading && sessionState.session?.user)
       replaceNavigation('/');
   }, [path, sessionState.loading, sessionState.session?.user?.id]);
-  // /crm es la entrada del CRM: la primera sección es la de contactos.
-  useEffect(() => {
-    if (path === '/crm') replaceNavigation('/crm/contactos');
-  }, [path]);
-  // Las rutas de «Ventas» son las viejas: cada una lleva a su sitio canónico.
-  // Las páginas y las APIs viejas siguen existiendo, esto solo evita que la
+  // Las direcciones viejas llevan a su sitio canónico.
+  //
+  // Cada pantalla que se movió dentro de un área («/plantillas» ahora es una
+  // pestaña de Canales) deja su dirección atrás, y quien la tenga escrita
+  // —en un chat, en un documento, en un enlace— llega igual a la pantalla.
+  // Las páginas y las APIs viejas siguen existiendo; esto solo evita que la
   // gente se quede con direcciones que ya no significan nada.
   useEffect(() => {
     // Con la suite apagada se quedan las direcciones viejas: el cambio de

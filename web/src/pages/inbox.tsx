@@ -2867,8 +2867,8 @@ export function Inbox({ jid }: { jid?: string }) {
         <DialogContent className="inbox-plantillas" aria-describedby={undefined}>
           <DialogTitle>Plantilla de WhatsApp</DialogTitle>
           <p className="inbox-programar-hint">
-            Fuera de las 24 horas, WhatsApp solo acepta plantillas aprobadas. Las que ves aquí
-            son las que cargaste en Plantillas.
+            Fuera de las 24 horas, WhatsApp solo acepta plantillas aprobadas. Las que ves aquí son
+            las que creaste en Canales › Plantillas.
           </p>
           {errorWA && (
             <Notice kind="error" onDismiss={() => setErrorWA('')}>
@@ -2877,7 +2877,7 @@ export function Inbox({ jid }: { jid?: string }) {
           )}
           {plantillasWA.length === 0 ? (
             <p className="inbox-plantillas-vacio">
-              No hay plantillas cargadas. Créalas en Plantillas y vuelve aquí.
+              No hay plantillas cargadas. Créalas en Canales › Plantillas y vuelve aquí.
             </p>
           ) : (
             <>
@@ -2906,7 +2906,9 @@ export function Inbox({ jid }: { jid?: string }) {
               </label>
               {variablesWA.map((valor, indice) => (
                 <label className="inbox-campo" key={indice}>
-                  <span>Variable {'{{' + (indice + 1) + '}}'}</span>
+                  <span className="inbox-variable">
+                    Hueco <span className="hueco">{indice + 1}</span>
+                  </span>
                   <input
                     className="input"
                     value={valor}

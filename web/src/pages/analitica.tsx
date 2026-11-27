@@ -78,10 +78,12 @@ export function Analitica() {
   );
 
   return (
-    <section className="analitica">
-      <PageTitle path="/panel" />
+    <section className="content-page secondary-page pagina analitica">
+      <header className="page-heading secondary-heading">
+        <PageTitle path="/panel" />
+      </header>
       <div className="analitica-cabecera">
-        <p className="muted">
+        <p className="pagina-bajada">
           Lo que pasó, sin preguntarle al modelo: mensajes, turnos, casos y gasto.
         </p>
         <div className="analitica-rango">
@@ -171,7 +173,7 @@ export function Analitica() {
               <h2>Turnos y gasto por agente</h2>
             </header>
             {(resumen.porAgente ?? []).length === 0 ? (
-              <p className="muted">Todavía no hay turnos en este periodo.</p>
+              <p className="pista">Todavía no hay turnos en este periodo.</p>
             ) : (
               <table className="analitica-tabla">
                 <thead>

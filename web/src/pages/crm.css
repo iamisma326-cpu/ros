@@ -5,6 +5,12 @@
   min-width: 0;
   flex-direction: column;
   gap: 14px;
+  /* El mismo margen que el resto de pantallas: sin esto la lista de
+   * contactos pegada al borde de la ventana. */
+  width: 100%;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 0 var(--page-inline) 64px;
 }
 
 .crm-tabs {

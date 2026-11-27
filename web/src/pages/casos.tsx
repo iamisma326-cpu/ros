@@ -42,6 +42,13 @@ const FILTROS = [
   { valor: '', nombre: 'Todos' },
 ] as const;
 
+/** El estado del caso, escrito como lo escribe una persona. */
+const ESTADOS: Record<string, { nombre: string; insignia: string }> = {
+  abierto: { nombre: 'Abierto', insignia: 'error' },
+  en_curso: { nombre: 'En curso', insignia: 'aviso' },
+  resuelto: { nombre: 'Resuelto', insignia: 'ok' },
+};
+
 function nombreDeMotivo(motivo: string): string {
   if (motivo === 'pidio_persona') return 'pidió una persona';
   if (motivo === 'regla') return 'por una regla';
@@ -164,11 +171,13 @@ export function Casos() {
   }
 
   return (
-    <section className="casos">
-      <PageTitle path="/casos" />
-      <p className="muted">
-        Lo que la IA dejó a una persona. La conversación sigue en la bandeja; aquí está el trabajo
-        pendiente.
+    <section className="content-page secondary-page pagina casos">
+      <header className="page-heading secondary-heading">
+        <PageTitle path="/agentes/casos" />
+      </header>
+      <p className="pagina-bajada">
+        Lo que la IA dejó para una persona. La conversación sigue en la bandeja; aquí está el
+        trabajo pendiente.
       </p>
 
       {error && <Notice kind="error">{error}</Notice>}
@@ -188,46 +197,60 @@ export function Casos() {
       </div>
 
       <div className="casos-lienzo">
-        <div className="casos-lista">
-          {cargando ? (
-            <Loading />
-          ) : casos.length === 0 ? (
-            <p className="muted">
-              No hay casos con este filtro. Cuando un chat pase a una persona, aparecerá aquí.
+        {cargando ? (
+          <Loading />
+        ) : casos.length === 0 ? (
+          <div className="vacio casos-vacio">
+            <strong>{estado === 'abierto' ? 'No hay casos abiertos' : 'No hay casos con este filtro'}</strong>
+            <p>
+              Un caso aparece cuando un chat pasa a una persona: el cliente pidió hablar con
+              alguien, una regla lo mandó a un agente, o la IA no pudo seguir. El chat sigue en
+              la bandeja; aquí queda el trabajo pendiente.
             </p>
-          ) : (
-            <ul>
-              {casos.map((caso) => (
-                <li key={caso.id}>
-                  <button
-                    type="button"
-                    className={abierto?.id === caso.id ? 'es' : ''}
-                    onClick={() => void abrirCaso(caso)}
-                  >
-                    <span className="caso-fila-cabecera">
-                      <strong>{caso.contacto || numeroVisible(caso.chatJid)}</strong>
-                      <span className={`caso-estado es-${caso.estado}`}>{caso.estado}</span>
-                    </span>
-                    <span className="caso-fila-motivo">
-                      {nombreDeMotivo(caso.motivo)}
-                      {caso.agenteNombre ? ` · ${caso.agenteNombre}` : ''}
-                    </span>
-                    {caso.ultimoTexto && (
-                      <span className="caso-fila-ultimo">{caso.ultimoTexto}</span>
-                    )}
-                    <span className="caso-fila-hora">{hora(caso.actualizado)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+          </div>
+        ) : (
+          <>
+            <div className="casos-lista">
+              <ul>
+                {casos.map((caso) => (
+                  <li key={caso.id}>
+                    <button
+                      type="button"
+                      className={abierto?.id === caso.id ? 'es' : ''}
+                      onClick={() => void abrirCaso(caso)}
+                    >
+                      <span className="caso-fila-cabecera">
+                        <strong>{caso.contacto || numeroVisible(caso.chatJid)}</strong>
+                        <span
+                          className={`insignia insignia-${
+                            ESTADOS[caso.estado]?.insignia ?? 'neutra'
+                          }`}
+                        >
+                          {ESTADOS[caso.estado]?.nombre ?? caso.estado}
+                        </span>
+                      </span>
+                      <span className="caso-fila-motivo">
+                        {nombreDeMotivo(caso.motivo)}
+                        {caso.agenteNombre ? ` · ${caso.agenteNombre}` : ''}
+                      </span>
+                      {caso.ultimoTexto && (
+                        <span className="caso-fila-ultimo">{caso.ultimoTexto}</span>
+                      )}
+                      <span className="caso-fila-hora">{hora(caso.actualizado)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-        <div className="casos-detalle">
-          {!abierto ? (
-            <p className="muted">Elige un caso para ver su historia y contestar.</p>
-          ) : (
-            <>
+            <div className="casos-detalle">
+              {!abierto ? (
+                <div className="vacio">
+                  <strong>Elige un caso</strong>
+                  <p>Verás su historia y podrás contestarle al cliente.</p>
+                </div>
+              ) : (
+                <>
               <header className="caso-cabecera">
                 <div>
                   <strong>{abierto.contacto || numeroVisible(abierto.chatJid)}</strong>
@@ -302,7 +325,9 @@ export function Casos() {
               )}
             </>
           )}
-        </div>
+            </div>
+          </>
+        )}
       </div>
     </section>
   );

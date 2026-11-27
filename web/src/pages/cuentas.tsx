@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, Send, Trash2 } from '../components/icons';
+import { Plus, Trash2 } from '../components/icons';
 import { Button, Field, Input, Loading, Notice } from '../components/ui';
 import { PageTitle } from '../components/page-title';
 import { api, errorMessage } from '../lib/api';
@@ -11,8 +11,8 @@ import './cuentas.css';
 // sesión de WhatsApp parece un detalle; el día que hay dos números es lo único
 // que permite saber de dónde salió un chat.
 //
-// Lo que esto NO hace todavía: tener dos sesiones de WhatsApp por QR vivas a la
-// vez. Eso necesita un worker por sesión, y la pantalla lo dice en vez de
+// Lo que esto NO hace todavía: tener dos sesiones de WhatsApp por QR vivas a
+// la vez. Eso necesita un worker por sesión, y la pantalla lo dice en vez de
 // aparentar que ya está.
 
 interface Cuenta {
@@ -66,7 +66,7 @@ export function Cuentas() {
       setNombre('');
       setTelefono('');
       setIdentificador('');
-      setAviso(`«${creada.nombre}» registrada.`);
+      setAviso(`Cuenta «${creada.nombre}» registrada.`);
       await cargar();
     } catch (fallo) {
       setError(errorMessage(fallo));
@@ -84,11 +84,14 @@ export function Cuentas() {
   }
 
   return (
-    <section className="cuentas">
-      <PageTitle path="/cuentas" />
-      <p className="muted">
-        Los números y canales por los que entra cada conversación. Cada chat queda ligado a la
-        cuenta por la que llegó, y la bandeja se puede filtrar por ella.
+    <section className="content-page secondary-page pagina">
+      <header className="page-heading secondary-heading">
+        <PageTitle path="/channels/cuentas" />
+      </header>
+
+      <p className="pagina-bajada">
+        De dónde entra cada conversación. Cada chat queda ligado a la cuenta por la que llegó, y la
+        bandeja se puede filtrar por ella.
       </p>
 
       {error && <Notice kind="error">{error}</Notice>}
@@ -100,11 +103,14 @@ export function Cuentas() {
         número.
       </Notice>
 
-      <article className="cuentas-alta">
-        <h2>
-          <Plus size={16} aria-hidden="true" /> Registrar una cuenta
-        </h2>
-        <div className="cuentas-fila">
+      <div className="pagina-columnas">
+        <article className="panel">
+          <div className="panel-cabecera">
+            <h2 className="panel-titulo">
+              <Plus size={16} aria-hidden="true" /> Registrar una cuenta
+            </h2>
+          </div>
+
           <Field label="Proveedor">
             <select
               className="input"
@@ -118,13 +124,15 @@ export function Cuentas() {
               ))}
             </select>
           </Field>
-          <Field label="Nombre">
+
+          <Field label="Nombre" hint="Para reconocerla: «Ventas Lima», «WhatsApp principal»…">
             <Input
               value={nombre}
               placeholder="Ventas Lima"
               onChange={(evento) => setNombre(evento.target.value)}
             />
           </Field>
+
           <Field label="Teléfono">
             <Input
               value={telefono}
@@ -132,53 +140,75 @@ export function Cuentas() {
               onChange={(evento) => setTelefono(evento.target.value)}
             />
           </Field>
-          <Field label="Id del proveedor">
+
+          <Field
+            label="Identificador del proveedor"
+            hint="Solo si lo tienes a mano (en Meta es el phone_number_id). No es obligatorio."
+          >
             <Input
               value={identificador}
-              placeholder="phone_number_id (Meta)"
+              placeholder="phone_number_id"
               onChange={(evento) => setIdentificador(evento.target.value)}
             />
           </Field>
-        </div>
-        <Button onClick={() => void crear()} disabled={!nombre.trim()}>
-          <Plus size={16} aria-hidden="true" /> Registrar
-        </Button>
-      </article>
 
-      <article className="cuentas-lista">
-        <h2>
-          <Send size={16} aria-hidden="true" /> Cuentas
-        </h2>
-        {cargando ? (
-          <Loading />
-        ) : cuentas.length === 0 ? (
-          <p className="muted">
-            Ninguna todavía. La primera se registra sola en cuanto llegue un mensaje.
-          </p>
-        ) : (
-          <ul>
-            {cuentas.map((cuenta) => (
-              <li key={cuenta.id}>
-                <div className="cuentas-datos">
-                  <strong>{cuenta.nombre}</strong>
-                  <small>
-                    {proveedores[cuenta.proveedor] ?? cuenta.proveedor}
-                    {cuenta.telefono ? ` · ${cuenta.telefono}` : ''}
+          <Button onClick={() => void crear()} disabled={!nombre.trim()}>
+            <Plus size={16} aria-hidden="true" /> Registrar
+          </Button>
+        </article>
+
+        <article className="panel">
+          <div className="panel-cabecera">
+            <h2 className="panel-titulo">Cuentas</h2>
+            <span className="panel-cifra">
+              {cuentas.length} {cuentas.length === 1 ? 'cuenta' : 'cuentas'}
+            </span>
+          </div>
+
+          {cargando ? (
+            <Loading />
+          ) : cuentas.length === 0 ? (
+            <div className="vacio">
+              <strong>Todavía no hay ninguna cuenta</strong>
+              <p>
+                La primera se registra sola en cuanto llegue un mensaje por un canal conectado.
+              </p>
+            </div>
+          ) : (
+            <ul className="fichas">
+              {cuentas.map((cuenta) => (
+                <li key={cuenta.id} className="ficha">
+                  <div className="ficha-cabecera">
+                    <span className="ficha-titulo">
+                      {cuenta.nombre}
+                      <span className="insignia insignia-neutra">
+                        {proveedores[cuenta.proveedor] ?? cuenta.proveedor}
+                      </span>
+                    </span>
+                    <div className="ficha-acciones">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={`Borrar ${cuenta.nombre}`}
+                        onClick={() => void borrar(cuenta)}
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </div>
+                  <span className="ficha-meta">
+                    {cuenta.telefono ? cuenta.telefono : 'sin teléfono'}
                     {cuenta.identificador ? ` · ${cuenta.identificador}` : ''}
-                  </small>
-                  <small>
-                    {cuenta.conversaciones}{' '}
-                    {cuenta.conversaciones === 1 ? 'conversación' : 'conversaciones'}
-                  </small>
-                </div>
-                <Button variant="ghost" onClick={() => void borrar(cuenta)}>
-                  <Trash2 size={14} aria-hidden="true" /> Borrar
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </article>
+                    {` · ${cuenta.conversaciones} ${
+                      cuenta.conversaciones === 1 ? 'conversación' : 'conversaciones'
+                    }`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </article>
+      </div>
     </section>
   );
 }

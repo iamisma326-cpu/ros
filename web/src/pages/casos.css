@@ -3,8 +3,7 @@
 .casos {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 24px clamp(16px, 3vw, 32px) 48px;
+  gap: 18px;
 }
 
 .casos-filtros {
@@ -24,8 +23,8 @@
 }
 
 .casos-filtros button.es {
-  background: color-mix(in srgb, var(--primary) 16%, transparent);
-  border-color: var(--primary);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
   color: var(--foreground);
 }
 
@@ -54,14 +53,18 @@
   padding: 10px 12px;
   border-radius: 10px;
   border: 1px solid var(--border);
-  background: var(--card);
+  background: var(--surface);
   color: inherit;
   cursor: pointer;
 }
 
+.casos-lista button:hover {
+  border-color: var(--accent-border);
+}
+
 .casos-lista button.es {
-  border-color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
 }
 
 .caso-fila-cabecera {
@@ -69,26 +72,6 @@
   align-items: center;
   gap: 8px;
   justify-content: space-between;
-}
-
-.caso-estado {
-  font-size: 11px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--muted);
-  color: var(--muted-foreground);
-}
-
-.caso-estado.es-abierto {
-  background: color-mix(in srgb, var(--destructive) 16%, transparent);
-}
-
-.caso-estado.es-en_curso {
-  background: color-mix(in srgb, var(--primary) 18%, transparent);
-}
-
-.caso-estado.es-resuelto {
-  background: color-mix(in srgb, var(--success) 18%, transparent);
 }
 
 .caso-fila-motivo,
@@ -108,7 +91,7 @@
 .casos-detalle {
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: var(--card);
+  background: var(--surface);
   padding: 16px 18px;
   display: flex;
   flex-direction: column;
@@ -162,7 +145,7 @@
 }
 
 .caso-mensaje.es-sistema {
-  background: var(--muted);
+  background: var(--surface-subtle);
   color: var(--muted-foreground);
   font-size: 12px;
   max-width: 100%;
@@ -170,11 +153,11 @@
 
 .caso-mensaje.es-persona {
   align-self: flex-end;
-  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  background: var(--accent-soft);
 }
 
 .caso-mensaje.es-agente {
-  background: var(--muted);
+  background: var(--surface-inset);
 }
 
 .caso-responder,
@@ -213,4 +196,17 @@
   .casos-lienzo {
     grid-template-columns: 1fr;
   }
+}
+
+/* Sin casos no hay dos cajas vacías contending por el espacio: hay una, y
+ * explica qué es un caso y cuándo aparece. */
+.casos-vacio {
+  grid-column: 1 / -1;
+  max-width: 520px;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.casos-vacio p {
+  margin: 0;
 }
