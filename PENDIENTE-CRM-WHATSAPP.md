@@ -5,7 +5,7 @@
 > más lo que la ejecución dejó a medias y lo que la comparación con Deskcomm dejó al
 > descubierto.
 >
-> **Última medición:** 27 nov 2026, sobre `main` en `e8cabb4`.
+> **Última medición:** 27 nov 2026, sobre `main` en `65a8b0e`.
 >
 > **Cerrado en la tanda del 27 nov** (todo con pruebas y commit propio):
 >
@@ -29,6 +29,9 @@
 > corte de seguridad de §6 y los atajos de teclado más allá de `/`, `s` y `Escape`. El envío
 > real por WhatsApp sigue **sin probarse nunca**: no hay sesión de whatsmeow viva en
 > producción, y las plantillas de Meta nunca se probaron contra Graph.
+>
+> **La lista de lo que falta, en un solo sitio y en orden de prioridad, está en `FALTA.md`.**
+> Este documento cuenta lo medido y lo que costó; `FALTA.md` es la lista de trabajo viva.
 >
 > Complementa a: `PLAN-CRM-WHATSAPP-ROUS.md` (diseño y fases F0–F6),
 > `../ESTADO-ROS.md` (estado del producto) y `../TRASPASO-CRM-WHATSAPP.md` (motor anterior).
