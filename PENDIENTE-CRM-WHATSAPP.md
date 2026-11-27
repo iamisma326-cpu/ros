@@ -5,7 +5,25 @@
 > más lo que la ejecución dejó a medias y lo que la comparación con Deskcomm dejó al
 > descubierto.
 >
-> **Última medición:** 26 nov 2026, sobre `main` local en `02a4966` + 8 archivos sin commitear.
+> **Última medición:** 27 nov 2026, sobre `main` en `5842063`.
+>
+> **Cerrado en la tanda del 27 nov** (todo con pruebas y commit propio):
+>
+> | Pieza | Commit | Qué quedó |
+> |---|---|---|
+> | Habilidades por agente | `4b8a3a2` | el prompt solo lleva las guías marcadas |
+> | Enrutadores con prioridad, franja y etiqueta | `9bf0071` | F4.2 completo |
+> | Casos y handoff que crea caso | `fe0af79` | F4.4 completo |
+> | Conocimiento con citas | `e28a5ab` | F4.1 completo (full-text, sin embeddings) |
+> | Plantillas de WhatsApp y ventana de 24 h | `283935c` | falta probar contra Meta real |
+> | Aviso al 80 % del presupuesto | `7a569fb` | F4.5 completo |
+> | Horario de atención | `4041607` | F5.3 completo |
+> | Panel de analítica | `5842063` | F6.1 completo, en `/panel` |
+>
+> **Lo que sigue sin existir:** multi-cuenta (§5.1), webhooks de salida (§5.4),
+> automatizaciones (§5.5), campañas con plantilla (§5.6), y los huecos de bandeja de §3
+> (acciones en lote, reenviar, sugerencia de IA, atajos). El envío real por WhatsApp sigue
+> **sin probarse nunca**: no hay sesión de whatsmeow viva en producción.
 >
 > Complementa a: `PLAN-CRM-WHATSAPP-ROUS.md` (diseño y fases F0–F6),
 > `../ESTADO-ROS.md` (estado del producto) y `../TRASPASO-CRM-WHATSAPP.md` (motor anterior).
@@ -19,13 +37,13 @@
 | F0 | Base y navegación | ✅ desplegada |
 | F1 | Bandeja completa | 🟡 desplegada, faltan 9 piezas (§3) y **nunca se ha enviado un WhatsApp real** |
 | F2 | CRM | ✅ desplegada |
-| F3 | Agentes | 🟡 **código hecho y reglas funcionando; falta commitear y desplegar** (§2) |
-| F4 | Conocimiento y casos | ❌ **cero líneas** |
-| F5 | Canales, plantillas, automatizaciones | ❌ **cero líneas** (solo el webhook de Meta) |
-| F6 | Analítica y cierre | 🟡 solo analítica de ventas |
+| F3 | Agentes | ✅ desplegada, con disparadores, handoff y habilidades por agente |
+| F4 | Conocimiento y casos | ✅ completo (conocimiento, enrutadores, casos, aviso al 80 %) |
+| F5 | Canales, plantillas, automatizaciones | 🟡 plantillas y horario hechos; faltan multi-cuenta, webhooks y automatizaciones |
+| F6 | Analítica y cierre | 🟡 panel operativo hecho; falta seguridad y corte |
 
-**La cifra que importa:** producción devuelve **404** en `/api/agentes`. Todo F3 existe en tu
-disco y en ningún otro sitio.
+**La cifra que importa:** producción ya devuelve **200** en `/api/agentes`. Lo que falta es lo
+de §5.1, §5.4, §5.5 y §5.6.
 
 ---
 
