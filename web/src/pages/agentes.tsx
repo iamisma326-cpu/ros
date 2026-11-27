@@ -42,6 +42,14 @@ type Pestana =
   | 'handoff'
   | 'presupuesto';
 
+interface GastoDeHoy {
+  disponible: boolean;
+  coste_usd: number;
+  tope_usd: number;
+  agotado?: boolean;
+  nivel?: string;
+}
+
 interface FuenteDeConocimiento {
   id: number;
   nombre: string;
@@ -117,6 +125,7 @@ export function Agentes() {
   const habilidades = usePageData<HabilidadCatalogo[]>('/api/skills');
   const fuentes = usePageData<{ fuentes: FuenteDeConocimiento[] }>('/api/conocimiento/fuentes');
   const modelos = usePageData<ModelsResponse>('/api/models');
+  const gasto = usePageData<GastoDeHoy>('/api/agente/gasto');
   const [runs, setRuns] = useState<RunAgente[]>([]);
   const [consumo, setConsumo] = useState<ConsumoAgente | null>(null);
 
@@ -326,6 +335,17 @@ export function Agentes() {
 
       {error && <Notice kind="error">{error}</Notice>}
       {aviso && <Notice kind="info">{aviso}</Notice>}
+
+      {gasto.data?.disponible && gasto.data.tope_usd > 0 && (
+        <p className="agente-gasto">
+          Gasto de hoy: {gasto.data.coste_usd.toFixed(2)} de {gasto.data.tope_usd.toFixed(2)} USD ·{' '}
+          {gasto.data.agotado
+            ? 'tope alcanzado, el agente no responde hasta mañana'
+            : gasto.data.nivel === 'aviso'
+              ? 'pasaste el 80 %: al llegar al tope el agente deja de responder'
+              : 'queda margen'}
+        </p>
+      )}
 
       <div className="agentes-zona">
         <aside className="agentes-lista" aria-label="Agentes">

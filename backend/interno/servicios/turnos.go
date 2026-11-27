@@ -234,6 +234,49 @@ type AnotadorDeTurno interface {
 	AnotarAgenteEnTurno(ctx context.Context, turnoID, agenteID, versionID int64, versionNumero int) error
 }
 
+// NivelDeGasto dice en qué tramo va el gasto del día. Es una función aparte
+// para poder probarla sin base de datos ni WhatsApp.
+func NivelDeGasto(gastado, tope float64) string {
+	if tope <= 0 {
+		return "sin-tope"
+	}
+	if gastado >= tope {
+		return "tope"
+	}
+	if gastado >= tope*0.8 {
+		return "aviso"
+	}
+	return "ok"
+}
+
+// avisarCercaDelTope manda un solo aviso al día cuando el gasto pasa del 80 %.
+// Antes del tope, no después: cuando se alcanza, el agente ya dejó de contestar
+// y el aviso solo sirve para explicar por qué.
+func (s *ServicioTurnos) avisarCercaDelTope(ctx context.Context, gastado float64) {
+	if s.Aviso == nil || NivelDeGasto(gastado, s.GastoMaximoDiarioUSD) != "aviso" {
+		return
+	}
+	clave := "agente.aviso_tope_80"
+	ya, err := s.Aviso.AvisoTopeEnviado(ctx, clave, s.zona())
+	if err != nil || ya {
+		return
+	}
+	if err := s.Aviso.MarcarAvisoTope(ctx, clave, s.zona()); err != nil {
+		slog.Error("no pude marcar el aviso del 80 %", "error", err)
+		return
+	}
+	if s.ChatAviso != "" && s.WA != nil {
+		texto := fmt.Sprintf("El agente va por %.0f%% de su gasto de hoy (%.2f de %.2f USD). "+
+			"Cuando llegue al tope deja de responder hasta mañana.",
+			gastado/s.GastoMaximoDiarioUSD*100, gastado, s.GastoMaximoDiarioUSD)
+		if _, err := s.WA.Enviar(ctx, s.ChatAviso, texto); err != nil {
+			slog.Error("no pude mandar el aviso del 80 %", "error", err)
+		}
+	}
+	slog.Warn("aviso de gasto al 80 % enviado al dueño", "gastado", gastado,
+		"tope", s.GastoMaximoDiarioUSD)
+}
+
 func (s *ServicioTurnos) avisarTope(ctx context.Context, gastado float64) {
 	if s.Aviso == nil {
 		return
@@ -325,6 +368,11 @@ func (s *ServicioTurnos) ejecutar(ctx context.Context, t modelos.Turno) {
 
 			s.avisarTope(ctx, gastado)
 			return
+		}
+		// el aviso del 80 % llega mientras el agente todavía responde: es el
+		// único momento en que el dueño puede hacer algo.
+		if err == nil {
+			s.avisarCercaDelTope(ctx, gastado)
 		}
 	}
 

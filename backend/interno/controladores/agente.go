@@ -8,6 +8,7 @@ import (
 
 	"ros/backend/interno/modelos"
 	"ros/backend/interno/repositorios"
+	"ros/backend/interno/servicios"
 )
 
 type ControladorAgente struct {
@@ -58,6 +59,9 @@ func (c *ControladorAgente) Gasto(w http.ResponseWriter, r *http.Request) {
 		}
 		salida["restante_usd"] = restante
 		salida["agotado"] = g.CosteUSD >= c.TopeDiario
+		// el nivel es el mismo que decide los avisos: si aquí dice "aviso", el
+		// dueño ya recibió (o va a recibir hoy) el mensaje del 80 %.
+		salida["nivel"] = servicios.NivelDeGasto(g.CosteUSD, c.TopeDiario)
 	}
 	escribirJSON(w, http.StatusOK, salida)
 }

@@ -369,3 +369,11 @@
   margin: 6px 0 0;
   font-size: 12px;
 }
+
+/* el gasto del día: la única cifra que explica por qué el agente calla */
+.agente-gasto {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
