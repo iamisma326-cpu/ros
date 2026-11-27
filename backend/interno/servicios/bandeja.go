@@ -442,3 +442,16 @@ func ultimoEntranteDe(iso string) time.Time {
 	}
 	return momento
 }
+
+// EtiquetasDe y PausarParaAutomatizacion son el puente entre las
+// automatizaciones y la bandeja: las reglas no tienen por qué saber que la
+// bandeja existe, pero sí necesitan sus dos operaciones.
+func (s *ServicioBandeja) EtiquetasDe(ctx context.Context, chatJID string) ([]string, error) {
+	return s.Repo.EtiquetasDe(ctx, chatJID)
+}
+
+// PausarParaAutomatizacion pausa sin motivo explícito del dueño: el motivo es
+// la automatización, y lo pone quien la aplica.
+func (s *ServicioBandeja) PausarDesdeRegla(ctx context.Context, chatJID, motivo string) error {
+	return s.Pausar(ctx, chatJID, true, motivo)
+}

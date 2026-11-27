@@ -93,6 +93,10 @@ func (s *ServicioTurnos) EncolarMensaje(ctx context.Context, chatJID, msgID, tex
 						s.Difusor.Publicar(Difusion{Tipo: "refresh"})
 					}
 				}
+				if len(evaluada.Automatizaciones) > 0 {
+					slog.Info("las automatizaciones actuaron antes del turno",
+						"chat", chatJID, "hechas", len(evaluada.Automatizaciones))
+				}
 				if evaluada.MensajeFueraDeHorario != "" {
 					s.avisarFueraDeHorario(ctx, chatJID, evaluada.MensajeFueraDeHorario)
 				}

@@ -8,40 +8,41 @@ import (
 )
 
 type Dependencias struct {
-	Salud        *ControladorSalud
-	Vinculacion  *ControladorVinculacion
-	Mensajes     *ControladorMensajes
-	Bandeja      *ControladorBandeja
-	Eventos      *ControladorEventos
-	Historial    *ControladorHistorial
-	Media        *ControladorMedia
-	Agente       *ControladorAgente
-	Apps         *ControladorApps
-	Interfaz     *ControladorInterfaz
-	Lateral      *ControladorLateral
-	Canales      *ControladorCanales
-	Preferencias *ControladorPreferencias
-	Habilidades  *ControladorHabilidades
-	Voz          *ControladorVoz
-	Adjuntos     *ControladorAdjuntos
-	Menores      *ControladorMenores
-	Comentarios  *ControladorComentarios
-	WebhookMeta  *ControladorWebhookMeta
-	Ventas       *ControladorVentas
-	Contactos    *ControladorContactos
-	CRM          *ControladorCRM
-	Agentes      *ControladorAgentes
-	Enrutadores  *ControladorEnrutadores
-	Casos        *ControladorCasos
-	Conocimiento *ControladorConocimiento
-	Plantillas   *ControladorPlantillas
-	Horario      *ControladorHorario
-	Analitica    *ControladorAnalitica
-	Webhooks     *ControladorWebhooks
-	Tareas       *ControladorTareas
-	Secuencias   *ControladorSecuencias
-	Campanias    *ControladorCampanias
-	Token        string
+	Salud            *ControladorSalud
+	Vinculacion      *ControladorVinculacion
+	Mensajes         *ControladorMensajes
+	Bandeja          *ControladorBandeja
+	Eventos          *ControladorEventos
+	Historial        *ControladorHistorial
+	Media            *ControladorMedia
+	Agente           *ControladorAgente
+	Apps             *ControladorApps
+	Interfaz         *ControladorInterfaz
+	Lateral          *ControladorLateral
+	Canales          *ControladorCanales
+	Preferencias     *ControladorPreferencias
+	Habilidades      *ControladorHabilidades
+	Voz              *ControladorVoz
+	Adjuntos         *ControladorAdjuntos
+	Menores          *ControladorMenores
+	Comentarios      *ControladorComentarios
+	WebhookMeta      *ControladorWebhookMeta
+	Ventas           *ControladorVentas
+	Contactos        *ControladorContactos
+	CRM              *ControladorCRM
+	Agentes          *ControladorAgentes
+	Enrutadores      *ControladorEnrutadores
+	Casos            *ControladorCasos
+	Conocimiento     *ControladorConocimiento
+	Plantillas       *ControladorPlantillas
+	Horario          *ControladorHorario
+	Analitica        *ControladorAnalitica
+	Webhooks         *ControladorWebhooks
+	Automatizaciones *ControladorAutomatizaciones
+	Tareas           *ControladorTareas
+	Secuencias       *ControladorSecuencias
+	Campanias        *ControladorCampanias
+	Token            string
 }
 
 func NuevoEnrutador(d Dependencias, origenes []string) chi.Router {
@@ -104,6 +105,9 @@ func NuevoEnrutador(d Dependencias, origenes []string) chi.Router {
 		}
 		if d.Webhooks != nil {
 			d.Webhooks.Rutas(corta)
+		}
+		if d.Automatizaciones != nil {
+			d.Automatizaciones.Rutas(corta)
 		}
 		if d.Conocimiento != nil {
 			d.Conocimiento.Rutas(corta)

@@ -42,6 +42,9 @@ type EntradaEvaluada struct {
 	PausarConMotivo string
 	// Traspaso viene con valor cuando el texto pide una persona.
 	Traspaso *Traspaso
+	// Automatizaciones es lo que hicieron las reglas del dueño, en frases, para
+	// poder anotarlo en la traza del turno.
+	Automatizaciones []string
 	// MensajeFueraDeHorario es lo que hay que contestarle al cliente cuando el
 	// negocio está cerrado. Se manda una vez al día por chat, no en cada
 	// mensaje: si no, el cliente recibe el mismo aviso seis veces seguidas.
@@ -82,6 +85,12 @@ func (s *ServicioAgentes) EvaluarEntrada(ctx context.Context, chatJID, texto str
 				return salida, nil
 			}
 		}
+	}
+
+	// 0.5. Las automatizaciones del dueño. Van antes que los enrutadores
+	// porque etiquetar puede ser justo lo que una regla necesita para decidir.
+	if s.Automatizaciones != nil {
+		salida.Automatizaciones = s.Automatizaciones.Evaluar(ctx, chatJID, texto)
 	}
 
 	estado, err := s.Repo.ConversacionParaEnrutar(ctx, chatJID)

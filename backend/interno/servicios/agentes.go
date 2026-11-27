@@ -47,6 +47,9 @@ type ServicioAgentes struct {
 	// Hitos escribe la sugerencia en el hilo del chat, para que su gasto
 	// cuente. nil = sin sugerencias.
 	Hitos *repositorios.RepoAgente
+	// Automatizaciones son las reglas del dueño: etiquetar, pausar, abrir un
+	// caso o contestar. nil = ninguna.
+	Automatizaciones *ServicioAutomatizaciones
 	// Horarios es el horario de atención. nil = siempre abierto.
 	Horarios HorarioDeAtencionRepo
 	// Conocimiento es de dónde saca las citas el agente. nil = sin

@@ -236,6 +236,17 @@ func main() {
 	repoHorarios := repositorios.NuevoRepoHorarios(pool)
 	servAgentes.Horarios = repoHorarios
 
+	servBandeja := servicios.NuevoServicioBandeja(repositorios.NuevoRepoBandeja(pool))
+
+	// las automatizaciones del dueño: etiquetar, pausar, abrir caso, contestar
+	servAutomatizaciones := servicios.NuevoServicioAutomatizaciones(
+		repositorios.NuevoRepoAutomatizaciones(pool), conf.AgenteDueno)
+	servAutomatizaciones.Etiquetas = servBandeja
+	servAutomatizaciones.Casos = servCasos
+	servAutomatizaciones.Pausador = servBandeja
+	servAutomatizaciones.Respuesta = &servicios.RespuestaDirecta{WA: wa, Mensajes: repoMensajes}
+	servAgentes.Automatizaciones = servAutomatizaciones
+
 	// El conocimiento tiene que llegar al agente que atiende turnos de verdad,
 	// no solo al del panel de prueba: se envuelve el constructor una vez.
 	if base := servAgentes.Armar; base != nil {
@@ -369,7 +380,6 @@ func main() {
 		OwnerID:    conf.AgenteDueno,
 	}
 
-	servBandeja := servicios.NuevoServicioBandeja(repositorios.NuevoRepoBandeja(pool))
 	servBandeja.Contactos = servContactos
 	servBandeja.OwnerID = conf.AgenteDueno
 	// la bandeja reenvía y sugiere: necesita mandar y leer el original
