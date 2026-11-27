@@ -27,6 +27,15 @@ type Automatizacion struct {
 	Creado     time.Time
 }
 
+// CambioAutomatizacion son los campos que el dueño puede corregir de una
+// regla ya creada. Los que llegan vacíos se dejan como estaban.
+type CambioAutomatizacion struct {
+	Nombre   string
+	Palabras []string
+	Accion   string
+	Valor    string
+}
+
 type RepoAutomatizaciones struct{ pool *pgxpool.Pool }
 
 func NuevoRepoAutomatizaciones(pool *pgxpool.Pool) *RepoAutomatizaciones {
@@ -108,6 +117,29 @@ func (r *RepoAutomatizaciones) PorID(ctx context.Context, ownerID string, id int
 func (r *RepoAutomatizaciones) Borrar(ctx context.Context, ownerID string, id int64) error {
 	res, err := r.pool.Exec(ctx,
 		`delete from automatizaciones where id = $1 and owner_id = $2`, id, ownerID)
+	if err != nil {
+		return err
+	}
+	if res.RowsAffected() == 0 {
+		return ErrAutomatizacionNoExiste
+	}
+	return nil
+}
+
+// Editar cambia lo que dice una regla. Los valores que llegan vacíos se
+// dejan como estaban: el dueño puede cambiar solo el nombre, o solo las
+// palabras, sin tener que reescribirlo todo.
+func (r *RepoAutomatizaciones) Editar(ctx context.Context, ownerID string, id int64,
+	cambio CambioAutomatizacion) error {
+
+	res, err := r.pool.Exec(ctx, `
+		update automatizaciones a set
+		  nombre = case when $3 <> '' then $3 else a.nombre end,
+		  palabras = case when $4 is not null then $4 else a.palabras end,
+		  accion = case when $5 <> '' then $5 else a.accion end,
+		  valor = case when $6 <> '' then $6 else a.valor end
+		where a.id = $1 and a.owner_id = $2`,
+		id, ownerID, cambio.Nombre, cambio.Palabras, cambio.Accion, cambio.Valor)
 	if err != nil {
 		return err
 	}

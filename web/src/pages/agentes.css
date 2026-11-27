@@ -383,3 +383,37 @@
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
 }
+
+/* El modelo: primero se dice cuál se usa y la lista queda guardada. */
+.agente-modelo-actual {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  background: var(--card);
+}
+
+.agente-modelo-actual strong {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted-foreground);
+}
+
+.agente-modelo-detalle {
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  padding: 4px 12px 12px;
+}
+
+.agente-modelo-detalle summary {
+  cursor: pointer;
+  padding: 8px 0;
+  color: var(--muted-foreground);
+}
+
+.agente-modelo-detalle[open] summary {
+  color: var(--foreground);
+}

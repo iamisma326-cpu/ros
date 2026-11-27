@@ -94,13 +94,32 @@ func (c *ControladorAutomatizaciones) CambiarActivo(w http.ResponseWriter, r *ht
 		return
 	}
 	var entrada struct {
-		Activo bool `json:"activo"`
+		Activo   *bool  `json:"activo"`
+		Nombre   string `json:"nombre"`
+		Palabras string `json:"palabras"`
+		Accion   string `json:"accion"`
+		Valor    string `json:"valor"`
 	}
 	if err := leerJSON(r, &entrada); err != nil {
 		escribirError(w, http.StatusBadRequest, "json invalido")
 		return
 	}
-	if err := c.Automatizaciones.CambiarActivo(r.Context(), id, entrada.Activo); err != nil {
+	// con contenido se edita la regla; sin contenido solo se enciende o apaga.
+	if entrada.Nombre != "" || entrada.Palabras != "" || entrada.Accion != "" || entrada.Valor != "" {
+		editada, err := c.Automatizaciones.Editar(r.Context(), id, entrada.Nombre,
+			entrada.Palabras, entrada.Accion, entrada.Valor)
+		if err != nil {
+			escribirError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		escribirJSON(w, http.StatusOK, vistaAutomatizacion(editada))
+		return
+	}
+	if entrada.Activo == nil {
+		escribirError(w, http.StatusBadRequest, "no entiendo el pedido")
+		return
+	}
+	if err := c.Automatizaciones.CambiarActivo(r.Context(), id, *entrada.Activo); err != nil {
 		escribirError(w, http.StatusNotFound, err.Error())
 		return
 	}

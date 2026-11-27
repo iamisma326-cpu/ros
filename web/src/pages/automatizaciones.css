@@ -75,3 +75,11 @@
   display: flex;
   gap: 6px;
 }
+
+/* Los botones del formulario de reglas: guardar y dejar de corregir. */
+.automatizaciones-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}

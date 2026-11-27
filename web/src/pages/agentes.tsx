@@ -108,6 +108,38 @@ function estadoDeTurno(estado: string): string {
   }
 }
 
+/**
+ * El dinero, como lo lee el dueño.
+ *
+ * Los céntimos de un modelo se guardan con cuatro decimales: «0.0000 USD»
+ * parece un error. Con dos se entiende, y solo si de verdad hay menos de un
+ * céntimo se dejan cuatro, para que no se vea un 0.
+ */
+function dineroEnUsd(cantidad: number): string {
+  if (cantidad === 0) return '0 USD';
+  if (cantidad < 0.01) return `${cantidad.toFixed(4)} USD`;
+  return `${cantidad.toFixed(2)} USD`;
+}
+
+/**
+ * El estado de un agente, como lo diría una persona.
+ *
+ * «activo», «pausado», «archivado» son palabras del código; en pantalla van
+ * con mayúscula, como las que vería el dueño.
+ */
+function estadoDeAgente(estado: string): string {
+  switch (estado) {
+    case 'activo':
+      return 'Activo';
+    case 'pausado':
+      return 'Pausado';
+    case 'archivado':
+      return 'Archivado';
+    default:
+      return estado;
+  }
+}
+
 function borradorDe(version: VersionAgente | null): Borrador {
   return {
     prompt: version?.prompt ?? '',
@@ -397,17 +429,17 @@ export function Agentes() {
                   <strong>{agente.nombre}</strong>
                   {agente.esDefecto && <span className="agente-insignia">Por defecto</span>}
                   {agente.estado !== 'activo' && (
-                    <span className="agente-insignia es-apagado">{agente.estado}</span>
+                    <span className="agente-insignia es-apagado">{estadoDeAgente(agente.estado)}</span>
                   )}
                 </span>
                 <span className="agente-fila-datos">
-                  <span className="agente-fila-cifras">
-                    <Users size={13} aria-hidden="true" /> {agente.asignadas}
+                  <span className="agente-fila-cifras" title="Conversaciones que lleva este agente">
+                    <Users size={13} aria-hidden="true" /> {agente.asignadas} chats
                   </span>
-                  <span className="agente-fila-cifras">
-                    <Brain size={13} aria-hidden="true" /> {agente.turnos}
+                  <span className="agente-fila-cifras" title="Respuestas que ha dado este agente">
+                    <Brain size={13} aria-hidden="true" /> {agente.turnos} respuestas
                   </span>
-                  <span className="agente-fila-cifras">
+                  <span className="agente-fila-cifras" title="Lo que ha gastado este mes">
                     {agente.costeMesUSD.toFixed(2)} USD
                   </span>
                 </span>
@@ -454,6 +486,9 @@ export function Agentes() {
                 >
                   <option value="activo">Activo</option>
                   <option value="pausado">Pausado</option>
+                  {detalle.estado === 'archivado' ? (
+                    <option value="archivado">Archivado</option>
+                  ) : null}
                 </select>
                 <Button
                   variant="outline"
@@ -523,25 +558,38 @@ export function Agentes() {
 
               {pestana === 'modelo' && (
                 <div className="agente-rejilla">
-                  <Field
-                    label="Con qué modelo responde"
-                    hint="Si lo dejas vacío, usa el que tengas elegido en Ajustes › Modelos."
-                  >
-                    <select
-                      className="input"
-                      value={borrador.modelo}
-                      onChange={(evento) =>
-                        setBorrador({ ...borrador, modelo: evento.target.value })
-                      }
+                  <div className="agente-modelo-actual">
+                    <strong>Ahora contesta con</strong>
+                    <span>
+                      {borrador.modelo
+                        ? (modelosDisponibles.find((modelo) => modelo.id === borrador.modelo)
+                            ?.etiqueta ?? borrador.modelo)
+                        : 'el mismo modelo que tengas elegido en Ajustes › Modelos'}
+                    </span>
+                  </div>
+                  <details className="agente-modelo-detalle">
+                    <summary>Usar otro modelo</summary>
+                    <Field
+                      label="Con qué modelo responde"
+                      hint="Si no sabes cuál elegir, déjalo como está: el de Ajustes. Aquí salen todos los que hay."
                     >
-                      <option value="">El que esté elegido en Ajustes</option>
-                      {modelosDisponibles.map((modelo) => (
-                        <option key={modelo.id} value={modelo.id}>
-                          {modelo.etiqueta}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
+                      <select
+                        className="input"
+                        value={borrador.modelo}
+                        onChange={(evento) =>
+                          setBorrador({ ...borrador, modelo: evento.target.value })
+                        }
+                      >
+                        <option value="">El que esté elegido en Ajustes</option>
+                        {modelosDisponibles.map((modelo) => (
+                          <option key={modelo.id} value={modelo.id}>
+                            {modelo.etiqueta}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    <p className="muted">Hay {modelosDisponibles.length} modelos disponibles.</p>
+                  </details>
                   <p className="agente-nota">
                     Lo demás del modelo se ajusta solo: el tono con el que contesta, cuántas
                     cosas puede hacer en una respuesta y cuánto texto mira antes de decidir. No
@@ -631,8 +679,10 @@ export function Agentes() {
                           <strong>{fuente.nombre}</strong>
                           <small>
                             {fuente.estado === 'indexado'
-                              ? `${fuente.fragmentos} fragmentos`
-                              : `sin indexar (${fuente.estado})`}
+                              ? `${fuente.fragmentos} parte${fuente.fragmentos === 1 ? '' : 's'}`
+                              : fuente.estado === 'error'
+                                ? 'no se pudo preparar'
+                                : 'falta prepararla'}
                           </small>
                         </span>
                       </label>
@@ -754,7 +804,7 @@ export function Agentes() {
                   <div className="agente-consumo">
                     <h3>Este mes</h3>
                     <p>
-                      {consumo?.turnos ?? 0} respuestas · {(consumo?.costeUSD ?? 0).toFixed(4)} USD
+                      {consumo?.turnos ?? 0} respuestas · {dineroEnUsd(consumo?.costeUSD ?? 0)}
                     </p>
                     {(consumo?.turnosFallidos ?? 0) > 0 && (
                       <p className="muted">

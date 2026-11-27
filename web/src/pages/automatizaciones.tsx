@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, Trash2, Workflow } from '../components/icons';
+import { Check, Pencil, Plus, Trash2, Workflow, X } from '../components/icons';
 import { Button, Field, Input, Loading, Notice } from '../components/ui';
 import { PageTitle } from '../components/page-title';
 import { api, errorMessage } from '../lib/api';
@@ -60,6 +60,8 @@ export function Automatizaciones() {
   const [palabras, setPalabras] = useState('');
   const [accion, setAccion] = useState('etiquetar');
   const [valor, setValor] = useState('');
+  // la regla que se está corrigiendo ahora mismo (null = se crea una nueva)
+  const [editando, setEditando] = useState<Automatizacion | null>(null);
 
   async function cargar() {
     try {
@@ -82,20 +84,48 @@ export function Automatizaciones() {
       });
   }, []);
 
-  async function crear() {
+  async function guardar() {
     try {
-      const creada = await api<Automatizacion>('/api/automatizaciones', {
-        method: 'POST',
-        body: JSON.stringify({ nombre, palabras, accion, valor }),
-      });
+      if (editando) {
+        const corregida = await api<Automatizacion>(`/api/automatizaciones/${editando.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ nombre, palabras, accion, valor }),
+        });
+        setAviso(`Regla «${corregida.nombre}» corregida.`);
+      } else {
+        const creada = await api<Automatizacion>('/api/automatizaciones', {
+          method: 'POST',
+          body: JSON.stringify({ nombre, palabras, accion, valor }),
+        });
+        setAviso(`Regla «${creada.nombre}» creada y activa.`);
+      }
       setNombre('');
       setPalabras('');
       setValor('');
-      setAviso(`Regla «${creada.nombre}» creada y activa.`);
+      setEditando(null);
       await cargar();
     } catch (fallo) {
       setError(errorMessage(fallo));
     }
+  }
+
+  // cargar una regla en el formulario para corregirla
+  function empezarACorregir(regla: Automatizacion) {
+    setEditando(regla);
+    setNombre(regla.nombre);
+    setPalabras(regla.palabras.join(', '));
+    setAccion(regla.accion);
+    setValor(regla.valor);
+    setAviso('');
+    setError('');
+    document.querySelector('.automatizaciones-formulario')?.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function cancelarEdicion() {
+    setEditando(null);
+    setNombre('');
+    setPalabras('');
+    setValor('');
   }
 
   async function alternar(regla: Automatizacion) {
@@ -142,10 +172,18 @@ export function Automatizaciones() {
       {aviso && <Notice kind="success">{aviso}</Notice>}
 
       <div className="pagina-columnas">
-        <article className="panel">
+        <article className="panel automatizaciones-formulario">
           <div className="panel-cabecera">
             <h2 className="panel-titulo">
-              <Plus size={16} aria-hidden="true" /> Nueva regla
+              {editando ? (
+                <>
+                  <Check size={16} aria-hidden="true" /> Corrigiendo «{editando.nombre}»
+                </>
+              ) : (
+                <>
+                  <Plus size={16} aria-hidden="true" /> Nueva regla
+                </>
+              )}
             </h2>
           </div>
 
@@ -197,12 +235,27 @@ export function Automatizaciones() {
             </Notice>
           )}
 
-          <Button
-            onClick={() => void crear()}
-            disabled={!nombre.trim() || !palabras.trim() || !valor.trim()}
-          >
-            <Plus size={16} aria-hidden="true" /> Crear regla
-          </Button>
+          <div className="automatizaciones-acciones">
+            <Button
+              onClick={() => void guardar()}
+              disabled={!nombre.trim() || !palabras.trim() || !valor.trim()}
+            >
+              {editando ? (
+                <>
+                  <Check size={16} aria-hidden="true" /> Guardar los cambios
+                </>
+              ) : (
+                <>
+                  <Plus size={16} aria-hidden="true" /> Crear regla
+                </>
+              )}
+            </Button>
+            {editando ? (
+              <Button variant="ghost" onClick={cancelarEdicion}>
+                <X size={16} aria-hidden="true" /> Dejar de corregir
+              </Button>
+            ) : null}
+          </div>
         </article>
 
         <article className="panel">
@@ -238,6 +291,15 @@ export function Automatizaciones() {
                       </span>
                     </span>
                     <div className="ficha-acciones">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={`Corregir la regla ${regla.nombre}`}
+                        onClick={() => empezarACorregir(regla)}
+                      >
+                        <Pencil size={14} aria-hidden="true" />
+                        Corregir
+                      </Button>
                       <Button size="sm" variant="ghost" onClick={() => void alternar(regla)}>
                         {regla.activo ? 'Apagar' : 'Encender'}
                       </Button>

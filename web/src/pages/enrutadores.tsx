@@ -36,14 +36,16 @@ export interface Enrutador {
   totalReglas: number;
 }
 
+// Los días con su nombre. Una letra suelta obliga a adivinar, y entre
+// martes y miércoles es fácil equivocarse.
 const DIAS = [
-  { valor: 1, nombre: 'L' },
-  { valor: 2, nombre: 'M' },
-  { valor: 3, nombre: 'X' },
-  { valor: 4, nombre: 'J' },
-  { valor: 5, nombre: 'V' },
-  { valor: 6, nombre: 'S' },
-  { valor: 0, nombre: 'D' },
+  { valor: 1, nombre: 'Lun' },
+  { valor: 2, nombre: 'Mar' },
+  { valor: 3, nombre: 'Mié' },
+  { valor: 4, nombre: 'Jue' },
+  { valor: 5, nombre: 'Vie' },
+  { valor: 6, nombre: 'Sáb' },
+  { valor: 0, nombre: 'Dom' },
 ];
 
 /**
@@ -121,7 +123,7 @@ function resumenDeCondiciones(regla: ReglaDeEnrutador): string {
   if (regla.dias.length) {
     const nombres = DIAS.filter((d) => regla.dias.includes(d.valor))
       .map((d) => d.nombre)
-      .join('');
+      .join(', ');
     partes.push(`días ${nombres}`);
   }
   return partes.length ? partes.join(' · ') : 'todo lo que no encaje antes';
@@ -333,7 +335,10 @@ export function Enrutadores() {
             </label>
           ))}
         </div>
-        <Field label="Mensaje de fuera de horario">
+        <Field
+          label="Mensaje de fuera de horario"
+          hint="Es lo que ve el cliente cuando escribe fuera del horario. Si activas el horario, hace falta: sin mensaje no se puede activar."
+        >
           <Input
             value={horario.mensaje ?? ''}
             placeholder="Estamos cerrados. Te contestamos mañana a primera hora."
@@ -349,7 +354,16 @@ export function Enrutadores() {
             />
             Activo
           </label>
-          <Button onClick={() => void guardarHorario()}>
+          {(horario.activo ?? false) && !(horario.mensaje ?? '').trim() ? (
+            <p className="pista">
+              Para activar el horario hace falta el mensaje de fuera de horario: es lo que ve el
+              cliente cuando escribe fuera del horario.
+            </p>
+          ) : null}
+          <Button
+            onClick={() => void guardarHorario()}
+            disabled={(horario.activo ?? false) && !(horario.mensaje ?? '').trim()}
+          >
             <Check size={15} aria-hidden="true" /> Guardar horario
           </Button>
         </div>
@@ -430,7 +444,12 @@ export function Enrutadores() {
                 <ul className="enrutador-reglas">
                   {enrutador.reglas.map((regla) => (
                     <li key={regla.id}>
-                      <span className="enrutador-prioridad">{regla.prioridad}</span>
+                      <span
+                        className="enrutador-prioridad"
+                        title="Si dos reglas se cumplen a la vez, gana la de número más alto"
+                      >
+                        {regla.prioridad}
+                      </span>
                       <span className="enrutador-condicion">{resumenDeCondiciones(regla)}</span>
                       <span className="enrutador-destino">
                         {regla.pausar
@@ -451,7 +470,10 @@ export function Enrutadores() {
               )}
 
               <div className="enrutador-form">
-                <Field label="Prioridad">
+                <Field
+                  label="Orden"
+                  hint="Si dos reglas se cumplen a la vez, gana la de número más alto."
+                >
                   <Input
                     type="number"
                     value={String(borrador.prioridad)}

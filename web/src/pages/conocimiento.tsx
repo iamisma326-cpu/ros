@@ -32,10 +32,12 @@ interface Fragmento {
   ranking: number;
 }
 
+// «Indexar» es la palabra del código. Para el dueño, un documento está
+// «preparado» cuando ya se puede buscar en él y citarlo.
 const ESTADOS: Record<Fuente['estado'], { nombre: string; insignia: string }> = {
-  indexado: { nombre: 'Indexada', insignia: 'ok' },
-  error: { nombre: 'Error', insignia: 'error' },
-  pendiente: { nombre: 'Sin indexar', insignia: 'aviso' },
+  indexado: { nombre: 'Preparada', insignia: 'ok' },
+  error: { nombre: 'No se pudo preparar', insignia: 'error' },
+  pendiente: { nombre: 'Sin preparar', insignia: 'aviso' },
 };
 
 export function Conocimiento() {
@@ -77,7 +79,7 @@ export function Conocimiento() {
       setNombre('');
       setUrl('');
       setContenido('');
-      setAviso(`«${fuente.nombre}» añadida. Ahora hay que indexarla.`);
+      setAviso(`«${fuente.nombre}» añadida. Ahora hay que prepararla.`);
       await cargar();
     } catch (fallo) {
       setError(errorMessage(fallo));
@@ -93,8 +95,8 @@ export function Conocimiento() {
       });
       setAviso(
         lista.estado === 'indexado'
-          ? `«${lista.nombre}» indexada: ${lista.fragmentos} fragmentos.`
-          : `«${lista.nombre}» no se pudo indexar: ${lista.motivo}`,
+          ? `«${lista.nombre}» preparada: ${lista.fragmentos} parte${lista.fragmentos === 1 ? '' : 's'}.`
+          : `«${lista.nombre}» no se pudo preparar: ${lista.motivo}`,
       );
       await cargar();
     } catch (fallo) {
@@ -250,7 +252,7 @@ export function Conocimiento() {
                           disabled={ocupada === fuente.id}
                         >
                           <RefreshCw size={14} aria-hidden="true" />
-                          {fuente.estado === 'indexado' ? 'Reindexar' : 'Indexar'}
+                          {fuente.estado === 'indexado' ? 'Preparar de nuevo' : 'Preparar'}
                         </Button>
                         <Button
                           size="sm"
@@ -265,10 +267,10 @@ export function Conocimiento() {
                     <span className="ficha-meta">
                       {fuente.tipo === 'url' ? fuente.url : 'texto pegado'}
                       {fuente.estado === 'indexado'
-                        ? ` · ${fuente.fragmentos} fragmento${fuente.fragmentos === 1 ? '' : 's'}`
+                        ? ` · ${fuente.fragmentos} parte${fuente.fragmentos === 1 ? '' : 's'}`
                         : fuente.estado === 'error' && fuente.motivo
                           ? ` · ${fuente.motivo}`
-                          : ' · sin indexar'}
+                          : ' · falta prepararla'}
                     </span>
                   </li>
                 );
@@ -305,7 +307,7 @@ export function Conocimiento() {
         {fragmentos !== null &&
           (fragmentos.length === 0 ? (
             <div className="vacio">
-              <strong>Ningún fragmento coincide</strong>
+              <strong>No encuentra nada</strong>
               <p>El agente dirá que no lo sabe.</p>
             </div>
           ) : (
@@ -313,7 +315,7 @@ export function Conocimiento() {
               {fragmentos.map((fragmento, indice) => (
                 <li key={fragmento.id} className="ficha">
                   <span className="ficha-meta">
-                    [{`K${indice + 1}`}] {fragmento.fuente} · fragmento {fragmento.ordinal + 1}
+                    Cita {indice + 1} · {fragmento.fuente} · parte {fragmento.ordinal + 1}
                   </span>
                   <p className="ficha-texto">{fragmento.texto}</p>
                 </li>

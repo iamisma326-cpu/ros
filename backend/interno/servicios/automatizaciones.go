@@ -84,6 +84,37 @@ func (s *ServicioAutomatizaciones) CambiarActivo(ctx context.Context, id int64, 
 	return s.Repo.CambiarActivo(ctx, s.OwnerID, id, activo)
 }
 
+// Editar corrige una regla que ya existe. El dueño se equivoca en las
+// palabras o en la acción y no debería tener que borrar la regla y empezar
+// de cero: eso perdería el historial de cuántas veces ha trabajado.
+func (s *ServicioAutomatizaciones) Editar(ctx context.Context, id int64, nombre, palabras,
+	accion, valor string) (repositorios.Automatizacion, error) {
+
+	actual, err := s.Repo.PorID(ctx, s.OwnerID, id)
+	if err != nil {
+		return repositorios.Automatizacion{}, err
+	}
+	if accion != "" {
+		if _, ok := AccionesDeAutomatizacion[accion]; !ok {
+			return repositorios.Automatizacion{}, fmt.Errorf("la acción %q no existe", accion)
+		}
+	}
+	var lista []string
+	if palabras != "" {
+		lista = partirPalabras(palabras)
+		if len(lista) == 0 {
+			return repositorios.Automatizacion{}, errors.New("hace falta al menos una palabra que la dispare")
+		}
+	}
+	if err := s.Repo.Editar(ctx, s.OwnerID, id, repositorios.CambioAutomatizacion{
+		Nombre: strings.TrimSpace(nombre), Palabras: lista,
+		Accion: accion, Valor: strings.TrimSpace(valor),
+	}); err != nil {
+		return repositorios.Automatizacion{}, err
+	}
+	return s.Repo.PorID(ctx, s.OwnerID, id)
+}
+
 // partirPalabras acepta comas, espacios o saltos de línea: el dueño escribe
 // como quiere y no tiene por qué aprender un formato.
 func partirPalabras(texto string) []string {

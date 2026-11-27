@@ -124,7 +124,7 @@ export function Casos() {
     if (!abierto) return;
     try {
       const caso = await api<Caso>(`/api/casos/${abierto.id}/tomar`, { method: 'POST' });
-      setAviso('El caso quedó en curso.');
+      setAviso('El pendiente quedó en curso.');
       await abrirCaso(caso);
       await cargar();
     } catch (fallo) {
@@ -142,7 +142,7 @@ export function Casos() {
         body: JSON.stringify({ texto: respuesta }),
       });
       setRespuesta('');
-      setAviso('Mensaje enviado y anotado en el caso.');
+      setAviso('Mensaje enviado y anotado en el pendiente.');
       await abrirCaso(caso);
       await cargar();
     } catch (fallo) {
@@ -202,9 +202,11 @@ export function Casos() {
           <Loading />
         ) : casos.length === 0 ? (
           <div className="vacio casos-vacio">
-            <strong>{estado === 'abierto' ? 'No hay casos abiertos' : 'No hay casos con este filtro'}</strong>
+            <strong>
+              {estado === 'abierto' ? 'No hay pendientes' : 'No hay pendientes con este filtro'}
+            </strong>
             <p>
-              Un caso aparece cuando un chat pasa a una persona: el cliente pidió hablar con
+              Un pendiente aparece cuando un chat pasa a una persona: el cliente pidió hablar con
               alguien, una regla lo mandó a un agente, o la IA no pudo seguir. El chat sigue en
               la bandeja; aquí queda el trabajo pendiente.
             </p>
