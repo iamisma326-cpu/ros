@@ -373,7 +373,7 @@ export function Enrutadores() {
         <Field label="Nombre del enrutador">
           <Input
             value={nombreNuevo}
-            placeholder="Principal"
+            placeholder="El que manda primero"
             onChange={(evento) => setNombreNuevo(evento.target.value)}
             onKeyDown={(evento) => {
               if (evento.key === 'Enter') void crearEnrutador();
