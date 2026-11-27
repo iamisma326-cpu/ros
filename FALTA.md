@@ -473,6 +473,43 @@ jerga, valores crudos de la base y frases que suenan a otra cosa.
 
 ---
 
+---
+
+## 5-septies. Los seis apartados de «Clientes», probados (hecho)
+
+Se abrió el apartado en producción y se probó cada pestaña como la usaría el
+dueño: crear, buscar, filtrar, asignar, mover, anotar, inscribir, pausar,
+posponer, saltar, cancelar y borrar.
+
+**Cuatro fallos reales, arreglados**
+
+1. **Desde la ficha de un negocio no se podía cambiar de etapa**: el
+   desplegable «Mover a…» salía vacío porque el backend mandaba la ficha sin
+   las etapas del embudo. Ahora ofrece Contactado, Propuesta, Ganado y Perdido.
+2. **La lista de contactos enseñaba el identificador interno**
+   (`51987654321@s.whatsapp.net`) en vez del número.
+3. **Valores crudos de la base**: «abierto», «hecha», «origen manual» y el
+   identificador del cliente en la lista del embudo. Ahora: «En curso»,
+   «Hecha», «a mano» y el número.
+4. **Letras sueltas en los días** de la secuencia («L, M, X, J, V»): ahora
+   «Lun, Mar, Mié, Jue, Vie, Sáb, Dom». Y la zona horaria, en su ciudad
+   («Lima», no «America/Lima»).
+
+**De paso**
+
+- Los mensajes que no son texto («[audio]», «[video]», «[sticker]») salen
+  como «Nota de voz», «Vídeo» y «Figurita», en la lista de contactos, en la
+  bandeja y en los pendientes.
+- Sin «jid» en las campañas: «un teléfono por línea».
+- El aviso que apuntaba a «Ventas → Seguimiento» (una sección que ya no
+  existe) dice «Clientes → Seguimiento».
+
+**Limpieza**: todo lo que se creó para probar (empresa, dos negocios,
+secuencia, inscripción, plantilla, campaña y un contacto de mentira) se borró
+después.
+
+---
+
 ## 6. Lo que no se va a hacer
 
 Del análisis de Deskcomm quedó fuera a propósito, y no se retoma sin una decisión nueva:
