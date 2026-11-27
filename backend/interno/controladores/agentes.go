@@ -30,7 +30,7 @@ type ControladorAgentes struct {
 	Herramientas func() []herramientas.CatalogoHerramienta
 	// Probar es la prueba del panel: una conversación simulada que no manda
 	// nada por WhatsApp. nil = no hay panel de prueba.
-	Probar func(ctx context.Context, agenteID int64, versionID int64, mensaje string) (servicios.PruebaAgente, error)
+	Probar func(ctx context.Context, agenteID int64, versionID int64, prompt string, mensaje string) (servicios.PruebaAgente, error)
 	// Conocimiento es de dónde salen las fuentes asignadas a cada versión.
 	Conocimiento *servicios.ServicioConocimiento
 }
@@ -45,6 +45,7 @@ func (c *ControladorAgentes) Rutas(r chi.Router) {
 	r.Get("/api/agentes/{id}/versiones", c.Versiones)
 	r.Post("/api/agentes/{id}/versiones", c.GuardarVersion)
 	r.Post("/api/agentes/{id}/publicar", c.Publicar)
+	r.Post("/api/agentes/{id}/deshacer", c.Deshacer)
 	r.Post("/api/agentes/{id}/rollback", c.Rollback)
 	r.Post("/api/agentes/{id}/probar", c.ProbarAgente)
 	r.Get("/api/agentes/{id}/runs", c.Runs)
@@ -295,6 +296,9 @@ func (c *ControladorAgentes) ProbarAgente(w http.ResponseWriter, r *http.Request
 	var entrada struct {
 		Mensaje   string `json:"mensaje"`
 		VersionID int64  `json:"versionId"`
+		// Prompt es lo que el dueño tiene escrito ahora mismo: se prueba
+		// eso, sin guardar.
+		Prompt string `json:"prompt"`
 	}
 	if err := leerJSON(r, &entrada); err != nil {
 		escribirError(w, http.StatusBadRequest, "cuerpo invalido: "+err.Error())
@@ -308,7 +312,7 @@ func (c *ControladorAgentes) ProbarAgente(w http.ResponseWriter, r *http.Request
 		escribirError(w, http.StatusNotImplemented, "no hay modelo configurado para probar")
 		return
 	}
-	prueba, err := c.Probar(r.Context(), id, entrada.VersionID, entrada.Mensaje)
+	prueba, err := c.Probar(r.Context(), id, entrada.VersionID, entrada.Prompt, entrada.Mensaje)
 	if err != nil {
 		responderErrorAgentes(w, err)
 		return
@@ -322,6 +326,23 @@ func (c *ControladorAgentes) ProbarAgente(w http.ResponseWriter, r *http.Request
 		"vueltas":       prueba.Vueltas,
 		"turnoId":       prueba.TurnoID,
 	})
+}
+
+// Deshacer vuelve al cambio anterior del agente.
+func (c *ControladorAgentes) Deshacer(w http.ResponseWriter, r *http.Request) {
+	if !c.listo(w) {
+		return
+	}
+	id, ok := idDeAgente(w, r)
+	if !ok {
+		return
+	}
+	version, err := c.Agentes.Deshacer(r.Context(), id)
+	if err != nil {
+		responderErrorAgentes(w, err)
+		return
+	}
+	escribirJSON(w, http.StatusOK, vistaVersion(version))
 }
 
 // Runs lista las ejecuciones del agente.
@@ -542,6 +563,8 @@ func responderErrorAgentes(w http.ResponseWriter, err error) {
 		escribirError(w, http.StatusConflict, "ya hay un agente con ese nombre")
 	case errors.Is(err, servicios.ErrAgenteArchivado):
 		escribirError(w, http.StatusConflict, "el agente está archivado")
+	case errors.Is(err, servicios.ErrNoHayCambioAnterior):
+		escribirError(w, http.StatusNotFound, "no hay ningún cambio anterior que deshacer")
 	case errors.Is(err, servicios.ErrVersionNoPublicada):
 		escribirError(w, http.StatusConflict, "el agente todavía no tiene una versión publicada")
 	case errors.Is(err, repositorios.ErrAgenteNoExiste):

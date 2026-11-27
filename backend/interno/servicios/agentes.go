@@ -48,6 +48,8 @@ var (
 	ErrAgenteYaExiste = errors.New("ya hay un agente con ese nombre")
 	// ErrAgenteArchivado = un agente archivado no se edita.
 	ErrAgenteArchivado = errors.New("el agente está archivado")
+	// ErrNoHayCambioAnterior = no se puede deshacer lo que no se ha hecho.
+	ErrNoHayCambioAnterior = errors.New("no hay ningún cambio anterior que deshacer")
 	// ErrVersionNoPublicada = el agente todavía no tiene versión publicada.
 	ErrVersionNoPublicada = errors.New("el agente todavía no tiene una versión publicada")
 )
@@ -111,6 +113,10 @@ type VersionNueva struct {
 	// Conocimiento son las fuentes que esta versión puede citar. Vacío =
 	// ninguna: un agente sin conocimiento asignado no inventa citas.
 	Conocimiento []int64
+	// Publicar deja la versión nueva en uso enseguida. El dueño aprieta
+	// «Guardar cambios» y lo guardado es lo que responden los chats: no hay
+	// un paso de «publicar» que se pueda olvidar.
+	Publicar bool
 }
 
 // PruebaAgente es el resultado del panel de prueba: una conversación
@@ -277,8 +283,10 @@ func (s *ServicioAgentes) Versiones(ctx context.Context, id int64) ([]modelos.Ve
 	return s.Repo.Versiones(ctx, id)
 }
 
-// GuardarVersion crea una versión nueva. Las versiones no se editan: si
-// quieres cambiar algo, creas otra.
+// GuardarVersion crea una versión nueva. Las versiones no se editan: cada
+// guardado es una versión nueva y la anterior queda guardada por si hay que
+// volver a ella. Si el dueño lo pide, la versión nueva pasa a estar en uso
+// enseguida: lo guardado es lo que responden los chats.
 func (s *ServicioAgentes) GuardarVersion(ctx context.Context, agenteID int64, entrada VersionNueva) (modelos.VersionAgente, error) {
 	if s.Repo == nil {
 		return modelos.VersionAgente{}, errors.New("no hay repositorio de agentes")
@@ -322,7 +330,36 @@ func (s *ServicioAgentes) GuardarVersion(ctx context.Context, agenteID int64, en
 			return creada, err
 		}
 	}
-	return creada, nil
+	if !entrada.Publicar {
+		return creada, nil
+	}
+	// Guardar y dejar en uso, todo junto: la versión anterior queda guardada
+	// (por si hay que volver a ella), y los borradores sueltos se borran para
+	// que no queden medias verdades por ahí.
+	if err := s.Repo.BorrarBorradores(ctx, agenteID, creada.ID); err != nil {
+		return creada, err
+	}
+	viva, err := s.Repo.Publicar(ctx, s.OwnerID, agenteID, creada.ID)
+	if err != nil {
+		return creada, err
+	}
+	return viva, nil
+}
+
+// Deshacer vuelve al cambio anterior. Es el «deshacer» de un editor de texto:
+// el dueño guardó algo sin querer y quiere volver atrás sin buscar nada.
+func (s *ServicioAgentes) Deshacer(ctx context.Context, agenteID int64) (modelos.VersionAgente, error) {
+	if s.Repo == nil {
+		return modelos.VersionAgente{}, errors.New("no hay repositorio de agentes")
+	}
+	anterior, err := s.Repo.VersionPublicadaAnterior(ctx, agenteID)
+	if err != nil {
+		if errors.Is(err, repositorios.ErrVersionNoExiste) {
+			return modelos.VersionAgente{}, ErrNoHayCambioAnterior
+		}
+		return modelos.VersionAgente{}, err
+	}
+	return s.Repo.Publicar(ctx, s.OwnerID, agenteID, anterior.ID)
 }
 
 // Publicar hace viva una versión: mueve el puntero del agente.
@@ -427,7 +464,10 @@ func (s *ServicioAgentes) PerfilDeConversacion(ctx context.Context, chatJID stri
 //
 // Se puede probar una versión que no está publicada (un borrador) o la que
 // está viva (versionID en cero).
-func (s *ServicioAgentes) Probar(ctx context.Context, agenteID, versionID int64, mensaje string) (PruebaAgente, error) {
+// Probar ensaya el agente sin mandar nada por WhatsApp. El prompt que se
+// pasa es el que se está escribiendo ahora mismo: si viene vacío se prueba la
+// versión que está en uso.
+func (s *ServicioAgentes) Probar(ctx context.Context, agenteID, versionID int64, prompt, mensaje string) (PruebaAgente, error) {
 	if s.Repo == nil {
 		return PruebaAgente{}, errors.New("no hay repositorio de agentes")
 	}
@@ -441,14 +481,24 @@ func (s *ServicioAgentes) Probar(ctx context.Context, agenteID, versionID int64,
 	var version modelos.VersionAgente
 	if versionID > 0 {
 		version, err = s.Repo.VersionPorID(ctx, agenteID, versionID)
+		if err != nil {
+			return PruebaAgente{}, err
+		}
 	} else {
 		version, err = s.Repo.VersionPublicada(ctx, agenteID)
 		if err != nil {
-			return PruebaAgente{}, ErrVersionNoPublicada
+			if !errors.Is(err, repositorios.ErrVersionNoExiste) {
+				return PruebaAgente{}, err
+			}
+			// Todavía no hay nada en uso (un agente recién creado): se
+			// prueba con lo que haya escrito el dueño.
+			version = modelos.VersionAgente{AgenteID: agenteID}
 		}
 	}
-	if err != nil {
-		return PruebaAgente{}, err
+	// Lo que el dueño tiene escrito ahora manda sobre lo guardado: así se
+	// puede probar antes de guardar.
+	if strings.TrimSpace(prompt) != "" {
+		version.Prompt = prompt
 	}
 
 	base := s.Armar()

@@ -290,6 +290,35 @@ func (r *RepoAgentes) VersionPublicada(ctx context.Context, agenteID int64) (mod
 	return v, err
 }
 
+// VersionPublicadaAnterior devuelve la versión que estaba en uso antes de la
+// actual: sirve para deshacer el último cambio.
+func (r *RepoAgentes) VersionPublicadaAnterior(ctx context.Context, agenteID int64) (modelos.VersionAgente, error) {
+	actual, err := r.VersionPublicada(ctx, agenteID)
+	if err != nil {
+		return modelos.VersionAgente{}, err
+	}
+	v, err := leerVersion(r.pool.QueryRow(ctx, `
+		select `+columnasVersion+`
+		from agente_versiones v
+		where v.agente_id = $1 and v.estado = 'archivada' and v.numero < $2
+		order by v.numero desc
+		limit 1`, agenteID, actual.Numero))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return modelos.VersionAgente{}, ErrVersionNoExiste
+	}
+	return v, err
+}
+
+// BorrarBorradores quita los borradores sueltos de un agente. Cuando el dueño
+// guarda, lo guardado pasa a estar en uso enseguida: los borradores que
+// quedaran serían medias verdades que nadie puede volver a usar.
+func (r *RepoAgentes) BorrarBorradores(ctx context.Context, agenteID, conservarID int64) error {
+	_, err := r.pool.Exec(ctx, `
+		delete from agente_versiones
+		where agente_id = $1 and estado = 'borrador' and id <> $2`, agenteID, conservarID)
+	return err
+}
+
 // Versiones devuelve el historial del agente, de la más nueva a la más vieja.
 func (r *RepoAgentes) Versiones(ctx context.Context, agenteID int64) ([]modelos.VersionAgente, error) {
 	filas, err := r.pool.Query(ctx, `

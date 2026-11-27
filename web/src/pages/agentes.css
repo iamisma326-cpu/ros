@@ -214,6 +214,10 @@
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+  align-items: center;
+}
+.agente-acciones-nota {
+  font-size: 13px;
 }
 
 .agente-bloque {
@@ -231,7 +235,6 @@
   font-size: 14px;
 }
 
-.agente-versiones,
 .agente-runs {
   list-style: none;
   margin: 0;
@@ -240,7 +243,6 @@
   flex-direction: column;
   gap: 8px;
 }
-.agente-version,
 .agente-run {
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -249,7 +251,6 @@
   flex-direction: column;
   gap: 6px;
 }
-.agente-version-cabecera,
 .agente-run-cabecera {
   display: flex;
   align-items: center;
@@ -257,12 +258,10 @@
   flex-wrap: wrap;
   font-size: 13px;
 }
-.agente-version-cabecera small,
 .agente-run-cabecera small {
   color: var(--muted-foreground);
   font-size: 12px;
 }
-.agente-version-estado,
 .agente-run-estado {
   font-size: 11px;
   padding: 1px 8px;
@@ -270,14 +269,12 @@
   background: var(--muted);
   color: var(--muted-foreground);
 }
-.agente-version-estado.es-publicada,
 .agente-run-estado.es-done {
   background: color-mix(in srgb, var(--success) 18%, transparent);
 }
 .agente-run-estado.es-failed {
   background: color-mix(in srgb, var(--destructive) 16%, transparent);
 }
-.agente-version-prompt,
 .agente-run-instruccion,
 .agente-run-respuesta,
 .agente-run-error {
@@ -289,11 +286,6 @@
 }
 .agente-run-error {
   color: var(--destructive);
-}
-.agente-version-acciones {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
 }
 
 .agente-prueba-entrada {

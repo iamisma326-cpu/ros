@@ -5,7 +5,6 @@ import {
   Check,
   Play,
   Plus,
-  RotateCcw,
   Trash2,
   Users,
 } from '../components/icons';
@@ -30,8 +29,9 @@ import './agentes.css';
 // Los agentes de IA.
 //
 // Una lista de agentes y, al lado, el editor del que está abierto. El editor
-// trabaja sobre un borrador: guardar crea una versión nueva y publicar la
-// hace viva. Nunca se edita una versión ya publicada.
+// es sencillo a propósito: se escribe, se aprieta «Guardar cambios» y lo
+// guardado pasa a ser lo que usan los chats, sin pasos ni versiones que
+// reboten. Atrás queda el cambio anterior, por si hay que volver.
 
 type Pestana =
   | 'prompt'
@@ -179,7 +179,6 @@ export function Agentes() {
   const [probando, setProbando] = useState(false);
   const [prueba, setPrueba] = useState<PruebaAgente | null>(null);
   const [nuevoAbierto, setNuevoAbierto] = useState(false);
-  const [versionAProbar, setVersionAProbar] = useState<number | null>(null);
 
   const herramientas = usePageData<{ herramientas: HerramientaCatalogo[] }>('/api/agentes/herramientas');
   const habilidades = usePageData<HabilidadCatalogo[]>('/api/skills');
@@ -210,7 +209,9 @@ export function Agentes() {
       const datos = await api<Agente>(`/api/agentes/${id}`);
       setDetalle(datos);
       setVersiones(datos.versiones ?? []);
-      setBorrador(borradorDe(datos.versiones?.[0] ?? datos.versionPublicada));
+      // El editor se abre con lo que está en uso: eso es lo que el dueño
+      // está cambiando.
+      setBorrador(borradorDe(datos.versionPublicada ?? datos.versiones?.[0] ?? null));
     } catch (fallo) {
       setError(errorMessage(fallo));
     }
@@ -242,7 +243,6 @@ export function Agentes() {
     setPrueba(null);
     setMensaje('');
     setAviso(null);
-    setVersionAProbar(null);
   };
 
   const guardarAgente = async (
@@ -270,7 +270,7 @@ export function Agentes() {
     setGuardando(true);
     setAviso(null);
     try {
-      const version = await api<VersionAgente>(`/api/agentes/${seleccion}/versiones`, {
+      await api<VersionAgente>(`/api/agentes/${seleccion}/versiones`, {
         method: 'POST',
         body: JSON.stringify({
           prompt: borrador.prompt,
@@ -284,12 +284,13 @@ export function Agentes() {
           conocimiento: borrador.conocimiento,
           disparadores: borrador.disparadores,
           handoff: borrador.handoff,
+          // Lo guardado pasa a estar en uso enseguida: no hay un paso más
+          // que se pueda olvidar.
+          publicar: true,
         }),
       });
       await Promise.all([cargarAgentes(), cargarDetalle(seleccion)]);
-      setAviso(
-        `Guardado en la versión ${version.numero}. Los chats siguen con la anterior hasta que la publiques.`,
-      );
+      setAviso('Guardado. A partir de ahora los chats usan esto.');
     } catch (fallo) {
       setAviso(errorMessage(fallo));
     } finally {
@@ -297,35 +298,17 @@ export function Agentes() {
     }
   };
 
-  const publicar = async (versionId: number) => {
+  const deshacer = async () => {
     if (!seleccion) return;
     setGuardando(true);
     setAviso(null);
     try {
-      await api(`/api/agentes/${seleccion}/publicar`, {
+      await api(`/api/agentes/${seleccion}/deshacer`, {
         method: 'POST',
-        body: JSON.stringify({ versionId }),
+        body: JSON.stringify({}),
       });
       await Promise.all([cargarAgentes(), cargarDetalle(seleccion)]);
-      setAviso('Publicada. A partir de ahora los chats usan esta versión.');
-    } catch (fallo) {
-      setAviso(errorMessage(fallo));
-    } finally {
-      setGuardando(false);
-    }
-  };
-
-  const volverAtras = async (versionId: number) => {
-    if (!seleccion) return;
-    setGuardando(true);
-    setAviso(null);
-    try {
-      await api(`/api/agentes/${seleccion}/rollback`, {
-        method: 'POST',
-        body: JSON.stringify({ versionId }),
-      });
-      await Promise.all([cargarAgentes(), cargarDetalle(seleccion)]);
-      setAviso('Se volvió a esa versión. El historial sigue entero.');
+      setAviso('Se volvió al cambio anterior.');
     } catch (fallo) {
       setAviso(errorMessage(fallo));
     } finally {
@@ -355,7 +338,7 @@ export function Agentes() {
     try {
       const datos = await api<PruebaAgente>(`/api/agentes/${seleccion}/probar`, {
         method: 'POST',
-        body: JSON.stringify({ mensaje, versionId: versionAProbar ?? 0 }),
+        body: JSON.stringify({ mensaje, prompt: borrador.prompt }),
       });
       setPrueba(datos);
     } catch (fallo) {
@@ -366,6 +349,12 @@ export function Agentes() {
   };
 
   const catalogo = herramientas.data?.herramientas ?? [];
+  // «Deshacer» solo aparece si de verdad hay algo atrás: la versión que
+  // estaba en uso antes del último guardado.
+  const puedeDeshacer = useMemo(() => {
+    const enUso = detalle?.versionPublicada?.numero ?? 0;
+    return versiones.some((version) => version.estado === 'archivada' && version.numero < enUso);
+  }, [detalle?.versionPublicada?.numero, versiones]);
   const modelosDisponibles = useMemo(() => {
     const lista: { id: string; etiqueta: string }[] = [];
     for (const conexion of modelos.data?.connections ?? []) {
@@ -444,9 +433,7 @@ export function Agentes() {
                   </span>
                 </span>
                 <span className="agente-fila-version">
-                  {agente.versionPublicada
-                    ? `Versión ${agente.versionPublicada.numero} en vivo`
-                    : 'Sin versión publicada'}
+                  {agente.versionPublicada ? 'En uso por los chats' : 'Sin usar todavía'}
                 </span>
               </button>
             ))
@@ -550,8 +537,8 @@ export function Agentes() {
                     }
                   />
                   <p className="muted">
-                    Estas instrucciones van delante de las de Rous. La versión publicada es la que
-                    leen los chats.
+                    Estas instrucciones van delante de las de Rous. Lo que guardes es lo que
+                    usarán los chats.
                   </p>
                 </Field>
               )}
@@ -820,77 +807,20 @@ export function Agentes() {
               <Button onClick={() => void guardarVersion()} disabled={guardando}>
                 <Check size={15} aria-hidden="true" /> Guardar cambios
               </Button>
-              {detalle.versionPublicada && (
+              {puedeDeshacer && (
                 <Button
                   variant="outline"
-                  title="Deja los chats como están y tira los cambios que no hayas publicado."
-                  onClick={() => void publicar(detalle.versionPublicada!.id)}
+                  title="Vuelve al cambio anterior, como el «deshacer» de un editor de texto."
+                  onClick={() => void deshacer()}
                   disabled={guardando}
                 >
-                  Volver a la que está en vivo
+                  Deshacer el último cambio
                 </Button>
               )}
+              <span className="muted agente-acciones-nota">
+                Lo que guardes es lo que usarán los chats desde ya.
+              </span>
             </div>
-
-            <section className="agente-bloque">
-              <h3>Versiones</h3>
-              {versiones.length === 0 ? (
-                <p className="muted">Este agente todavía no tiene versiones.</p>
-              ) : (
-                <ul className="agente-versiones">
-                  {versiones.map((version) => (
-                    <li key={version.id} className="agente-version">
-                      <span className="agente-version-cabecera">
-                        <strong>Versión {version.numero}</strong>
-                        <span className={`agente-version-estado es-${version.estado}`}>
-                          {version.estado === 'publicada'
-                            ? 'En vivo'
-                            : version.estado === 'borrador'
-                              ? 'Sin publicar'
-                              : 'Guardada'}
-                        </span>
-                        <small>{new Date(version.creado).toLocaleString('es-PE')}</small>
-                      </span>
-                      {version.prompt && (
-                        <p className="agente-version-prompt">{version.prompt.slice(0, 160)}</p>
-                      )}
-                      <span className="agente-version-acciones">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setBorrador(borradorDe(version));
-                            setVersionAProbar(version.id);
-                            setAviso(`Editando la versión ${version.numero} en borrador.`);
-                          }}
-                        >
-                          Copiar al borrador
-                        </Button>
-                        {version.estado === 'borrador' && (
-                          <Button
-                            size="sm"
-                            onClick={() => void publicar(version.id)}
-                            disabled={guardando}
-                          >
-                            Publicar
-                          </Button>
-                        )}
-                        {version.estado === 'archivada' && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => void volverAtras(version.id)}
-                            disabled={guardando}
-                          >
-                            <RotateCcw size={14} aria-hidden="true" /> Volver a esta
-                          </Button>
-                        )}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
 
             <section className="agente-bloque">
               <h3>
@@ -898,6 +828,7 @@ export function Agentes() {
               </h3>
               <p className="muted">
                 Aquí no se manda nada por WhatsApp: solo se ve qué responde.
+                Prueba lo que tengas escrito, aunque todavía no lo hayas guardado.
               </p>
               <div className="agente-prueba-entrada">
                 <Input
