@@ -31,6 +31,8 @@ type ControladorAgentes struct {
 	// Probar es la prueba del panel: una conversación simulada que no manda
 	// nada por WhatsApp. nil = no hay panel de prueba.
 	Probar func(ctx context.Context, agenteID int64, versionID int64, mensaje string) (servicios.PruebaAgente, error)
+	// Conocimiento es de dónde salen las fuentes asignadas a cada versión.
+	Conocimiento *servicios.ServicioConocimiento
 }
 
 func (c *ControladorAgentes) Rutas(r chi.Router) {
@@ -130,7 +132,7 @@ func (c *ControladorAgentes) Detalle(w http.ResponseWriter, r *http.Request) {
 	// eso el numero se llama distinto.
 	vista["totalVersiones"] = vista["versiones"]
 	delete(vista, "versiones")
-	vista["versiones"] = vistasVersiones(versiones)
+	vista["versiones"] = c.vistasConConocimiento(r.Context(), versiones)
 	escribirJSON(w, http.StatusOK, vista)
 }
 
@@ -200,7 +202,7 @@ func (c *ControladorAgentes) Versiones(w http.ResponseWriter, r *http.Request) {
 		responderErrorAgentes(w, err)
 		return
 	}
-	escribirJSON(w, http.StatusOK, map[string]any{"versiones": vistasVersiones(versiones)})
+	escribirJSON(w, http.StatusOK, map[string]any{"versiones": c.vistasConConocimiento(r.Context(), versiones)})
 }
 
 // GuardarVersion crea una versión nueva. Las versiones no se editan.
@@ -500,6 +502,27 @@ func vistaVersion(v modelos.VersionAgente) map[string]any {
 		"creado":       v.Creado,
 		"publicado":    v.Publicado,
 	}
+}
+
+// vistasConConocimiento añade a cada versión las fuentes que tiene asignadas.
+// Son pocas versiones por agente: una consulta por versión es más simple que
+// una consulta con agregación y no se nota.
+func (c *ControladorAgentes) vistasConConocimiento(ctx context.Context,
+	versiones []modelos.VersionAgente) []map[string]any {
+
+	salida := vistasVersiones(versiones)
+	if c.Conocimiento == nil {
+		return salida
+	}
+	for i, version := range versiones {
+		fuentes, err := c.Conocimiento.FuentesDeVersion(ctx, version.ID)
+		if err != nil || fuentes == nil {
+			salida[i]["conocimiento"] = []int64{}
+			continue
+		}
+		salida[i]["conocimiento"] = fuentes
+	}
+	return salida
 }
 
 func vistasVersiones(versiones []modelos.VersionAgente) []map[string]any {

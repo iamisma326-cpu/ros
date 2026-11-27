@@ -37,9 +37,17 @@ type Pestana =
   | 'modelo'
   | 'herramientas'
   | 'habilidades'
+  | 'conocimiento'
   | 'disparadores'
   | 'handoff'
   | 'presupuesto';
+
+interface FuenteDeConocimiento {
+  id: number;
+  nombre: string;
+  estado: string;
+  fragmentos: number;
+}
 
 /** Una guía del catálogo, tal como la devuelve `/api/skills`. */
 interface HabilidadCatalogo {
@@ -58,6 +66,7 @@ interface Borrador {
   habilidades: string[];
   disparadores: DisparadoresAgente;
   handoff: HandoffAgente;
+  conocimiento: number[];
 }
 
 function borradorDe(version: VersionAgente | null): Borrador {
@@ -70,6 +79,7 @@ function borradorDe(version: VersionAgente | null): Borrador {
     topeCosto: version?.topeCosto ?? 0,
     herramientas: [...(version?.herramientas ?? [])],
     habilidades: [...(version?.habilidades ?? [])],
+    conocimiento: [...(version?.conocimiento ?? [])],
     disparadores: {
       palabrasClave: (version?.disparadores?.palabrasClave as string[] | undefined) ?? [],
       etiquetas: (version?.disparadores?.etiquetas as string[] | undefined) ?? [],
@@ -105,6 +115,7 @@ export function Agentes() {
 
   const herramientas = usePageData<{ herramientas: HerramientaCatalogo[] }>('/api/agentes/herramientas');
   const habilidades = usePageData<HabilidadCatalogo[]>('/api/skills');
+  const fuentes = usePageData<{ fuentes: FuenteDeConocimiento[] }>('/api/conocimiento/fuentes');
   const modelos = usePageData<ModelsResponse>('/api/models');
   const [runs, setRuns] = useState<RunAgente[]>([]);
   const [consumo, setConsumo] = useState<ConsumoAgente | null>(null);
@@ -197,6 +208,7 @@ export function Agentes() {
           topeCosto: borrador.topeCosto,
           herramientas: borrador.herramientas,
           habilidades: borrador.habilidades,
+          conocimiento: borrador.conocimiento,
           disparadores: borrador.disparadores,
           handoff: borrador.handoff,
         }),
@@ -418,6 +430,7 @@ export function Agentes() {
                   ['modelo', 'Modelo'],
                   ['herramientas', 'Herramientas'],
                   ['habilidades', 'Habilidades'],
+                  ['conocimiento', 'Conocimiento'],
                   ['disparadores', 'Disparadores'],
                   ['handoff', 'Handoff'],
                   ['presupuesto', 'Presupuesto'],
@@ -554,6 +567,43 @@ export function Agentes() {
                       </span>
                     </label>
                   ))}
+                </div>
+              )}
+
+              {pestana === 'conocimiento' && (
+                <div className="agente-lista">
+                  <p className="agente-nota">
+                    Sin nada marcado el agente no cita nada. Con fuentes marcadas, el motor busca
+                    en ellas lo que se parece a lo que preguntaron y el prompt cita con [K1],
+                    [K2]… Solo cuentan las fuentes indexadas.
+                  </p>
+                  {(fuentes.data?.fuentes ?? []).length === 0 ? (
+                    <p className="muted">Todavía no hay fuentes: se cargan en Conocimiento.</p>
+                  ) : (
+                    (fuentes.data?.fuentes ?? []).map((fuente) => (
+                      <label key={fuente.id} className="agente-herramienta">
+                        <input
+                          type="checkbox"
+                          disabled={fuente.estado !== 'indexado'}
+                          checked={borrador.conocimiento.includes(fuente.id)}
+                          onChange={(evento) => {
+                            const marcadas = borrador.conocimiento.includes(fuente.id)
+                              ? borrador.conocimiento.filter((n) => n !== fuente.id)
+                              : [...borrador.conocimiento, fuente.id];
+                            setBorrador({ ...borrador, conocimiento: marcadas });
+                          }}
+                        />
+                        <span>
+                          <strong>{fuente.nombre}</strong>
+                          <small>
+                            {fuente.estado === 'indexado'
+                              ? `${fuente.fragmentos} fragmentos`
+                              : `sin indexar (${fuente.estado})`}
+                          </small>
+                        </span>
+                      </label>
+                    ))
+                  )}
                 </div>
               )}
 

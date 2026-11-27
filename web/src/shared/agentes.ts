@@ -21,6 +21,8 @@ export interface VersionAgente {
   habilidades: string[];
   disparadores: Record<string, unknown>;
   handoff: Record<string, unknown>;
+  /** Fuentes de conocimiento que esta versión puede citar. */
+  conocimiento: number[];
   creado: string;
   publicado: string;
 }

@@ -218,6 +218,28 @@ func main() {
 	// su presupuesto. El motor de turnos los busca por conversación.
 	servAgentes := servicios.NuevoServicioAgentes(repositorios.NuevoRepoAgentes(pool), conf.AgenteDueno)
 	servAgentes.Armar = armar
+
+	// El conocimiento: las fuentes que el agente puede citar.
+	servConocimiento := servicios.NuevoServicioConocimiento(
+		repositorios.NuevoRepoConocimiento(pool), conf.AgenteDueno)
+	servConocimiento.HTTP = servicios.ClienteDeConocimiento()
+	servAgentes.Conocimiento = servConocimiento
+
+	// El conocimiento tiene que llegar al agente que atiende turnos de verdad,
+	// no solo al del panel de prueba: se envuelve el constructor una vez.
+	if base := servAgentes.Armar; base != nil {
+		armarCon := func() *servicios.Agente {
+			a := base()
+			if a != nil {
+				a.Conocimiento = servConocimiento
+			}
+			return a
+		}
+		servAgentes.Armar = armarCon
+		if servTurnos != nil {
+			servTurnos.Armar = armarCon
+		}
+	}
 	if servTurnos != nil {
 		servTurnos.Agentes = servAgentes
 		// El traspaso a una persona necesita guardar su aviso y dejar la
@@ -413,13 +435,15 @@ func main() {
 			CRM:           servicios.NuevoServicioCRM(repositorios.NuevoRepoCRM(pool)),
 			RepoContactos: repoContactos,
 		},
-		Casos: &controladores.ControladorCasos{Casos: servCasos},
+		Casos:        &controladores.ControladorCasos{Casos: servCasos},
+		Conocimiento: &controladores.ControladorConocimiento{Conocimiento: servConocimiento},
 		Enrutadores: &controladores.ControladorEnrutadores{
 			Repo:  repositorios.NuevoRepoAgentes(pool),
 			Owner: conf.AgenteDueno,
 		},
 		Agentes: &controladores.ControladorAgentes{
-			Agentes: servAgentes,
+			Conocimiento: servConocimiento,
+			Agentes:      servAgentes,
 			Herramientas: func() []herramientas.CatalogoHerramienta {
 				return herramientas.CatalogoDeHerramientas(conf.DirectorioHabilidades)
 			},

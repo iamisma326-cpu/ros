@@ -139,6 +139,16 @@ type EjecutorHerramientas interface {
 	Ejecutar(ctx context.Context, nombre string, args json.RawMessage) (string, error)
 }
 
+// AlmacenConocimiento es lo que el agente necesita del conocimiento: los
+// fragmentos que se parecen a lo que le preguntaron, ya restringidos a lo que
+// su versión tiene asignado.
+type AlmacenConocimiento interface {
+	BuscarEnVersion(ctx context.Context, versionID int64, consulta string, limite int) ([]modelos.FragmentoDeConocimiento, error)
+	// Asignar deja qué fuentes conoce una versión. Se llama al guardar la
+	// versión, no al publicarla: el conocimiento es parte de la versión.
+	Asignar(ctx context.Context, versionID int64, fuenteIDs []int64) error
+}
+
 type RepoAgente interface {
 	MemoriaParaPrompt(ctx context.Context, ownerID string, limite int) ([]string, error)
 	AnotarEvento(ctx context.Context, e modelos.EventoTurno) error
@@ -166,23 +176,25 @@ type Agente struct {
 	Repo                  RepoAgente
 	Herramientas          EjecutorHerramientas
 	DirectorioHabilidades string
-	Registrar             func(hctx ContextoHerramientas) EjecutorHerramientas
-	Memoria               AlmacenMemoria
-	Programaciones        AlmacenProgramaciones
-	Tareas                AlmacenTareas
-	Observaciones         AlmacenObservaciones
-	DirectorioFuente      string
-	Apps                  AlmacenAppsAgente
-	Telegram              canal.Transporte
-	Busqueda              AlmacenBusqueda
-	Conversaciones        AlmacenConversaciones
-	Ventas                *ServicioVentas
-	Contactos             *ServicioContactos
-	Reportes              *ServicioReportes
-	Secuencias            *ServicioSecuencias
-	Campanias             *ServicioCampanias
-	Mensajes              RegistroDeMensajes
-	Difusor               *Difusor
+	// Conocimiento, si no es nil, es de donde el agente saca las citas.
+	Conocimiento     AlmacenConocimiento
+	Registrar        func(hctx ContextoHerramientas) EjecutorHerramientas
+	Memoria          AlmacenMemoria
+	Programaciones   AlmacenProgramaciones
+	Tareas           AlmacenTareas
+	Observaciones    AlmacenObservaciones
+	DirectorioFuente string
+	Apps             AlmacenAppsAgente
+	Telegram         canal.Transporte
+	Busqueda         AlmacenBusqueda
+	Conversaciones   AlmacenConversaciones
+	Ventas           *ServicioVentas
+	Contactos        *ServicioContactos
+	Reportes         *ServicioReportes
+	Secuencias       *ServicioSecuencias
+	Campanias        *ServicioCampanias
+	Mensajes         RegistroDeMensajes
+	Difusor          *Difusor
 	// Adjuntos son los ficheros que mandó el dueño. nil = no puede abrir
 	// imágenes: seguirá contestando que no las ve
 	Adjuntos       AlmacenAdjuntos
@@ -354,6 +366,9 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 	if a.Perfil != nil {
 		ctxPrompt.NombreAgente = a.Perfil.Nombre
 		ctxPrompt.Instrucciones = strings.TrimSpace(a.Perfil.Version.Prompt)
+	}
+	if fragmentos := a.buscarConocimiento(ctx, in); len(fragmentos) > 0 {
+		ctxPrompt.Conocimiento = fragmentos
 	}
 	if a.Conversaciones != nil && !in.EsSubagente {
 		dueno := in.OwnerID
@@ -829,6 +844,35 @@ func sinElMensajeActual(msgs []MensajeLLM, instruccion string) []MensajeLLM {
 		return msgs[:len(msgs)-1]
 	}
 	return msgs
+}
+
+// buscarConocimiento trae los fragmentos que se parecen a la instrucción y
+// deja en la traza cuáles fueron: sin eso no se puede contestar «¿por qué
+// respondió esto?».
+func (a *Agente) buscarConocimiento(ctx context.Context, in EntradaAgente) []modelos.FragmentoDeConocimiento {
+	if a.Conocimiento == nil || a.Perfil == nil || a.Perfil.Version.ID == 0 {
+		return nil
+	}
+	if strings.TrimSpace(in.Instruccion) == "" {
+		return nil
+	}
+	fragmentos, err := a.Conocimiento.BuscarEnVersion(ctx, a.Perfil.Version.ID, in.Instruccion, 5)
+	if err != nil {
+		slog.Warn("no pude buscar en el conocimiento", "error", err)
+		return nil
+	}
+	if len(fragmentos) == 0 {
+		return nil
+	}
+	var resumen strings.Builder
+	for i, f := range fragmentos {
+		fmt.Fprintf(&resumen, "[K%d] %s §%d\n", i+1, f.Fuente, f.Ordinal+1)
+	}
+	a.anotar(ctx, in.TurnoID, modelos.EventoTurno{
+		Tipo:      "conocimiento",
+		Contenido: strings.TrimSpace(resumen.String()),
+	})
+	return fragmentos
 }
 
 // catalogoDelPerfil es el catálogo que ve este agente: todo, o solo sus

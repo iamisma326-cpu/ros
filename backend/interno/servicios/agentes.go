@@ -44,6 +44,9 @@ type ServicioAgentes struct {
 	// modelo. El panel de prueba lo usa con la configuración del agente que
 	// se está probando.
 	Armar func() *Agente
+	// Conocimiento es de dónde saca las citas el agente. nil = sin
+	// conocimiento: el agente contesta con lo que sabe y con sus herramientas.
+	Conocimiento AlmacenConocimiento
 }
 
 // herramientasQueNoSePrueban son las que tienen efecto en el mundo: mandar
@@ -81,6 +84,9 @@ type VersionNueva struct {
 	Habilidades  []string
 	Disparadores map[string]any
 	Handoff      map[string]any
+	// Conocimiento son las fuentes que esta versión puede citar. Vacío =
+	// ninguna: un agente sin conocimiento asignado no inventa citas.
+	Conocimiento []int64
 }
 
 // PruebaAgente es el resultado del panel de prueba: una conversación
@@ -256,6 +262,7 @@ func (s *ServicioAgentes) GuardarVersion(ctx context.Context, agenteID int64, en
 	if _, err := s.Repo.PorID(ctx, s.OwnerID, agenteID); err != nil {
 		return modelos.VersionAgente{}, err
 	}
+	fuentes := entrada.Conocimiento
 	version := modelos.VersionAgente{
 		AgenteID:     agenteID,
 		Estado:       modelos.VersionBorrador,
@@ -277,7 +284,19 @@ func (s *ServicioAgentes) GuardarVersion(ctx context.Context, agenteID int64, en
 	if version.MaxPasos <= 0 {
 		version.MaxPasos = 8
 	}
-	return s.Repo.CrearVersion(ctx, version)
+	creada, err := s.Repo.CrearVersion(ctx, version)
+	if err != nil {
+		return modelos.VersionAgente{}, err
+	}
+	// Las fuentes se asignan a la versión recién creada: el conocimiento es
+	// de la versión, igual que el prompt, así un turno se puede auditar
+	// contra lo que el agente sabía ese día.
+	if s.Conocimiento != nil {
+		if err := s.Conocimiento.Asignar(ctx, creada.ID, fuentes); err != nil {
+			return creada, err
+		}
+	}
+	return creada, nil
 }
 
 // Publicar hace viva una versión: mueve el puntero del agente.

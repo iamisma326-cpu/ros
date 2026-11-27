@@ -180,3 +180,38 @@ type CasoMensaje struct {
 	Texto  string
 	Creado time.Time
 }
+
+// Una fuente de conocimiento del agente: el material que puede citar.
+const (
+	FuentePendiente = "pendiente"
+	FuenteIndexada  = "indexado"
+	FuenteConError  = "error"
+)
+
+type FuenteDeConocimiento struct {
+	ID          int64
+	OwnerID     string
+	Nombre      string
+	Tipo        string
+	URL         string
+	Contenido   string
+	Estado      string
+	Motivo      string
+	Creado      time.Time
+	Actualizado time.Time
+
+	// Datos que la lista necesita sin abrir la fuente.
+	Documentos int
+	Fragmentos int
+}
+
+// FragmentoDeConocimiento es un trozo citable de una fuente. La fuente y el
+// ordinal son lo que convierte un texto en una cita: «Manual de envíos, §3».
+type FragmentoDeConocimiento struct {
+	ID       int64
+	FuenteID int64
+	Fuente   string
+	Ordinal  int
+	Texto    string
+	Ranking  float64
+}
