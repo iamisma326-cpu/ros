@@ -510,6 +510,52 @@ después.
 
 ---
 
+---
+
+## 5-octies. «El agente» y sus cinco pestañas, probados (hecho)
+
+Se abrieron las cinco pestañas en producción y se probó cada acción: crear
+agente, escribir instrucciones, guardar versión, publicar, probar, archivar;
+añadir una fuente de conocimiento, prepararla y buscarla; crear, corregir,
+encender, apagar y borrar una regla; el horario de atención y los enrutadores
+con sus reglas.
+
+**Tres fallos reales, arreglados**
+
+1. **«Archivar» un agente daba error 500.** La tabla de agentes solo admitía
+   los estados «activo» y «pausado», pero archivar guarda «archivado»: la
+   base lo rechazaba. Nueva migración (`0050_agente_archivado.sql`) que
+   admite el estado archivado. El agente archivado sigue en la lista, con su
+   insignia, y se puede volver a activar.
+2. **Una regla creada no se podía corregir**: solo crear, encender/apagar y
+   borrar. Ahora hay «Corregir», que carga la regla en el formulario, y el
+   backend acepta nombre, palabras, acción y valor.
+3. **El horario de atención no se podía activar**: el backend lo pide, pero la
+   pantalla no lo decía y el botón rebotaba con un error. Ahora la pantalla
+   avisa («hace falta el mensaje de fuera de horario») y el botón de guardar
+   queda apagado hasta que haya mensaje.
+
+**En palabras del dueño**
+
+- El modelo: 473 modelos con nombre de código en una lista abierta. Ahora se
+  dice con cuál contesta («ahora contesta con el que tengas elegido en
+  Ajustes») y la lista queda guardada detrás de «Usar otro modelo».
+- «Indexar» → «preparar», «fragmento» → «parte», «[K1]» → «Cita 1».
+- Los días en una sola letra (L, M, X, J, V) → Lun, Mar, Mié, Jue, Vie, Sáb,
+  Dom (en reglas y en enrutadores).
+- Los números del agente con nombre: «0 chats · 0 respuestas · 0.00 USD», y el
+  estado con mayúscula (Pausado, Archivado).
+- «Prioridad» del enrutador → «Orden», con la explicación de qué hace.
+- El dinero del mes con dos decimales (0 USD, no 0.0000 USD).
+- «Pendientes»: el estado vacío y los avisos hablan de pendientes, no de
+  casos.
+- «Abrir un caso para una persona» → «Pasar a una persona».
+
+**Limpieza**: el agente de prueba, la fuente, la regla, el enrutador y su
+regla se borraron; el horario de atención quedó como estaba (desactivado).
+
+---
+
 ## 6. Lo que no se va a hacer
 
 Del análisis de Deskcomm quedó fuera a propósito, y no se retoma sin una decisión nueva:
