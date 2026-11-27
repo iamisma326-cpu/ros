@@ -12,6 +12,7 @@ import {
   Notice,
 } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
+import { numeroDe } from '../shared/contactos';
 import {
   avanceDeLaCampania,
   duracionDeLaCampania,
@@ -310,7 +311,7 @@ export function VentasCampanias() {
                 ) : (
                   destinatariosDe.filas.map((destinatario) => (
                     <li key={destinatario.jid}>
-                      <span>{destinatario.nombre || destinatario.jid}</span>
+                      <span>{destinatario.nombre || numeroDe(destinatario.jid)}</span>
                       <span className="campanias-tenue">
                         {estadoDelDestinatario(destinatario)}
                       </span>
@@ -396,7 +397,7 @@ function Previa({ previa, porMinuto }: { previa: PreviaDeCampania; porMinuto: nu
             <p className="campanias-tenue">
               Por ejemplo:{' '}
               {previa.muestra
-                .map((m) => `${m.nombre || m.jid} (${motivoLegible(m.motivo)})`)
+                .map((m) => `${m.nombre || numeroDe(m.jid)} (${motivoLegible(m.motivo)})`)
                 .join(', ')}
             </p>
           )}

@@ -248,7 +248,9 @@ function Contactos() {
                 </span>
               ) : null}
               <label className="crm-empresa-select">
-                <span className="sr-only">Empresa de {contacto.nombre || contacto.jid}</span>
+                <span className="sr-only">
+                  Empresa de {contacto.nombre || contacto.alias || numeroDe(contacto.jid)}
+                </span>
                 <select
                   value={contacto.empresaId ?? ''}
                   onChange={(event) => void asignar(contacto.jid, event.target.value)}
@@ -478,7 +480,7 @@ function ContactosDeEmpresa({ id }: { id: string }) {
             type="button"
             onClick={() => navigate(`/contactos/${encodeURIComponent(contacto.jid)}`)}
           >
-            {contacto.nombre || contacto.alias || contacto.numero || contacto.jid}
+            {contacto.nombre || contacto.alias || contacto.numero || numeroDe(contacto.jid)}
           </button>
           {contacto.numero ? <span>{contacto.numero}</span> : null}
         </li>
