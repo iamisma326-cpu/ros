@@ -5,6 +5,7 @@ import { PageTitle } from '../components/page-title';
 import { Button, Loading, Notice } from '../components/ui';
 import { usePageData } from '../hooks/use-page-data';
 import { api } from '../lib/api';
+import { descripcionDeGuia, tituloDeGuia } from '../shared/guias';
 
 interface SkillSummary {
   name: string;
@@ -43,8 +44,8 @@ export function Skills() {
       </a>
       <PageTitle path="/skills" />
       <p className="skills-intro">
-        Lo que Rous ✨ sabe hacer. Cada guía se carga en la conversación cuando hace falta, así que
-        puede explicarte cómo trabaja sin gastar contexto en todo a la vez.
+        Lo que Rous ✨ sabe hacer. Cada guía se carga en la conversación solo cuando hace falta,
+        así que puede explicarte cómo trabaja sin cargárselo todo de golpe.
       </p>
 
       <label className="skills-search">
@@ -53,19 +54,19 @@ export function Skills() {
           type="search"
           value={consulta}
           onChange={(event) => setConsulta(event.target.value)}
-          placeholder="Buscar una habilidad…"
-          aria-label="Buscar habilidades"
+          placeholder="Buscar una guía…"
+          aria-label="Buscar guías"
         />
       </label>
 
       {lista.error ? (
-        <Notice kind="error">No se pudieron cargar las habilidades.</Notice>
+        <Notice kind="error">No se pudieron cargar las guías.</Notice>
       ) : !lista.data ? (
-        <Loading label="Cargando habilidades…" />
+        <Loading label="Cargando guías…" />
       ) : !habilidades.length ? (
         <Notice>Rous ✨ todavía no tiene guías instaladas.</Notice>
       ) : !filtradas.length ? (
-        <Notice>Ninguna habilidad coincide con «{consulta}».</Notice>
+        <Notice>Ninguna guía coincide con «{consulta}».</Notice>
       ) : (
         <ul className="skills-list">
           {filtradas.map((h) => {
@@ -82,10 +83,9 @@ export function Skills() {
                     <Sparkles size={15} />
                   </span>
                   <span className="skill-texts">
-                    <strong>{h.name.replaceAll('-', ' ')}</strong>
-                    <span className="skill-description">{h.description}</span>
+                    <strong>{tituloDeGuia(h.name)}</strong>
+                    <span className="skill-description">{descripcionDeGuia(h.description)}</span>
                   </span>
-                  <span className="skill-meta">{Math.round(h.chars / 100) / 10} k</span>
                   <ChevronDown
                     size={16}
                     aria-hidden="true"

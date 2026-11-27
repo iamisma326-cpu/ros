@@ -140,6 +140,33 @@ export interface EmbudosRespuesta {
 // dinero formatea centavos en la moneda del negocio. `null` NO es cero: quien
 // llama decide si escribe "sin valor" o una cifra. Delega en money() para que
 // haya un solo formateador en toda la aplicacion.
+/**
+ * El nombre de una moneda, como lo diría el dueño.
+ *
+ * La base guarda el código (PEN, USD). En pantalla eso solo no dice nada: lo
+ * que se ve es «1 negocio abierto · PEN». Con el nombre, se lee «en soles».
+ */
+export function nombreDeMoneda(moneda: string): string {
+  switch ((moneda || 'PEN').toUpperCase()) {
+    case 'PEN':
+      return 'soles';
+    case 'USD':
+      return 'dólares';
+    case 'EUR':
+      return 'euros';
+    case 'ARS':
+      return 'pesos argentinos';
+    case 'MXN':
+      return 'pesos mexicanos';
+    case 'COP':
+      return 'pesos colombianos';
+    case 'CLP':
+      return 'pesos chilenos';
+    default:
+      return (moneda || 'PEN').toUpperCase();
+  }
+}
+
 export function dinero(centavos: number | null, moneda: string): string {
   if (centavos === null) return 'sin valor';
   return money(centavos / 100, moneda || 'PEN');

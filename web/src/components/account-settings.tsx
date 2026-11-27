@@ -467,7 +467,7 @@ export function AccountSettings({
                           path: '/webhooks',
                           icon: Webhook,
                           titulo: 'Avisos a otros sistemas',
-                          texto: 'Averiguar cuando llega un mensaje o se abre un caso.',
+                          texto: 'Avisar a otro sistema cuando llega un mensaje o se abre un pendiente.',
                         },
                       ].map((item) => {
                         const Icon = item.icon;

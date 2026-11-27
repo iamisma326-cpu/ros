@@ -24,6 +24,7 @@ import type {
   VersionAgente,
 } from '../shared/agentes';
 import type { ModelsResponse } from '../shared/models';
+import { descripcionDeGuia, tituloDeGuia } from '../shared/guias';
 import './agentes.css';
 
 // Los agentes de IA.
@@ -595,8 +596,8 @@ export function Agentes() {
                         }}
                       />
                       <span>
-                        <strong>{habilidad.description}</strong>
-                        <small>{habilidad.name}</small>
+                        <strong>{tituloDeGuia(habilidad.name)}</strong>
+                        <small>{descripcionDeGuia(habilidad.description)}</small>
                       </span>
                     </label>
                   ))}

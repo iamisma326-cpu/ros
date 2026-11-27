@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ChartColumn,
   Check,
   LayoutGrid,
   List,
-  Megaphone,
   Plus,
-  Send,
   Settings,
 } from '../components/icons';
 import { PageTitle } from '../components/page-title';
@@ -17,6 +14,7 @@ import { navigate } from '../lib/navigation';
 import { formatDateTime } from '../lib/date-format';
 import {
   dinero,
+  nombreDeMoneda,
   totalesDeColumnas,
   type ActividadVentas,
   type EtapaVentas,
@@ -97,7 +95,7 @@ export function Ventas() {
           <PageTitle path="/ventas" />
           <p className="ventas-resumen">
             {datos.embudo.nombre} · {datos.abiertos} {datos.abiertos === 1 ? 'negocio abierto' : 'negocios abiertos'} ·{' '}
-            {datos.embudo.moneda}
+            en {nombreDeMoneda(datos.embudo.moneda)}
           </p>
         </div>
         <div className="ventas-acciones">
@@ -122,15 +120,9 @@ export function Ventas() {
           <Button onClick={() => setAjustesAbiertos(true)} variant="ghost">
             <Settings size={16} aria-hidden="true" /> Etapas
           </Button>
-          <Button variant="ghost" onClick={() => navigate('/ventas/secuencias')}>
-            <Send size={16} aria-hidden="true" /> Seguimiento
-          </Button>
-          <Button variant="ghost" onClick={() => navigate('/ventas/campanias')}>
-            <Megaphone size={16} aria-hidden="true" /> Campañas
-          </Button>
-          <Button variant="ghost" onClick={() => navigate('/ventas/reportes')}>
-            <ChartColumn size={16} aria-hidden="true" /> Reportes
-          </Button>
+          {/* Antes aquí había botones a Seguimiento, Campañas y Reportes: los
+           * tres están a un clic en las pestañas de arriba, y desde aquí
+           * parecían parte de otra cosa. */}
           <Button onClick={() => setNuevoAbierto(true)}>
             <Plus size={16} aria-hidden="true" /> Nuevo negocio
           </Button>
@@ -277,7 +269,7 @@ export function Ventas() {
                   )}
                 </article>
               ))}
-              {columna.abiertos === 0 && <p className="ventas-vacia">Vacia</p>}
+              {columna.abiertos === 0 && <p className="ventas-vacia">Vacía</p>}
             </div>
           </section>
         ))}
@@ -407,21 +399,27 @@ function NuevoNegocioDialog({
             void enviar();
           }}
         >
-          <Field label="De que va">
+          <Field label="De qué va">
             <Input
               autoFocus
               value={titulo}
               maxLength={200}
               onChange={(evento) => setTitulo(evento.target.value)}
-              placeholder="Instalacion de camaras, cotizacion de pintura…"
+              placeholder="Instalación de cámaras, cotización de pintura…"
               required
             />
           </Field>
-          <Field label="Contacto" hint="Opcional. El jid del chat: 51987654321@s.whatsapp.net">
+          <Field
+            label="Contacto"
+            hint="Opcional. El teléfono de quien escribe, como +51 999888777."
+          >
             <Input value={contacto} onChange={(evento) => setContacto(evento.target.value)} />
           </Field>
           <div className="ventas-fila">
-            <Field label={`Valor (${moneda})`} hint="Vacio = sin valor, que no es lo mismo que cero">
+            <Field
+              label={`Valor (en ${nombreDeMoneda(moneda)})`}
+              hint="Vacío = sin valor, que no es lo mismo que cero."
+            >
               <Input
                 inputMode="decimal"
                 value={valor}
@@ -780,10 +778,10 @@ function EtapasDialog({
   return (
     <Dialog open={abierto} onOpenChange={(nuevo) => !nuevo && alCerrar()}>
       <DialogContent className="ventas-dialogo">
-        <DialogTitle>Etapas y permisos del agente</DialogTitle>
+        <DialogTitle>Las etapas y qué puede mover Rous ✨</DialogTitle>
         <p className="ventas-hint">
-          Marca en que etapas puede mover negocios Rous ✨. Sin ninguna marcada, puede leer y
-          proponer, pero no mueve nada.
+          Marca en qué etapas puede mover negocios. Si no marcas ninguna, puede leer y proponer,
+          pero no mueve nada por su cuenta.
         </p>
 
         <ul className="ventas-etapas">

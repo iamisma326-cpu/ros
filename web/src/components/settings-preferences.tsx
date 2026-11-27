@@ -235,11 +235,12 @@ export function GeneralPreferences({
   const theme = desktop ? native.settings?.theme : account.theme;
   const themeBusy = desktop ? native.busy || !native.settings : account.saving;
   const region = data ? (localeRegion(data.locale) ?? 'auto') : 'auto';
-  const names = new Intl.DisplayNames(['en'], { type: 'region' });
+  // Los nombres de los países, en castellano: «Perú» y no «Peru».
+  const names = new Intl.DisplayNames(['es'], { type: 'region' });
   const regionOptions = [
     {
       value: 'auto',
-      label: `Automatic (${names.of(detected) ?? detected})`,
+      label: `Automática (${names.of(detected) ?? detected})`,
       keywords: `location ${detected}`,
     },
     ...[...new Set([region, detected, ...regions])]

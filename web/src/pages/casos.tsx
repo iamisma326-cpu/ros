@@ -246,7 +246,7 @@ export function Casos() {
             <div className="casos-detalle">
               {!abierto ? (
                 <div className="vacio">
-                  <strong>Elige un caso</strong>
+                  <strong>Elige un pendiente</strong>
                   <p>Verás su historia y podrás contestarle al cliente.</p>
                 </div>
               ) : (

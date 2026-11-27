@@ -1522,7 +1522,7 @@ export function Inbox({ jid }: { jid?: string }) {
             onClick={() => setAtencion((valor) => (valor === 'ia' ? '' : 'ia'))}
           >
             <Bot size={14} aria-hidden="true" />
-            IA
+            Del agente
           </button>
           <label className="inbox-tag-select">
             <span className="sr-only">Filtrar por etiqueta</span>
@@ -2277,7 +2277,7 @@ export function Inbox({ jid }: { jid?: string }) {
                           disabled={enviando || preparandoAudio}
                         >
                           <Send size={15} aria-hidden="true" />
-                          <span>Plantilla WA</span>
+                          <span>Plantilla</span>
                         </button>
                         <span className="inbox-composer-hint">
                           {modoNota ? 'Enter guarda la nota' : 'Enter envía · Shift + Enter salta de línea'}

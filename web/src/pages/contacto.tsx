@@ -13,6 +13,17 @@ import { dinero, type EmbudoVentas } from '../shared/ventas';
 // pidio no recibir mensajes, la pantalla lo dice antes que cualquier otra cosa.
 // Un veto invisible es un veto que alguien va a saltarse sin saberlo.
 
+/**
+ * El número de un chat, sin lo que viene detrás.
+ *
+ * Debajo los chats se guardan como «51987654321@s.whatsapp.net». Eso no lo
+ * entiende ni lo quiere escribir el dueño: en pantalla sale el número.
+ */
+function numeroDe(jid: string): string {
+  const corte = jid.indexOf('@');
+  return corte > 0 ? jid.slice(0, corte) : jid;
+}
+
 export function Contacto({ jid }: { jid: string }) {
   const [ficha, setFicha] = useState<FichaContacto | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -158,7 +169,7 @@ export function Contacto({ jid }: { jid: string }) {
     return (
       <section className="content-page secondary-page contacto-pagina">
         <Button variant="outline" onClick={() => navigate('/crm/contactos')}>
-          <ArrowLeft size={16} aria-hidden="true" /> Volver al CRM
+          <ArrowLeft size={16} aria-hidden="true" /> Volver a clientes
         </Button>
         <Notice kind="error">{error ?? 'No pude abrir el contacto.'}</Notice>
       </section>
@@ -171,13 +182,13 @@ export function Contacto({ jid }: { jid: string }) {
     <section className="content-page secondary-page contacto-pagina">
       <div className="contacto-cabecera">
         <Button variant="outline" onClick={() => navigate('/crm/contactos')}>
-          <ArrowLeft size={16} aria-hidden="true" /> Volver al CRM
+          <ArrowLeft size={16} aria-hidden="true" /> Volver a clientes
         </Button>
         <div>
           <h1 className="page-title">{nombreVisible(c)}</h1>
           <p className="contacto-resumen">
-            {c.numero || 'telefono sin identificar'}
-            {c.recusa ? ' · pidio no recibir mensajes' : ''}
+            {c.numero || 'teléfono sin identificar'}
+            {c.recusa ? ' · pidió no recibir mensajes' : ''}
             {c.bloqueado ? ' · bloqueado' : ''}
           </p>
         </div>
@@ -204,10 +215,10 @@ export function Contacto({ jid }: { jid: string }) {
             <Input
               value={alias}
               onChange={(evento) => setAlias(evento.target.value)}
-              placeholder="como le dices tu"
+              placeholder="cómo le dices tú"
             />
           </Field>
-          <Field label="Telefono" hint="formato internacional: +51999888777">
+          <Field label="Teléfono" hint="Con el prefijo del país: +51 999888777.">
             <Input value={numero} onChange={(evento) => setNumero(evento.target.value)} />
           </Field>
         </div>
@@ -217,7 +228,7 @@ export function Contacto({ jid }: { jid: string }) {
             value={notas}
             onChange={(evento) => setNotas(evento.target.value)}
             rows={3}
-            placeholder="lo que no cabe en un campo: como llegó, qué pidió, qué no quiere"
+            placeholder="Lo que no cabe en un campo: cómo llegó, qué pidió, qué no quiere"
           />
         </Field>
         <div className="contacto-interruptores">
@@ -231,8 +242,8 @@ export function Contacto({ jid }: { jid: string }) {
           <label className="contacto-interruptor">
             <Switch checked={recusa} onCheckedChange={setRecusa} />
             <span>
-              Pidio no recibir mensajes
-              <small>se le puede contestar, pero no entra en ninguna campania</small>
+              Pidió no recibir mensajes
+              <small>Se le puede contestar, pero no entra en ninguna campaña</small>
             </span>
           </label>
         </div>
@@ -240,7 +251,7 @@ export function Contacto({ jid }: { jid: string }) {
           <Button onClick={() => void guardar()} disabled={guardando}>
             {guardando ? 'Guardando…' : 'Guardar cambios'}
           </Button>
-          <span className="contacto-jid">{c.jid}</span>
+          <span className="contacto-jid">{numeroDe(c.jid)}</span>
         </div>
       </section>
 

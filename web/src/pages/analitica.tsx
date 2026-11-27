@@ -84,7 +84,7 @@ export function Analitica() {
       </header>
       <div className="analitica-cabecera">
         <p className="pagina-bajada">
-          Lo que pasó, sin preguntarle al modelo: mensajes, turnos, casos y gasto.
+          Lo que pasó, sin preguntarle al modelo: mensajes, respuestas, pendientes y gasto.
         </p>
         <div className="analitica-rango">
           {[7, 14, 30].map((valor) => (
@@ -118,20 +118,20 @@ export function Analitica() {
               <Bot size={16} aria-hidden="true" />
               <strong>{resumen.turnos}</strong>
               <span>
-                turnos · {resumen.turnosFallidos} fallidos · {resumen.coste.toFixed(2)} USD
+                respuestas · {resumen.turnosFallidos} fallidas · {resumen.coste.toFixed(2)} USD
               </span>
             </article>
             <article>
               <Briefcase size={16} aria-hidden="true" />
               <strong>{resumen.casosAbiertos}</strong>
               <span>
-                casos abiertos · {resumen.casosResueltos} resueltos
+                pendientes abiertos · {resumen.casosResueltos} resueltos
               </span>
             </article>
             <article>
               <ChartColumn size={16} aria-hidden="true" />
               <strong>{resumen.contactos}</strong>
-              <span>contactos en el CRM</span>
+              <span>clientes con ficha</span>
             </article>
           </div>
 
@@ -170,17 +170,17 @@ export function Analitica() {
 
           <article className="analitica-grafica">
             <header>
-              <h2>Turnos y gasto por agente</h2>
+              <h2>Respuestas y gasto por agente</h2>
             </header>
             {(resumen.porAgente ?? []).length === 0 ? (
-              <p className="pista">Todavía no hay turnos en este periodo.</p>
+              <p className="pista">Todavía no hay respuestas en este periodo.</p>
             ) : (
               <table className="analitica-tabla">
                 <thead>
                   <tr>
                     <th>Agente</th>
-                    <th>Turnos</th>
-                    <th>Fallidos</th>
+                    <th>Respuestas</th>
+                    <th>Sin respuesta</th>
                     <th>Gasto</th>
                   </tr>
                 </thead>
@@ -197,7 +197,7 @@ export function Analitica() {
               </table>
             )}
             <p className="analitica-pie">
-              Los turnos de prueba del editor no cuentan: son pruebas, no clientes.
+              Las pruebas del editor no cuentan: no son clientes.
             </p>
           </article>
         </>

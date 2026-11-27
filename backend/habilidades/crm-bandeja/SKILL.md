@@ -1,6 +1,6 @@
 ---
 name: crm-bandeja
-description: Consulta la bandeja del CRM: quién escribió hoy, los mensajes de un chat y los adjuntos. Úsala cuando el dueño pregunte por sus conversaciones de WhatsApp.
+description: Consulta la bandeja de WhatsApp: quién escribió hoy, los mensajes de un chat y los adjuntos. Úsala cuando el dueño pregunte por sus conversaciones de WhatsApp.
 ---
 
 # crm-bandeja

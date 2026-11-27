@@ -101,9 +101,9 @@ export function Cuentas() {
       {aviso && <Notice kind="success">{aviso}</Notice>}
 
       <Notice kind="info">
-        Una sesión de WhatsApp por QR, una configuración de Meta y un bot de Telegram a la vez. Dos
-        números del mismo proveedor funcionando a la vez todavía no: hace falta una sesión por
-        número.
+        Puedes tener a la vez un número de WhatsApp enlazado con el QR, otro de WhatsApp con
+        credenciales de Meta y un bot de Telegram. Dos números del mismo tipo todavía no: hace
+        falta una sesión por número.
       </Notice>
 
       <div className="pagina-columnas">
@@ -145,8 +145,8 @@ export function Cuentas() {
           </Field>
 
           <Field
-            label="Identificador del proveedor"
-            hint="Solo si lo tienes a mano (en Meta es el phone_number_id). No es obligatorio."
+            label="Código de la cuenta"
+            hint="Solo si lo tienes a mano. En WhatsApp oficial es el phone_number_id; en Telegram, el nombre del bot con @. No hace falta para empezar."
           >
             <Input
               value={identificador}

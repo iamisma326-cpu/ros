@@ -31,9 +31,9 @@ import (
 var EventosDeWebhook = map[string]string{
 	"mensaje.entrante":   "llegó un mensaje de un cliente",
 	"mensaje.saliente":   "salió un mensaje nuestro",
-	"caso.abierto":       "una conversación llegó a una persona",
+	"caso.abierto":       "una conversación quedó pendiente de una persona",
 	"campania.terminada": "una campaña terminó de mandar",
-	"turno.fallido":      "un turno del agente falló",
+	"turno.fallido":      "el agente no pudo responder",
 }
 
 type ServicioWebhooks struct {

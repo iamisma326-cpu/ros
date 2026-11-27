@@ -133,8 +133,9 @@ export function Automatizaciones() {
       </header>
 
       <p className="pagina-bajada">
-        Si el cliente escribe esto, haz lo otro. <strong>No gastan tokens</strong>: son reglas, no
-        preguntas al modelo. Se evalúan antes que los enrutadores, así que una regla gana siempre.
+        Si el cliente escribe esto, haz lo otro. <strong>No cuestan nada</strong>: son reglas
+        escritas por ti, no preguntas al modelo. Se miran antes que «A quién responde», así que
+        una regla gana siempre.
       </p>
 
       {error && <Notice kind="error">{error}</Notice>}

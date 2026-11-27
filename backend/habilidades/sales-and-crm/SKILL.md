@@ -1,6 +1,6 @@
 ---
 name: sales-and-crm
-description: Investiga cuentas, prepara el primer contacto, mantén las fichas del CRM y revisa el embudo de ventas. Úsala para captar interesados, cualificar, preparar reuniones, enriquecer datos y planificar renovaciones.
+description: Investiga cuentas, prepara el primer contacto, mantén las fichas de tus clientes y revisa el embudo de ventas. Úsala para captar interesados, cualificar, preparar reuniones, enriquecer datos y planificar renovaciones.
 ---
 
 # Ventas y CRM

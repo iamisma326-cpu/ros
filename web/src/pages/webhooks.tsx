@@ -127,9 +127,10 @@ export function Webhooks() {
         <PageTitle path="/webhooks" />
       </header>
       <p className="pagina-bajada">
-        Avisa a otro sistema cuando llega un mensaje, se abre un caso o termina una campaña. Cada
-        entrega se firma con HMAC-SHA256 en la cabecera <code>X-Ros-Firma</code>, y se reintenta
-        cinco veces si el receptor no responde.
+        Avisa a otro sistema cuando llega un mensaje, se abre un pendiente o termina una campaña.
+        Cada aviso lleva una firma para que el otro sistema sepa que de verdad viene de ti (la
+        lleva en la cabecera <code>X-Ros-Firma</code>), y se reintenta cinco veces si quien
+        recibe no contesta.
       </p>
 
       {error && <Notice kind="error">{error}</Notice>}
@@ -143,7 +144,7 @@ export function Webhooks() {
           <Field label="Nombre">
             <Input
               value={nombre}
-              placeholder="Mi CRM"
+              placeholder="Mi sistema"
               onChange={(evento) => setNombre(evento.target.value)}
             />
           </Field>

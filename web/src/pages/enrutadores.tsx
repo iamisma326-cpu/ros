@@ -309,7 +309,7 @@ export function Enrutadores() {
             >
               {ZONAS.map((zona) => (
                 <option key={zona.valor} value={zona.valor}>
-                  {zona.nombre} ({zona.valor})
+                  {zona.nombre}
                 </option>
               ))}
             </select>

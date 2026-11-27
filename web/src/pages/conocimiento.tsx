@@ -134,8 +134,8 @@ export function Conocimiento() {
       </header>
 
       <p className="pagina-bajada">
-        Los documentos que tus agentes pueden citar. Se buscan por texto, sin claves externas ni
-        vectores: <strong>lo que no está aquí, el agente no lo sabe</strong>.
+        Los documentos que tus agentes pueden citar. Se buscan por el texto que tienen, sin
+        depender de nada externo: <strong>lo que no está aquí, el agente no lo sabe</strong>.
       </p>
 
       {error && <Notice kind="error">{error}</Notice>}

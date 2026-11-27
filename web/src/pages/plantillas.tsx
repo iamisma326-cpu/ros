@@ -176,8 +176,8 @@ export function Plantillas() {
           </div>
 
           <Field
-            label="Nombre en Meta"
-            hint="Con este nombre se verá en el panel de Meta: pedido_en_camino, aviso_de_envio…"
+            label="Nombre de la plantilla"
+            hint="Es el nombre que verás en el aviso de WhatsApp. Solo admite minúsculas, números y guion bajo, sin espacios ni tildes: por eso parece un código (pedido_en_camino)."
           >
             <Input
               value={nombre}
@@ -187,7 +187,7 @@ export function Plantillas() {
           </Field>
 
           <fieldset className="opciones">
-            <legend className="opciones-titulo">Categoría</legend>
+            <legend className="opciones-titulo">Para qué sirve</legend>
             {CATEGORIAS.map((opcion) => (
               <label
                 key={opcion.valor}
@@ -208,7 +208,10 @@ export function Plantillas() {
             ))}
           </fieldset>
 
-          <Field label="Estado" hint="Lo marcas tú a mano. Meta es quien aprueba de verdad.">
+          <Field
+            label="En qué punto está"
+            hint="Solo se marca como «Aprobada» cuando WhatsApp ya la aprobó. Mientras la estás escribiendo, déjala en «Borrador»."
+          >
             <select
               className="input"
               value={estado}
@@ -222,7 +225,7 @@ export function Plantillas() {
             </select>
           </Field>
 
-          <Field label="Cuerpo">
+          <Field label="Texto del mensaje">
             <textarea
               ref={cuerpoRef}
               className="input plantillas-cuerpo"
@@ -233,7 +236,7 @@ export function Plantillas() {
           </Field>
 
           <div className="marcadores">
-            <span className="pista">Insertar un hueco:</span>
+            <span className="pista">Deja un hueco aquí (se rellena al enviar):</span>
             {[1, 2, 3].map((numero) => (
               <button
                 key={numero}
@@ -254,8 +257,10 @@ export function Plantillas() {
               </p>
               {huecos.length ? (
                 <p className="plantillas-previa-pie">
-                  {huecos.length} hueco{huecos.length === 1 ? '' : 's'}: {huecos.join(', ')}. Al
-                  enviar se rellenan en orden.
+                  {huecos.length === 1
+                    ? 'Tienes 1 hueco (el 1)'
+                    : `Tienes ${huecos.length} huecos (${huecos.join(', ')})`}
+                  . Al enviar se rellenan en orden, con lo que se escriba en ese momento.
                 </p>
               ) : (
                 <p className="plantillas-previa-pie">
@@ -321,10 +326,11 @@ export function Plantillas() {
                     </p>
                     <span className="ficha-meta">
                       {plantilla.variables
-                        ? `${plantilla.variables} hueco${plantilla.variables === 1 ? '' : 's'}`
-                        : 'sin huecos'}
+                        ? `${plantilla.variables} por rellenar`
+                        : 'sin nada que rellenar'}
                       {' · '}
-                      {plantilla.categoria.toLowerCase()}
+                      {CATEGORIAS.find((opcion) => opcion.valor === plantilla.categoria)?.nombre ??
+                        'Utilidad'}
                       {plantilla.creado ? ` · creada el ${fechaLarga(plantilla.creado)}` : ''}
                     </span>
                   </li>
@@ -335,7 +341,7 @@ export function Plantillas() {
 
           <p className="pista plantillas-nota">
             <Send size={13} aria-hidden="true" /> Para enviarla: abre una conversación en la
-            bandeja y pulsa «Plantilla WA». Los huecos se rellenan allí mismo.
+            bandeja y pulsa «Plantilla». Los huecos se rellenan allí mismo.
           </p>
         </article>
       </div>
