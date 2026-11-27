@@ -14,8 +14,10 @@
 > (existen, piden sesión) y ninguna 404. Frontend con todas las pantallas nuevas en 200.
 >
 > **Después de esa medición**, la web se reorganizó: la barra lateral pasó de diecinueve
-> destinos a diez áreas con pestañas y las pantallas nuevas se redibujaron con una maqueta
-> compartida. está en §5-bis y §5-ter, y en `web/src/lib/navigation.ts`.
+> destinos a seis apartados (Chat, Bandeja, Clientes, El agente, Panel y Agenda) con pestañas
+> dentro, las pantallas nuevas se redibujaron con una maqueta compartida, hay un buscador
+> (⌘K) para llegar a cualquier pantalla y el propio agente ya conoce el mapa. Está en §5-bis,
+> §5-ter y §5-quater, y en `web/src/lib/navigation.ts`.
 
 ---
 
@@ -254,7 +256,7 @@ abren las tareas de §1 y §2 con nombre y apellidos.
 
 ---
 
-## 5-bis. La navegación: de trece iconos a diez áreas (hecho)
+## 5-bis. La navegación: de diecinueve iconos a seis apartados (hecho)
 
 > **Qué cambió.** La barra lateral tenía diecinueve destinos y las pantallas nuevas llegaron
 > como una fila de iconos más: Panel, Chat, Bandeja, Plantillas WA, Agenda, CRM, Campañas,
@@ -263,27 +265,43 @@ abren las tareas de §1 y §2 con nombre y apellidos.
 > trabajo de la tanda anterior (plantillas, reglas, enrutadores, casos, conocimiento, cuentas),
 > la barra había crecido hasta esconder la mitad de lo que había detrás.
 
-**Ahora cada área es una entrada y sus pantallas son pestañas dentro de ella:**
+**Ahora la barra tiene seis entradas y cada una lleva sus pestañas:**
 
 | Entrada | Pestañas | Dirección |
 |---|---|---|
 | **Chat** | — | `/` |
-| **Bandeja** | — | `/inbox` |
+| **Bandeja** | — (pantalla completa) | `/inbox` |
+| **Clientes** | Contactos · Empresas · Embudo · Seguimiento · Plantillas · Campañas | `/crm/...`, `/channels/plantillas` |
+| **El agente** | El agente · Lo que sabe · Reglas · A quién responde · Pendientes | `/agentes/...` |
+| **Panel** | Resumen · Ventas · Gasto | `/panel`, `/panel/ventas`, `/usage` |
 | **Agenda** | — | `/tasks` |
-| **Panel** | Resumen · Reportes de ventas · Consumo | `/panel`, `/panel/ventas`, `/usage` |
-| **CRM** | Contactos · Empresas · Embudo · Seguimiento · Campañas | `/crm/...` |
-| **Agentes** | Agentes · Conocimiento · Reglas · Enrutadores · Casos | `/agentes/...` |
-| **Canales** | Conexiones · Cuentas · Plantillas | `/channels/...` |
-| **Apps** | — | `/apps` |
-| **Habilidades** | — | `/skills` |
-| **Webhooks** | — | `/webhooks` |
 
-Diez entradas. Lo que se puede hacer no ha cambiado: ha cambiado dónde se busca.
+Seis entradas. Lo que se puede hacer no ha cambiado: ha cambiado dónde se busca.
 
-**Por qué pestañas y no más apartados.** Un apartado por pantalla obligaba a recordar en qué
-pantalla estaba cada cosa; una pestaña pone lo relacionado junto y deja la barra con una altura
-que se lee de un vistazo. La barra de pestañas se queda pegada arriba al hacer scroll, que es
-lo único que hace falta cuando hay cinco apartados en la misma área.
+**Por qué «Clientes» y no «CRM».** El dueño no habla de CRM: habla de sus clientes. Y todo
+lo de WhatsApp —las conversaciones, los contactos, las empresas, el embudo, a quién volver a
+escribirle, las plantillas y las campañas— trata de la misma gente, así que vive junto.
+
+**La bandeja va aparte y con pantalla completa.** Son los mensajes de tus clientes: la
+pantalla que se abre cien veces al día. Si fuera una pestaña más del bloque de clientes, el
+trabajo de leer mensajes competiría en el mismo sitio con el de vender. Por eso `Bandeja` es
+un apartado con su propia pantalla, y no una pestaña.
+
+**Las palabras del dueño, con la técnica entre paréntesis.** «Lo que sabe» (conocimiento),
+«A quién responde» (enrutadores), «Pendientes» (casos), «Gasto» (consumo), «Avisos a otros
+sistemas» (webhooks). El nombre técnico se puede buscar; la palabra de siempre se entiende.
+
+**Lo técnico se escondió en Ajustes.** WhatsApp y Telegram, las cuentas conectadas, las apps,
+las guías y los avisos a otros sistemas están en **Ajustes › Cuentas y conexiones**, con la
+miga de pan para volver. Son pantallas que se tocan una vez; no tenían que competir con las
+de todos los días. Cada una lleva arriba su miga («Ajustes › Cuentas y conexiones») para
+que se sepa de dónde se vino.
+
+**El buscador (⌘K o Ctrl+K).** Es lo que de verdad quita la necesidad de memorizar el mapa:
+escribes «plantilla», «gasto» o «campaña» y aparece la pantalla con su apartado. Hay un
+índice de pantallas con sinónimos en español (`web/src/lib/buscador.ts`) y el diálogo se
+mueve con las flechas, se abre con Enter y se cierra con Escape. El botón de la lupa está
+en la barra y también en el menú de móvil.
 
 **Las direcciones viejas siguen vivas.** `/plantillas`, `/automatizaciones`, `/enrutadores`,
 `/cuentas`, `/conocimiento`, `/casos`, `/analitica`, `/campanas`, `/ventas` y compañía
@@ -295,8 +313,6 @@ Las tablas nuevas de la bandeja (`/bandeja/plantillas`) no cambian de sitio.
 copia de la barra y se había quedado corta: `/plantillas` pintaba la pantalla de plantillas Y
 ADEMÁS el «esta página no existe» encima. Ahora la lista sale de los propios destinos
 (`esRutaDeNavegacion`), así que añadir una pantalla nueva es añadirla a la lista.
-
----
 
 ## 5-ter. El diseño de las pantallas nuevas (hecho)
 
@@ -341,6 +357,36 @@ estaba definida en ningún sitio, de modo que se pintaba como cuerpo de texto no
 **Lo que NO se hizo (y sigue en la lista):** las pantallas nuevas no tienen todavía pruebas de
 interfaz (no hay Playwright en este repositorio), y no se ha mirado la bandeja con mil
 conversaciones. Eso está en §3.4 y §3.7.
+
+---
+
+## 5-quater. El mapa del agente y las rutas calladas (hecho)
+
+**El agente se contradecía con la pantalla.** El prompt que le dice a Rous dónde está cada
+cosa (`backend/interno/servicios/prompt/interfaz.md`) era de la era de los iconos: mandaba a
+«Canales» a conectar WhatsApp,说的是 que «Ventas» era un apartado y no conocía la bandeja,
+ni el bloque del agente, ni las plantillas, ni las cuentas. El dueño preguntaba «¿dónde
+conecto WhatsApp?» y Rous contestaba una ruta que ya no existía: justo lo contrario de
+entendible.
+
+**El mapa se reescribió con la interfaz de hoy:** los seis apartados, las pestañas de cada
+uno, dónde se conecta cada canal, dónde están las plantillas, qué es la agenda y que el
+buscador (⌘K) encuentra cualquier pantalla. También se corrigieron los mensajes que salen
+sueltos: la conexión de Telegram, la vinculación del bot y los avisos de error ya no
+mandan a «Canales» (el texto de `agente.go` y de `telegram.go`).
+
+**Tres rutas que se rompían en silencio:**
+
+- `/channels/cuentas` pintaba su pantalla y **encima** el aviso de «esta página no existe»:
+  la dirección no estaba en la lista de rutas conocidas.
+- `/crm/secuencias` (Seguimiento) pintaba el **embudo**: el área lo llamaba «seguimiento» y la
+  pantalla de dentro «secuencias», y nadie traducía de uno a otro.
+- `/memory` (la capa que se abre encima del chat) se llevaba el mismo aviso, por no ser una
+  pantalla.
+
+**Comprobación:** un barrido por las 38 direcciones (las seis áreas, sus pestañas, las
+direcciones viejas y las de detalle) en la web de producción: ninguna pinta «esta página no
+existe», y cada una enseña su título.
 
 ---
 
