@@ -43,6 +43,7 @@ import { api, errorMessage } from '../lib/api';
 import { downloadExport } from '../lib/download';
 import { emitInboxChange, subscribeInboxChanges } from '../lib/inbox-events';
 import { navigate } from '../lib/navigation';
+import { textoDeMensaje } from '../shared/mensajes';
 import './inbox.css';
 
 type Estado = 'abierta' | 'pendiente' | 'cerrada';
@@ -1667,7 +1668,7 @@ export function Inbox({ jid }: { jid?: string }) {
                           <span className="inbox-row-preview">
                             <span>
                               {fila.ultimoDeMi ? 'Tú: ' : ''}
-                              {fila.ultimoTexto || 'Sin mensajes todavía'}
+                              {fila.ultimoTexto ? textoDeMensaje(fila.ultimoTexto) : 'Sin mensajes todavía'}
                             </span>
                             {fila.noLeidos > 0 && (
                               <span className="inbox-unread" aria-label={`${fila.noLeidos} sin leer`}>

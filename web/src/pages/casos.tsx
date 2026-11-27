@@ -4,6 +4,7 @@ import { Button, Field, Input, Loading, Notice } from '../components/ui';
 import { PageTitle } from '../components/page-title';
 import { api, errorMessage } from '../lib/api';
 import { navigate } from '../lib/navigation';
+import { textoDeMensaje } from '../shared/mensajes';
 import './casos.css';
 
 // Los casos: la conversación que la IA dejó a una persona.
@@ -234,7 +235,7 @@ export function Casos() {
                         {caso.agenteNombre ? ` · ${caso.agenteNombre}` : ''}
                       </span>
                       {caso.ultimoTexto && (
-                        <span className="caso-fila-ultimo">{caso.ultimoTexto}</span>
+                        <span className="caso-fila-ultimo">{textoDeMensaje(caso.ultimoTexto)}</span>
                       )}
                       <span className="caso-fila-hora">{hora(caso.actualizado)}</span>
                     </button>

@@ -6,6 +6,7 @@ import { PageTitle } from '../components/page-title';
 import { api, errorMessage } from '../lib/api';
 import { navigate } from '../lib/navigation';
 import { numeroDe } from '../shared/contactos';
+import { textoDeMensaje } from '../shared/mensajes';
 import { Ventas } from './ventas';
 import { VentasCampanias } from './ventas-campanias';
 import { VentasSecuencias } from './ventas-secuencias';
@@ -224,7 +225,7 @@ function Contactos() {
               <p className="crm-contacto-meta">
                 {contacto.numero ? <span>{contacto.numero}</span> : null}
                 {contacto.ultimoTexto ? (
-                  <span className="crm-contacto-ultimo">{contacto.ultimoTexto}</span>
+                  <span className="crm-contacto-ultimo">{textoDeMensaje(contacto.ultimoTexto)}</span>
                 ) : null}
               </p>
               <p className="crm-contacto-etiquetas">
