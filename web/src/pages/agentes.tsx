@@ -853,12 +853,13 @@ export function Agentes() {
                 <div className="agente-prueba-respuesta">
                   <p className="agente-prueba-texto">{prueba.respuesta}</p>
                   <p className="muted">
-                    {prueba.herramientas.length} herramientas · {prueba.costeUSD.toFixed(4)} USD
+                    {prueba.herramientas.length}{' '}
+                    {prueba.herramientas.length === 1 ? 'herramienta' : 'herramientas'} ·{' '}
+                    {prueba.costeUSD.toFixed(4)} USD
                   </p>
                   {prueba.turnoId > 0 && (
                     <p className="muted agente-prueba-guardada">
-                      Guardada en Ejecuciones para compararla con otra versión. No cuenta
-                      como gasto.
+                      Se guarda aparte para que puedas compararla. No cuenta como gasto.
                     </p>
                   )}
                 </div>
@@ -882,8 +883,7 @@ export function Agentes() {
                           <span className="agente-run-prueba">prueba</span>
                         )}
                         <small>
-                          {new Date(run.creado).toLocaleString('es-PE')} · versión{' '}
-                          {run.version} ·{' '}
+                          {new Date(run.creado).toLocaleString('es-PE')} ·{' '}
                           {run.origen === 'prueba' ? 'no cuenta como gasto' : `${run.costeUSD.toFixed(4)} USD`}
                         </small>
                       </span>
