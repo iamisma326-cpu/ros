@@ -139,7 +139,11 @@ func TestLosFiltrosDeLaAgendaFiltranPorNegocioYVencimiento(t *testing.T) {
 	})
 
 	ayer := time.Now().Add(-48 * time.Hour)
-	hoy := time.Now().Add(3 * time.Hour)
+	// El mediodía de hoy y no «dentro de tres horas»: pasadas las 21:00, sumar
+	// tres horas cae en el día siguiente y la tarea de «hoy» deja de serlo. El
+	// test dependía de la hora a la que se corriera.
+	ahora := time.Now()
+	hoy := time.Date(ahora.Year(), ahora.Month(), ahora.Day(), 12, 0, 0, 0, ahora.Location())
 	manana := time.Now().Add(30 * time.Hour)
 
 	crear := func(titulo string, negocio *int64, vence *time.Time) {
@@ -199,8 +203,15 @@ func TestLosFiltrosDeLaAgendaFiltranPorNegocioYVencimiento(t *testing.T) {
 	}
 
 	vencidas := titulos(repositorios.FiltroTareas{SoloAbiertas: true, Vencimiento: "vencidas"})
-	if len(vencidas) != 1 || vencidas[0] != "filtro vencida" {
-		t.Fatalf("las vencidas son %v", vencidas)
+	// La vencida es de ayer, así que siempre tiene que estar. No se exige que
+	// sea la única: «hoy» se cuenta por día de calendario y «vencida» por
+	// instante, así que a las 21:00 la tarea de hoy ya venció y también sale.
+	// Eso es correcto y no un fallo del filtro.
+	if !contiene(vencidas, "filtro vencida") {
+		t.Fatalf("falta la tarea vencida en %v", vencidas)
+	}
+	if contiene(vencidas, "filtro sin fecha") || contiene(vencidas, "filtro manana") {
+		t.Fatalf("las vencidas no pueden traer tareas futuras o sin fecha: %v", vencidas)
 	}
 
 	delNegocio := titulos(repositorios.FiltroTareas{SoloAbiertas: true, Negocios: []int64{negocio}})
@@ -219,4 +230,16 @@ func TestLosFiltrosDeLaAgendaFiltranPorNegocioYVencimiento(t *testing.T) {
 	if len(sinFecha) != 1 || sinFecha[0] != "filtro sin fecha" {
 		t.Fatalf("las sin fecha son %v", sinFecha)
 	}
+}
+
+// contiene dice si un título está en la lista. Los filtros se comprueban por
+// pertenencia y no por igualdad exacta: «hoy» y «vencidas» pueden solaparse
+// según la hora a la que se corra la prueba.
+func contiene(lista []string, buscado string) bool {
+	for _, s := range lista {
+		if s == buscado {
+			return true
+		}
+	}
+	return false
 }
