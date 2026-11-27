@@ -103,3 +103,37 @@ type ConsumoAgente struct {
 	Desde          time.Time
 	Hasta          time.Time
 }
+
+// Enrutador agrupa reglas y un agente de caída. Las reglas de todos los
+// enrutadores activos se evalúan juntas por prioridad.
+type Enrutador struct {
+	ID               int64
+	OwnerID          string
+	Nombre           string
+	Activo           bool
+	FallbackAgenteID *int64
+	Creado           time.Time
+	Actualizado      time.Time
+
+	// Datos que la lista necesita sin consultar otra vez.
+	Reglas  int
+	Detalle []ReglaDeEnrutador
+}
+
+// ReglaDeEnrutador es una condición con su destino: un agente o la bandeja
+// de una persona.
+type ReglaDeEnrutador struct {
+	ID            int64
+	EnrutadorID   int64
+	Prioridad     int
+	AgenteID      *int64
+	PalabrasClave []string
+	Etiquetas     []string
+	// Desde y Hasta en 'HH:MM'. Vacías = a cualquier hora. Una ventana que
+	// cruza la medianoche (22:00 a 06:00) se entiende como tal.
+	Desde  string
+	Hasta  string
+	Dias   []int
+	Zona   string
+	Pausar bool
+}

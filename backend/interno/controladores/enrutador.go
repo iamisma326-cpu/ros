@@ -31,6 +31,7 @@ type Dependencias struct {
 	Contactos    *ControladorContactos
 	CRM          *ControladorCRM
 	Agentes      *ControladorAgentes
+	Enrutadores  *ControladorEnrutadores
 	Tareas       *ControladorTareas
 	Secuencias   *ControladorSecuencias
 	Campanias    *ControladorCampanias
@@ -79,6 +80,9 @@ func NuevoEnrutador(d Dependencias, origenes []string) chi.Router {
 		}
 		if d.Agentes != nil {
 			d.Agentes.Rutas(corta)
+		}
+		if d.Enrutadores != nil {
+			d.Enrutadores.Rutas(corta)
 		}
 
 		if d.Bandeja != nil {

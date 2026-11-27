@@ -85,11 +85,17 @@ func (s *ServicioTurnos) EncolarMensaje(ctx context.Context, chatJID, msgID, tex
 			} else {
 				if evaluada.AgenteAsignado != 0 {
 					// La bandeja tiene que ver el agente nuevo sin recargar.
-					slog.Info("agente asignado por sus disparadores", "chat", chatJID,
-						"agente", evaluada.AgenteNombre)
+					slog.Info("agente asignado a la conversación", "chat", chatJID,
+						"agente", evaluada.AgenteNombre, "id", evaluada.AgenteAsignado)
 					if s.Difusor != nil {
 						s.Difusor.Publicar(Difusion{Tipo: "refresh"})
 					}
+				}
+				if evaluada.PausarConMotivo != "" {
+					// Una regla del enrutador manda el chat a una persona: no
+					// se levanta turno, la conversación queda esperando.
+					s.pausarPorRegla(ctx, chatJID, evaluada.PausarConMotivo)
+					return false, nil
 				}
 				if evaluada.Traspaso != nil {
 					s.traspasar(ctx, chatJID, *evaluada.Traspaso)

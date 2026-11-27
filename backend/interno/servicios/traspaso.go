@@ -96,3 +96,22 @@ func (s *ServicioTurnos) guardarAvisoDeTraspaso(ctx context.Context, chatJID, te
 		}})
 	}
 }
+
+// pausarPorRegla deja la conversación en la bandeja sin que la IA conteste.
+// Es el destino «a una persona» de una regla de enrutador: no hay mensaje
+// automático, porque el dueño no lo configuró y contestar por él sería
+// poner palabras en su boca.
+func (s *ServicioTurnos) pausarPorRegla(ctx context.Context, chatJID, motivo string) {
+	if s.Pausador == nil {
+		slog.Warn("regla de pausa sin pausador: la conversación no quedó en pausa", "chat", chatJID)
+		return
+	}
+	if err := s.Pausador.Pausar(ctx, chatJID, s.OwnerID, true, motivo); err != nil {
+		slog.Error("no pude pausar la conversación por una regla", "chat", chatJID, "error", err)
+		return
+	}
+	if s.Difusor != nil {
+		s.Difusor.Publicar(Difusion{Tipo: "refresh"})
+	}
+	slog.Info("conversación pausada por una regla de enrutamiento", "chat", chatJID, "motivo", motivo)
+}

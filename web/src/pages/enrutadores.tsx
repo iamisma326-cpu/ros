@@ -1,0 +1,412 @@
+import { useEffect, useState } from 'react';
+import { Plus, Route, Trash2 } from '../components/icons';
+import { Button, Field, Input, Loading, Notice } from '../components/ui';
+import { PageTitle } from '../components/page-title';
+import { api, errorMessage } from '../lib/api';
+import { usePageData } from '../hooks/use-page-data';
+import type { Agente } from '../shared/agentes';
+import './enrutadores.css';
+
+// Los enrutadores: reglas que deciden quién atiende un chat.
+//
+// Una regla tiene condiciones (palabras, etiquetas, franja horaria, días) y un
+// destino: un agente o la bandeja de una persona. Las reglas de todos los
+// enrutadores activos se evalúan juntas por prioridad; el número más alto gana.
+
+export interface ReglaDeEnrutador {
+  id: number;
+  enrutadorId: number;
+  prioridad: number;
+  agenteId: number | null;
+  palabrasClave: string[];
+  etiquetas: string[];
+  desde: string;
+  hasta: string;
+  dias: number[];
+  zona: string;
+  pausar: boolean;
+}
+
+export interface Enrutador {
+  id: number;
+  nombre: string;
+  activo: boolean;
+  fallbackAgenteId: number | null;
+  reglas: ReglaDeEnrutador[];
+  totalReglas: number;
+}
+
+const DIAS = [
+  { valor: 1, nombre: 'L' },
+  { valor: 2, nombre: 'M' },
+  { valor: 3, nombre: 'X' },
+  { valor: 4, nombre: 'J' },
+  { valor: 5, nombre: 'V' },
+  { valor: 6, nombre: 'S' },
+  { valor: 0, nombre: 'D' },
+];
+
+interface BorradorRegla {
+  prioridad: number;
+  agenteId: number;
+  pausar: boolean;
+  palabrasClave: string;
+  etiquetas: string;
+  desde: string;
+  hasta: string;
+  dias: number[];
+}
+
+function borradorVacio(): BorradorRegla {
+  return {
+    prioridad: 0,
+    agenteId: 0,
+    pausar: false,
+    palabrasClave: '',
+    etiquetas: '',
+    desde: '',
+    hasta: '',
+    dias: [],
+  };
+}
+
+function lista(texto: string): string[] {
+  return texto
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
+function resumenDeCondiciones(regla: ReglaDeEnrutador): string {
+  const partes: string[] = [];
+  if (regla.palabrasClave.length) partes.push(`dice «${regla.palabrasClave.join('», «')}»`);
+  if (regla.etiquetas.length) partes.push(`etiqueta ${regla.etiquetas.join(', ')}`);
+  if (regla.desde || regla.hasta) {
+    partes.push(`de ${regla.desde || '00:00'} a ${regla.hasta || '23:59'}`);
+  }
+  if (regla.dias.length) {
+    const nombres = DIAS.filter((d) => regla.dias.includes(d.valor))
+      .map((d) => d.nombre)
+      .join('');
+    partes.push(`días ${nombres}`);
+  }
+  return partes.length ? partes.join(' · ') : 'todo lo que no encaje antes';
+}
+
+export function Enrutadores() {
+  const agentes = usePageData<{ agentes: Agente[] }>('/api/agentes');
+  const [enrutadores, setEnrutadores] = useState<Enrutador[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [aviso, setAviso] = useState('');
+  const [error, setError] = useState('');
+  const [nombreNuevo, setNombreNuevo] = useState('');
+  const [borradores, setBorradores] = useState<Record<number, BorradorRegla>>({});
+
+  const listaAgentes = agentes.data?.agentes ?? [];
+
+  async function cargar() {
+    try {
+      const datos = await api<{ enrutadores: Enrutador[] }>('/api/enrutadores');
+      setEnrutadores(datos.enrutadores ?? []);
+      setError('');
+    } catch (fallo) {
+      setError(errorMessage(fallo));
+    } finally {
+      setCargando(false);
+    }
+  }
+
+  useEffect(() => {
+    void cargar();
+  }, []);
+
+  function borradorDe(id: number): BorradorRegla {
+    return borradores[id] ?? borradorVacio();
+  }
+
+  function cambiarBorrador(id: number, cambio: Partial<BorradorRegla>) {
+    setBorradores((actuales) => ({ ...actuales, [id]: { ...borradorDe(id), ...cambio } }));
+  }
+
+  function nombreDeAgente(id: number | null): string {
+    if (!id) return '';
+    return listaAgentes.find((a) => a.id === id)?.nombre ?? `agente ${id}`;
+  }
+
+  async function crearEnrutador() {
+    const nombre = nombreNuevo.trim();
+    if (!nombre) return;
+    try {
+      await api('/api/enrutadores', {
+        method: 'POST',
+        body: JSON.stringify({ nombre }),
+      });
+      setNombreNuevo('');
+      setAviso(`Enrutador «${nombre}» creado.`);
+      await cargar();
+    } catch (fallo) {
+      setError(errorMessage(fallo));
+    }
+  }
+
+  async function cambiarEnrutador(id: number, cambio: Record<string, unknown>) {
+    try {
+      await api(`/api/enrutadores/${id}`, { method: 'PATCH', body: JSON.stringify(cambio) });
+      await cargar();
+    } catch (fallo) {
+      setError(errorMessage(fallo));
+    }
+  }
+
+  async function borrarEnrutador(id: number) {
+    try {
+      await api(`/api/enrutadores/${id}`, { method: 'DELETE' });
+      setAviso('Enrutador borrado con sus reglas.');
+      await cargar();
+    } catch (fallo) {
+      setError(errorMessage(fallo));
+    }
+  }
+
+  async function crearRegla(enrutadorID: number) {
+    const borrador = borradorDe(enrutadorID);
+    if (!borrador.pausar && !borrador.agenteId) {
+      setError('Elige un agente o marca «a una persona».');
+      return;
+    }
+    try {
+      await api(`/api/enrutadores/${enrutadorID}/reglas`, {
+        method: 'POST',
+        body: JSON.stringify({
+          prioridad: borrador.prioridad,
+          agenteId: borrador.pausar ? null : borrador.agenteId,
+          pausar: borrador.pausar,
+          palabrasClave: lista(borrador.palabrasClave),
+          etiquetas: lista(borrador.etiquetas),
+          desde: borrador.desde,
+          hasta: borrador.hasta,
+          dias: borrador.dias,
+        }),
+      });
+      setBorradores((actuales) => ({ ...actuales, [enrutadorID]: borradorVacio() }));
+      setError('');
+      setAviso('Regla añadida.');
+      await cargar();
+    } catch (fallo) {
+      setError(errorMessage(fallo));
+    }
+  }
+
+  async function borrarRegla(id: number) {
+    try {
+      await api(`/api/enrutadores/reglas/${id}`, { method: 'DELETE' });
+      await cargar();
+    } catch (fallo) {
+      setError(errorMessage(fallo));
+    }
+  }
+
+  return (
+    <section className="enrutadores">
+      <PageTitle path="/enrutadores" />
+      <p className="muted">
+        Deciden qué agente atiende cada conversación antes que los disparadores del propio agente.
+      </p>
+
+      {error && <Notice kind="error">{error}</Notice>}
+      {aviso && <Notice kind="success">{aviso}</Notice>}
+
+      <div className="enrutador-nuevo">
+        <Field label="Nombre del enrutador">
+          <Input
+            value={nombreNuevo}
+            placeholder="Principal"
+            onChange={(evento) => setNombreNuevo(evento.target.value)}
+            onKeyDown={(evento) => {
+              if (evento.key === 'Enter') void crearEnrutador();
+            }}
+          />
+        </Field>
+        <Button onClick={() => void crearEnrutador()} disabled={!nombreNuevo.trim()}>
+          <Plus size={16} aria-hidden="true" /> Crear
+        </Button>
+      </div>
+
+      {cargando ? (
+        <Loading />
+      ) : enrutadores.length === 0 ? (
+        <p className="muted">
+          Sin enrutadores, cada conversación la atiende el agente que tenga asignado o el de por
+          defecto.
+        </p>
+      ) : (
+        enrutadores.map((enrutador) => {
+          const borrador = borradorDe(enrutador.id);
+          return (
+            <article key={enrutador.id} className="enrutador">
+              <header className="enrutador-cabecera">
+                <Route size={18} aria-hidden="true" />
+                <strong>{enrutador.nombre}</strong>
+                <label className="enrutador-check">
+                  <input
+                    type="checkbox"
+                    checked={enrutador.activo}
+                    onChange={(evento) =>
+                      void cambiarEnrutador(enrutador.id, { activo: evento.target.checked })
+                    }
+                  />
+                  <span>Activo</span>
+                </label>
+                <label className="enrutador-caida">
+                  <span>Si no encaja nada:</span>
+                  <select
+                    className="input"
+                    value={enrutador.fallbackAgenteId ?? 0}
+                    onChange={(evento) => {
+                      const valor = Number(evento.target.value);
+                      void cambiarEnrutador(
+                        enrutador.id,
+                        valor ? { fallbackAgenteId: valor } : { quitarFallback: true },
+                      );
+                    }}
+                  >
+                    <option value={0}>Sin agente de caída</option>
+                    {listaAgentes.map((agente) => (
+                      <option key={agente.id} value={agente.id}>
+                        {agente.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Button variant="ghost" onClick={() => void borrarEnrutador(enrutador.id)}>
+                  <Trash2 size={16} aria-hidden="true" /> Borrar
+                </Button>
+              </header>
+
+              {enrutador.reglas.length === 0 ? (
+                <p className="muted">Este enrutador todavía no tiene reglas.</p>
+              ) : (
+                <ul className="enrutador-reglas">
+                  {enrutador.reglas.map((regla) => (
+                    <li key={regla.id}>
+                      <span className="enrutador-prioridad">{regla.prioridad}</span>
+                      <span className="enrutador-condicion">{resumenDeCondiciones(regla)}</span>
+                      <span className="enrutador-destino">
+                        {regla.pausar
+                          ? 'a una persona'
+                          : nombreDeAgente(regla.agenteId) || 'sin agente'}
+                      </span>
+                      <button
+                        type="button"
+                        className="enrutador-borrar"
+                        title="Borrar regla"
+                        onClick={() => void borrarRegla(regla.id)}
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <div className="enrutador-form">
+                <Field label="Prioridad">
+                  <Input
+                    type="number"
+                    value={String(borrador.prioridad)}
+                    onChange={(evento) =>
+                      cambiarBorrador(enrutador.id, { prioridad: Number(evento.target.value) || 0 })
+                    }
+                  />
+                </Field>
+                <Field label="Destino">
+                  <select
+                    className="input"
+                    value={borrador.pausar ? 'persona' : String(borrador.agenteId)}
+                    onChange={(evento) => {
+                      if (evento.target.value === 'persona') {
+                        cambiarBorrador(enrutador.id, { pausar: true, agenteId: 0 });
+                        return;
+                      }
+                      cambiarBorrador(enrutador.id, {
+                        pausar: false,
+                        agenteId: Number(evento.target.value),
+                      });
+                    }}
+                  >
+                    <option value="0">Elige un agente…</option>
+                    <option value="persona">A una persona (pausa la IA)</option>
+                    {listaAgentes.map((agente) => (
+                      <option key={agente.id} value={agente.id}>
+                        {agente.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Si el mensaje dice">
+                  <Input
+                    value={borrador.palabrasClave}
+                    placeholder="factura, cobro"
+                    onChange={(evento) =>
+                      cambiarBorrador(enrutador.id, { palabrasClave: evento.target.value })
+                    }
+                  />
+                </Field>
+                <Field label="O si lleva la etiqueta">
+                  <Input
+                    value={borrador.etiquetas}
+                    placeholder="moroso"
+                    onChange={(evento) =>
+                      cambiarBorrador(enrutador.id, { etiquetas: evento.target.value })
+                    }
+                  />
+                </Field>
+                <Field label="Desde">
+                  <Input
+                    type="time"
+                    value={borrador.desde}
+                    onChange={(evento) =>
+                      cambiarBorrador(enrutador.id, { desde: evento.target.value })
+                    }
+                  />
+                </Field>
+                <Field label="Hasta">
+                  <Input
+                    type="time"
+                    value={borrador.hasta}
+                    onChange={(evento) =>
+                      cambiarBorrador(enrutador.id, { hasta: evento.target.value })
+                    }
+                  />
+                </Field>
+                <div className="enrutador-dias">
+                  <span>Días</span>
+                  <div>
+                    {DIAS.map((dia) => (
+                      <label key={dia.valor} className={borrador.dias.includes(dia.valor) ? 'es' : ''}>
+                        <input
+                          type="checkbox"
+                          checked={borrador.dias.includes(dia.valor)}
+                          onChange={(evento) => {
+                            const dias = evento.target.checked
+                              ? [...borrador.dias, dia.valor]
+                              : borrador.dias.filter((d) => d !== dia.valor);
+                            cambiarBorrador(enrutador.id, { dias });
+                          }}
+                        />
+                        <span>{dia.nombre}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <Button variant="secondary" onClick={() => void crearRegla(enrutador.id)}>
+                  <Plus size={16} aria-hidden="true" /> Añadir regla
+                </Button>
+              </div>
+            </article>
+          );
+        })
+      )}
+    </section>
+  );
+}

@@ -404,6 +404,10 @@ func main() {
 			CRM:           servicios.NuevoServicioCRM(repositorios.NuevoRepoCRM(pool)),
 			RepoContactos: repoContactos,
 		},
+		Enrutadores: &controladores.ControladorEnrutadores{
+			Repo:  repositorios.NuevoRepoAgentes(pool),
+			Owner: conf.AgenteDueno,
+		},
 		Agentes: &controladores.ControladorAgentes{
 			Agentes: servAgentes,
 			Herramientas: func() []herramientas.CatalogoHerramienta {

@@ -3,6 +3,7 @@ package servicios
 import (
 	"context"
 	"strings"
+	"time"
 	"unicode"
 )
 
@@ -30,10 +31,13 @@ type Traspaso struct {
 // EntradaEvaluada es lo que las reglas decidieron para un mensaje recién
 // llegado.
 type EntradaEvaluada struct {
-	// AgenteAsignado es el agente que se asignó por sus disparadores. 0 = la
-	// conversación ya tenía agente o ninguno coincidió.
+	// AgenteAsignado es el agente que se asignó por los enrutadores o por sus
+	// disparadores. 0 = la conversación ya tenía agente o ninguno coincidió.
 	AgenteAsignado int64
 	AgenteNombre   string
+	// PausarConMotivo deja la conversación en la bandeja sin que conteste la
+	// IA. Lo pide una regla de enrutador que manda el chat a una persona.
+	PausarConMotivo string
 	// Traspaso viene con valor cuando el texto pide una persona.
 	Traspaso *Traspaso
 }
@@ -62,6 +66,25 @@ func (s *ServicioAgentes) EvaluarEntrada(ctx context.Context, chatJID, texto str
 		return salida, err
 	}
 
+	// 1. Las reglas del dueño. Mandan sobre todo lo demás, y una regla de
+	// «a una persona» se aplica aunque el chat ya tenga agente: si no, un
+	// chat escalado nunca podría volver a la bandeja.
+	agenteDeRegla, pausar, aplicada, err := s.evaluarReglas(ctx, texto, estado.Etiquetas, time.Now())
+	if err != nil {
+		return salida, err
+	}
+	if pausar {
+		salida.PausarConMotivo = "enrutador: a una persona"
+		return salida, nil
+	}
+	if aplicada && estado.AgenteID == nil && agenteDeRegla != 0 {
+		if err := s.Repo.Asignar(ctx, s.OwnerID, chatJID, agenteDeRegla); err != nil {
+			return salida, err
+		}
+		estado.AgenteID = &agenteDeRegla
+		salida.AgenteAsignado = agenteDeRegla
+	}
+
 	candidatos := 0
 	// Un agente asignado a mano manda sobre las reglas: si no, el dueño no
 	// podría corregir nunca una decisión de la automatización.
@@ -81,9 +104,27 @@ func (s *ServicioAgentes) EvaluarEntrada(ctx context.Context, chatJID, texto str
 			if err := s.Repo.Asignar(ctx, s.OwnerID, chatJID, a.ID); err != nil {
 				return salida, err
 			}
+			asignado := a.ID
+			estado.AgenteID = &asignado
 			salida.AgenteAsignado = a.ID
 			salida.AgenteNombre = a.Nombre
 			break
+		}
+	}
+
+	// 2. El agente de caída del enrutador: lo que no encaja en ninguna regla
+	// ni en ningún disparador.
+	if estado.AgenteID == nil {
+		caida, err := s.Repo.FallbackDe(ctx, s.OwnerID)
+		if err != nil {
+			return salida, err
+		}
+		if caida != nil {
+			if err := s.Repo.Asignar(ctx, s.OwnerID, chatJID, *caida); err != nil {
+				return salida, err
+			}
+			estado.AgenteID = caida
+			salida.AgenteAsignado = *caida
 		}
 	}
 

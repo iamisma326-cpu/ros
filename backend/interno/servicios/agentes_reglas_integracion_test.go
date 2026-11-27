@@ -47,12 +47,13 @@ func poolDeReglas(t *testing.T) *pgxpool.Pool {
 
 // montarReglas deja un servicio de turnos con las reglas conectadas de
 // verdad: el servicio de agentes, el registro de mensajes y el pausador.
-func montarReglas(t *testing.T) (*ServicioTurnos, *ServicioAgentes, *transporteQueApistaAvisos, string) {
+func montarReglas(t *testing.T) (*ServicioTurnos, *ServicioAgentes, *transporteQueApistaAvisos, string, *repositorios.RepoAgentes) {
 	t.Helper()
 	pool := poolDeReglas(t)
 	owner := "prueba-reglas-" + uuid.NewString()
 
-	agentes := NuevoServicioAgentes(repositorios.NuevoRepoAgentes(pool), owner)
+	repo := repositorios.NuevoRepoAgentes(pool)
+	agentes := NuevoServicioAgentes(repo, owner)
 	wa := &transporteQueApistaAvisos{}
 	turnos := &ServicioTurnos{
 		Repo:     repositorios.NuevoRepoAgente(pool),
@@ -69,7 +70,7 @@ func montarReglas(t *testing.T) (*ServicioTurnos, *ServicioAgentes, *transporteQ
 		_, _ = pool.Exec(ctx, `delete from messages where chat_jid like 'reglas-%'`)
 		_, _ = pool.Exec(ctx, `delete from conversations where chat_jid like 'reglas-%'`)
 	})
-	return turnos, agentes, wa, owner
+	return turnos, agentes, wa, owner, repo
 }
 
 // agenteCon arma un agente con una versión publicada y lo devuelve.
@@ -108,7 +109,7 @@ func agenteDeLaConversacion(t *testing.T, agentes *ServicioAgentes, chatJID stri
 }
 
 func TestElDisparadorAsignaElAgenteQueCorresponde(t *testing.T) {
-	turnos, agentes, _, _ := montarReglas(t)
+	turnos, agentes, _, _, _ := montarReglas(t)
 	ctx := context.Background()
 
 	ventas := agenteCon(t, agentes, "Ventas", map[string]any{
@@ -129,7 +130,7 @@ func TestElDisparadorAsignaElAgenteQueCorresponde(t *testing.T) {
 }
 
 func TestElDisparadorEntiendeTildesYMayusculas(t *testing.T) {
-	turnos, agentes, _, _ := montarReglas(t)
+	turnos, agentes, _, _, _ := montarReglas(t)
 	ctx := context.Background()
 
 	ventas := agenteCon(t, agentes, "Ventas", map[string]any{
@@ -146,7 +147,7 @@ func TestElDisparadorEntiendeTildesYMayusculas(t *testing.T) {
 }
 
 func TestUnAgenteAsignadoAManoNoSePisa(t *testing.T) {
-	turnos, agentes, _, _ := montarReglas(t)
+	turnos, agentes, _, _, _ := montarReglas(t)
 	ctx := context.Background()
 
 	ventas := agenteCon(t, agentes, "Ventas", map[string]any{
@@ -169,7 +170,7 @@ func TestUnAgenteAsignadoAManoNoSePisa(t *testing.T) {
 }
 
 func TestElHandoffAvisaYDejaLaIAPausada(t *testing.T) {
-	turnos, agentes, wa, _ := montarReglas(t)
+	turnos, agentes, wa, _, _ := montarReglas(t)
 	ctx := context.Background()
 
 	agente := agenteCon(t, agentes, "Ventas", nil, map[string]any{
@@ -214,7 +215,7 @@ func TestElHandoffAvisaYDejaLaIAPausada(t *testing.T) {
 }
 
 func TestElHandoffSinPausaNoCallaElChat(t *testing.T) {
-	turnos, agentes, wa, _ := montarReglas(t)
+	turnos, agentes, wa, _, _ := montarReglas(t)
 	ctx := context.Background()
 
 	agente := agenteCon(t, agentes, "Ventas", nil, map[string]any{
@@ -243,7 +244,7 @@ func TestElHandoffSinPausaNoCallaElChat(t *testing.T) {
 }
 
 func TestUnMensajeNormalNoTraspasaNiCambiaDeAgente(t *testing.T) {
-	turnos, agentes, wa, _ := montarReglas(t)
+	turnos, agentes, wa, _, _ := montarReglas(t)
 	ctx := context.Background()
 
 	agente := agenteCon(t, agentes, "Ventas", map[string]any{
@@ -270,5 +271,102 @@ func TestUnMensajeNormalNoTraspasaNiCambiaDeAgente(t *testing.T) {
 	}
 	if got := agenteDeLaConversacion(t, agentes, chat); got != agente.ID {
 		t.Fatalf("el agente cambió sin motivo: %d", got)
+	}
+}
+
+func TestLaReglaDelEnrutadorMandaSobreElDisparador(t *testing.T) {
+	turnos, agentes, _, owner, repo := montarReglas(t)
+	ctx := context.Background()
+
+	// un agente que se activaría solo con «precio»…
+	ventas := agenteCon(t, agentes, "Ventas", map[string]any{
+		"palabrasClave": []any{"precio"},
+	}, nil)
+	// …y una regla explícita que dice que «precio» es de facturación.
+	cobros := agenteCon(t, agentes, "Cobros", nil, nil)
+
+	enrutador, err := repo.CrearEnrutador(ctx, modelos.Enrutador{
+		OwnerID: owner, Nombre: "Principal", Activo: true,
+	})
+	if err != nil {
+		t.Fatalf("no pude crear el enrutador: %v", err)
+	}
+	idCobros := cobros.ID
+	if _, err := repo.CrearRegla(ctx, modelos.ReglaDeEnrutador{
+		EnrutadorID: enrutador.ID, Prioridad: 10, AgenteID: &idCobros,
+		PalabrasClave: []string{"precio"},
+	}); err != nil {
+		t.Fatalf("no pude crear la regla: %v", err)
+	}
+
+	chat := "reglas-enrutador@s.whatsapp.net"
+	if _, err := turnos.EncolarMensaje(ctx, chat, "m1", "¿cuál es el precio?"); err != nil {
+		t.Fatalf("no pude encolar: %v", err)
+	}
+	if got := agenteDeLaConversacion(t, agentes, chat); got != cobros.ID {
+		t.Fatalf("la regla tenía que ganar: quedó %d, esperaba cobros (%d), ventas es %d",
+			got, cobros.ID, ventas.ID)
+	}
+}
+
+func TestUnaReglaPuedeMandarLaConversacionAUnaPersona(t *testing.T) {
+	turnos, agentes, wa, owner, repo := montarReglas(t)
+	ctx := context.Background()
+
+	ventas := agenteCon(t, agentes, "Ventas", nil, nil)
+	enrutador, err := repo.CrearEnrutador(ctx, modelos.Enrutador{
+		OwnerID: owner, Nombre: "Escalado", Activo: true,
+	})
+	if err != nil {
+		t.Fatalf("no pude crear el enrutador: %v", err)
+	}
+	if _, err := repo.CrearRegla(ctx, modelos.ReglaDeEnrutador{
+		EnrutadorID: enrutador.ID, Prioridad: 5, Pausar: true,
+		PalabrasClave: []string{"queja"},
+	}); err != nil {
+		t.Fatalf("no pude crear la regla: %v", err)
+	}
+
+	chat := "reglas-pausa@s.whatsapp.net"
+	if err := agentes.Asignar(ctx, chat, ventas.ID); err != nil {
+		t.Fatalf("no pude asignar: %v", err)
+	}
+
+	nuevo, err := turnos.EncolarMensaje(ctx, chat, "m1", "quiero poner una queja")
+	if err != nil {
+		t.Fatalf("no pude encolar: %v", err)
+	}
+	if nuevo {
+		t.Fatal("una regla «a una persona» no debería levantar un turno")
+	}
+	if len(wa.enviados) != 0 {
+		t.Fatalf("la regla no manda mensaje, y se enviaron %d", len(wa.enviados))
+	}
+	hilo, err := turnos.Repo.HiloDeChat(ctx, owner, chat)
+	if err != nil {
+		t.Fatalf("no pude leer el hilo: %v", err)
+	}
+	if !hilo.Pausado {
+		t.Fatal("la conversación tiene que quedar en la bandeja, sin IA")
+	}
+}
+
+func TestElAgenteDeCaidaAtiendeLoQueNoEncaja(t *testing.T) {
+	turnos, agentes, _, owner, repo := montarReglas(t)
+	ctx := context.Background()
+
+	caida := agenteCon(t, agentes, "General", nil, nil)
+	if _, err := repo.CrearEnrutador(ctx, modelos.Enrutador{
+		OwnerID: owner, Nombre: "Con caída", Activo: true, FallbackAgenteID: &caida.ID,
+	}); err != nil {
+		t.Fatalf("no pude crear el enrutador: %v", err)
+	}
+
+	chat := "reglas-caida@s.whatsapp.net"
+	if _, err := turnos.EncolarMensaje(ctx, chat, "m1", "hola, buenas tardes"); err != nil {
+		t.Fatalf("no pude encolar: %v", err)
+	}
+	if got := agenteDeLaConversacion(t, agentes, chat); got != caida.ID {
+		t.Fatalf("lo que no encaja tiene que ir al agente de caída: quedó %d", got)
 	}
 }

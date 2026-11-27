@@ -8,6 +8,7 @@ import {
   Megaphone,
   MessageCircle,
   MessageSquareText,
+  Route,
   Send,
   Sparkles,
 } from '../components/icons';
@@ -24,11 +25,13 @@ const campanas = { path: '/campanas', label: 'Campañas', key: '9', icon: Megaph
 const analitica = { path: '/analitica', label: 'Analítica', key: '0', icon: ChartColumn } as const;
 const ventas = { path: '/ventas', label: 'Ventas', key: '8', icon: ChartColumn } as const;
 const agentes = { path: '/agentes', label: 'Agentes IA', key: 'a', icon: Bot } as const;
+const enrutadores = { path: '/enrutadores', label: 'Enrutadores', key: 'e', icon: Route } as const;
 
 export const sidebarGroups = [
   { label: 'Atender', items: [chat, inbox, tasks] },
   { label: 'Vender', items: [crm, campanas, analitica] },
-  { label: 'Configurar', items: [agentes, channels, apps, skills, usage] },
+  { label: 'Automatizar', items: [agentes, enrutadores] },
+  { label: 'Configurar', items: [channels, apps, skills, usage] },
 ] as const;
 
 export const sidebarItems = [
@@ -39,6 +42,7 @@ export const sidebarItems = [
   campanas,
   analitica,
   agentes,
+  enrutadores,
   channels,
   apps,
   skills,
