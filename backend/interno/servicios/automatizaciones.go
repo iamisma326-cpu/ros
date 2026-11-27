@@ -21,7 +21,7 @@ import (
 var AccionesDeAutomatizacion = map[string]string{
 	"etiquetar":  "Poner una etiqueta",
 	"pausar":     "Pausar la IA",
-	"abrir_caso": "Abrir un caso para una persona",
+	"abrir_caso": "Pasar a una persona",
 	"responder":  "Contestar con un texto fijo",
 }
 
@@ -90,8 +90,9 @@ func (s *ServicioAutomatizaciones) CambiarActivo(ctx context.Context, id int64, 
 func (s *ServicioAutomatizaciones) Editar(ctx context.Context, id int64, nombre, palabras,
 	accion, valor string) (repositorios.Automatizacion, error) {
 
-	actual, err := s.Repo.PorID(ctx, s.OwnerID, id)
-	if err != nil {
+	// la regla tiene que existir antes de corregirla: si no, el error es
+	// «no existe», no «no se pudo guardar».
+	if _, err := s.Repo.PorID(ctx, s.OwnerID, id); err != nil {
 		return repositorios.Automatizacion{}, err
 	}
 	if accion != "" {
