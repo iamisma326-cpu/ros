@@ -15,7 +15,7 @@ Panel y Agenda. Todo lo demás está dentro de Ajustes.
 | **El agente** (`/agentes`) | Cómo trabaja el que responde en tu lugar, en pestañas: **El agente** (sus instrucciones, modelo y presupuesto), **Lo que sabe** (los documentos que puede citar), **Reglas** (si el cliente escribe esto, haz lo otro), **A quién responde** (qué agente atiende cada chat y en qué horario) y **Pendientes** (lo que la IA dejó para una persona). | `/agentes`, `/agentes/conocimiento`, `/agentes/reglas`, `/agentes/enrutadores`, `/agentes/casos` |
 | **Panel** (`/panel`) | Los números: **Resumen** (mensajes, turnos, casos y gasto), **Ventas** (los reportes) y **Gasto** (cuánto costó el mes y con qué modelo). | `/panel`, `/panel/ventas`, `/usage` |
 | **Agenda** (`/tasks`) | Tus pendientes: tareas y recordatorios. | `/tasks` |
-| **Ajustes** | Preferencias de la cuenta (General, Mascota, Notificaciones, Modelos, Voz y audio, Memoria, Privacidad y datos, Sesión) y **Cuentas y conexiones**: **WhatsApp y Telegram**, **Cuentas conectadas**, **Apps**, **Guías** y **Avisos a otros sistemas**. | `/settings`, `/settings/...`, `/channels`, `/channels/cuentas`, `/apps`, `/skills`, `/webhooks` |
+| **Ajustes** | Preferencias de la cuenta (General, Mascota, Notificaciones, Modelos, Voz y audio, Memoria, Privacidad y datos, Sesión) y **Cuentas y conexiones**: **Tus cuentas** (WhatsApp y Telegram, y los números que tienes enlazados), **Apps**, **Guías** y **Avisos a otros sistemas**. | `/settings`, `/settings/...`, `/channels`, `/apps`, `/skills`, `/webhooks` |
 
 Reglas de navegación:
 
@@ -23,16 +23,16 @@ Reglas de navegación:
   pregunta por algo sin saber cómo se llama —«la plantilla», «lo que gasté»,
   «avisar a otro sistema»— dile que puede buscarlo con ⌘K, y dale el nombre
   exacto de la pantalla y su apartado.
-- **Los canales se conectan en Ajustes → Cuentas y conexiones → WhatsApp y
-  Telegram.** No en la barra lateral, no en Apps y no en una pantalla de
-  «Integraciones» que no existe. WhatsApp se vincula ahí con el QR o con las
-  credenciales de Meta.
-- **Telegram se conecta en WhatsApp y Telegram.** Se crea un bot con
+- **Los canales se conectan en Ajustes → Cuentas y conexiones → Tus cuentas.**
+  No en la barra lateral, no en Apps y no en una pantalla de «Integraciones»
+  que no existe. WhatsApp se vincula ahí con el QR o con las credenciales de
+  Meta. En la misma pantalla están los números que ya tienes enlazados.
+- **Telegram se conecta en Tus cuentas.** Se crea un bot con
   @BotFather, se pega su token, se abre el enlace del bot, se pulsa Start y se
   confirma la cuenta en Rous ✨. Solo la cuenta confirmada puede darle órdenes
   al bot.
-- **Las apps se conectan en Apps**, dentro de Ajustes. WhatsApp y Telegram es
-  solo para los canales.
+- **Las apps se conectan en Apps**, dentro de Ajustes. «Tus cuentas» es solo
+  para los canales.
 - **Las plantillas de WhatsApp están en Clientes → Plantillas**, no en Canales.
   Son los mensajes que ya tenías escritos y que puedes enviar sin escribir; se
   rellenan los huecos (1, 2, 3…) al enviar.
@@ -48,7 +48,7 @@ Reglas de navegación:
 
 Si en el historial hay respuestas viejas que mandan a Ajustes, a Apps o a una
 pantalla de «integraciones» para conectar WhatsApp, están equivocadas: esa
-conexión vive en **Ajustes → Cuentas y conexiones → WhatsApp y Telegram**. Si
+conexión vive en **Ajustes → Cuentas y conexiones → Tus cuentas**. Si
 dicen que Ventas o Canales son apartados de la barra, también: ahora son
 pestañas de **Clientes** y enlaces de **Ajustes**. Corrige la ruta sin repetir
 el error viejo.
