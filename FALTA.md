@@ -390,6 +390,36 @@ existe», y cada una enseña su título.
 
 ---
 
+## 5-quinquies. Fuera los números que solo entiende un técnico (hecho)
+
+**Lo que sobraba.** La pantalla de un agente tenía tres campos que un dueño no
+puede poner bien: **Temperatura** (0 a 2), **Pasos por turno** (1 a 40) y **Tope de
+tokens por turno**. El primero hace que el agente conteste más o menos igual de
+maquinal; el segundo lo corta a media respuesta si está bajo; y el tercero, además,
+**no se aplicaba en ningún sitio**: se guardaba y nadie lo miraba.
+
+**Ahora no están.** El backend los pone siempre con valores que funcionan
+(`TemperaturaPorDefecto = 0.7`, `MaxPasosPorDefecto = 8`), escritos en un solo
+sitio y con su porqué al lado. La interfaz ya no los manda: cada versión guardada
+arranca con los valores por defecto, sin que el dueño tenga que tocarlos.
+
+**De paso, las pestañas del editor hablan como se habla en la casa:** Instrucciones
+(antes «Prompt»), Lo que puede usar (antes «Herramientas»), Guías (antes
+«Habilidades»), Lo que puede citar (antes «Conocimiento»), Cuándo lo activan
+(antes «Disparadores»), Pasar a una persona (antes «Handoff») y Gasto (antes
+«Presupuesto»).
+
+**Otros cambios de la misma pasada:**
+
+- Las herramientas y las guías se leen por su descripción, con el nombre interno
+  debajo y no encima.
+- Los estados sueltos de la base (`done`, `failed`) se traducen: «Contestada»,
+  «Sin respuesta».
+- «Ejecuciones» es ahora «Últimas conversaciones», y el consumo del mes dice
+  «N respuestas · X USD», sin tokens ni vueltas.
+- Un error de la base de datos ya no sale tal cual en la pantalla de Gasto: el motivo
+  técnico se queda en el registro y el dueño ve una frase.
+
 ## 6. Lo que no se va a hacer
 
 Del análisis de Deskcomm quedó fuera a propósito, y no se retoma sin una decisión nueva:
