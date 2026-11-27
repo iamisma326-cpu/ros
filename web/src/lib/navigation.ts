@@ -48,9 +48,11 @@ export interface SeccionDeNavegacion {
 export interface DestinoDeNavegacion {
   path: string;
   label: string;
-  /** Atajo de teclado:⌘/Ctrl + letra. */
+  /** Atajo de teclado: ⌘/Ctrl + letra. */
   key: string;
   icon: IconComponent;
+  /** Una línea que explica el apartado, para quien no lo conoce. */
+  descripcion?: string;
   /** Prefijos con los que la entrada se marca activa (los hubs tienen varias rutas). */
   prefijos?: string[];
   /** Las pestañas del hub. */
@@ -62,20 +64,70 @@ const chat: DestinoDeNavegacion = {
   label: 'Chat',
   key: '1',
   icon: MessageCircle,
+  descripcion: 'Pregúntale a Rous',
 };
 
-const inbox: DestinoDeNavegacion = {
+/**
+ * La bandeja: las conversaciones de WhatsApp.
+ *
+ * Es su propio apartado y lleva su propia pantalla completa, sin pestañas
+ * arriba: es la pantalla que se abre cien veces al día y cualquier cosa que
+ * se le ponga encima la estorba. También es la que tiene el contador de
+ * mensajes sin leer, y ese contador tiene que estar en un solo sitio.
+ */
+const bandeja: DestinoDeNavegacion = {
   path: '/inbox',
   label: 'Bandeja',
   key: '2',
   icon: MessageSquareText,
+  descripcion: 'Las conversaciones de WhatsApp',
 };
 
-const tasks: DestinoDeNavegacion = {
-  path: '/tasks',
-  label: 'Agenda',
-  key: '3',
-  icon: CalendarClock,
+/**
+ * Clientes: los datos de la gente con la que hablas.
+ *
+ * Una entrada con seis pestañas, no seis iconos: las personas y las empresas
+ * con las que trabajas, en qué punto está cada venta, el seguimiento, los
+ * mensajes que ya tenías escritos y las campañas.
+ */
+const clientes: DestinoDeNavegacion = {
+  path: '/crm/contactos',
+  label: 'Clientes',
+  key: 'c',
+  icon: Users,
+  descripcion: 'Contactos, empresas y ventas',
+  prefijos: ['/crm', '/channels/plantillas'],
+  secciones: [
+    { path: '/crm/contactos', label: 'Contactos', icon: Users },
+    { path: '/crm/empresas', label: 'Empresas', icon: Briefcase },
+    { path: '/crm/embudo', label: 'Embudo', icon: Filter },
+    { path: '/crm/secuencias', label: 'Seguimiento', icon: ListOrdered },
+    { path: '/channels/plantillas', label: 'Plantillas', icon: FileText },
+    { path: '/crm/campanas', label: 'Campañas', icon: Megaphone },
+  ],
+};
+
+/**
+ * El agente: cómo trabaja por ti.
+ *
+ * Lo que sabe, qué reglas obeyece, a quién responde y lo que se quedó a
+ * medias. Es configuración: se toca una vez y se olvida. Por eso es un
+ * apartado y no cuatro entradas sueltas en la barra.
+ */
+const agente: DestinoDeNavegacion = {
+  path: '/agentes',
+  label: 'El agente',
+  key: 'a',
+  icon: Bot,
+  descripcion: 'Cómo trabaja por ti',
+  prefijos: ['/agentes'],
+  secciones: [
+    { path: '/agentes', label: 'El agente', icon: Bot },
+    { path: '/agentes/conocimiento', label: 'Lo que sabe', icon: FileText },
+    { path: '/agentes/reglas', label: 'Reglas', icon: Workflow },
+    { path: '/agentes/enrutadores', label: 'A quién responde', icon: Route },
+    { path: '/agentes/casos', label: 'Pendientes', icon: CircleCheck },
+  ],
 };
 
 const panel: DestinoDeNavegacion = {
@@ -83,98 +135,45 @@ const panel: DestinoDeNavegacion = {
   label: 'Panel',
   key: 'p',
   icon: ChartColumn,
+  descripcion: 'Los números',
   prefijos: ['/panel'],
   secciones: [
     { path: '/panel', label: 'Resumen', icon: ChartColumn },
-    { path: '/panel/ventas', label: 'Reportes de ventas', icon: FileSpreadsheet },
+    { path: '/panel/ventas', label: 'Ventas', icon: FileSpreadsheet },
     // `/usage` conserva su dirección de siempre: hay mensajes guardados y
     // enlaces sueltos que la apuntan, y renombrarla rompía los dos.
-    { path: '/usage', label: 'Consumo', icon: Gauge },
+    { path: '/usage', label: 'Gasto', icon: Gauge },
   ],
 };
 
-const crm: DestinoDeNavegacion = {
-  path: '/crm/contactos',
-  label: 'CRM',
-  key: '8',
-  icon: Briefcase,
-  prefijos: ['/crm'],
-  secciones: [
-    { path: '/crm/contactos', label: 'Contactos', icon: Users },
-    { path: '/crm/empresas', label: 'Empresas', icon: Briefcase },
-    { path: '/crm/embudo', label: 'Embudo', icon: Filter },
-    { path: '/crm/secuencias', label: 'Seguimiento', icon: ListOrdered },
-    { path: '/crm/campanas', label: 'Campañas', icon: Megaphone },
-  ],
+const agenda: DestinoDeNavegacion = {
+  path: '/tasks',
+  label: 'Agenda',
+  key: '3',
+  icon: CalendarClock,
+  descripcion: 'Tus pendientes y recordatorios',
 };
 
-const agentes: DestinoDeNavegacion = {
-  path: '/agentes',
-  label: 'Agentes',
-  key: 'a',
-  icon: Bot,
-  prefijos: ['/agentes'],
-  secciones: [
-    { path: '/agentes', label: 'Agentes', icon: Bot },
-    { path: '/agentes/conocimiento', label: 'Conocimiento', icon: FileText },
-    { path: '/agentes/reglas', label: 'Reglas', icon: Workflow },
-    { path: '/agentes/enrutadores', label: 'Enrutadores', icon: Route },
-    { path: '/agentes/casos', label: 'Casos', icon: CircleCheck },
-  ],
-};
-
-const canales: DestinoDeNavegacion = {
-  path: '/channels',
-  label: 'Canales',
-  key: '4',
-  icon: Send,
-  prefijos: ['/channels'],
-  secciones: [
-    { path: '/channels', label: 'Conexiones', icon: Send },
-    { path: '/channels/cuentas', label: 'Cuentas', icon: Users },
-    { path: '/channels/plantillas', label: 'Plantillas', icon: MessageSquareText },
-  ],
-};
-
-const apps: DestinoDeNavegacion = {
-  path: '/apps',
-  label: 'Apps',
-  key: '5',
-  icon: Blocks,
-};
-
-const skills: DestinoDeNavegacion = {
-  path: '/skills',
-  label: 'Habilidades',
-  key: '6',
-  icon: Sparkles,
-};
-
-const webhooks: DestinoDeNavegacion = {
-  path: '/webhooks',
-  label: 'Webhooks',
-  key: 'h',
-  icon: Webhook,
-};
-
+/**
+ * La barra, en seis entradas.
+ *
+ * Antes hubo diecinueve iconos, luego diez. Seis es el número que se lee de
+ * un vistazo sin dejar de sitio lo que se usa todos los días: hablar con
+ * Rous, la bandeja, los clientes, el agente, los números y la agenda. Todo lo
+ * demás (las cuentas conectadas, las apps, las guías, los avisos) vive
+ * dentro de Ajustes, que se abre una vez y se olvida.
+ */
 export const sidebarGroups: { label: string; items: DestinoDeNavegacion[] }[] = [
-  { label: 'Atender', items: [chat, inbox, tasks] },
-  { label: 'Vender', items: [panel, crm] },
-  { label: 'Automatizar', items: [agentes] },
-  { label: 'Conectar', items: [canales, apps, skills, webhooks] },
+  { label: '', items: [chat, bandeja, clientes, agente, panel, agenda] },
 ];
 
 export const sidebarItems: DestinoDeNavegacion[] = [
   chat,
-  inbox,
-  tasks,
+  bandeja,
+  clientes,
+  agente,
   panel,
-  crm,
-  agentes,
-  canales,
-  apps,
-  skills,
-  webhooks,
+  agenda,
 ];
 
 /**
@@ -198,27 +197,27 @@ export const seccionesPorDestino = new Map<string, SeccionDeNavegacion[]>(
  */
 export const titulosDePantalla: Record<string, string> = {
   '/panel': 'Resumen del negocio',
-  '/panel/ventas': 'Reportes de ventas',
-  '/usage': 'Consumo',
+  '/panel/ventas': 'Ventas',
+  '/usage': 'Gasto',
   '/crm/contactos': 'Contactos',
   '/crm/empresas': 'Empresas',
   '/crm/embudo': 'Embudo',
   '/crm/secuencias': 'Seguimiento',
   '/crm/campanas': 'Campañas',
   '/ventas': 'Embudo',
-  '/agentes': 'Agentes',
-  '/agentes/conocimiento': 'Conocimiento',
+  '/agentes': 'El agente',
+  '/agentes/conocimiento': 'Lo que sabe',
   '/agentes/reglas': 'Reglas',
-  '/agentes/enrutadores': 'Enrutadores',
-  '/agentes/casos': 'Casos',
-  '/channels': 'Conexiones',
-  '/channels/cuentas': 'Cuentas',
+  '/agentes/enrutadores': 'A quién responde',
+  '/agentes/casos': 'Pendientes',
+  '/channels': 'WhatsApp y Telegram',
+  '/channels/cuentas': 'Cuentas conectadas',
   '/channels/plantillas': 'Plantillas de WhatsApp',
-  '/inbox': 'Bandeja',
+  '/inbox': 'Conversaciones',
   '/tasks': 'Agenda',
   '/apps': 'Apps',
-  '/skills': 'Habilidades',
-  '/webhooks': 'Webhooks',
+  '/skills': 'Guías',
+  '/webhooks': 'Avisos a otros sistemas',
   '/contactos': 'Contacto',
 };
 
@@ -245,6 +244,9 @@ export const rutasViejas: Record<string, string> = {
   '/ventas/reportes': '/panel/ventas',
   '/ventas/campanias': '/crm/campanas',
   '/ventas/secuencias': '/crm/secuencias',
+  '/canales': '/channels',
+  '/canales/plantillas': '/channels/plantillas',
+  '/agentes/ia': '/agentes',
 };
 
 /**

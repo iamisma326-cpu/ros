@@ -694,6 +694,9 @@ export function Apps({
       <div className="sr-only" role="status" aria-live="polite">
         {announcement}
       </div>
+      <a className="migas" href="/settings/conexiones">
+        Ajustes › Cuentas y conexiones
+      </a>
       <header className="page-heading secondary-heading">
         <PageTitle path="/apps" />
         <Button

@@ -580,13 +580,13 @@ func (t *Telegram) procesarStart(ctx context.Context, mensaje *tgMensaje, chatID
 		if permitido {
 			_, _ = t.Enviar(ctx, chatJID, "Ya estás vinculado con Rous ✨. Escríbeme lo que necesites.")
 		} else {
-			_, _ = t.Enviar(ctx, chatJID, "Abre Rous ✨, entra en Canales → Telegram y genera un enlace de vinculación.")
+			_, _ = t.Enviar(ctx, chatJID, "Abre Rous ✨, entra en Ajustes → Cuentas y conexiones → WhatsApp y Telegram y genera un enlace de vinculación.")
 		}
 		return
 	}
 
 	if codigo == "" || expira.IsZero() || t.ahora().After(expira) || argumento != codigo {
-		_, _ = t.Enviar(ctx, chatJID, "Ese código no vale o ya caducó. Genera uno nuevo desde Rous ✨, en Canales → Telegram.")
+		_, _ = t.Enviar(ctx, chatJID, "Ese código no vale o ya caducó. Genera uno nuevo desde Rous ✨, en Ajustes → Cuentas y conexiones → WhatsApp y Telegram.")
 		return
 	}
 

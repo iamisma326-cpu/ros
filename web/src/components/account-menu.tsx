@@ -1,6 +1,7 @@
 import type { AccountTheme, AccountUser } from '../shared/account';
 
 export type AccountTab =
+  | 'Cuentas y conexiones'
   | 'General'
   | 'Pet'
   | 'Notifications'

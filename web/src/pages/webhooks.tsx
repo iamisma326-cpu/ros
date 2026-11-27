@@ -120,6 +120,9 @@ export function Webhooks() {
 
   return (
     <section className="content-page secondary-page pagina webhooks">
+      <a className="migas" href="/settings/conexiones">
+        Ajustes › Cuentas y conexiones
+      </a>
       <header className="page-heading secondary-heading">
         <PageTitle path="/webhooks" />
       </header>

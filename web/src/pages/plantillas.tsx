@@ -114,7 +114,7 @@ export function Plantillas() {
       });
       setNombre('');
       setCuerpo('');
-      setAviso(`«${plantilla.nombre}» guardada. Ya está en Canales › Plantillas.`);
+      setAviso(`«${plantilla.nombre}» guardada. Ya está en Clientes › Plantillas.`);
       await cargar();
     } catch (fallo) {
       setError(errorMessage(fallo));

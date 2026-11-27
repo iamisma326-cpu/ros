@@ -3,14 +3,20 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Bell,
+  Blocks,
   Brain,
   Ellipsis,
   KeyRound,
+  Link2,
+  MessageSquareText,
   Mic,
   PawPrint,
   Power,
+  Send,
   Settings,
   ShieldCheck,
+  Sparkles,
+  Webhook,
 } from './icons';
 import type { AccountControls, AccountTab } from './account-menu';
 import {
@@ -38,11 +44,12 @@ import {
   desktopSettingsAvailable,
   removeDesktopData,
 } from '../lib/desktop';
-import { guardNavigation } from '../lib/navigation';
+import { guardNavigation, navigate } from '../lib/navigation';
 import { captureAnalytics, type AnalyticsProperties } from '../lib/analytics';
 import { errorMessage } from '../lib/api';
 
 const sectionNames: Record<string, string> = {
+  conexiones: 'Cuentas y conexiones',
   general: 'General',
   pet: 'Mascota',
   notifications: 'Notificaciones',
@@ -54,6 +61,12 @@ const sectionNames: Record<string, string> = {
 };
 
 export const settingsSections = [
+  {
+    id: 'conexiones',
+    label: 'Cuentas y conexiones',
+    path: '/settings/conexiones',
+    icon: Link2,
+  },
   { id: 'general', label: 'General', path: '/settings', icon: Settings },
   { id: 'pet', label: 'Pet', path: '/settings/pet', icon: PawPrint },
   { id: 'notifications', label: 'Notifications', path: '/settings/notifications', icon: Bell },
@@ -416,6 +429,73 @@ export function AccountSettings({
                       )}
                     </Notice>
                   )}
+                  <section className="settings-category" aria-labelledby={`${id}-conexiones`}>
+                    <h2 id={`${id}-conexiones`} tabIndex={-1}>
+                      Cuentas y conexiones
+                    </h2>
+                    <p className="settings-categoria-bajada">
+                      Lo que se conecta una vez y se olvida: dónde entran los mensajes, qué
+                      herramientas tiene el agente y a quién se le avisa.
+                    </p>
+                    <ul className="settings-conexiones">
+                      {[
+                        {
+                          path: '/channels',
+                          icon: Send,
+                          titulo: 'WhatsApp y Telegram',
+                          texto: 'Conectar el número por el que te escriben los clientes.',
+                        },
+                        {
+                          path: '/channels/cuentas',
+                          icon: MessageSquareText,
+                          titulo: 'Cuentas conectadas',
+                          texto: 'Ver y reconectar cada número que tienes enlazado.',
+                        },
+                        {
+                          path: '/apps',
+                          icon: Blocks,
+                          titulo: 'Apps',
+                          texto: 'Google, Notion, Linear y tus propias herramientas.',
+                        },
+                        {
+                          path: '/skills',
+                          icon: Sparkles,
+                          titulo: 'Guías',
+                          texto: 'Las instrucciones que puede leer el agente.',
+                        },
+                        {
+                          path: '/webhooks',
+                          icon: Webhook,
+                          titulo: 'Avisos a otros sistemas',
+                          texto: 'Averiguar cuando llega un mensaje o se abre un caso.',
+                        },
+                      ].map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <li key={item.path}>
+                            <Icon size={18} aria-hidden="true" />
+                            <span className="settings-conexiones-texto">
+                              <strong>{item.titulo}</strong>
+                              <small>{item.texto}</small>
+                            </span>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => {
+                                requestExit(() => {
+                                  onOpenChange(false);
+                                  navigate(item.path);
+                                });
+                              }}
+                            >
+                              Abrir
+                              <ArrowUpRight size={14} aria-hidden="true" />
+                            </Button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
                   <section className="settings-category" aria-labelledby={`${id}-general`}>
                     <h2 id={`${id}-general`} tabIndex={-1}>
                       General

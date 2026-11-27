@@ -339,3 +339,17 @@
   line-height: 1.45;
   color: var(--muted-foreground);
 }
+
+/* La miga de pan: dice de dónde se viene. Se usa en las pantallas que viven
+ * dentro de Ajustes, para que el dueño sepa cómo volver. */
+.migas {
+  display: inline-block;
+  margin-bottom: 6px;
+  color: var(--muted-foreground);
+  font-size: 0.82rem;
+  text-decoration: none;
+}
+.migas:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}

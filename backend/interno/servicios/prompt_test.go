@@ -183,10 +183,14 @@ func TestPromptDiceDondeEstaCadaCosa(t *testing.T) {
 
 	for _, esperado := range []string{
 		"## Dónde está cada cosa en Rous ✨",
-		"**Canales** (`/channels`)",
-		"**Apps** (`/apps`)",
+		"**Chat** (`/`)",
+		"**Bandeja** (`/inbox`)",
+		"**Clientes** (`/crm/contactos`)",
+		"**El agente** (`/agentes`)",
+		"**Panel** (`/panel`)",
 		"**Agenda** (`/tasks`)",
-		"Los canales se conectan en Canales",
+		"El buscador (⌘K o Ctrl+K) encuentra cualquier pantalla",
+		"Los canales se conectan en Ajustes → Cuentas y conexiones → WhatsApp y Telegram",
 		"Ajustes",
 	} {
 		if !strings.Contains(p, esperado) {
@@ -196,8 +200,11 @@ func TestPromptDiceDondeEstaCadaCosa(t *testing.T) {
 	if strings.Contains(p, "Configuración → Integraciones") {
 		t.Error("el prompt manda a una pantalla que no existe")
 	}
-	if !strings.Contains(p, "Telegram se conecta en Canales → Telegram") {
+	if !strings.Contains(p, "Telegram se conecta en WhatsApp y Telegram") {
 		t.Error("el prompt no explica cómo se conecta Telegram")
+	}
+	if strings.Contains(p, "**Canales** (`/channels`)") || strings.Contains(p, "**Ventas** (`/ventas`)") {
+		t.Error("el prompt manda a apartados que ya no existen en la barra")
 	}
 }
 

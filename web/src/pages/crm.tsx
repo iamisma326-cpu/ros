@@ -3,9 +3,8 @@ import { Plus, Search, Trash2 } from '../components/icons';
 import { ImportarCsv } from '../components/importar-csv';
 import { Button, Field, Input, Loading, Notice } from '../components/ui';
 import { PageTitle } from '../components/page-title';
-import { Pestanas } from '../components/pestanas';
 import { api, errorMessage } from '../lib/api';
-import { navigate, seccionesPorDestino } from '../lib/navigation';
+import { navigate } from '../lib/navigation';
 import { Ventas } from './ventas';
 import { VentasCampanias } from './ventas-campanias';
 import { VentasSecuencias } from './ventas-secuencias';
@@ -67,18 +66,13 @@ export function Crm({ seccion }: { seccion: SeccionCrm }) {
     };
   }, []);
 
-  const secciones = seccionesPorDestino.get('/crm/contactos') ?? [];
+  // La barra de pestañas la dibuja el área de Clientes, no esta pantalla: las
+  // siete pestañas del área incluyen las conversaciones y las plantillas, que
+  // no son del CRM.
   const rutaDeSeccion = (nombre: SeccionCrm) => `/crm/${nombre}`;
 
   return (
     <div className="hub">
-      <div className="hub-barra">
-        <Pestanas
-          secciones={secciones}
-          actual={rutaDeSeccion(seccion)}
-          etiqueta="Apartados del CRM"
-        />
-      </div>
       <div className="crm-page">
         {(seccion === 'contactos' || seccion === 'empresas') && (
           <header className="page-heading secondary-heading">

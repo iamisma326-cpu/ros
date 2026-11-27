@@ -2868,7 +2868,7 @@ export function Inbox({ jid }: { jid?: string }) {
           <DialogTitle>Plantilla de WhatsApp</DialogTitle>
           <p className="inbox-programar-hint">
             Fuera de las 24 horas, WhatsApp solo acepta plantillas aprobadas. Las que ves aquí son
-            las que creaste en Canales › Plantillas.
+            las que creaste en Clientes › Plantillas.
           </p>
           {errorWA && (
             <Notice kind="error" onDismiss={() => setErrorWA('')}>
@@ -2877,7 +2877,7 @@ export function Inbox({ jid }: { jid?: string }) {
           )}
           {plantillasWA.length === 0 ? (
             <p className="inbox-plantillas-vacio">
-              No hay plantillas cargadas. Créalas en Canales › Plantillas y vuelve aquí.
+              No hay plantillas cargadas. Créalas en Clientes › Plantillas y vuelve aquí.
             </p>
           ) : (
             <>

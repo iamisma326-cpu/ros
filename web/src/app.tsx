@@ -1,11 +1,9 @@
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft } from './components/icons';
 import { Chat } from './pages/chat';
-import { Inbox } from './pages/inbox';
 import { Skills } from './pages/skills';
 import { Contacto } from './pages/contacto';
-import { Crm } from './pages/crm';
-import { AgentesHub, CanalesHub, PanelHub } from './pages/hubs';
+import { AgenteHub, ClientesHub, PanelHub } from './pages/hubs';
 import { Webhooks } from './pages/webhooks';
 import { Ventas } from './pages/ventas';
 import { VentasReportes } from './pages/ventas-reportes';
@@ -14,6 +12,9 @@ import { VentasCampanias } from './pages/ventas-campanias';
 import { NegocioFicha } from './pages/negocio';
 import { Apps } from './pages/apps';
 import { Scheduled } from './pages/tasks';
+import { Channels } from './pages/channels';
+import { Cuentas } from './pages/cuentas';
+import { Inbox } from './pages/inbox';
 import { useAppState } from './hooks/use-app-state';
 import { useChatUnread } from './hooks/use-chat-unread';
 import { useInboxUnread } from './hooks/use-inbox-unread';
@@ -24,6 +25,7 @@ import { ChatSkeleton } from './components/startup';
 import { SetupProgress } from './components/setup-progress';
 import { ServerAccess } from './components/server-access';
 import { Sidebar } from './components/sidebar';
+import { Buscador } from './components/buscador';
 import { Conversations } from './components/conversations';
 import { ChatMargin } from './components/chat-margin';
 import { useThreads } from './hooks/use-threads';
@@ -130,6 +132,30 @@ function Workspace({
     () => readUiPreference('ros.thread') || null,
   );
   const [chatsOpen, setChatsOpen] = useState(false);
+  const [buscadorOpen, setBuscadorOpen] = useState(false);
+
+  // ⌘K / Ctrl+K abre el buscador, en cualquier pantalla.
+  useEffect(() => {
+    const atajo = (evento: KeyboardEvent) => {
+      const modifier = /Mac|iPhone|iPad/.test(navigator.platform)
+        ? evento.metaKey && !evento.ctrlKey
+        : evento.ctrlKey && !evento.metaKey;
+      if (
+        !modifier ||
+        evento.key.toLowerCase() !== 'k' ||
+        evento.altKey ||
+        evento.shiftKey ||
+        evento.repeat ||
+        evento.isComposing ||
+        evento.defaultPrevented
+      )
+        return;
+      evento.preventDefault();
+      setBuscadorOpen((abierto) => !abierto);
+    };
+    window.addEventListener('keydown', atajo);
+    return () => window.removeEventListener('keydown', atajo);
+  }, []);
   const chatsSheet = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!chatsOpen) return;
@@ -258,9 +284,11 @@ function Workspace({
         Ir al contenido
       </a>
       {desktopSettingsAvailable() && <DesktopToolbar actionsRef={setToolbarActions} />}
+      <Buscador abierto={buscadorOpen} onCerrar={() => setBuscadorOpen(false)} />
       {!settingsPage(path) && (
         <Sidebar
           path={path}
+          onBuscar={() => setBuscadorOpen(true)}
           unreadCount={unreadTotal || unread.count}
           inboxUnread={inboxUnread}
           unreadPending={unread.pending}
@@ -423,28 +451,28 @@ function Workspace({
                 }
               />
             )}
-            {path === '/crm' && <Crm seccion="contactos" />}
-            {path === '/crm/contactos' && <Crm seccion="contactos" />}
-            {path === '/crm/empresas' && <Crm seccion="empresas" />}
-            {path === '/crm/embudo' && <Crm seccion="embudo" />}
-            {path === '/crm/secuencias' && <Crm seccion="secuencias" />}
-            {path === '/crm/campanas' && <Crm seccion="campanas" />}
+            {path === '/crm' && <ClientesHub seccion="contactos" path={path} />}
+            {path === '/crm/contactos' && <ClientesHub seccion="contactos" path={path} />}
+            {path === '/crm/empresas' && <ClientesHub seccion="empresas" path={path} />}
+            {path === '/crm/embudo' && <ClientesHub seccion="embudo" path={path} />}
+            {path === '/crm/secuencias' && <ClientesHub seccion="seguimiento" path={path} />}
+            {path === '/crm/campanas' && <ClientesHub seccion="campanas" path={path} />}
             {path === '/panel' && <PanelHub seccion="resumen" path={path} />}
             {path === '/panel/ventas' && <PanelHub seccion="ventas" path={path} />}
-            {path === '/agentes' && <AgentesHub seccion="agentes" path={path} />}
+            {path === '/agentes' && <AgenteHub seccion="agente" path={path} />}
             {path === '/agentes/conocimiento' && (
-              <AgentesHub seccion="conocimiento" path={path} />
+              <AgenteHub seccion="conocimiento" path={path} />
             )}
-            {path === '/agentes/reglas' && <AgentesHub seccion="reglas" path={path} />}
+            {path === '/agentes/reglas' && <AgenteHub seccion="reglas" path={path} />}
             {path === '/agentes/enrutadores' && (
-              <AgentesHub seccion="enrutadores" path={path} />
+              <AgenteHub seccion="enrutadores" path={path} />
             )}
-            {path === '/agentes/casos' && <AgentesHub seccion="casos" path={path} />}
-            {path === '/channels' && <CanalesHub seccion="conexiones" path={path} />}
-            {path === '/channels/cuentas' && <CanalesHub seccion="cuentas" path={path} />}
+            {path === '/agentes/casos' && <AgenteHub seccion="casos" path={path} />}
             {path === '/channels/plantillas' && (
-              <CanalesHub seccion="plantillas" path={path} />
+              <ClientesHub seccion="plantillas" path={path} />
             )}
+            {path === '/channels' && <Channels />}
+            {path === '/channels/cuentas' && <Cuentas />}
             {path === '/webhooks' && <Webhooks />}
             {path === '/usage' && <PanelHub seccion="consumo" path={path} />}
             {path === '/apps' && <Apps configuration={state?.configuration} onAsk={askInChat} />}

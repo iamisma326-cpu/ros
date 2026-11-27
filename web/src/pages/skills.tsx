@@ -38,6 +38,9 @@ export function Skills() {
 
   return (
     <section className="content-page secondary-page skills-page">
+      <a className="migas" href="/settings/conexiones">
+        Ajustes › Cuentas y conexiones
+      </a>
       <PageTitle path="/skills" />
       <p className="skills-intro">
         Lo que Rous ✨ sabe hacer. Cada guía se carga en la conversación cuando hace falta, así que

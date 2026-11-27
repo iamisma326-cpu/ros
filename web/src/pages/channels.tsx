@@ -415,7 +415,12 @@ export function Channels() {
   }
   return (
     <div className="content-page secondary-page channels-page" ref={page}>
+      <a className="migas" href="/settings/conexiones">
+        Ajustes › Cuentas y conexiones
+      </a>
       <header className="page-heading secondary-heading">
+        {/* Esta pantalla vive dentro de Ajustes: se avisa de dónde se viene para
+         * que el dueño sepa volver sin buscar el engranaje. */}
         <PageTitle path="/channels" />
         <p className="channel-runtime-note">
           Rous ✨ debe estar en marcha para recibir mensajes. Si Rous ✨ corre en esta computadora,

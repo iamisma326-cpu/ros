@@ -1,5 +1,5 @@
 import { type Ref, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { LayoutGrid, Moon, Settings, Sun } from './icons';
+import { LayoutGrid, Moon, Search, Settings, Sun } from './icons';
 import { BrandMark } from './brand';
 import { Tooltip } from './tooltip';
 import { desktopSettingsAvailable } from '../lib/desktop';
@@ -24,6 +24,7 @@ export function Sidebar({
   presence,
   onToggle,
   onNavigate,
+  onBuscar,
   account,
   actionsRef,
   crmSuite = true,
@@ -35,6 +36,7 @@ export function Sidebar({
   presence?: 'working' | 'waiting';
   onToggle(): void;
   onNavigate(path: string): void;
+  onBuscar?(): void;
   account?: AccountControls;
   actionsRef?: Ref<HTMLDivElement>;
   crmSuite?: boolean;
@@ -232,6 +234,20 @@ export function Sidebar({
           <BrandMark />
           <span>Rous ✨</span>
         </a>
+        {onBuscar && (
+          <Tooltip content="Buscar en Rous" side="right" forceOpen={hints}>
+            <button
+              type="button"
+              className="sidebar-buscar"
+              aria-label="Buscar en Rous"
+              aria-keyshortcuts={desktop ? `${mac ? 'Meta' : 'Control'}+K` : undefined}
+              onClick={onBuscar}
+            >
+              <Search size={17} aria-hidden="true" />
+              <span className="nav-label">Buscar</span>
+            </button>
+          </Tooltip>
+        )}
       </div>
       <nav
         className="main-nav"
@@ -394,6 +410,18 @@ export function Sidebar({
             </nav>
             {account && (
               <div className="mobile-sheet-actions">
+                {onBuscar && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeMobileMenu();
+                      queueMicrotask(() => onBuscar());
+                    }}
+                  >
+                    <Search size={20} aria-hidden="true" />
+                    <span>Buscar</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {

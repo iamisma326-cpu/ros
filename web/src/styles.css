@@ -2162,6 +2162,50 @@ input[type='range']:disabled {
   text-align: center;
 }
 
+/* El botón de buscar.
+ *
+ * En la barra estrecha (la de la web) el logo está en el medio, así que el
+ * botón va debajo, como los demás iconos. En la aplicación de escritorio la
+ * barra es ancha: ahí el botón se pone en la esquina y lleva su etiqueta y
+ * el atajo, como un buscador de verdad. */
+.sidebar-buscar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: 6px auto 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.sidebar-buscar:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.sidebar-buscar .nav-label {
+  display: none;
+}
+:root[data-desktop='true'] .app-shell:not(.sidebar-collapsed) .sidebar-buscar {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+:root[data-desktop='true'] .app-shell:not(.sidebar-collapsed) .sidebar-buscar .nav-label {
+  display: inline;
+}
+
 /* La barra de la web es un raíl de 84px: los rótulos de grupo no caben
  * nunca, ni siquiera con la barra «desplegada» (el ancho es el mismo y solo
  * cambia la tipografía). Se quedan en una línea que separa los grupos, como

@@ -85,6 +85,9 @@ export function Cuentas() {
 
   return (
     <section className="content-page secondary-page pagina">
+      <a className="migas" href="/settings/conexiones">
+        Ajustes › Cuentas y conexiones
+      </a>
       <header className="page-heading secondary-heading">
         <PageTitle path="/channels/cuentas" />
       </header>
