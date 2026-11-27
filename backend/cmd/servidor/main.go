@@ -267,6 +267,7 @@ func main() {
 	}
 	if servTurnos != nil {
 		servTurnos.Agentes = servAgentes
+		servTurnos.Webhooks = servWebhooks
 		// El traspaso a una persona necesita guardar su aviso y dejar la
 		// conversación callada. Sin estas dos piezas queda a medias.
 		servTurnos.Mensajes = repoMensajes
@@ -351,6 +352,7 @@ func main() {
 		Campanias: servCampanias,
 		WA:        wa,
 		Mensajes:  repoMensajes,
+		Webhooks:  servWebhooks,
 	}
 	go motorCampanias.Correr(ctx)
 

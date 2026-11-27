@@ -37,6 +37,8 @@ type MotorCampanias struct {
 	Mensajes  RegistroDeMensajes
 	Intervalo time.Duration
 	Ahora     func() time.Time
+	// Webhooks avisa de que la campaña terminó. nil = sin webhooks.
+	Webhooks *ServicioWebhooks
 }
 
 func (m *MotorCampanias) ahora() time.Time {
@@ -250,6 +252,16 @@ func (m *MotorCampanias) avanzar(ctx context.Context, c repositorios.Campania, a
 			return nil
 		}
 		slog.Info("campania terminada", "campania", c.Nombre)
+		if m.Webhooks != nil {
+			cuentas, _ := m.Campanias.Repo.CuentasDe(ctx, c.ID)
+			m.Webhooks.Publicar(ctx, "campania.terminada", map[string]any{
+				"campaniaId": c.UUID.String(),
+				"nombre":     c.Nombre,
+				"enviados":   cuentas.Enviados,
+				"excluidos":  cuentas.Excluidos,
+				"fallidos":   cuentas.Fallidos,
+			})
+		}
 	}
 	return nil
 }

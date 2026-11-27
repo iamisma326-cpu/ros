@@ -34,12 +34,15 @@ type ServicioTurnos struct {
 
 	OwnerID              string
 	GastoMaximoDiarioUSD float64
-	Zona                 string
-	Aviso                AvisosTope
-	ChatAviso            string
-	Difusor              *Difusor
-	Intervalo            time.Duration
-	EsperaMaxima         time.Duration
+	// Webhooks avisa de los turnos que fallan: es un cliente que se quedó sin
+	// respuesta, y el dueño quiere saberlo antes que nada.
+	Webhooks     *ServicioWebhooks
+	Zona         string
+	Aviso        AvisosTope
+	ChatAviso    string
+	Difusor      *Difusor
+	Intervalo    time.Duration
+	EsperaMaxima time.Duration
 
 	// Mensajes y Pausador solo se usan para el traspaso a una persona: hay
 	// que guardar el aviso y dejar la conversación callada. Sin ellos el
@@ -467,6 +470,15 @@ func (s *ServicioTurnos) ejecutar(ctx context.Context, t modelos.Turno) {
 
 		if t.Origen == "programado" {
 			s.avisarTurnoProgramadoFallido(context.WithoutCancel(ctx), chatJID, err)
+		}
+		if s.Webhooks != nil {
+			// el fallo de un turno es lo que el dueño quiere saber antes que
+			// nada: es un cliente que se quedó sin respuesta.
+			s.Webhooks.Publicar(context.WithoutCancel(ctx), "turno.fallido", map[string]any{
+				"chatJid": chatJID,
+				"turnoId": t.ID,
+				"error":   err.Error(),
+			})
 		}
 	} else {
 		t.Estado = modelos.TurnoHecho
