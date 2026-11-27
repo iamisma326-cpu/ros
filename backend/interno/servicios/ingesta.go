@@ -30,6 +30,9 @@ type Ingesta struct {
 	// todo lo que el seguimiento queria averiguar.
 	Secuencias *ServicioSecuencias
 
+	// Webhooks avisa a otros sistemas de lo que llega. nil = sin webhooks.
+	Webhooks *ServicioWebhooks
+
 	// ResponderGrupos apaga el agente en los grupos por defecto. Los mensajes
 	// se siguen guardando y se ven en la bandeja; lo que no ocurre es el turno
 	// del agente, que en un grupo puede contestar en nombre del dueno a gente
@@ -118,6 +121,21 @@ func (i *Ingesta) procesar(ctx context.Context, ev canal.Evento) {
 
 	slog.Info("mensaje guardado", "chat", mensaje.ChatJID, "de", mensaje.AutorJID)
 	i.Difusor.Publicar(Difusion{Tipo: "mensaje", Dato: mensaje})
+
+	// el webhook se publica aquí y no después del turno: el dueño quiere
+	// enterarse de que el cliente escribió, no de que el agente contestó bien.
+	if i.Webhooks != nil {
+		evento := "mensaje.entrante"
+		if mensaje.DesdeMi {
+			evento = "mensaje.saliente"
+		}
+		i.Webhooks.Publicar(ctx, evento, map[string]any{
+			"chatJid": mensaje.ChatJID,
+			"msgId":   mensaje.MsgID,
+			"texto":   mensaje.Texto,
+			"tipo":    mensaje.Tipo,
+		})
+	}
 
 	if !mensaje.DesdeMi {
 		i.revisarContacto(ctx, mensaje, contactoJID)

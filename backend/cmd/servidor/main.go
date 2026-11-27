@@ -196,9 +196,16 @@ func main() {
 	// agente: el texto de cada paso lo escribio el dueno.
 	// Los casos: lo que la IA deja a una persona. El motor de turnos los
 	// abre al traspasar y al pausar por una regla.
+	// los webhooks de salida: avisar a otros sistemas cuando pasa algo. Se
+	// crean antes que la bandeja y los casos porque los tres publican en ellos.
+	servWebhooks := servicios.NuevoServicioWebhooks(
+		repositorios.NuevoRepoWebhooks(pool), conf.AgenteDueno)
+	go entregarWebhooks(ctx, servWebhooks)
+
 	servCasos := servicios.NuevoServicioCasos(repositorios.NuevoRepoCasos(pool), conf.AgenteDueno)
 	servCasos.WA = wa
 	servCasos.Mensajes = repoMensajes
+	servCasos.Webhooks = servWebhooks
 	servCasos.Difusor = difusor
 	servCasos.Pausador = repositorios.NuevoRepoBandeja(pool)
 
@@ -293,7 +300,7 @@ func main() {
 		Contactos: servContactos, Difusor: difusor,
 	}
 	ingesta := &servicios.Ingesta{WA: wa, Mensajes: repoMensajes, Difusor: difusor,
-		Nombres: servNombres, Media: servMedia, Turnos: servTurnos,
+		Nombres: servNombres, Media: servMedia, Turnos: servTurnos, Webhooks: servWebhooks,
 		Contactos: repoContactos, Lid: repositorios.NuevoRepoLid(pool), Alta: servAlta,
 		Secuencias: servSecuencias, ResponderGrupos: conf.AgenteGrupos}
 	go ingesta.Correr(ctx)
@@ -456,6 +463,7 @@ func main() {
 		Conocimiento: &controladores.ControladorConocimiento{Conocimiento: servConocimiento},
 		Plantillas:   &controladores.ControladorPlantillas{Plantillas: servPlantillas},
 		Horario:      &controladores.ControladorHorario{Repo: repoHorarios, OwnerID: conf.AgenteDueno},
+		Webhooks:     &controladores.ControladorWebhooks{Webhooks: servWebhooks},
 		Analitica: &controladores.ControladorAnalitica{
 			Repo: repositorios.NuevoRepoAnalitica(pool), OwnerID: conf.AgenteDueno,
 			Zona: conf.AgenteZona,
@@ -735,5 +743,21 @@ func nuevoServicioModelos(conf *configuracion.Configuracion, pool *pgxpool.Pool)
 		MaxTokens:        conf.LLMMaxTokens,
 		PrecioEntradaUSD: conf.LLMPrecioEntrada,
 		PrecioSalidaUSD:  conf.LLMPrecioSalida,
+	}
+}
+
+// entregarWebhooks reintenta las entregas pendientes cada minuto. Un ticker y
+// no una goroutine por evento: si el receptor está caído, cien goroutines
+// esperando son cien conexiones abiertas para nada.
+func entregarWebhooks(ctx context.Context, webhooks *servicios.ServicioWebhooks) {
+	ticker := time.NewTicker(time.Minute)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			webhooks.EntregarPendientes(ctx)
+		}
 	}
 }

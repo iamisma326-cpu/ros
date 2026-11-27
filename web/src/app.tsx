@@ -12,6 +12,7 @@ import { Casos } from './pages/casos';
 import { Conocimiento } from './pages/conocimiento';
 import { Plantillas } from './pages/plantillas';
 import { Analitica } from './pages/analitica';
+import { Webhooks } from './pages/webhooks';
 import { Ventas } from './pages/ventas';
 import { VentasReportes } from './pages/ventas-reportes';
 import { VentasSecuencias } from './pages/ventas-secuencias';
@@ -433,6 +434,7 @@ function Workspace({
             {path === '/conocimiento' && <Conocimiento />}
             {path === '/plantillas' && <Plantillas />}
             {path === '/panel' && <Analitica />}
+            {path === '/webhooks' && <Webhooks />}
             {path === '/usage' && <Usage />}
             {path === '/apps' && <Apps configuration={state?.configuration} onAsk={askInChat} />}
             {path === '/channels' && <Channels />}

@@ -27,6 +27,9 @@ var (
 )
 
 type ServicioCasos struct {
+	// Webhooks avisa de que una conversación llegó a una persona. nil = sin
+	// webhooks.
+	Webhooks *ServicioWebhooks
 	Repo     *repositorios.RepoCasos
 	OwnerID  string
 	WA       canal.Transporte
@@ -71,6 +74,15 @@ func (s *ServicioCasos) AbrirPorTraspaso(ctx context.Context, chatJID, motivo, r
 	}
 	if s.Difusor != nil {
 		s.Difusor.Publicar(Difusion{Tipo: "refresh"})
+	}
+	if s.Webhooks != nil {
+		// el id del caso, no el resumen: lo que el receptor quiere es la llave
+		// para abrirlo, no otra copia del texto
+		s.Webhooks.Publicar(ctx, "caso.abierto", map[string]any{
+			"chatJid": chatJID,
+			"casoId":  abierto.ID,
+			"motivo":  motivo,
+		})
 	}
 	slog.Info("caso abierto", "chat", chatJID, "caso", abierto.ID, "motivo", motivo)
 	return nil

@@ -9,6 +9,7 @@ import {
   MessageCircle,
   CircleCheck,
   FileText,
+  Webhook,
   MessageSquareText,
   Route,
   Send,
@@ -30,6 +31,7 @@ const agentes = { path: '/agentes', label: 'Agentes IA', key: 'a', icon: Bot } a
 const enrutadores = { path: '/enrutadores', label: 'Enrutadores', key: 'e', icon: Route } as const;
 const casos = { path: '/casos', label: 'Casos', key: 'c', icon: CircleCheck } as const;
 const conocimiento = { path: '/conocimiento', label: 'Conocimiento', key: 'k', icon: FileText } as const;
+const webhooks = { path: '/webhooks', label: 'Webhooks', key: 'h', icon: Webhook } as const;
 const panel = { path: '/panel', label: 'Panel', key: 'p', icon: ChartColumn } as const;
 const plantillas = { path: '/plantillas', label: 'Plantillas WA', key: 'w', icon: MessageSquareText } as const;
 
@@ -37,7 +39,7 @@ export const sidebarGroups = [
   { label: 'Atender', items: [panel, chat, inbox, plantillas, tasks] },
   { label: 'Vender', items: [crm, campanas, analitica] },
   { label: 'Automatizar', items: [agentes, enrutadores, casos, conocimiento] },
-  { label: 'Configurar', items: [channels, apps, skills, usage] },
+  { label: 'Configurar', items: [channels, apps, skills, webhooks, usage] },
 ] as const;
 
 export const sidebarItems = [
@@ -53,6 +55,7 @@ export const sidebarItems = [
   casos,
   conocimiento,
   plantillas,
+  webhooks,
   channels,
   apps,
   skills,

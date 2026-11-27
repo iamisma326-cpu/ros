@@ -1,0 +1,130 @@
+/* Webhooks de salida: alta, lista y últimas entregas. */
+
+.webhooks {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px clamp(16px, 3vw, 32px) 48px;
+  max-width: 900px;
+}
+
+.webhooks article {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.webhooks h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.webhooks-fila {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.webhooks-fila .field {
+  flex: 1;
+  min-width: 200px;
+}
+
+.webhooks-eventos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.webhooks-evento {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 12px;
+}
+
+.webhooks-evento small {
+  color: var(--muted-foreground);
+}
+
+.webhooks-nota {
+  font-size: 12px;
+}
+
+.webhooks-lista ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.webhooks-lista > ul > li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--muted);
+  flex-wrap: wrap;
+}
+
+.webhooks-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.webhooks-datos small {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.webhooks-acciones {
+  display: flex;
+  gap: 6px;
+}
+
+.webhooks-entregas {
+  flex-basis: 100%;
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.webhooks-entregas li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.webhooks-entregas .bien {
+  color: var(--muted-foreground);
+}
+
+.webhooks-entregas .mal {
+  color: #c2410c;
+}
+
+.webhooks-entregas small {
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
