@@ -338,6 +338,8 @@ export function Inbox({ jid }: { jid?: string }) {
   const [soloNoLeidos, setSoloNoLeidos] = useState(false);
   const [atencion, setAtencion] = useState<'' | 'humano' | 'ia'>('');
   const [etiqueta, setEtiqueta] = useState('');
+  const [cuentaFiltro, setCuentaFiltro] = useState('');
+  const [cuentas, setCuentas] = useState<{ id: number; nombre: string }[]>([]);
   const [pagina, setPagina] = useState<Pagina | null>(null);
   const [resumen, setResumen] = useState<Resumen | null>(null);
   const [etiquetas, setEtiquetas] = useState<Etiqueta[]>([]);
@@ -472,6 +474,7 @@ export function Inbox({ jid }: { jid?: string }) {
     if (soloNoLeidos) consulta.set('noLeidos', '1');
     if (atencion) consulta.set('atencion', atencion);
     if (etiqueta) consulta.set('etiqueta', etiqueta);
+    if (cuentaFiltro) consulta.set('cuenta', cuentaFiltro);
     setCargando(true);
     setError('');
     Promise.all([
@@ -492,7 +495,7 @@ export function Inbox({ jid }: { jid?: string }) {
         if (!controller.signal.aborted) setCargando(false);
       });
     return () => controller.abort();
-  }, [filtro, busquedaAplicada, soloNoLeidos, atencion, etiqueta, recarga]);
+  }, [filtro, busquedaAplicada, soloNoLeidos, atencion, etiqueta, cuentaFiltro, recarga]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -528,6 +531,14 @@ export function Inbox({ jid }: { jid?: string }) {
       });
     return () => controller.abort();
   }, [jid, recargaDetalle]);
+
+  useEffect(() => {
+    api<{ cuentas: { id: number; nombre: string }[] }>('/api/cuentas')
+      .then((datos) => setCuentas(datos.cuentas ?? []))
+      .catch(() => {
+        /* sin cuentas no hay filtro por cuenta */
+      });
+  }, []);
 
   useEffect(() => {
     let vivo = true;
@@ -672,6 +683,7 @@ export function Inbox({ jid }: { jid?: string }) {
         antesFijada: pagina.siguiente.fijada ? '1' : '0',
       });
       if (filtro) consulta.set('estado', filtro);
+      if (cuentaFiltro) consulta.set('cuenta', cuentaFiltro);
       if (busquedaAplicada) consulta.set('q', busquedaAplicada);
       if (soloNoLeidos) consulta.set('noLeidos', '1');
       if (atencion) consulta.set('atencion', atencion);
@@ -1524,6 +1536,20 @@ export function Inbox({ jid }: { jid?: string }) {
             </select>
             <ChevronDown size={14} aria-hidden="true" />
           </label>
+          {cuentas.length > 1 && (
+            <label className="inbox-tag-select">
+              <span className="sr-only">Filtrar por cuenta</span>
+              <select value={cuentaFiltro} onChange={(event) => setCuentaFiltro(event.target.value)}>
+                <option value="">Todas las cuentas</option>
+                {cuentas.map((una) => (
+                  <option key={una.id} value={una.id}>
+                    {una.nombre}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={14} aria-hidden="true" />
+            </label>
+          )}
         </div>
 
         {error && (

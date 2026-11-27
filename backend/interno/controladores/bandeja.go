@@ -66,6 +66,7 @@ func (c *ControladorBandeja) Listar(w http.ResponseWriter, r *http.Request) {
 	filtro := repositorios.FiltroBandeja{
 		Estado: q.Get("estado"), Busqueda: q.Get("q"), Etiqueta: q.Get("etiqueta"),
 		Atencion:     atencion,
+		CuentaID:     int64(enteroDe(q.Get("cuenta"), 0)),
 		SoloNoLeidos: q.Get("noLeidos") == "1" || q.Get("noLeidos") == "true",
 		Limite:       limite,
 	}

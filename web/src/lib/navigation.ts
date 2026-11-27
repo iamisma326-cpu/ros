@@ -14,6 +14,7 @@ import {
   Route,
   Send,
   Sparkles,
+  Users,
   Workflow,
 } from '../components/icons';
 
@@ -32,6 +33,7 @@ const agentes = { path: '/agentes', label: 'Agentes IA', key: 'a', icon: Bot } a
 const enrutadores = { path: '/enrutadores', label: 'Enrutadores', key: 'e', icon: Route } as const;
 const casos = { path: '/casos', label: 'Casos', key: 'c', icon: CircleCheck } as const;
 const conocimiento = { path: '/conocimiento', label: 'Conocimiento', key: 'k', icon: FileText } as const;
+const cuentas = { path: '/cuentas', label: 'Cuentas', key: 'y', icon: Users } as const;
 const automatizaciones = {
   path: '/automatizaciones',
   label: 'Automatizaciones',
@@ -46,7 +48,7 @@ export const sidebarGroups = [
   { label: 'Atender', items: [panel, chat, inbox, plantillas, tasks] },
   { label: 'Vender', items: [crm, campanas, analitica] },
   { label: 'Automatizar', items: [agentes, enrutadores, automatizaciones, casos, conocimiento] },
-  { label: 'Configurar', items: [channels, apps, skills, webhooks, usage] },
+  { label: 'Configurar', items: [channels, cuentas, apps, skills, webhooks, usage] },
 ] as const;
 
 export const sidebarItems = [
@@ -64,6 +66,7 @@ export const sidebarItems = [
   automatizaciones,
   plantillas,
   webhooks,
+  cuentas,
   channels,
   apps,
   skills,

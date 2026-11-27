@@ -39,6 +39,7 @@ type Dependencias struct {
 	Analitica        *ControladorAnalitica
 	Webhooks         *ControladorWebhooks
 	Automatizaciones *ControladorAutomatizaciones
+	Cuentas          *ControladorCuentas
 	Tareas           *ControladorTareas
 	Secuencias       *ControladorSecuencias
 	Campanias        *ControladorCampanias
@@ -108,6 +109,9 @@ func NuevoEnrutador(d Dependencias, origenes []string) chi.Router {
 		}
 		if d.Automatizaciones != nil {
 			d.Automatizaciones.Rutas(corta)
+		}
+		if d.Cuentas != nil {
+			d.Cuentas.Rutas(corta)
 		}
 		if d.Conocimiento != nil {
 			d.Conocimiento.Rutas(corta)
