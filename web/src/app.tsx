@@ -499,6 +499,9 @@ function Workspace({
               !path.startsWith('/ventas/') &&
               !path.startsWith('/negocios/') &&
               !path.startsWith('/inbox') &&
+              /* La memoria se abre encima del chat: es una capa, no una
+               * pantalla, así que aquí no se complaint. */
+              path !== '/memory' &&
               !esRutaDeNavegacion(path) && (
                 <div className="empty-state">
                   <h1>Esta página no existe.</h1>

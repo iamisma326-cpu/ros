@@ -95,7 +95,11 @@ export function ClientesHub({ seccion, path }: { seccion: SeccionClientes; path:
       {seccion === 'plantillas' ? (
         <Plantillas />
       ) : (
-        <Crm seccion={seccion as SeccionCrm} />
+        /* El CRM llama «secuencias» a lo que el dueño llama «seguimiento»:
+         * se traduce aquí para que la pantalla de dentro no cambie de
+         * nombre. Sin esta traducción, el seguimiento se pintaba como el
+         * embudo. */
+        <Crm seccion={(seccion === 'seguimiento' ? 'secuencias' : seccion) as SeccionCrm} />
       )}
     </div>
   );

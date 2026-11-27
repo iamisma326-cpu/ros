@@ -266,6 +266,7 @@ const rutasDePantalla: string[] = [
   '/tasks',
   '/apps',
   '/channels',
+  '/channels/cuentas',
   '/skills',
   '/usage',
   '/webhooks',
