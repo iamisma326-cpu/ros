@@ -605,6 +605,57 @@ guardado; el apartado de versiones no aparece y no quedan restos de la jerga.
 
 ---
 
+---
+
+## 5-decies. Fuera lo redundante de WhatsApp (hecho)
+
+**El encargo:** «verifica que cosas más son redundantes para quitarlo, con
+tema del whatsapp».
+
+**Lo que estaba duplicado y se quitó**
+
+1. **Dos pantallas para los números de WhatsApp.** «WhatsApp y Telegram»
+   (conectar el número) y «Cuentas conectadas» (ver los números) eran dos
+   pantallas del mismo asunto, con datos de dos fuentes distintas. Ahora hay
+   una sola, **«Tus cuentas»**: los canales y los números enlazados, en el
+   mismo sitio. El alta a mano (la que pedía el `phone_number_id`) queda
+   escondida detrás de «Añadir una cuenta a mano», porque la cuenta se
+   registra sola cuando llega el primer mensaje.
+2. **El QR viejo de WhatsApp.** El backend tenía dos formas de enlazar el
+   número: `/api/vinculacion/*` (la vieja, que ya nadie pedía) y
+   `/api/channel-settings/whatsapp/pairing` (la que usa la pantalla). Fuera la
+   vieja.
+3. **«Publicar» y «Volver a esta versión»** del agente, que quedaron sin uso
+   al cambiar el guardado. Fuera las rutas y el código muerto.
+4. **La navegación «clásica».** Eran siete entradas (Chat, Agenda, Apps,
+   Canales, Uso, Ventas, Habilidades) que solo existían para poder volver
+   atrás antes del cambio, con un interruptor `CRM_SUITE` que nadie apagaba.
+   Fuera la navegación clásica, el interruptor (también en el backend) y las
+   ramas de rutas viejas que solo redirigían.
+5. **Ajustes, en español**: Pet → Mascota, Notifications → Notificaciones,
+   Models → Modelos, Voice & audio → Voz y audio, Memory → Memoria,
+   Privacy & data → Privacidad y datos, Session → Sesión.
+
+**Lo que el asistente dice**: el mapa de la interfaz y los mensajes de
+Telegram ya no mandan a «WhatsApp y Telegram» ni a «Cuentas conectadas»:
+mandan a «Tus cuentas».
+
+**Pruebas (en producción)**: las 22 pantallas cargan sin errores; la barra
+tiene seis entradas; `/channels` y `/channels/cuentas` muestran lo mismo;
+en el buscador (⌘K) «whatsapp» devuelve una sola cuenta; las direcciones
+viejas (`/ventas`, `/analitica`, `/campanas`, `/secuencias`, `/canales`,
+`/plantillas`) siguen llevando a donde vivir ahora; los endpoints quitados
+responden 404.
+
+**Queda por decidir (no se tocó)**: quedan **42 rutas del backend que la web
+ya no pide** (las del historial viejo, `/api/agente/*`, `/api/estado`,
+`/api/eventos`, `/api/dev/entrar`, `/api/salud`, algunas de apps y de
+tareas). No se quitaron porque alguna puede estar usándose desde un script o
+un cron fuera de la web, y eso no se ve desde aquí. Si el dueño dice que no,
+se borran en otra pasada.
+
+---
+
 ## 6. Lo que no se va a hacer
 
 Del análisis de Deskcomm quedó fuera a propósito, y no se retoma sin una decisión nueva:
