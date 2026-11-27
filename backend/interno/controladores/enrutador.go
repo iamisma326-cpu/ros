@@ -34,6 +34,7 @@ type Dependencias struct {
 	Enrutadores  *ControladorEnrutadores
 	Casos        *ControladorCasos
 	Conocimiento *ControladorConocimiento
+	Plantillas   *ControladorPlantillas
 	Tareas       *ControladorTareas
 	Secuencias   *ControladorSecuencias
 	Campanias    *ControladorCampanias
@@ -88,6 +89,9 @@ func NuevoEnrutador(d Dependencias, origenes []string) chi.Router {
 		}
 		if d.Casos != nil {
 			d.Casos.Rutas(corta)
+		}
+		if d.Plantillas != nil {
+			d.Plantillas.Rutas(corta)
 		}
 		if d.Conocimiento != nil {
 			d.Conocimiento.Rutas(corta)

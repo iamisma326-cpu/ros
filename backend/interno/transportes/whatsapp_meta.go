@@ -38,6 +38,9 @@ type WhatsAppMeta struct {
 	cerrado   bool
 }
 
+// que el canal sepa que este transporte puede mandar plantillas de verdad
+var _ canal.EnviadorDePlantillas = (*WhatsAppMeta)(nil)
+
 func NuevoWhatsAppMeta(cfg ConfigMeta) *WhatsAppMeta {
 	if cfg.VersionGraph == "" {
 		cfg.VersionGraph = "v21.0"
@@ -158,6 +161,89 @@ func (w *WhatsAppMeta) Enviar(ctx context.Context, jid, texto string) (string, e
 		return "", fmt.Errorf("graph no devolvio id de mensaje: %s", recortar(string(recibido), 200))
 	}
 
+	return salida.Messages[0].ID, nil
+}
+
+// EnviarPlantilla manda una plantilla aprobada. Es el único camino cuando la
+// ventana de 24 horas está cerrada: WhatsApp rechaza el texto libre.
+func (w *WhatsAppMeta) EnviarPlantilla(ctx context.Context, jid, nombre, idioma string,
+	variables []string) (string, error) {
+
+	destino := jidAUsuarioMeta(jid)
+	if destino == "" {
+		return "", fmt.Errorf("jid sin numero: %q", jid)
+	}
+	if nombre == "" {
+		return "", fmt.Errorf("falta el nombre de la plantilla")
+	}
+	if idioma == "" {
+		idioma = "es"
+	}
+
+	parametros := make([]map[string]any, 0, len(variables))
+	for _, variable := range variables {
+		parametros = append(parametros, map[string]any{
+			"type": "text",
+			"text": variable,
+		})
+	}
+
+	plantilla := map[string]any{
+		"name":     nombre,
+		"language": map[string]any{"code": idioma},
+	}
+	if len(parametros) > 0 {
+		plantilla["components"] = []map[string]any{
+			{"type": "body", "parameters": parametros},
+		}
+	}
+
+	cuerpo := map[string]any{
+		"messaging_product": "whatsapp",
+		"recipient_type":    "individual",
+		"to":                destino,
+		"type":              "template",
+		"template":          plantilla,
+	}
+
+	datos, err := json.Marshal(cuerpo)
+	if err != nil {
+		return "", err
+	}
+
+	url := fmt.Sprintf("%s/%s/%s/messages", w.cfg.URLGraph, w.cfg.VersionGraph, w.cfg.IDNumero)
+	peticion, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(datos))
+	if err != nil {
+		return "", err
+	}
+	peticion.Header.Set("Content-Type", "application/json")
+	peticion.Header.Set("Authorization", "Bearer "+w.cfg.TokenAcceso)
+
+	respuesta, err := w.cliente.Do(peticion)
+	if err != nil {
+		return "", fmt.Errorf("no pude llamar a graph: %w", err)
+	}
+	defer respuesta.Body.Close()
+
+	recibido, err := io.ReadAll(io.LimitReader(respuesta.Body, 1<<20))
+	if err != nil {
+		return "", err
+	}
+	if respuesta.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("graph respondio %d: %s", respuesta.StatusCode, recortar(string(recibido), 400))
+	}
+
+	var salida struct {
+		Messages []struct {
+			ID string `json:"id"`
+		} `json:"messages"`
+	}
+	if err := json.Unmarshal(recibido, &salida); err != nil {
+		return "", fmt.Errorf("respuesta de graph ilegible: %w", err)
+	}
+	if len(salida.Messages) == 0 {
+		return "", fmt.Errorf("graph no devolvio id de mensaje: %s", recortar(string(recibido), 200))
+	}
 	return salida.Messages[0].ID, nil
 }
 

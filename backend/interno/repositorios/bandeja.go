@@ -86,6 +86,9 @@ type Conversacion struct {
 	// AgenteID en cero = el agente por defecto.
 	AgenteID     *int64
 	AgenteNombre string
+	// UltimoEntrante es el último mensaje que escribió el cliente. Es lo que
+	// abre (y cierra) la ventana de 24 horas de WhatsApp.
+	UltimoEntrante string
 }
 
 type MediaMensaje struct {
@@ -268,7 +271,10 @@ func (r *RepoBandeja) PorJID(ctx context.Context, chatJID string) (Conversacion,
     select `+columnasConversacion+`,
            coalesce(ct.alias, ''), coalesce(ct.notas, ''), coalesce(ct.bloqueado, false),
            ct.recusa_marketing, coalesce(c.pausado_motivo, ''), c.creado,
-           c.agente_id, coalesce(ag.nombre, '')
+           c.agente_id, coalesce(ag.nombre, ''),
+           coalesce((select to_char(max(m.ts) at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+                       from messages m
+                      where m.chat_jid = c.chat_jid and not m.from_me), '')
     `+baseConversaciones+`
     left join agentes ag on ag.id = c.agente_id
     where c.chat_jid = $1`, chatJID).
@@ -276,7 +282,7 @@ func (r *RepoBandeja) PorJID(ctx context.Context, chatJID string) (Conversacion,
 			&c.UltimoTexto, &c.UltimoMomento, &c.UltimoDeMi, &c.Pausado,
 			&c.Fijada, &c.PospuestoHasta, &c.Etiquetas,
 			&c.Alias, &c.NotasContacto, &c.Bloqueado, &c.Recusa, &c.PausadoMotivo, &c.Creado,
-			&c.AgenteID, &c.AgenteNombre)
+			&c.AgenteID, &c.AgenteNombre, &c.UltimoEntrante)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Conversacion{}, pgx.ErrNoRows
 	}

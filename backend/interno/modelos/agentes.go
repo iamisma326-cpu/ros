@@ -215,3 +215,19 @@ type FragmentoDeConocimiento struct {
 	Texto    string
 	Ranking  float64
 }
+
+// Una plantilla de WhatsApp aprobada por Meta. Es lo único que se puede
+// enviar pasadas 24 horas desde el último mensaje del cliente.
+type PlantillaWhatsApp struct {
+	ID          int64
+	OwnerID     string
+	Nombre      string
+	Idioma      string
+	Categoria   string
+	Cuerpo      string
+	Variables   int
+	Estado      string
+	MetaID      string
+	Creado      time.Time
+	Actualizado time.Time
+}

@@ -163,6 +163,25 @@ interface Detalle {
   hayMas: boolean;
   puedeResponder: boolean;
   motivoDelVeto: string;
+  /** La ventana de 24 h de WhatsApp: si está cerrada hay que mandar plantilla. */
+  ventana?: VentanaDeWhatsApp;
+}
+
+interface VentanaDeWhatsApp {
+  abierta: boolean;
+  cierraEn?: string;
+  motivo: string;
+  aplica: boolean;
+}
+
+interface PlantillaWA {
+  id: number;
+  nombre: string;
+  idioma: string;
+  categoria: string;
+  cuerpo: string;
+  variables: number;
+  estado: string;
 }
 
 interface Etiqueta {
@@ -339,6 +358,13 @@ export function Inbox({ jid }: { jid?: string }) {
   const [programando, setProgramando] = useState(false);
   const [emojiAbierto, setEmojiAbierto] = useState(false);
   const [plantillasAbierto, setPlantillasAbierto] = useState(false);
+  // Las plantillas de Meta: el único camino cuando la ventana de 24 h cerró.
+  const [plantillaWA, setPlantillaWA] = useState(false);
+  const [plantillasWA, setPlantillasWA] = useState<PlantillaWA[]>([]);
+  const [plantillaElegida, setPlantillaElegida] = useState<number | null>(null);
+  const [variablesWA, setVariablesWA] = useState<string[]>([]);
+  const [errorWA, setErrorWA] = useState('');
+  const [enviandoWA, setEnviandoWA] = useState(false);
   const [plantillas, setPlantillas] = useState<Plantilla[]>([]);
   const [plantillasCargando, setPlantillasCargando] = useState(false);
   const [plantillasError, setPlantillasError] = useState('');
@@ -676,6 +702,40 @@ export function Inbox({ jid }: { jid?: string }) {
       setAviso(fallo instanceof Error ? fallo.message : 'No pude cargar los mensajes anteriores.');
     } finally {
       setAccion('');
+    }
+  }
+
+  // Las plantillas de Meta se eligen de una lista que ya está aprobada; aquí
+  // no se escriben, solo se mandan con sus variables.
+  async function abrirPlantillasWA() {
+    setPlantillaWA(true);
+    setErrorWA('');
+    setPlantillaElegida(null);
+    setVariablesWA([]);
+    try {
+      const datos = await api<{ plantillas: PlantillaWA[] }>('/api/plantillas');
+      setPlantillasWA(datos.plantillas ?? []);
+    } catch (fallo) {
+      setErrorWA(fallo instanceof Error ? fallo.message : 'No pude leer las plantillas.');
+    }
+  }
+
+  async function enviarPlantillaWA() {
+    if (!jid || !plantillaElegida) return;
+    setEnviandoWA(true);
+    setErrorWA('');
+    try {
+      await api(`/api/bandeja/${encodeURIComponent(jid)}/plantilla`, {
+        method: 'POST',
+        body: JSON.stringify({ plantillaId: plantillaElegida, variables: variablesWA }),
+      });
+      setPlantillaWA(false);
+      setAvisoBueno('Plantilla enviada.');
+      setRecargaDetalle((n) => n + 1);
+    } catch (fallo) {
+      setErrorWA(fallo instanceof Error ? fallo.message : 'No pude enviar la plantilla.');
+    } finally {
+      setEnviandoWA(false);
     }
   }
 
@@ -1810,6 +1870,15 @@ export function Inbox({ jid }: { jid?: string }) {
               </div>
             )}
 
+            {detalle.ventana?.aplica && !detalle.ventana.abierta && (
+              <div className="inbox-composer-notice">
+                <Notice kind="info">
+                  {detalle.ventana.motivo}. WhatsApp solo deja escribir texto libre dentro de las
+                  24 horas: usa una plantilla aprobada.
+                </Notice>
+              </div>
+            )}
+
             {!detalle.puedeResponder ? (
               <div className="inbox-composer is-blocked">
                 <Notice kind="error">
@@ -1981,6 +2050,16 @@ export function Inbox({ jid }: { jid?: string }) {
                         >
                           <Clock size={15} aria-hidden="true" />
                           <span>Programar</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="inbox-attach"
+                          aria-label="Enviar una plantilla de WhatsApp"
+                          onClick={() => void abrirPlantillasWA()}
+                          disabled={enviando || preparandoAudio}
+                        >
+                          <Send size={15} aria-hidden="true" />
+                          <span>Plantilla WA</span>
                         </button>
                         <span className="inbox-composer-hint">
                           {modoNota ? 'Enter guarda la nota' : 'Enter envía · Shift + Enter salta de línea'}
@@ -2509,6 +2588,86 @@ export function Inbox({ jid }: { jid?: string }) {
               </Button>
             </div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={plantillaWA}
+        onOpenChange={(abierto) => {
+          if (!abierto && !enviandoWA) setPlantillaWA(false);
+        }}
+      >
+        <DialogContent className="inbox-plantillas" aria-describedby={undefined}>
+          <DialogTitle>Plantilla de WhatsApp</DialogTitle>
+          <p className="inbox-programar-hint">
+            Fuera de las 24 horas, WhatsApp solo acepta plantillas aprobadas. Las que ves aquí
+            son las que cargaste en Plantillas.
+          </p>
+          {errorWA && (
+            <Notice kind="error" onDismiss={() => setErrorWA('')}>
+              {errorWA}
+            </Notice>
+          )}
+          {plantillasWA.length === 0 ? (
+            <p className="inbox-plantillas-vacio">
+              No hay plantillas cargadas. Créalas en Plantillas y vuelve aquí.
+            </p>
+          ) : (
+            <>
+              <label className="inbox-campo">
+                <span>Plantilla</span>
+                <select
+                  className="input"
+                  value={plantillaElegida ?? ''}
+                  onChange={(evento) => {
+                    const id = Number(evento.target.value) || null;
+                    setPlantillaElegida(id);
+                    const plantilla = plantillasWA.find((p) => p.id === id);
+                    setVariablesWA(new Array(plantilla?.variables ?? 0).fill(''));
+                  }}
+                >
+                  <option value="">Elige una plantilla</option>
+                  {plantillasWA
+                    .filter((p) => p.estado !== 'rechazada')
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.nombre} ({p.idioma})
+                        {p.estado === 'borrador' ? ' · sin aprobar' : ''}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              {variablesWA.map((valor, indice) => (
+                <label className="inbox-campo" key={indice}>
+                  <span>Variable {'{{' + (indice + 1) + '}}'}</span>
+                  <input
+                    className="input"
+                    value={valor}
+                    onChange={(evento) => {
+                      const copia = [...variablesWA];
+                      copia[indice] = evento.target.value;
+                      setVariablesWA(copia);
+                    }}
+                  />
+                </label>
+              ))}
+              <div className="inbox-programar-actions">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => void enviarPlantillaWA()}
+                  disabled={
+                    enviandoWA ||
+                    !plantillaElegida ||
+                    variablesWA.some((valor) => !valor.trim())
+                  }
+                >
+                  <Send size={15} aria-hidden="true" />
+                  {enviandoWA ? 'Enviando…' : 'Enviar plantilla'}
+                </Button>
+              </div>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </div>

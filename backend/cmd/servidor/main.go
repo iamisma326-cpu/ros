@@ -276,6 +276,12 @@ func main() {
 		slog.Info("programaciones apagadas: sin agente no hay nada que despertar")
 	}
 
+	// las plantillas de Meta: lo único que se puede mandar pasadas 24 horas
+	servPlantillas := servicios.NuevoServicioPlantillas(
+		repositorios.NuevoRepoPlantillas(pool), conf.AgenteDueno)
+	servPlantillas.WA = wa
+	servPlantillas.Mensajes = repoMensajes
+
 	mensajes := &controladores.ControladorMensajes{
 		WA: wa, Mensajes: repoMensajes, Media: servMedia.Repo,
 		Contactos: servContactos, Difusor: difusor,
@@ -437,6 +443,7 @@ func main() {
 		},
 		Casos:        &controladores.ControladorCasos{Casos: servCasos},
 		Conocimiento: &controladores.ControladorConocimiento{Conocimiento: servConocimiento},
+		Plantillas:   &controladores.ControladorPlantillas{Plantillas: servPlantillas},
 		Enrutadores: &controladores.ControladorEnrutadores{
 			Repo:  repositorios.NuevoRepoAgentes(pool),
 			Owner: conf.AgenteDueno,

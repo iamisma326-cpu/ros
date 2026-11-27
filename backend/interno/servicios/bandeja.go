@@ -136,6 +136,9 @@ type DetalleBandeja struct {
 	HayMas         bool                `json:"hayMas"`
 	PuedeResponder bool                `json:"puedeResponder"`
 	MotivoDelVeto  string              `json:"motivoDelVeto"`
+	// Ventana dice si se puede escribir texto libre en este chat o si hace
+	// falta una plantilla (WhatsApp oficial, 24 horas).
+	Ventana VentanaDeWhatsApp `json:"ventana"`
 }
 
 type EtiquetaBandeja struct {
@@ -262,6 +265,7 @@ func (s *ServicioBandeja) Detalle(ctx context.Context, chatJID string, limite in
 			UltimoTexto: c.UltimoTexto, UltimoMomento: fechaISO(c.UltimoMomento), UltimoDeMi: c.UltimoDeMi,
 			AgenteID: c.AgenteID, AgenteNombre: c.AgenteNombre,
 		},
+		Ventana: VentanaDe24Horas(canalDelChat(c.ChatJID), ultimoEntranteDe(c.UltimoEntrante), time.Now()),
 		Contacto: ContactoBandeja{
 			JID: c.ChatJID, Nombre: c.Nombre, Numero: c.Numero, Alias: c.Alias,
 			Notas: c.NotasContacto, Bloqueado: c.Bloqueado, Recusa: fechaOpcional(c.Recusa),
@@ -414,4 +418,22 @@ func listaSegura(v []string) []string {
 		return []string{}
 	}
 	return v
+}
+
+// canalDelChat deduce el canal del jid, igual que el repositorio.
+func canalDelChat(chatJID string) string {
+	return repositorios.CanalDeJID(chatJID)
+}
+
+// ultimoEntranteDe lee la fecha del último mensaje del cliente. El repositorio
+// la manda ya en ISO; una fecha vacía significa que el cliente nunca escribió.
+func ultimoEntranteDe(iso string) time.Time {
+	if iso == "" {
+		return time.Time{}
+	}
+	momento, err := time.Parse(time.RFC3339, iso)
+	if err != nil {
+		return time.Time{}
+	}
+	return momento
 }

@@ -30,6 +30,7 @@ const agentes = { path: '/agentes', label: 'Agentes IA', key: 'a', icon: Bot } a
 const enrutadores = { path: '/enrutadores', label: 'Enrutadores', key: 'e', icon: Route } as const;
 const casos = { path: '/casos', label: 'Casos', key: 'c', icon: CircleCheck } as const;
 const conocimiento = { path: '/conocimiento', label: 'Conocimiento', key: 'k', icon: FileText } as const;
+const plantillas = { path: '/plantillas', label: 'Plantillas WA', key: 'w', icon: MessageSquareText } as const;
 
 export const sidebarGroups = [
   { label: 'Atender', items: [chat, inbox, tasks] },
@@ -49,6 +50,7 @@ export const sidebarItems = [
   enrutadores,
   casos,
   conocimiento,
+  plantillas,
   channels,
   apps,
   skills,

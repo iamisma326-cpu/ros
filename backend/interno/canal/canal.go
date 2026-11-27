@@ -126,3 +126,10 @@ type MensajeHistorial struct {
 	Momento  time.Time
 	Texto    string
 }
+
+// EnviadorDePlantillas lo implementan los canales que tienen plantillas
+// aprobadas (Meta). WhatsApp por QR y Telegram no: en ellos una plantilla se
+// manda como texto ya renderizado.
+type EnviadorDePlantillas interface {
+	EnviarPlantilla(ctx context.Context, chatJID, nombre, idioma string, variables []string) (string, error)
+}
