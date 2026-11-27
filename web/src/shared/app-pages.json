@@ -1,15 +1,1 @@
-{
-  "/": "Chat",
-  "/inbox": "Bandeja",
-  "/tasks": "Scheduled",
-  "/apps": "Apps",
-  "/channels": "Channels",
-  "/usage": "Usage",
-  "/vault": "Vault",
-  "/settings": "Settings",
-  "/settings/notifications": "Settings > Notifications",
-  "/settings/models": "Settings > Models",
-  "/settings/voice": "Settings > Voice & audio",
-  "/settings/memory": "Settings > Memory",
-  "/settings/privacy": "Settings > Privacy & data"
-}
+{"/":"Chat","/inbox":"Bandeja","/tasks":"Agenda","/apps":"Ajustes > Apps","/channels":"Ajustes > Cuentas y conexiones","/usage":"Panel > Gasto","/settings":"Ajustes","/settings/notifications":"Ajustes > Notificaciones","/settings/models":"Ajustes > Modelos","/settings/voice":"Ajustes > Voz y audio","/settings/memory":"Ajustes > Memoria","/settings/privacy":"Ajustes > Privacidad y datos"}
