@@ -114,6 +114,27 @@ func (r *RepoAgentes) HiloDePrueba(ctx context.Context, ownerID string, agenteID
 	return h, err
 }
 
+// GuardarTurnoDeSugerencia archiva una sugerencia como turno manual del hilo
+// del chat. Va como 'manual' y no como 'prueba' porque el gasto es real: si
+// contara como prueba, el panel diría que el mes costó menos de lo que costó.
+func (r *RepoAgentes) GuardarTurnoDeSugerencia(ctx context.Context, ownerID string,
+	idHilo int64, p modelos.TurnoDePrueba) (int64, error) {
+
+	var id int64
+	err := r.pool.QueryRow(ctx, `
+		insert into turnos (
+		  hilo_id, origen, source_id, instruccion, estado, respuesta, error,
+		  tokens_entrada, tokens_salida, coste_usd, canal,
+		  agente_id, version_id, version_numero, latencia_ms, herramientas,
+		  empezado, terminado)
+		values ($1, 'manual', '', $2, 'done', $3, '', $4, $5, $6, 'web',
+		        $7, $8, $9, $10, '{}', now(), now())
+		returning id`,
+		idHilo, p.Instruccion, p.Respuesta, p.TokensEntrada, p.TokensSalida, p.CosteUSD,
+		p.AgenteID, p.VersionID, p.VersionNumero, p.LatenciaMs).Scan(&id)
+	return id, err
+}
+
 // GuardarTurnoDePrueba escribe la prueba como un turno terminado, con su
 // traza. Se guarda para poder comparar dos versiones del mismo agente; el
 // origen «prueba» es lo que impide que cuente como gasto.

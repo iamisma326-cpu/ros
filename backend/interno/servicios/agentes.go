@@ -44,6 +44,9 @@ type ServicioAgentes struct {
 	// modelo. El panel de prueba lo usa con la configuración del agente que
 	// se está probando.
 	Armar func() *Agente
+	// Hitos escribe la sugerencia en el hilo del chat, para que su gasto
+	// cuente. nil = sin sugerencias.
+	Hitos *repositorios.RepoAgente
 	// Horarios es el horario de atención. nil = siempre abierto.
 	Horarios HorarioDeAtencionRepo
 	// Conocimiento es de dónde saca las citas el agente. nil = sin

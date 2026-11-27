@@ -7,6 +7,7 @@ import {
   Check,
   ChevronDown,
   CircleCheck,
+  CornerUpLeft,
   Download,
   FileText,
   Clock,
@@ -21,6 +22,7 @@ import {
   Search,
   Send,
   Smile,
+  Sparkles,
   Square,
   Trash2,
   UserRound,
@@ -37,7 +39,7 @@ import {
   Loading,
   Notice,
 } from '../components/ui';
-import { api } from '../lib/api';
+import { api, errorMessage } from '../lib/api';
 import { downloadExport } from '../lib/download';
 import { emitInboxChange, subscribeInboxChanges } from '../lib/inbox-events';
 import { navigate } from '../lib/navigation';
@@ -365,6 +367,16 @@ export function Inbox({ jid }: { jid?: string }) {
   const [variablesWA, setVariablesWA] = useState<string[]>([]);
   const [errorWA, setErrorWA] = useState('');
   const [enviandoWA, setEnviandoWA] = useState(false);
+  // selección múltiple, reenvío y sugerencia: lo que hace utilizable una
+  // bandeja con doscientos chats.
+  const [seleccion, setSeleccion] = useState<string[]>([]);
+  const [loteOcupado, setLoteOcupado] = useState(false);
+  const [etiquetaLote, setEtiquetaLote] = useState('');
+  const [sugiriendo, setSugiriendo] = useState(false);
+  const [reenviarDe, setReenviarDe] = useState<number | null>(null);
+  const [reenviarDestino, setReenviarDestino] = useState('');
+  const [reenviarError, setReenviarError] = useState('');
+  const [reenviando, setReenviando] = useState(false);
   const [plantillas, setPlantillas] = useState<Plantilla[]>([]);
   const [plantillasCargando, setPlantillasCargando] = useState(false);
   const [plantillasError, setPlantillasError] = useState('');
@@ -738,6 +750,115 @@ export function Inbox({ jid }: { jid?: string }) {
       setEnviandoWA(false);
     }
   }
+
+  // Las acciones en lote. Se manda la lista entera y el servidor devuelve
+  // cuántas cambiaron y cuáles no: si algo falla, el dueño se entera.
+  async function aplicarLote(accion: string, valor = '') {
+    if (seleccion.length === 0) return;
+    setLoteOcupado(true);
+    try {
+      const resultado = await api<{ aplicados: number; fallos: { chat: string; motivo: string }[] }>(
+        '/api/bandeja/lote',
+        { method: 'POST', body: JSON.stringify({ accion, chats: seleccion, valor }) },
+      );
+      const fallos = resultado.fallos?.length ?? 0;
+      setAvisoBueno(
+        `${resultado.aplicados} conversación${resultado.aplicados === 1 ? '' : 'es'} actualizada${
+          resultado.aplicados === 1 ? '' : 's'
+        }${fallos ? ` · ${fallos} sin cambios` : ''}.`,
+      );
+      setSeleccion([]);
+      setEtiquetaLote('');
+      setRecarga((n) => n + 1);
+      setRecargaDetalle((n) => n + 1);
+    } catch (fallo) {
+      setAviso(errorMessage(fallo));
+    } finally {
+      setLoteOcupado(false);
+    }
+  }
+
+  function alternarSeleccion(chatJID: string) {
+    setSeleccion((actuales) =>
+      actuales.includes(chatJID)
+        ? actuales.filter((uno) => uno !== chatJID)
+        : [...actuales, chatJID],
+    );
+  }
+
+  // La sugerencia no se manda: rellena el compositor para que el dueño la
+  // edite. Mandarla sola sería poner palabras en su boca.
+  async function pedirSugerencia() {
+    if (!jid || sugiriendo) return;
+    setSugiriendo(true);
+    setAviso('');
+    try {
+      const sugerencia = await api<{ texto: string; agente: string; costeUSD: number }>(
+        `/api/bandeja/${encodeURIComponent(jid)}/sugerencia`,
+        { method: 'POST' },
+      );
+      if (sugerencia.texto) {
+        setTexto(sugerencia.texto);
+        setAvisoBueno(`Borrador de ${sugerencia.agente}. Edítalo antes de enviar.`);
+      } else {
+        setAviso('El agente no propuso nada para este chat.');
+      }
+    } catch (fallo) {
+      setAviso(errorMessage(fallo));
+    } finally {
+      setSugiriendo(false);
+    }
+  }
+
+  async function reenviar() {
+    if (!jid || !reenviarDe || !reenviarDestino.trim()) return;
+    setReenviando(true);
+    setReenviarError('');
+    try {
+      await api(`/api/bandeja/${encodeURIComponent(jid)}/reenviar`, {
+        method: 'POST',
+        body: JSON.stringify({ mensajeId: reenviarDe, destino: reenviarDestino.trim() }),
+      });
+      setReenviarDe(null);
+      setReenviarDestino('');
+      setAvisoBueno('Mensaje reenviado.');
+    } catch (fallo) {
+      setReenviarError(errorMessage(fallo));
+    } finally {
+      setReenviando(false);
+    }
+  }
+
+  // Atajos. Son tres y no más: los que se usan a diario en una bandeja.
+  // Cualquier tecla dentro de un campo de texto se respeta.
+  useEffect(() => {
+    function alPulsar(evento: KeyboardEvent) {
+      const destino = evento.target as HTMLElement | null;
+      const escribiendo =
+        destino &&
+        (destino.tagName === 'INPUT' ||
+          destino.tagName === 'TEXTAREA' ||
+          destino.isContentEditable);
+
+      if (evento.key === '/' && !escribiendo) {
+        evento.preventDefault();
+        document
+          .querySelector<HTMLInputElement>('.inbox-search input')
+          ?.focus();
+        return;
+      }
+      if (evento.key === 'Escape' && !escribiendo) {
+        setSeleccion([]);
+        return;
+      }
+      if (evento.key === 's' && !escribiendo && jid) {
+        evento.preventDefault();
+        alternarSeleccion(jid);
+      }
+    }
+    window.addEventListener('keydown', alPulsar);
+    return () => window.removeEventListener('keydown', alPulsar);
+  }, [jid]);
 
   async function enviar() {
     if (grabando || preparandoAudio) return;
@@ -1438,6 +1559,45 @@ export function Inbox({ jid }: { jid?: string }) {
             </div>
           ) : (
             <>
+              {seleccion.length > 0 && (
+                <div className="inbox-lote" role="region" aria-label="Acciones en lote">
+                  <strong>{seleccion.length} seleccionadas</strong>
+                  <Button size="sm" variant="ghost" disabled={loteOcupado}
+                    onClick={() => void aplicarLote('leido')}>
+                    Leído
+                  </Button>
+                  <Button size="sm" variant="ghost" disabled={loteOcupado}
+                    onClick={() => void aplicarLote('pausar')}>
+                    Pausar IA
+                  </Button>
+                  <Button size="sm" variant="ghost" disabled={loteOcupado}
+                    onClick={() => void aplicarLote('reanudar')}>
+                    Reanudar
+                  </Button>
+                  <Button size="sm" variant="ghost" disabled={loteOcupado}
+                    onClick={() => void aplicarLote('archivar')}>
+                    Archivar
+                  </Button>
+                  <Input
+                    value={etiquetaLote}
+                    placeholder="etiqueta"
+                    aria-label="Etiqueta para las seleccionadas"
+                    onChange={(evento) => setEtiquetaLote(evento.target.value)}
+                  />
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={loteOcupado || !etiquetaLote.trim()}
+                    onClick={() => void aplicarLote('etiquetar', etiquetaLote)}
+                  >
+                    Etiquetar
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setSeleccion([])}>
+                    Limpiar
+                  </Button>
+                </div>
+              )}
+
               <ul className="inbox-rows">
                 {pagina.conversaciones.map((fila) => {
                   const activa = fila.jid === jid;
@@ -1462,6 +1622,14 @@ export function Inbox({ jid }: { jid?: string }) {
                           abrir(`/inbox/${encodeURIComponent(fila.jid)}`);
                         }}
                       >
+                        <input
+                          type="checkbox"
+                          className="inbox-seleccion"
+                          aria-label={`Seleccionar ${nombreBonito(fila.nombre, fila.numero)}`}
+                          checked={seleccion.includes(fila.jid)}
+                          onClick={(event) => event.preventDefault()}
+                          onChange={() => alternarSeleccion(fila.jid)}
+                        />
                         <span className="inbox-avatar" aria-hidden="true">
                           {iniciales(fila.nombre, fila.numero)}
                         </span>
@@ -1836,6 +2004,20 @@ export function Inbox({ jid }: { jid?: string }) {
                         {(mensaje.texto || mensaje.caption) && (
                           <p>{mensaje.texto || mensaje.caption}</p>
                         )}
+                        {!modoNota && (mensaje.texto || mensaje.caption) && (
+                          <button
+                            type="button"
+                            className="inbox-bubble-reenviar"
+                            aria-label="Reenviar este mensaje"
+                            onClick={() => {
+                              setReenviarDe(mensaje.id);
+                              setReenviarDestino('');
+                              setReenviarError('');
+                            }}
+                          >
+                            <CornerUpLeft size={12} aria-hidden="true" /> Reenviar
+                          </button>
+                        )}
                         <span className="inbox-bubble-meta">
                           {mensaje.reenviado && <span>Reenviado</span>}
                           <time dateTime={mensaje.momento}>{hora(mensaje.momento)}</time>
@@ -2050,6 +2232,16 @@ export function Inbox({ jid }: { jid?: string }) {
                         >
                           <Clock size={15} aria-hidden="true" />
                           <span>Programar</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="inbox-attach"
+                          aria-label="Pedir una sugerencia al agente"
+                          onClick={() => void pedirSugerencia()}
+                          disabled={sugiriendo || enviando || preparandoAudio}
+                        >
+                          <Sparkles size={15} aria-hidden="true" />
+                          <span>{sugiriendo ? 'Pensando…' : 'Sugerir'}</span>
                         </button>
                         <button
                           type="button"
@@ -2588,6 +2780,55 @@ export function Inbox({ jid }: { jid?: string }) {
               </Button>
             </div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={reenviarDe !== null}
+        onOpenChange={(abierto) => {
+          if (!abierto && !reenviando) setReenviarDe(null);
+        }}
+      >
+        <DialogContent className="inbox-programar" aria-describedby={undefined}>
+          <DialogTitle>Reenviar mensaje</DialogTitle>
+          <p className="inbox-programar-hint">
+            Elige a qué conversación va. Solo se reenvían mensajes de texto.
+          </p>
+          {reenviarError && (
+            <Notice kind="error" onDismiss={() => setReenviarError('')}>
+              {reenviarError}
+            </Notice>
+          )}
+          <label className="inbox-campo">
+            <span>Conversación</span>
+            <input
+              className="input"
+              list="inbox-destinos"
+              value={reenviarDestino}
+              placeholder="Nombre o número"
+              onChange={(evento) => setReenviarDestino(evento.target.value)}
+            />
+            <datalist id="inbox-destinos">
+              {(pagina?.conversaciones ?? [])
+                .filter((fila) => fila.jid !== jid)
+                .map((fila) => (
+                  <option key={fila.jid} value={fila.jid}>
+                    {nombreBonito(fila.nombre, fila.numero)}
+                  </option>
+                ))}
+            </datalist>
+          </label>
+          <div className="inbox-programar-actions">
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => void reenviar()}
+              disabled={reenviando || !reenviarDestino.trim()}
+            >
+              <CornerUpLeft size={15} aria-hidden="true" />
+              {reenviando ? 'Reenviando…' : 'Reenviar'}
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
 

@@ -21,6 +21,8 @@ type ControladorBandeja struct {
 	// Ventas abre negocios desde la conversación: el que está en la bandeja
 	// no tiene por qué saber de embudos.
 	Ventas *servicios.ServicioVentas
+	// Agentes propone la respuesta del compositor. nil = sin sugerencias.
+	Agentes *servicios.ServicioAgentes
 }
 
 func (c *ControladorBandeja) Rutas(r chi.Router) {
@@ -40,6 +42,9 @@ func (c *ControladorBandeja) Rutas(r chi.Router) {
 	r.Post("/api/bandeja/{jid}/negocio", c.CrearNegocio)
 	r.Delete("/api/bandeja/{jid}/notas/{id}", c.BorrarNota)
 	r.Post("/api/bandeja/{jid}/etiquetas", c.GuardarEtiquetas)
+	r.Post("/api/bandeja/lote", c.EnLote)
+	r.Post("/api/bandeja/{jid}/reenviar", c.Reenviar)
+	r.Post("/api/bandeja/{jid}/sugerencia", c.Sugerencia)
 	r.Get("/api/bandeja/{jid}/exportar", c.Exportar)
 
 	// Compatibilidad: la bandeja vieja leia el hilo por aqui. Devuelve los
@@ -409,4 +414,71 @@ func (c *ControladorBandeja) CrearNegocio(w http.ResponseWriter, r *http.Request
 		"id":      negocio.ID,
 		"uuid":    negocio.UUID.String(),
 	})
+}
+
+// EnLote aplica una acción a varias conversaciones. Devuelve cuántas cambiaron
+// y cuáles no: un lote que falla a la mitad en silencio es peor que no hacerlo.
+func (c *ControladorBandeja) EnLote(w http.ResponseWriter, r *http.Request) {
+	if c.Bandeja == nil {
+		escribirError(w, http.StatusServiceUnavailable, "sin bandeja")
+		return
+	}
+	var entrada struct {
+		Accion string   `json:"accion"`
+		Chats  []string `json:"chats"`
+		Valor  string   `json:"valor"`
+	}
+	if err := leerJSON(r, &entrada); err != nil {
+		escribirError(w, http.StatusBadRequest, "json invalido")
+		return
+	}
+	resultado, err := c.Bandeja.EnLote(r.Context(), entrada.Accion, entrada.Chats, entrada.Valor)
+	if err != nil {
+		responderErrorBandeja(w, err)
+		return
+	}
+	escribirJSON(w, http.StatusOK, resultado)
+}
+
+// Reenviar copia un mensaje de este chat a otro.
+func (c *ControladorBandeja) Reenviar(w http.ResponseWriter, r *http.Request) {
+	if c.Bandeja == nil {
+		escribirError(w, http.StatusServiceUnavailable, "sin bandeja")
+		return
+	}
+	var entrada struct {
+		MensajeID int64  `json:"mensajeId"`
+		Destino   string `json:"destino"`
+	}
+	if err := leerJSON(r, &entrada); err != nil {
+		escribirError(w, http.StatusBadRequest, "json invalido")
+		return
+	}
+	msgID, err := c.Bandeja.Reenviar(r.Context(), jidDe(r), entrada.MensajeID, entrada.Destino)
+	if err != nil {
+		responderErrorBandeja(w, err)
+		return
+	}
+	escribirJSON(w, http.StatusOK, map[string]any{"msgId": msgID})
+}
+
+// Sugerencia propone una respuesta para el chat, sin enviarla.
+func (c *ControladorBandeja) Sugerencia(w http.ResponseWriter, r *http.Request) {
+	if c.Bandeja == nil || c.Agentes == nil {
+		escribirError(w, http.StatusServiceUnavailable, "sin sugerencias")
+		return
+	}
+	chatJID := jidDe(r)
+	detalle, err := c.Bandeja.Detalle(r.Context(), chatJID, 30, 0)
+	if err != nil {
+		responderErrorBandeja(w, err)
+		return
+	}
+	transcripcion := servicios.TranscripcionDelChat(detalle.Mensajes, 15)
+	sugerencia, err := c.Agentes.Sugerir(r.Context(), chatJID, transcripcion)
+	if err != nil {
+		escribirError(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	escribirJSON(w, http.StatusOK, sugerencia)
 }

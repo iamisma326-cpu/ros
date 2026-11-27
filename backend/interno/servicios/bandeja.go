@@ -150,6 +150,11 @@ type ServicioBandeja struct {
 	Repo      *repositorios.RepoBandeja
 	Contactos *ServicioContactos
 	OwnerID   string
+	// Mensajes y WA son para reenviar: leer el original y volver a mandarlo.
+	Mensajes *repositorios.RepoMensajes
+	WA       interface {
+		Enviar(ctx context.Context, jid, texto string) (string, error)
+	}
 }
 
 func NuevoServicioBandeja(repo *repositorios.RepoBandeja) *ServicioBandeja {

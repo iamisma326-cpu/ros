@@ -147,3 +147,19 @@ func (r *RepoMensajes) ChatsParaExportar(ctx context.Context) ([]ChatAntiguo, er
 	}
 	return salida, filas.Err()
 }
+
+// PorID devuelve un mensaje de un chat por su id interno. Lo usa el reenvío:
+// hay que leer el original para volver a mandarlo.
+func (r *RepoMensajes) PorID(ctx context.Context, chatJID string, id int64) (modelos.Mensaje, error) {
+	var m modelos.Mensaje
+	err := r.pool.QueryRow(ctx, `
+		select id, msg_id, chat_jid, coalesce(autor_jid, ''), from_me, ts, coalesce(tipo, ''),
+		       coalesce(texto, ''), coalesce(caption, ''), coalesce(origen_datos, '')
+		from messages where chat_jid = $1 and id = $2`, chatJID, id).
+		Scan(&m.ID, &m.MsgID, &m.ChatJID, &m.AutorJID, &m.DesdeMi, &m.Momento, &m.Tipo,
+			&m.Texto, &m.Caption, &m.OrigenDatos)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return modelos.Mensaje{}, errors.New("no existe ese mensaje en el chat")
+	}
+	return m, err
+}

@@ -218,6 +218,7 @@ func main() {
 	// su presupuesto. El motor de turnos los busca por conversación.
 	servAgentes := servicios.NuevoServicioAgentes(repositorios.NuevoRepoAgentes(pool), conf.AgenteDueno)
 	servAgentes.Armar = armar
+	servAgentes.Hitos = repoAgente
 
 	// El conocimiento: las fuentes que el agente puede citar.
 	servConocimiento := servicios.NuevoServicioConocimiento(
@@ -362,7 +363,12 @@ func main() {
 	servBandeja := servicios.NuevoServicioBandeja(repositorios.NuevoRepoBandeja(pool))
 	servBandeja.Contactos = servContactos
 	servBandeja.OwnerID = conf.AgenteDueno
-	bandeja := &controladores.ControladorBandeja{Bandeja: servBandeja, Ventas: servVentas}
+	// la bandeja reenvía y sugiere: necesita mandar y leer el original
+	servBandeja.Mensajes = repoMensajes
+	servBandeja.WA = wa
+	bandeja := &controladores.ControladorBandeja{
+		Bandeja: servBandeja, Ventas: servVentas, Agentes: servAgentes,
+	}
 
 	transcripcion := servicios.NuevaTranscripcion(
 		conf.GroqClave, conf.TranscripcionModelo, conf.TranscripcionIdioma)

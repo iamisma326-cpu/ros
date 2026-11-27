@@ -504,3 +504,16 @@ func (r *RepoBandeja) Pausar(ctx context.Context, chatJID, ownerID string, pausa
 	}
 	return tx.Commit(ctx)
 }
+
+// EtiquetasDe lee las etiquetas de un chat. Lo usa el etiquetado en lote, que
+// suma en vez de reemplazar.
+func (r *RepoBandeja) EtiquetasDe(ctx context.Context, chatJID string) ([]string, error) {
+	var etiquetas []string
+	err := r.pool.QueryRow(ctx,
+		`select coalesce(etiquetas, '{}') from conversations where chat_jid = $1`,
+		chatJID).Scan(&etiquetas)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return etiquetas, err
+}

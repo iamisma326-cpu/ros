@@ -1565,3 +1565,62 @@
 .inbox-agente select {
   width: 100%;
 }
+
+/* Acciones en lote, reenvío y sugerencia: lo que hace usable una bandeja con
+   doscientos chats. */
+
+.inbox-seleccion {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  accent-color: var(--foreground);
+  cursor: pointer;
+}
+
+.inbox-lote {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  margin: 0 8px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--muted);
+  font-size: 12px;
+}
+
+.inbox-lote strong {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.inbox-lote .input {
+  width: 120px;
+  height: 28px;
+  font-size: 12px;
+}
+
+.inbox-bubble-reenviar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.inbox-bubble:hover .inbox-bubble-reenviar,
+.inbox-bubble-reenviar:focus-visible {
+  opacity: 1;
+}
+
+.inbox-bubble-reenviar:hover {
+  color: var(--foreground);
+}
