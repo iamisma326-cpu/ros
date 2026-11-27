@@ -23,6 +23,22 @@ import (
 // distingue es para quién hablan, con qué prompt, con qué modelo, con qué
 // herramientas y hasta cuánto pueden gastar.
 
+// Los valores con los que trabaja un agente cuando nadie los cambia.
+//
+// Son números internos: el dueño no los ve ni los toca en la pantalla, así que
+// tienen que estar puestos siempre en un valor que funcione. Si un día hacen
+// falta otros, se cambian aquí y en ningún otro sitio.
+const (
+	// TemperaturaPorDefecto es cuánto se aventura el agente a la hora de
+	// responder. Con 0.7 contesta igual de seguido pero con algo de variedad:
+	// con 0 sale siempre igual de mecánico y con 1 se inventa demasiado.
+	TemperaturaPorDefecto = 0.7
+	// MaxPasosPorDefecto es cuántas acciones puede encadenar en una respuesta
+	// (buscar, leer una hoja, escribir, contestarte). Ocho da para un trabajo
+	// largo sin que se eternice ni se corte a media respuesta.
+	MaxPasosPorDefecto = 8
+)
+
 var (
 	// ErrNombreAgenteVacio = un agente sin nombre no se puede distinguir de
 	// otro en la lista.
@@ -286,11 +302,13 @@ func (s *ServicioAgentes) GuardarVersion(ctx context.Context, agenteID int64, en
 		Disparadores: entrada.Disparadores,
 		Handoff:      entrada.Handoff,
 	}
+	// El dueño no ve estos dos campos en la pantalla, así que si no vienen
+	// puestos se rellenan aquí con los valores que ya funcionan.
 	if version.Temperatura <= 0 {
-		version.Temperatura = 0.7
+		version.Temperatura = TemperaturaPorDefecto
 	}
 	if version.MaxPasos <= 0 {
-		version.MaxPasos = 8
+		version.MaxPasos = MaxPasosPorDefecto
 	}
 	creada, err := s.Repo.CrearVersion(ctx, version)
 	if err != nil {

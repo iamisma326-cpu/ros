@@ -63,12 +63,17 @@ interface HabilidadCatalogo {
   description: string;
 }
 
+/**
+ * Lo que el dueño puede cambiar de un agente.
+ *
+ * Aquí NO están la temperatura, los pasos por turno ni el tope de tokens: son
+ * números que solo un técnico sabría poner bien y que, mal puestos, hacen que
+ * el agente hable raro o se corte a media respuesta. El backend los pone solo
+ * (0.7 y 8 vueltas), así que el dueño no ve esos campos ni los toca.
+ */
 interface Borrador {
   prompt: string;
   modelo: string;
-  temperatura: number;
-  maxPasos: number;
-  topeTokens: number;
   topeCosto: number;
   herramientas: string[];
   habilidades: string[];
@@ -77,13 +82,35 @@ interface Borrador {
   conocimiento: number[];
 }
 
+/**
+ * El estado de una conversación, como lo diría una persona.
+ *
+ * Debajo se guardan los valores de la base (`done`, `failed`…), que aquí solo
+ * tenían sentido para el código.
+ */
+function estadoDeTurno(estado: string): string {
+  switch (estado) {
+    case 'done':
+      return 'Contestada';
+    case 'failed':
+      return 'Sin respuesta';
+    case 'running':
+      return 'Contestando';
+    case 'queued':
+      return 'En cola';
+    case 'cancelled':
+      return 'Cancelada';
+    case 'esperando':
+      return 'Esperando';
+    default:
+      return estado;
+  }
+}
+
 function borradorDe(version: VersionAgente | null): Borrador {
   return {
     prompt: version?.prompt ?? '',
     modelo: version?.modelo ?? '',
-    temperatura: version?.temperatura ?? 0.7,
-    maxPasos: version?.maxPasos ?? 8,
-    topeTokens: version?.topeTokens ?? 0,
     topeCosto: version?.topeCosto ?? 0,
     herramientas: [...(version?.herramientas ?? [])],
     habilidades: [...(version?.habilidades ?? [])],
@@ -215,9 +242,9 @@ export function Agentes() {
         body: JSON.stringify({
           prompt: borrador.prompt,
           modelo: borrador.modelo,
-          temperatura: borrador.temperatura,
-          maxPasos: borrador.maxPasos,
-          topeTokens: borrador.topeTokens,
+          // La temperatura y los pasos por turno no se mandan: los pone el
+          // backend con valores que ya funcionan. Si los mandáramos, cada
+          // versión guardada heredaría los números de la anterior.
           topeCosto: borrador.topeCosto,
           herramientas: borrador.herramientas,
           habilidades: borrador.habilidades,
@@ -227,7 +254,9 @@ export function Agentes() {
         }),
       });
       await Promise.all([cargarAgentes(), cargarDetalle(seleccion)]);
-      setAviso(`Versión ${version.numero} guardada en borrador. Publica cuando esté lista.`);
+      setAviso(
+        `Guardado en la versión ${version.numero}. Los chats siguen con la anterior hasta que la publiques.`,
+      );
     } catch (fallo) {
       setAviso(errorMessage(fallo));
     } finally {
@@ -450,14 +479,14 @@ export function Agentes() {
             <nav className="agente-pestanas" role="tablist" aria-label="Configuración del agente">
               {(
                 [
-                  ['prompt', 'Prompt'],
+                  ['prompt', 'Instrucciones'],
                   ['modelo', 'Modelo'],
-                  ['herramientas', 'Herramientas'],
-                  ['habilidades', 'Habilidades'],
-                  ['conocimiento', 'Conocimiento'],
-                  ['disparadores', 'Disparadores'],
-                  ['handoff', 'Handoff'],
-                  ['presupuesto', 'Presupuesto'],
+                  ['herramientas', 'Lo que puede usar'],
+                  ['habilidades', 'Guías'],
+                  ['conocimiento', 'Lo que puede citar'],
+                  ['disparadores', 'Cuándo lo activan'],
+                  ['handoff', 'Pasar a una persona'],
+                  ['presupuesto', 'Gasto'],
                 ] as const
               ).map(([valor, etiqueta]) => (
                 <button
@@ -493,7 +522,10 @@ export function Agentes() {
 
               {pestana === 'modelo' && (
                 <div className="agente-rejilla">
-                  <Field label="Modelo">
+                  <Field
+                    label="Con qué modelo responde"
+                    hint="Si lo dejas vacío, usa el que tengas elegido en Ajustes › Modelos."
+                  >
                     <select
                       className="input"
                       value={borrador.modelo}
@@ -501,7 +533,7 @@ export function Agentes() {
                         setBorrador({ ...borrador, modelo: evento.target.value })
                       }
                     >
-                      <option value="">El que esté elegido en Uso</option>
+                      <option value="">El que esté elegido en Ajustes</option>
                       {modelosDisponibles.map((modelo) => (
                         <option key={modelo.id} value={modelo.id}>
                           {modelo.etiqueta}
@@ -509,34 +541,11 @@ export function Agentes() {
                       ))}
                     </select>
                   </Field>
-                  <Field label="Temperatura">
-                    <input
-                      className="input"
-                      type="number"
-                      min={0}
-                      max={2}
-                      step={0.1}
-                      value={borrador.temperatura}
-                      onChange={(evento) =>
-                        setBorrador({
-                          ...borrador,
-                          temperatura: Number(evento.target.value),
-                        })
-                      }
-                    />
-                  </Field>
-                  <Field label="Pasos por turno">
-                    <input
-                      className="input"
-                      type="number"
-                      min={1}
-                      max={40}
-                      value={borrador.maxPasos}
-                      onChange={(evento) =>
-                        setBorrador({ ...borrador, maxPasos: Number(evento.target.value) })
-                      }
-                    />
-                  </Field>
+                  <p className="agente-nota">
+                    Lo demás del modelo se ajusta solo: el tono con el que contesta, cuántas
+                    cosas puede hacer en una respuesta y cuánto texto mira antes de decidir. No
+                    hace falta tocar nada de eso.
+                  </p>
                 </div>
               )}
 
@@ -559,8 +568,8 @@ export function Agentes() {
                         }}
                       />
                       <span>
-                        <strong>{herramienta.nombre}</strong>
-                        <small>{herramienta.descripcion}</small>
+                        <strong>{herramienta.descripcion}</strong>
+                        <small>{herramienta.nombre}</small>
                       </span>
                     </label>
                   ))}
@@ -570,8 +579,8 @@ export function Agentes() {
               {pestana === 'habilidades' && (
                 <div className="agente-lista">
                   <p className="agente-nota">
-                    Sin nada marcado el agente ve las 30 guías. Si marcas alguna, solo ve
-                    esas: el prompt y la herramienta `skills` respetan la misma lista.
+                    Sin marcar ninguna, el agente tiene todas las guías a mano. Si marcas
+                    algunas, solo usará esas y no verá las demás.
                   </p>
                   {(habilidades.data ?? []).map((habilidad) => (
                     <label key={habilidad.name} className="agente-herramienta">
@@ -586,8 +595,8 @@ export function Agentes() {
                         }}
                       />
                       <span>
-                        <strong>{habilidad.name}</strong>
-                        <small>{habilidad.description}</small>
+                        <strong>{habilidad.description}</strong>
+                        <small>{habilidad.name}</small>
                       </span>
                     </label>
                   ))}
@@ -597,12 +606,12 @@ export function Agentes() {
               {pestana === 'conocimiento' && (
                 <div className="agente-lista">
                   <p className="agente-nota">
-                    Sin nada marcado el agente no cita nada. Con fuentes marcadas, el motor busca
-                    en ellas lo que se parece a lo que preguntaron y el prompt cita con [K1],
-                    [K2]… Solo cuentan las fuentes indexadas.
+                    Sin marcar ninguna, el agente contesta de memoria y no cita nada. Con una
+                    fuente marcada, busca en ella lo que se parece a lo que le preguntaron y
+                    te enseña de dónde lo sacó. Solo cuentan las que ya están preparadas.
                   </p>
                   {(fuentes.data?.fuentes ?? []).length === 0 ? (
-                    <p className="muted">Todavía no hay fuentes: se cargan en Conocimiento.</p>
+                    <p className="muted">Todavía no hay fuentes: se cargan en «Lo que sabe».</p>
                   ) : (
                     (fuentes.data?.fuentes ?? []).map((fuente) => (
                       <label key={fuente.id} className="agente-herramienta">
@@ -634,8 +643,8 @@ export function Agentes() {
               {pestana === 'disparadores' && (
                 <div className="agente-rejilla">
                   <p className="agente-nota">
-                    Los disparadores solo eligen cuando la conversación no tiene agente
-                    asignado: si lo asignaste a mano en la bandeja, manda tu elección.
+                    Estas palabras eligen a este agente solo cuando la conversación no tiene
+                    uno asignado a mano: si lo elegiste en la bandeja, se respeta tu elección.
                   </p>
                   <Field label="Palabras que lo activan">
                     <Input
@@ -673,16 +682,6 @@ export function Agentes() {
                       }
                     />
                   </Field>
-                  <Field label="Prioridad (desempate)">
-                    <Input
-                      type="number"
-                      min={0}
-                      value={String(detalle?.prioridad ?? 0)}
-                      onChange={(evento) =>
-                        void guardarAgente({ prioridad: Number(evento.target.value) || 0 })
-                      }
-                    />
-                  </Field>
                 </div>
               )}
 
@@ -706,7 +705,7 @@ export function Agentes() {
                       }
                     />
                   </Field>
-                  <Field label="Lo que dice al pasar el turno">
+                  <Field label="Lo que dice cuando le pasa la conversación a alguien">
                     <Input
                       value={borrador.handoff.mensaje ?? ''}
                       placeholder="Te paso con una persona que te oriente."
@@ -729,14 +728,17 @@ export function Agentes() {
                         })
                       }
                     />
-                    <span>Dejar la IA en pausa cuando hace el traspaso</span>
+                    <span>Dejar el agente en pausa cuando le pasa la conversación</span>
                   </label>
                 </div>
               )}
 
               {pestana === 'presupuesto' && (
                 <div className="agente-rejilla">
-                  <Field label="Tope de gasto por turno (USD)">
+                  <Field
+                    label="Cuánto puede gastar en una respuesta (USD)"
+                    hint="Es un tope de seguridad, no un presupuesto: con 0 no hay tope."
+                  >
                     <input
                       className="input"
                       type="number"
@@ -748,26 +750,15 @@ export function Agentes() {
                       }
                     />
                   </Field>
-                  <Field label="Tope de tokens por turno">
-                    <input
-                      className="input"
-                      type="number"
-                      min={0}
-                      step={500}
-                      value={borrador.topeTokens}
-                      onChange={(evento) =>
-                        setBorrador({ ...borrador, topeTokens: Number(evento.target.value) })
-                      }
-                    />
-                  </Field>
                   <div className="agente-consumo">
                     <h3>Este mes</h3>
                     <p>
-                      {consumo?.turnos ?? 0} turnos · {consumo?.tokens ?? 0} tokens ·{' '}
-                      {(consumo?.costeUSD ?? 0).toFixed(4)} USD
+                      {consumo?.turnos ?? 0} respuestas · {(consumo?.costeUSD ?? 0).toFixed(4)} USD
                     </p>
                     {(consumo?.turnosFallidos ?? 0) > 0 && (
-                      <p className="muted">{consumo?.turnosFallidos} turnos fallaron.</p>
+                      <p className="muted">
+                        {consumo?.turnosFallidos} respuestas no se pudieron completar.
+                      </p>
                     )}
                   </div>
                 </div>
@@ -776,15 +767,16 @@ export function Agentes() {
 
             <div className="agente-acciones">
               <Button onClick={() => void guardarVersion()} disabled={guardando}>
-                <Check size={15} aria-hidden="true" /> Guardar versión
+                <Check size={15} aria-hidden="true" /> Guardar cambios
               </Button>
               {detalle.versionPublicada && (
                 <Button
                   variant="outline"
+                  title="Deja los chats como están y tira los cambios que no hayas publicado."
                   onClick={() => void publicar(detalle.versionPublicada!.id)}
                   disabled={guardando}
                 >
-                  Publicar la que está en vivo
+                  Volver a la que está en vivo
                 </Button>
               )}
             </div>
@@ -800,7 +792,11 @@ export function Agentes() {
                       <span className="agente-version-cabecera">
                         <strong>Versión {version.numero}</strong>
                         <span className={`agente-version-estado es-${version.estado}`}>
-                          {version.estado}
+                          {version.estado === 'publicada'
+                            ? 'En vivo'
+                            : version.estado === 'borrador'
+                              ? 'Sin publicar'
+                              : 'Guardada'}
                         </span>
                         <small>{new Date(version.creado).toLocaleString('es-PE')}</small>
                       </span>
@@ -872,10 +868,7 @@ export function Agentes() {
                 <div className="agente-prueba-respuesta">
                   <p className="agente-prueba-texto">{prueba.respuesta}</p>
                   <p className="muted">
-                    {prueba.tokensEntrada + prueba.tokensSalida} tokens ·{' '}
-                    {prueba.costeUSD.toFixed(4)} USD · {prueba.vueltas} vueltas
-                    {prueba.herramientas.length > 0 &&
-                      ` · herramientas: ${prueba.herramientas.join(', ')}`}
+                    {prueba.herramientas.length} herramientas · {prueba.costeUSD.toFixed(4)} USD
                   </p>
                   {prueba.turnoId > 0 && (
                     <p className="muted agente-prueba-guardada">
@@ -888,7 +881,7 @@ export function Agentes() {
             </section>
 
             <section className="agente-bloque">
-              <h3>Ejecuciones</h3>
+              <h3>Últimas conversaciones</h3>
               {runs.length === 0 ? (
                 <p className="muted">Este agente todavía no ha atendido ninguna conversación.</p>
               ) : (
@@ -897,12 +890,15 @@ export function Agentes() {
                     <li key={run.id} className="agente-run">
                       <span className="agente-run-cabecera">
                         <strong>{run.conversacion || 'Chat web'}</strong>
-                        <span className={`agente-run-estado es-${run.estado}`}>{run.estado}</span>
+                        <span className={`agente-run-estado es-${run.estado}`}>
+                          {estadoDeTurno(run.estado)}
+                        </span>
                         {run.origen === 'prueba' && (
                           <span className="agente-run-prueba">prueba</span>
                         )}
                         <small>
-                          {new Date(run.creado).toLocaleString('es-PE')} · v{run.version} ·{' '}
+                          {new Date(run.creado).toLocaleString('es-PE')} · versión{' '}
+                          {run.version} ·{' '}
                           {run.origen === 'prueba' ? 'no cuenta como gasto' : `${run.costeUSD.toFixed(4)} USD`}
                         </small>
                       </span>

@@ -451,9 +451,11 @@ func (s *ServicioTurnos) ejecutar(ctx context.Context, t modelos.Turno) {
 		}
 
 		if errEsp := s.Repo.DejarEsperando(ctxCierre, t.ID, *res.Pregunta); errEsp != nil {
+			// El motivo técnico se queda en el registro: lo que ve el dueño es
+			// una frase, no el error de la base de datos con su código SQL.
 			slog.Error("no pude dejar el turno esperando", "turno", t.ID, "error", errEsp)
 			t.Estado = modelos.TurnoFallido
-			t.Error = "no pude registrar la pregunta: " + errEsp.Error()
+			t.Error = "no pude registrar la pregunta que te hice. Vuelve a escribirla y lo intento otra vez."
 		} else {
 			slog.Info("turno esperando respuesta", "turno", t.ID,
 				"pregunta", res.Pregunta.Texto)

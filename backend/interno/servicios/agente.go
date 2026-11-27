@@ -331,7 +331,7 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 
 	limite := a.LimiteVueltas
 	if limite <= 0 {
-		limite = 8
+		limite = MaxPasosPorDefecto
 	}
 	topeGasto := a.GastoMaximoUSD
 	llm := a.LLM
