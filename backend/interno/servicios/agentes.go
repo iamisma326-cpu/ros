@@ -362,36 +362,6 @@ func (s *ServicioAgentes) Deshacer(ctx context.Context, agenteID int64) (modelos
 	return s.Repo.Publicar(ctx, s.OwnerID, agenteID, anterior.ID)
 }
 
-// Publicar hace viva una versión: mueve el puntero del agente.
-func (s *ServicioAgentes) Publicar(ctx context.Context, agenteID, versionID int64) (modelos.VersionAgente, error) {
-	if s.Repo == nil {
-		return modelos.VersionAgente{}, errors.New("no hay repositorio de agentes")
-	}
-	version, err := s.Repo.Publicar(ctx, s.OwnerID, agenteID, versionID)
-	if err != nil {
-		return modelos.VersionAgente{}, err
-	}
-	// Al publicar, las versiones que estaban en borrador se descartan: no
-	// pueden quedar dos verdades a la vez.
-	return version, nil
-}
-
-// Rollback vuelve a una versión anterior. La versión vieja se vuelve a
-// publicar tal cual: el historial no se reescribe.
-func (s *ServicioAgentes) Rollback(ctx context.Context, agenteID, versionID int64) (modelos.VersionAgente, error) {
-	if s.Repo == nil {
-		return modelos.VersionAgente{}, errors.New("no hay repositorio de agentes")
-	}
-	version, err := s.Repo.VersionPorID(ctx, agenteID, versionID)
-	if err != nil {
-		return modelos.VersionAgente{}, err
-	}
-	if version.Estado == modelos.VersionBorrador {
-		return modelos.VersionAgente{}, fmt.Errorf("la versión %d nunca se publicó: publícala antes de volver a ella", version.Numero)
-	}
-	return s.Repo.Publicar(ctx, s.OwnerID, agenteID, versionID)
-}
-
 // Runs lista las últimas ejecuciones del agente con su traza.
 func (s *ServicioAgentes) Runs(ctx context.Context, agenteID int64, limite int) ([]repositorios.TurnoAgente, error) {
 	if s.Repo == nil {

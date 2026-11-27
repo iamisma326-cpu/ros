@@ -28,7 +28,7 @@ export const paginasNuevas: Record<string, string> = {
   '/agentes/enrutadores': 'El agente > A quién responde',
   '/agentes/casos': 'El agente > Pendientes',
   '/channels': 'Ajustes > Cuentas y conexiones',
-  '/channels/cuentas': 'Ajustes > Cuentas conectadas',
+  '/channels/cuentas': 'Ajustes > Cuentas y conexiones',
   '/channels/plantillas': 'Clientes > Plantillas',
   '/webhooks': 'Ajustes > Avisos a otros sistemas',
   '/skills': 'Ajustes > Guías',

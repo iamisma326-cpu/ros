@@ -210,8 +210,7 @@ export const titulosDePantalla: Record<string, string> = {
   '/agentes/reglas': 'Reglas',
   '/agentes/enrutadores': 'A quién responde',
   '/agentes/casos': 'Pendientes',
-  '/channels': 'WhatsApp y Telegram',
-  '/channels/cuentas': 'Cuentas conectadas',
+  '/channels': 'Tus cuentas',
   '/channels/plantillas': 'Plantillas de WhatsApp',
   '/inbox': 'Conversaciones',
   '/tasks': 'Agenda',
@@ -231,7 +230,7 @@ export const titulosDePantalla: Record<string, string> = {
  */
 export const rutasViejas: Record<string, string> = {
   '/plantillas': '/channels/plantillas',
-  '/cuentas': '/channels/cuentas',
+  '/cuentas': '/channels',
   '/casos': '/agentes/casos',
   '/conocimiento': '/agentes/conocimiento',
   '/automatizaciones': '/agentes/reglas',
@@ -451,7 +450,6 @@ export function navigationShortcut(
     'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey' | 'key' | 'repeat' | 'isComposing'
   >,
   mac = /Mac|iPhone|iPad/.test(navigator.platform),
-  crmSuite = true,
 ) {
   if (
     !isPrimaryModifier(event, mac) ||
@@ -463,7 +461,7 @@ export function navigationShortcut(
     return null;
   const key = event.key.toLowerCase();
   if (key === 'b') return { type: 'sidebar' } as const;
-  const item = (crmSuite ? sidebarItems : sidebarItemsClasicos).find((entry) => entry.key === key);
+  const item = sidebarItems.find((entry) => entry.key === key);
   return item ? ({ type: 'navigate', path: item.path } as const) : null;
 }
 
@@ -502,57 +500,3 @@ export function returnToChat(
     if (!window.closed) window.location.replace('/');
   }, 0);
 }
-
-// Navegación anterior, solo para el rollback de CRM_SUITE. Mantiene Ventas
-// visible y conserva sus atajos mientras la bandeja nueva no esté publicada.
-const chatClasico: DestinoDeNavegacion = { path: '/', label: 'Chat', key: '1', icon: MessageCircle };
-const tasksClasico: DestinoDeNavegacion = {
-  path: '/tasks',
-  label: 'Agenda',
-  key: '3',
-  icon: CalendarClock,
-};
-const appsClasico: DestinoDeNavegacion = { path: '/apps', label: 'Apps', key: '5', icon: Blocks };
-const channelsClasico: DestinoDeNavegacion = {
-  path: '/channels',
-  label: 'Canales',
-  key: '4',
-  icon: Send,
-};
-const usageClasico: DestinoDeNavegacion = { path: '/usage', label: 'Uso', key: '7', icon: Gauge };
-const ventasClasico: DestinoDeNavegacion = {
-  path: '/ventas',
-  label: 'Ventas',
-  key: '8',
-  icon: ChartColumn,
-};
-const skillsClasico: DestinoDeNavegacion = {
-  path: '/skills',
-  label: 'Habilidades',
-  key: '6',
-  icon: Sparkles,
-};
-
-export const sidebarGroupsClasicos: { label: string; items: DestinoDeNavegacion[] }[] = [
-  {
-    label: '',
-    items: [
-      chatClasico,
-      tasksClasico,
-      appsClasico,
-      channelsClasico,
-      usageClasico,
-      ventasClasico,
-      skillsClasico,
-    ],
-  },
-];
-export const sidebarItemsClasicos: DestinoDeNavegacion[] = [
-  chatClasico,
-  tasksClasico,
-  appsClasico,
-  channelsClasico,
-  usageClasico,
-  ventasClasico,
-  skillsClasico,
-];

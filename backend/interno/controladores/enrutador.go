@@ -9,7 +9,6 @@ import (
 
 type Dependencias struct {
 	Salud            *ControladorSalud
-	Vinculacion      *ControladorVinculacion
 	Mensajes         *ControladorMensajes
 	Bandeja          *ControladorBandeja
 	Eventos          *ControladorEventos
@@ -79,9 +78,6 @@ func NuevoEnrutador(d Dependencias, origenes []string) chi.Router {
 
 		if d.Salud != nil {
 			d.Salud.RutasProtegidas(corta)
-		}
-		if d.Vinculacion != nil {
-			d.Vinculacion.Rutas(corta)
 		}
 		if d.Mensajes != nil {
 			d.Mensajes.Rutas(corta)

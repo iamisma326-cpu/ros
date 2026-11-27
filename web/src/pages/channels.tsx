@@ -15,6 +15,7 @@ import { MetaConnectionDetails } from '../components/meta-setup';
 import { TelegramSetup } from '../components/telegram-setup';
 import { TransportSelector } from '../components/transport-selector';
 import { WhatsAppSetup } from '../components/whatsapp-setup';
+import { CuentasConectadas } from './cuentas';
 import type { ChannelProvider, ChannelSetupSummary } from '../shared/contracts';
 import { telegramState, useChannelSettings } from '../hooks/use-channel-settings';
 import { telegramBotUrl } from '../lib/secondary-pages';
@@ -457,6 +458,10 @@ export function Channels() {
               {cards(available)}
             </section>
           )}
+          {/* Los números que ya están enlazados viven aquí, en la misma
+           * pantalla: el dueño no busca «mis cuentas» en un sitio y «mis
+           * canales» en otro. */}
+          <CuentasConectadas />
         </>
       )}
       <Dialog

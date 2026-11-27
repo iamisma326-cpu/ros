@@ -8,7 +8,6 @@ import {
   Ellipsis,
   KeyRound,
   Link2,
-  MessageSquareText,
   Mic,
   PawPrint,
   Power,
@@ -68,13 +67,13 @@ export const settingsSections = [
     icon: Link2,
   },
   { id: 'general', label: 'General', path: '/settings', icon: Settings },
-  { id: 'pet', label: 'Pet', path: '/settings/pet', icon: PawPrint },
-  { id: 'notifications', label: 'Notifications', path: '/settings/notifications', icon: Bell },
-  { id: 'models', label: 'Models', path: '/settings/models', icon: KeyRound },
-  { id: 'voice', label: 'Voice & audio', path: '/settings/voice', icon: Mic },
-  { id: 'memory', label: 'Memory', path: '/settings/memory', icon: Brain },
-  { id: 'privacy', label: 'Privacy & data', path: '/settings/privacy', icon: ShieldCheck },
-  { id: 'session', label: 'Session', path: '/settings/session', icon: Power },
+  { id: 'pet', label: 'Mascota', path: '/settings/pet', icon: PawPrint },
+  { id: 'notifications', label: 'Notificaciones', path: '/settings/notifications', icon: Bell },
+  { id: 'models', label: 'Modelos', path: '/settings/models', icon: KeyRound },
+  { id: 'voice', label: 'Voz y audio', path: '/settings/voice', icon: Mic },
+  { id: 'memory', label: 'Memoria', path: '/settings/memory', icon: Brain },
+  { id: 'privacy', label: 'Privacidad y datos', path: '/settings/privacy', icon: ShieldCheck },
+  { id: 'session', label: 'Sesión', path: '/settings/session', icon: Power },
 ] as const;
 
 export function isSettingsPage(path: string) {
@@ -442,14 +441,9 @@ export function AccountSettings({
                         {
                           path: '/channels',
                           icon: Send,
-                          titulo: 'WhatsApp y Telegram',
-                          texto: 'Conectar el número por el que te escriben los clientes.',
-                        },
-                        {
-                          path: '/channels/cuentas',
-                          icon: MessageSquareText,
-                          titulo: 'Cuentas conectadas',
-                          texto: 'Ver y reconectar cada número que tienes enlazado.',
+                          titulo: 'Tus cuentas',
+                          texto:
+                            'Conectar el número por el que te escriben los clientes y ver de dónde entra cada conversación.',
                         },
                         {
                           path: '/apps',

@@ -73,7 +73,7 @@ func TestElAgenteNaceConUnaVersionEnBorrador(t *testing.T) {
 	_ = owner
 }
 
-func TestPublicarMueveElPunteroYVolverAtrasNoRompe(t *testing.T) {
+func TestGuardarDejaEnUsoYDeshacerVuelveAtras(t *testing.T) {
 	servicio, _, _ := servicioDeAgentesDePrueba(t)
 	ctx := context.Background()
 
@@ -88,7 +88,8 @@ func TestPublicarMueveElPunteroYVolverAtrasNoRompe(t *testing.T) {
 	}
 
 	primera, err := servicio.GuardarVersion(ctx, agente.ID, servicios.VersionNueva{
-		Prompt: "Responde corto y en español.",
+		Prompt:   "Responde corto y en espanol.",
+		Publicar: true,
 	})
 	if err != nil {
 		t.Fatalf("no pude guardar la version: %v", err)
@@ -96,13 +97,9 @@ func TestPublicarMueveElPunteroYVolverAtrasNoRompe(t *testing.T) {
 	if primera.Numero != 2 {
 		t.Errorf("la version nueva es la %d, deberia ser la 2", primera.Numero)
 	}
-
-	publicada, err := servicio.Publicar(ctx, agente.ID, primera.ID)
-	if err != nil {
-		t.Fatalf("no pude publicar: %v", err)
-	}
-	if publicada.Estado != modelos.VersionPublicada {
-		t.Errorf("la version publicada quedo %q", publicada.Estado)
+	// Guardar deja en uso: no hay un paso de «publicar» que se pueda olvidar.
+	if primera.Estado != modelos.VersionPublicada {
+		t.Errorf("la version guardada quedo %q, deberia quedar publicada", primera.Estado)
 	}
 
 	perfil, err := servicio.PerfilDeConversacion(ctx, "51999998877@s.whatsapp.net")
@@ -110,18 +107,19 @@ func TestPublicarMueveElPunteroYVolverAtrasNoRompe(t *testing.T) {
 		t.Fatalf("no pude resolver el perfil: %v", err)
 	}
 	if perfil == nil {
-		t.Fatal("un agente publicado deberia tener perfil")
+		t.Fatal("un agente guardado deberia tener perfil")
 	}
-	if perfil.Version.Prompt != "Responde corto y en español." {
+	if perfil.Version.Prompt != "Responde corto y en espanol." {
 		t.Errorf("el perfil lleva otro prompt: %q", perfil.Version.Prompt)
 	}
 	if perfil.Nombre != "Agente de soporte" {
 		t.Errorf("el perfil llama al agente %q", perfil.Nombre)
 	}
 
-	// Una version nueva no cambia la publicada hasta que se publique.
+	// Guardar otra vez cambia la que está en uso.
 	segunda, err := servicio.GuardarVersion(ctx, agente.ID, servicios.VersionNueva{
-		Prompt: "Ahora soy mas formal.",
+		Prompt:   "Ahora soy mas formal.",
+		Publicar: true,
 	})
 	if err != nil {
 		t.Fatalf("no pude guardar la segunda version: %v", err)
@@ -130,35 +128,24 @@ func TestPublicarMueveElPunteroYVolverAtrasNoRompe(t *testing.T) {
 	if err != nil {
 		t.Fatalf("no pude resolver el perfil: %v", err)
 	}
-	if perfil.Version.ID != primera.ID {
-		t.Errorf("el perfil cambio de version sin publicar: %d", perfil.Version.ID)
-	}
-
-	if _, err := servicio.Publicar(ctx, agente.ID, segunda.ID); err != nil {
-		t.Fatalf("no pude publicar la segunda: %v", err)
-	}
-	perfil, err = servicio.PerfilDeConversacion(ctx, "51999998877@s.whatsapp.net")
-	if err != nil {
-		t.Fatalf("no pude resolver el perfil: %v", err)
-	}
 	if perfil.Version.ID != segunda.ID {
-		t.Errorf("el perfil no cambio a la version publicada: %d", perfil.Version.ID)
+		t.Errorf("el perfil no cambio a la version guardada: %d", perfil.Version.ID)
 	}
 
-	// Volver atras: la version 1 vuelve a estar viva y la 2 queda archivada.
-	vuelta, err := servicio.Rollback(ctx, agente.ID, primera.ID)
+	// Deshacer vuelve al cambio anterior.
+	vuelta, err := servicio.Deshacer(ctx, agente.ID)
 	if err != nil {
-		t.Fatalf("no pude volver atras: %v", err)
+		t.Fatalf("no pude deshacer: %v", err)
 	}
 	if vuelta.ID != primera.ID {
-		t.Errorf("el rollback publico otra version: %d", vuelta.ID)
+		t.Errorf("deshacer publico otra version: %d", vuelta.ID)
 	}
 	perfil, err = servicio.PerfilDeConversacion(ctx, "51999998877@s.whatsapp.net")
 	if err != nil {
 		t.Fatalf("no pude resolver el perfil: %v", err)
 	}
 	if perfil.Version.ID != primera.ID {
-		t.Errorf("el rollback no devolvio la version viva: %d", perfil.Version.ID)
+		t.Errorf("deshacer no devolvio la version viva: %d", perfil.Version.ID)
 	}
 
 	versiones, err := servicio.Versiones(ctx, agente.ID)
@@ -168,7 +155,7 @@ func TestPublicarMueveElPunteroYVolverAtrasNoRompe(t *testing.T) {
 	if len(versiones) != 3 {
 		t.Fatalf("esperaba tres versiones y hay %d", len(versiones))
 	}
-	// la ultima version guardada es la 3 (borrador): el numero no se repite
+	// la ultima version guardada es la 3: el numero no se repite
 	if versiones[0].Numero != 3 {
 		t.Errorf("la version mas nueva es la %d", versiones[0].Numero)
 	}
@@ -182,14 +169,11 @@ func TestAsignarUnAgenteAUnaConversacion(t *testing.T) {
 	if err != nil {
 		t.Fatalf("no pude crear el agente: %v", err)
 	}
-	version, err := servicio.GuardarVersion(ctx, agente.ID, servicios.VersionNueva{
-		Prompt: "Vende.",
-	})
-	if err != nil {
+	if _, err := servicio.GuardarVersion(ctx, agente.ID, servicios.VersionNueva{
+		Prompt:   "Vende.",
+		Publicar: true,
+	}); err != nil {
 		t.Fatalf("no pude guardar la version: %v", err)
-	}
-	if _, err := servicio.Publicar(ctx, agente.ID, version.ID); err != nil {
-		t.Fatalf("no pude publicar: %v", err)
 	}
 
 	chat := "51977776666@s.whatsapp.net"
@@ -229,12 +213,11 @@ func TestUnAgentePausadoNoAtiende(t *testing.T) {
 	if _, err := servicio.Actualizar(ctx, agente.ID, repositorios.CambioAgente{EsDefecto: &defecto}); err != nil {
 		t.Fatalf("no pude marcarlo como agente por defecto: %v", err)
 	}
-	version, err := servicio.GuardarVersion(ctx, agente.ID, servicios.VersionNueva{Prompt: "Hola"})
-	if err != nil {
+	if _, err := servicio.GuardarVersion(ctx, agente.ID, servicios.VersionNueva{
+		Prompt:   "Hola",
+		Publicar: true,
+	}); err != nil {
 		t.Fatalf("no pude guardar la version: %v", err)
-	}
-	if _, err := servicio.Publicar(ctx, agente.ID, version.ID); err != nil {
-		t.Fatalf("no pude publicar: %v", err)
 	}
 
 	pausa := "pausado"

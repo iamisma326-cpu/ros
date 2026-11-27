@@ -85,16 +85,14 @@ func agenteCon(t *testing.T, agentes *ServicioAgentes, nombre string,
 	if err != nil {
 		t.Fatalf("no pude crear %q: %v", nombre, err)
 	}
-	version, err := agentes.GuardarVersion(ctx, agente.ID, VersionNueva{
+	if _, err := agentes.GuardarVersion(ctx, agente.ID, VersionNueva{
 		Prompt:       "Eres " + nombre + ".",
 		Disparadores: disparadores,
 		Handoff:      handoff,
+		Publicar:     true,
 	})
 	if err != nil {
 		t.Fatalf("no pude guardar la versión de %q: %v", nombre, err)
-	}
-	if _, err := agentes.Publicar(ctx, agente.ID, version.ID); err != nil {
-		t.Fatalf("no pude publicar %q: %v", nombre, err)
 	}
 	return agente
 }

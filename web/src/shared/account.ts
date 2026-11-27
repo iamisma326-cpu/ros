@@ -28,7 +28,7 @@ export interface SessionResponse {
   analytics?: AnalyticsConfiguration;
   user: AccountUser | null;
   settings: (AccountSettings & { usageDataRevision?: string }) | null;
-  capabilities: { developer: boolean; traces: boolean; updatesEmail: boolean; crmSuite: boolean };
+  capabilities: { developer: boolean; traces: boolean; updatesEmail: boolean };
 }
 
 export interface AccountUpdate {

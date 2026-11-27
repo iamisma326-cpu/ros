@@ -3,13 +3,13 @@ import type { AccountTheme, AccountUser } from '../shared/account';
 export type AccountTab =
   | 'Cuentas y conexiones'
   | 'General'
-  | 'Pet'
-  | 'Notifications'
-  | 'Models'
-  | 'Voice & audio'
-  | 'Memory'
-  | 'Privacy & data'
-  | 'Session';
+  | 'Mascota'
+  | 'Notificaciones'
+  | 'Modelos'
+  | 'Voz y audio'
+  | 'Memoria'
+  | 'Privacidad y datos'
+  | 'Sesión';
 export interface AccountControls {
   user: AccountUser;
   theme: AccountTheme;

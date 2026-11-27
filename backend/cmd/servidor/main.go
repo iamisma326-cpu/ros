@@ -167,12 +167,6 @@ func main() {
 
 	var wa canal.Transporte = conmutador
 
-	vinculacion := &controladores.ControladorVinculacion{
-		WA:      wa,
-		Buffer:  bufferQR,
-		Vincula: vinculable,
-	}
-
 	difusor := servicios.NuevoDifusor()
 	repoMensajes := repositorios.NuevoRepoMensajes(pool)
 
@@ -408,7 +402,6 @@ func main() {
 
 	r := controladores.NuevoEnrutador(controladores.Dependencias{
 		Salud:       salud,
-		Vinculacion: vinculacion,
 		Mensajes:    mensajes,
 		Bandeja:     bandeja,
 		Eventos:     &controladores.ControladorEventos{Difusor: difusor},
@@ -430,7 +423,6 @@ func main() {
 			Confianza:           repositorios.NuevoRepoConfianza(pool),
 			ModoDev:             os.Getenv("ROS_MODO_DEV") == "true",
 			IntegracionesListas: appsCtl != nil,
-			CRMSuite:            conf.CRMSuite,
 			Transcripcion:       transcripcion,
 		},
 		Voz: &controladores.ControladorVoz{

@@ -11,9 +11,7 @@ import {
   destinoActivo,
   shortcutLabel,
   sidebarGroups,
-  sidebarGroupsClasicos,
   sidebarItems,
-  sidebarItemsClasicos,
 } from '../lib/navigation';
 
 export function Sidebar({
@@ -27,7 +25,6 @@ export function Sidebar({
   onBuscar,
   account,
   actionsRef,
-  crmSuite = true,
 }: {
   path: string;
   unreadCount?: number;
@@ -39,12 +36,11 @@ export function Sidebar({
   onBuscar?(): void;
   account?: AccountControls;
   actionsRef?: Ref<HTMLDivElement>;
-  crmSuite?: boolean;
 }) {
   const [hints, setHints] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const grupos = crmSuite ? sidebarGroups : sidebarGroupsClasicos;
-  const secciones = crmSuite ? sidebarItems : sidebarItemsClasicos;
+  const grupos = sidebarGroups;
+  const secciones = sidebarItems;
   const unreadLabel =
     unreadCount > 99
       ? 'Más de 99 mensajes sin leer'
@@ -141,7 +137,7 @@ export function Sidebar({
       );
     const down = (event: KeyboardEvent) => {
       const eventPath = event.composedPath();
-      const action = navigationShortcut(event, mac, crmSuite);
+      const action = navigationShortcut(event, mac);
       const composerNavigation =
         action?.type === 'navigate' &&
         event.target instanceof Element &&

@@ -38,9 +38,6 @@ type ControladorInterfaz struct {
 	// callback configurados). Sin esto la UI avisaba de que las conexiones no
 	// estaban disponibles aunque sí lo estuvieran.
 	IntegracionesListas bool
-	// CRMSuite decide si la interfaz nueva (Bandeja y navegación por grupos)
-	// está encendida. Se puede apagar con CRM_SUITE=off sin borrar datos.
-	CRMSuite bool
 	// Transcripcion convierte las notas de voz en texto. Si es nil o no tiene
 	// clave, el audio se guarda y se manda como "Nota de voz", como antes.
 	Transcripcion *servicios.Transcripcion
@@ -361,7 +358,6 @@ func (c *ControladorInterfaz) Sesion(w http.ResponseWriter, r *http.Request) {
 			"developer":    false,
 			"traces":       false,
 			"updatesEmail": false,
-			"crmSuite":     c.CRMSuite,
 		},
 	})
 }

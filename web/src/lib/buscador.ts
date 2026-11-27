@@ -140,17 +140,10 @@ export const entradasDelBuscador: EntradaDelBuscador[] = [
   },
   {
     path: '/channels',
-    titulo: 'WhatsApp y Telegram',
+    titulo: 'Tus cuentas',
     area: 'Ajustes',
-    descripcion: 'Conectar el número por el que te escriben.',
-    palabras: ['canales', 'whatsapp', 'telegram', 'qr', 'conectar', 'bot', 'meta'],
-  },
-  {
-    path: '/channels/cuentas',
-    titulo: 'Cuentas conectadas',
-    area: 'Ajustes',
-    descripcion: 'Ver y reconectar cada número enlazado.',
-    palabras: ['cuentas', 'numeros', 'reconectar', 'whatsapp'],
+    descripcion: 'Conectar tu número de WhatsApp y ver de dónde entra cada conversación.',
+    palabras: ['cuentas', 'canales', 'whatsapp', 'telegram', 'numero', 'numeros', 'qr', 'conectar', 'reconectar', 'bot', 'meta'],
   },
   {
     path: '/apps',

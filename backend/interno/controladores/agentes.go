@@ -44,9 +44,7 @@ func (c *ControladorAgentes) Rutas(r chi.Router) {
 	r.Delete("/api/agentes/{id}", c.Archivar)
 	r.Get("/api/agentes/{id}/versiones", c.Versiones)
 	r.Post("/api/agentes/{id}/versiones", c.GuardarVersion)
-	r.Post("/api/agentes/{id}/publicar", c.Publicar)
 	r.Post("/api/agentes/{id}/deshacer", c.Deshacer)
-	r.Post("/api/agentes/{id}/rollback", c.Rollback)
 	r.Post("/api/agentes/{id}/probar", c.ProbarAgente)
 	r.Get("/api/agentes/{id}/runs", c.Runs)
 	r.Get("/api/agentes/{id}/consumo", c.Consumo)
@@ -226,62 +224,6 @@ func (c *ControladorAgentes) GuardarVersion(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	escribirJSON(w, http.StatusCreated, vistaVersion(version))
-}
-
-// Publicar hace viva una versión.
-func (c *ControladorAgentes) Publicar(w http.ResponseWriter, r *http.Request) {
-	if !c.listo(w) {
-		return
-	}
-	id, ok := idDeAgente(w, r)
-	if !ok {
-		return
-	}
-	var entrada struct {
-		VersionID int64 `json:"versionId"`
-	}
-	if err := leerJSON(r, &entrada); err != nil {
-		escribirError(w, http.StatusBadRequest, "cuerpo invalido: "+err.Error())
-		return
-	}
-	if entrada.VersionID <= 0 {
-		escribirError(w, http.StatusBadRequest, "falta la version a publicar")
-		return
-	}
-	version, err := c.Agentes.Publicar(r.Context(), id, entrada.VersionID)
-	if err != nil {
-		responderErrorAgentes(w, err)
-		return
-	}
-	escribirJSON(w, http.StatusOK, vistaVersion(version))
-}
-
-// Rollback vuelve a una versión anterior.
-func (c *ControladorAgentes) Rollback(w http.ResponseWriter, r *http.Request) {
-	if !c.listo(w) {
-		return
-	}
-	id, ok := idDeAgente(w, r)
-	if !ok {
-		return
-	}
-	var entrada struct {
-		VersionID int64 `json:"versionId"`
-	}
-	if err := leerJSON(r, &entrada); err != nil {
-		escribirError(w, http.StatusBadRequest, "cuerpo invalido: "+err.Error())
-		return
-	}
-	if entrada.VersionID <= 0 {
-		escribirError(w, http.StatusBadRequest, "falta la version a la que volver")
-		return
-	}
-	version, err := c.Agentes.Rollback(r.Context(), id, entrada.VersionID)
-	if err != nil {
-		responderErrorAgentes(w, err)
-		return
-	}
-	escribirJSON(w, http.StatusOK, vistaVersion(version))
 }
 
 // ProbarAgente corre una conversación simulada: no manda nada por WhatsApp.

@@ -62,23 +62,12 @@ type Configuracion struct {
 	DirectorioFuente      string
 	BovedaClave           string
 	AppsCallback          string
-	CRMSuite              bool
 
 	GroqClave           string
 	TranscripcionModelo string
 	TranscripcionIdioma string
 }
 
-// esFalso permite apagar la bandeja nueva sin tocar el resto de la app.
-// Sin variable, CRM_SUITE queda encendido para no cambiar el comportamiento.
-func esFalso(valor string) bool {
-	switch strings.ToLower(strings.TrimSpace(valor)) {
-	case "0", "false", "no", "off":
-		return true
-	default:
-		return false
-	}
-}
 
 func Cargar() (*Configuracion, error) {
 	c := &Configuracion{
@@ -114,7 +103,6 @@ func Cargar() (*Configuracion, error) {
 		DirectorioFuente:      valorDefecto("FUENTE_DIR", ""),
 		BovedaClave:           os.Getenv("BOVEDA_CLAVE"),
 		AppsCallback:          valorDefecto("APPS_CALLBACK", ""),
-		CRMSuite:              !esFalso(os.Getenv("CRM_SUITE")),
 
 		GroqClave:           os.Getenv("GROQ_API_KEY"),
 		TranscripcionModelo: valorDefecto("TRANSCRIPCION_MODELO", "whisper-large-v3-turbo"),

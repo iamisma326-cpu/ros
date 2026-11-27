@@ -91,12 +91,12 @@ func TestLaBusquedaEncuentraYLuegoSeAcota(t *testing.T) {
 	if err != nil {
 		t.Fatalf("no pude crear el agente: %v", err)
 	}
-	version, err := agentes.GuardarVersion(ctx, agente.ID, VersionNueva{Prompt: "vende"})
+	version, err := agentes.GuardarVersion(ctx, agente.ID, VersionNueva{
+		Prompt:   "vende",
+		Publicar: true,
+	})
 	if err != nil {
 		t.Fatalf("no pude guardar la versión: %v", err)
-	}
-	if _, err := agentes.Publicar(ctx, agente.ID, version.ID); err != nil {
-		t.Fatalf("no pude publicar: %v", err)
 	}
 
 	if fragmentos, err := conocimiento.BuscarEnVersion(ctx, version.ID, "devoluciones", 5); err != nil {

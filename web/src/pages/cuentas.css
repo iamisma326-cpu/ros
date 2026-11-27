@@ -1,4 +1,37 @@
-/* Cuentas de canal: el alta y la lista.
+/* Cuentas de canal: la lista de números enlazados y el alta a mano.
  *
- * Lo común (tarjetas, fichas, vacíos) vive en `paginas.css`; aquí no queda
- * nada propio, y por eso el archivo está vacío a propósito. */
+ * Lo común (tarjetas, fichas, vacíos) vive en `paginas.css`; aquí solo lo
+ * propio de esta pantalla. */
+
+.cuentas-conectadas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+  margin-top: 8px;
+}
+
+/* El alta a mano es lo raro: la cuenta se registra sola cuando llega un
+ * mensaje. Por eso va escondido detrás de un detalle. */
+.cuentas-registro {
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius, 10px);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cuentas-registro > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+}
+.cuentas-registro[open] > summary {
+  margin-bottom: 4px;
+}
+.cuentas-registro .pagina-columnas {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
