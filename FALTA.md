@@ -420,6 +420,59 @@ arranca con los valores por defecto, sin que el dueño tenga que tocarlos.
 - Un error de la base de datos ya no sale tal cual en la pantalla de Gasto: el motivo
   técnico se queda en el registro y el dueño ve una frase.
 
+---
+
+## 5-sexies. Los textos, en palabras del dueño (hecho)
+
+Un recorrido por todas las pantallas buscando lo que un dueño no entendería:
+jerga, valores crudos de la base y frases que suenan a otra cosa.
+
+**Plantillas (WhatsApp)**
+
+| Antes | Ahora |
+|---|---|
+| Nombre en Meta — «Con este nombre se verá en el panel de Meta: pedido_en_camino…» | Nombre de la plantilla — «Es el nombre que verás en el aviso de WhatsApp. Solo admite minúsculas, números y guion bajo, sin espacios ni tildes: por eso parece un código» |
+| Categoría | Para qué sirve |
+| Estado — «Lo marcas tú a mano. Meta es quien aprueba de verdad.» | En qué punto está — «Solo se marca como «Aprobada» cuando WhatsApp ya la aprobó» |
+| Cuerpo | Texto del mensaje |
+| «Plantilla WA» (en la bandeja) | «Plantilla» |
+| La categoría en la lista: `utility`, `marketing` (valor crudo) | Utilidad, Marketing |
+
+**Guías (Ajustes › Cuentas y conexiones › Guías)**
+
+- Cada guía con su nombre en castellano: «Documentos y archivos», «Finanzas del
+  negocio», «La bandeja de WhatsApp», «Atención al cliente»… El identificador
+  (`business-finance`) es el que usa el agente y no se toca; en pantalla sale el
+  otro (`web/src/shared/guias.ts`).
+- Fuera el «2.2 k» (los caracteres de la guía), que no le dice nada a nadie.
+- Las descripciones sin comillas de código y con las referencias a otras guías
+  en castellano: «Usa «Finanzas personales» para registros del hogar».
+- «sin gastar contexto» → «sin cargárselo todo de golpe».
+
+**Embudo y ventas**
+
+- La moneda con su nombre: «· en soles», no «· PEN» (`nombreDeMoneda`).
+- «Vacia» → «Vacía»; el tipo crudo de cada etapa ya no sale al lado.
+- El alta de negocio: «De que va» → «De qué va», «Instalacion de camaras» →
+  «Instalación de cámaras», «Valor (PEN)» → «Valor (en soles)», «El jid del
+  chat» → «El teléfono de quien escribe».
+- Fuera los botones a Seguimiento, Campañas y Reportes: esos sitios ya son
+  pestañas de la barra de arriba, y desde el embudo parecían otra cosa.
+
+**Otros**
+
+- Zonas horarias por su ciudad («Lima», no «America/Lima») y el país en
+  castellano («Perú», no «Peru»).
+- «turnos» → «respuestas», «casos» → «pendientes», «Ejecuciones» → «Últimas
+  conversaciones».
+- El filtro de la bandeja «IA» → «Del agente».
+- La ficha del contacto ya no enseña el identificador interno
+  (`51987654321@s.whatsapp.net`), sino el número.
+- La firma de los webhooks explicada sin «HMAC-SHA256».
+- Tildes que faltaban: «Teléfono», «Pidió», «campaña», «Cómo le dices tú».
+
+---
+
 ## 6. Lo que no se va a hacer
 
 Del análisis de Deskcomm quedó fuera a propósito, y no se retoma sin una decisión nueva:
