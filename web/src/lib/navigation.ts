@@ -7,6 +7,7 @@ import {
   Gauge,
   Megaphone,
   MessageCircle,
+  CircleCheck,
   MessageSquareText,
   Route,
   Send,
@@ -26,11 +27,12 @@ const analitica = { path: '/analitica', label: 'Analítica', key: '0', icon: Cha
 const ventas = { path: '/ventas', label: 'Ventas', key: '8', icon: ChartColumn } as const;
 const agentes = { path: '/agentes', label: 'Agentes IA', key: 'a', icon: Bot } as const;
 const enrutadores = { path: '/enrutadores', label: 'Enrutadores', key: 'e', icon: Route } as const;
+const casos = { path: '/casos', label: 'Casos', key: 'c', icon: CircleCheck } as const;
 
 export const sidebarGroups = [
   { label: 'Atender', items: [chat, inbox, tasks] },
   { label: 'Vender', items: [crm, campanas, analitica] },
-  { label: 'Automatizar', items: [agentes, enrutadores] },
+  { label: 'Automatizar', items: [agentes, enrutadores, casos] },
   { label: 'Configurar', items: [channels, apps, skills, usage] },
 ] as const;
 
@@ -43,6 +45,7 @@ export const sidebarItems = [
   analitica,
   agentes,
   enrutadores,
+  casos,
   channels,
   apps,
   skills,

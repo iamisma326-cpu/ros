@@ -8,6 +8,7 @@ import { Contacto } from './pages/contacto';
 import { Crm } from './pages/crm';
 import { Agentes } from './pages/agentes';
 import { Enrutadores } from './pages/enrutadores';
+import { Casos } from './pages/casos';
 import { Ventas } from './pages/ventas';
 import { VentasReportes } from './pages/ventas-reportes';
 import { VentasSecuencias } from './pages/ventas-secuencias';
@@ -425,6 +426,7 @@ function Workspace({
             {path === '/crm/embudo' && <Crm seccion="embudo" />}
             {path === '/agentes' && <Agentes />}
             {path === '/enrutadores' && <Enrutadores />}
+            {path === '/casos' && <Casos />}
             {path === '/usage' && <Usage />}
             {path === '/apps' && <Apps configuration={state?.configuration} onAsk={askInChat} />}
             {path === '/channels' && <Channels />}

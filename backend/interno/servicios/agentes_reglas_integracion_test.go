@@ -47,13 +47,14 @@ func poolDeReglas(t *testing.T) *pgxpool.Pool {
 
 // montarReglas deja un servicio de turnos con las reglas conectadas de
 // verdad: el servicio de agentes, el registro de mensajes y el pausador.
-func montarReglas(t *testing.T) (*ServicioTurnos, *ServicioAgentes, *transporteQueApistaAvisos, string, *repositorios.RepoAgentes) {
+func montarReglas(t *testing.T) (*ServicioTurnos, *ServicioAgentes, *transporteQueApistaAvisos, string, *repositorios.RepoAgentes, *ServicioCasos) {
 	t.Helper()
 	pool := poolDeReglas(t)
 	owner := "prueba-reglas-" + uuid.NewString()
 
 	repo := repositorios.NuevoRepoAgentes(pool)
 	agentes := NuevoServicioAgentes(repo, owner)
+	casos := NuevoServicioCasos(repositorios.NuevoRepoCasos(pool), owner)
 	wa := &transporteQueApistaAvisos{}
 	turnos := &ServicioTurnos{
 		Repo:     repositorios.NuevoRepoAgente(pool),
@@ -61,6 +62,7 @@ func montarReglas(t *testing.T) (*ServicioTurnos, *ServicioAgentes, *transporteQ
 		Agentes:  agentes,
 		Mensajes: repositorios.NuevoRepoMensajes(pool),
 		Pausador: repositorios.NuevoRepoBandeja(pool),
+		Casos:    casos,
 		OwnerID:  owner,
 	}
 	t.Cleanup(func() {
@@ -69,8 +71,9 @@ func montarReglas(t *testing.T) (*ServicioTurnos, *ServicioAgentes, *transporteQ
 		_, _ = pool.Exec(ctx, `delete from hilos where owner_id = $1`, owner)
 		_, _ = pool.Exec(ctx, `delete from messages where chat_jid like 'reglas-%'`)
 		_, _ = pool.Exec(ctx, `delete from conversations where chat_jid like 'reglas-%'`)
+		_, _ = pool.Exec(ctx, `delete from casos where chat_jid like 'reglas-%'`)
 	})
-	return turnos, agentes, wa, owner, repo
+	return turnos, agentes, wa, owner, repo, casos
 }
 
 // agenteCon arma un agente con una versión publicada y lo devuelve.
@@ -109,7 +112,7 @@ func agenteDeLaConversacion(t *testing.T, agentes *ServicioAgentes, chatJID stri
 }
 
 func TestElDisparadorAsignaElAgenteQueCorresponde(t *testing.T) {
-	turnos, agentes, _, _, _ := montarReglas(t)
+	turnos, agentes, _, _, _, _ := montarReglas(t)
 	ctx := context.Background()
 
 	ventas := agenteCon(t, agentes, "Ventas", map[string]any{
@@ -130,7 +133,7 @@ func TestElDisparadorAsignaElAgenteQueCorresponde(t *testing.T) {
 }
 
 func TestElDisparadorEntiendeTildesYMayusculas(t *testing.T) {
-	turnos, agentes, _, _, _ := montarReglas(t)
+	turnos, agentes, _, _, _, _ := montarReglas(t)
 	ctx := context.Background()
 
 	ventas := agenteCon(t, agentes, "Ventas", map[string]any{
@@ -147,7 +150,7 @@ func TestElDisparadorEntiendeTildesYMayusculas(t *testing.T) {
 }
 
 func TestUnAgenteAsignadoAManoNoSePisa(t *testing.T) {
-	turnos, agentes, _, _, _ := montarReglas(t)
+	turnos, agentes, _, _, _, _ := montarReglas(t)
 	ctx := context.Background()
 
 	ventas := agenteCon(t, agentes, "Ventas", map[string]any{
@@ -170,7 +173,7 @@ func TestUnAgenteAsignadoAManoNoSePisa(t *testing.T) {
 }
 
 func TestElHandoffAvisaYDejaLaIAPausada(t *testing.T) {
-	turnos, agentes, wa, _, _ := montarReglas(t)
+	turnos, agentes, wa, _, _, casos := montarReglas(t)
 	ctx := context.Background()
 
 	agente := agenteCon(t, agentes, "Ventas", nil, map[string]any{
@@ -212,10 +215,20 @@ func TestElHandoffAvisaYDejaLaIAPausada(t *testing.T) {
 	if len(enviados) != 0 {
 		t.Fatalf("no debería haber turnos en el hilo y hay %d", len(enviados))
 	}
+
+	// y el traspaso tiene que dejar un caso: un chat pausado sin caso es un
+	// chat que nadie sabe que existe.
+	abiertos, err := casos.Listar(ctx, modelos.CasoAbierto, 10)
+	if err != nil {
+		t.Fatalf("no pude leer los casos: %v", err)
+	}
+	if len(abiertos) != 1 || abiertos[0].Motivo != modelos.MotivoPidioPersona {
+		t.Fatalf("el traspaso tenía que dejar un caso por «pidió una persona»: %+v", abiertos)
+	}
 }
 
 func TestElHandoffSinPausaNoCallaElChat(t *testing.T) {
-	turnos, agentes, wa, _, _ := montarReglas(t)
+	turnos, agentes, wa, _, _, _ := montarReglas(t)
 	ctx := context.Background()
 
 	agente := agenteCon(t, agentes, "Ventas", nil, map[string]any{
@@ -244,7 +257,7 @@ func TestElHandoffSinPausaNoCallaElChat(t *testing.T) {
 }
 
 func TestUnMensajeNormalNoTraspasaNiCambiaDeAgente(t *testing.T) {
-	turnos, agentes, wa, _, _ := montarReglas(t)
+	turnos, agentes, wa, _, _, _ := montarReglas(t)
 	ctx := context.Background()
 
 	agente := agenteCon(t, agentes, "Ventas", map[string]any{
@@ -275,7 +288,7 @@ func TestUnMensajeNormalNoTraspasaNiCambiaDeAgente(t *testing.T) {
 }
 
 func TestLaReglaDelEnrutadorMandaSobreElDisparador(t *testing.T) {
-	turnos, agentes, _, owner, repo := montarReglas(t)
+	turnos, agentes, _, owner, repo, _ := montarReglas(t)
 	ctx := context.Background()
 
 	// un agente que se activaría solo con «precio»…
@@ -310,7 +323,7 @@ func TestLaReglaDelEnrutadorMandaSobreElDisparador(t *testing.T) {
 }
 
 func TestUnaReglaPuedeMandarLaConversacionAUnaPersona(t *testing.T) {
-	turnos, agentes, wa, owner, repo := montarReglas(t)
+	turnos, agentes, wa, owner, repo, casos := montarReglas(t)
 	ctx := context.Background()
 
 	ventas := agenteCon(t, agentes, "Ventas", nil, nil)
@@ -349,10 +362,17 @@ func TestUnaReglaPuedeMandarLaConversacionAUnaPersona(t *testing.T) {
 	if !hilo.Pausado {
 		t.Fatal("la conversación tiene que quedar en la bandeja, sin IA")
 	}
+	abiertos, err := casos.Listar(ctx, modelos.CasoAbierto, 10)
+	if err != nil {
+		t.Fatalf("no pude leer los casos: %v", err)
+	}
+	if len(abiertos) != 1 || abiertos[0].Motivo != modelos.MotivoRegla {
+		t.Fatalf("una regla de pausa tiene que dejar un caso: %+v", abiertos)
+	}
 }
 
 func TestElAgenteDeCaidaAtiendeLoQueNoEncaja(t *testing.T) {
-	turnos, agentes, _, owner, repo := montarReglas(t)
+	turnos, agentes, _, owner, repo, _ := montarReglas(t)
 	ctx := context.Background()
 
 	caida := agenteCon(t, agentes, "General", nil, nil)

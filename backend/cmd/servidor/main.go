@@ -194,6 +194,14 @@ func main() {
 	// fase 5: el seguimiento. El plan vive en `secuencias`, el estado de cada
 	// negocio en `secuencia_inscripciones` y el envio lo hace el motor, no el
 	// agente: el texto de cada paso lo escribio el dueno.
+	// Los casos: lo que la IA deja a una persona. El motor de turnos los
+	// abre al traspasar y al pausar por una regla.
+	servCasos := servicios.NuevoServicioCasos(repositorios.NuevoRepoCasos(pool), conf.AgenteDueno)
+	servCasos.WA = wa
+	servCasos.Mensajes = repoMensajes
+	servCasos.Difusor = difusor
+	servCasos.Pausador = repositorios.NuevoRepoBandeja(pool)
+
 	servSecuencias := servicios.NuevoServicioSecuencias(repoVentas, servVentas, servContactos,
 		conf.AgenteDueno, conf.AgenteZona)
 
@@ -216,6 +224,7 @@ func main() {
 		// conversación callada. Sin estas dos piezas queda a medias.
 		servTurnos.Mensajes = repoMensajes
 		servTurnos.Pausador = repositorios.NuevoRepoBandeja(pool)
+		servTurnos.Casos = servCasos
 	}
 	if servTurnos != nil {
 		go servTurnos.Correr(ctx)
@@ -404,6 +413,7 @@ func main() {
 			CRM:           servicios.NuevoServicioCRM(repositorios.NuevoRepoCRM(pool)),
 			RepoContactos: repoContactos,
 		},
+		Casos: &controladores.ControladorCasos{Casos: servCasos},
 		Enrutadores: &controladores.ControladorEnrutadores{
 			Repo:  repositorios.NuevoRepoAgentes(pool),
 			Owner: conf.AgenteDueno,

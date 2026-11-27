@@ -56,6 +56,22 @@ func (s *ServicioTurnos) traspasar(ctx context.Context, chatJID string, t Traspa
 		}
 	}
 
+	// Un traspaso sin caso es un chat pausado que nadie sabe que existe. El
+	// caso es lo que lo pone en la lista de trabajo.
+	if s.Casos != nil {
+		resumen := strings.TrimSpace(t.Mensaje)
+		if resumen == "" {
+			resumen = textoDeTraspasoPorDefecto
+		}
+		if t.Palabra != "" {
+			resumen = fmt.Sprintf("pidió una persona («%s»)", t.Palabra)
+		}
+		if err := s.Casos.AbrirPorTraspaso(ctx, chatJID, modelos.MotivoPidioPersona,
+			resumen, t.AgenteID); err != nil {
+			slog.Error("no pude abrir el caso del traspaso", "chat", chatJID, "error", err)
+		}
+	}
+
 	// La pantalla tiene que enterarse de que el chat cambió de manos: sin
 	// esto, el panel sigue diciendo «la IA contesta» hasta que alguien
 	// recarga.
@@ -102,6 +118,11 @@ func (s *ServicioTurnos) guardarAvisoDeTraspaso(ctx context.Context, chatJID, te
 // automático, porque el dueño no lo configuró y contestar por él sería
 // poner palabras en su boca.
 func (s *ServicioTurnos) pausarPorRegla(ctx context.Context, chatJID, motivo string) {
+	if s.Casos != nil {
+		if err := s.Casos.AbrirPorTraspaso(ctx, chatJID, modelos.MotivoRegla, motivo, 0); err != nil {
+			slog.Error("no pude abrir el caso de la regla", "chat", chatJID, "error", err)
+		}
+	}
 	if s.Pausador == nil {
 		slog.Warn("regla de pausa sin pausador: la conversación no quedó en pausa", "chat", chatJID)
 		return

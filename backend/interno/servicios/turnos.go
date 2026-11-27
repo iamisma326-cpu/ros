@@ -46,6 +46,8 @@ type ServicioTurnos struct {
 	// traspaso se hace a medias, así que se avisa en el log.
 	Mensajes RegistroDeMensajes
 	Pausador PausadorDeConversaciones
+	// Casos deja abierto el caso cuando un chat pasa a una persona.
+	Casos CasosDeConversacion
 }
 
 // PausadorDeConversaciones deja la IA callada en un chat. Lo cumple el

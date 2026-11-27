@@ -137,3 +137,46 @@ type ReglaDeEnrutador struct {
 	Zona   string
 	Pausar bool
 }
+
+// Un caso es una conversación que la IA dejó de atender y necesita a una
+// persona. La bandeja es el chat; el caso es el trabajo pendiente.
+const (
+	CasoAbierto  = "abierto"
+	CasoEnCurso  = "en_curso"
+	CasoResuelto = "resuelto"
+
+	// Los motivos con los que nace un caso. Se guardan como texto para no
+	// tener que migrar la tabla cuando aparezca uno nuevo.
+	MotivoPidioPersona = "pidio_persona"
+	MotivoRegla        = "regla"
+	MotivoError        = "error"
+)
+
+type Caso struct {
+	ID          int64
+	OwnerID     string
+	ChatJID     string
+	AgenteID    *int64
+	TurnoID     *int64
+	Motivo      string
+	Estado      string
+	Resumen     string
+	Resolucion  string
+	Creado      time.Time
+	Actualizado time.Time
+	ResueltoEn  *time.Time
+
+	// Datos que la lista necesita sin abrir el caso.
+	NombreContacto string
+	UltimoTexto    string
+	Mensajes       int
+	AgenteNombre   string
+}
+
+type CasoMensaje struct {
+	ID     int64
+	CasoID int64
+	Autor  string
+	Texto  string
+	Creado time.Time
+}
