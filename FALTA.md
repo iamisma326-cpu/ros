@@ -556,6 +556,55 @@ regla se borraron; el horario de atención quedó como estaba (desactivado).
 
 ---
 
+---
+
+## 5-novies. «Guardar cambios» y ya: fuera el apartado de versiones (hecho)
+
+**El encargo:** «no entiendo lo de El agente, ¿qué necesidad hay de ese
+apartado de versiones? ¿Es necesario? ¿Por qué no simplemente poner Guardar
+cambios y ya?».
+
+**Qué era ese apartado**
+
+Guardar creaba una copia del agente (un «borrador») y los chats seguían
+hablando con la copia anterior hasta que se apretara «Publicar». La lista de
+versiones existía para poder volver a una anterior. Para el dueño eran tres
+conceptos («borrador», «sin publicar», «en vivo») y un paso que se podía
+olvidar: el clásico «cambié esto y no pasa nada».
+
+**Lo que hay ahora**
+
+- **«Guardar cambios» guarda y deja en uso lo guardado.** Los chats lo usan
+  enseguida. No hay botón de «Publicar» que se pueda olvidar.
+- **Fuera el apartado de versiones** y toda su lista: números de versión,
+  «Sin publicar», «Copiar al borrador», «Publicar», «Volver a esta».
+- **«Deshacer el último cambio»**, como el deshacer de un editor de texto:
+  vuelve al cambio anterior. Esa era la única cosa útil que hacía la lista.
+- **«Probar» prueba lo que tienes escrito**, aunque todavía no lo hayas
+  guardado: el backend acepta el texto escrito y, si el agente no tiene nada
+  en uso todavía, prueba igual.
+- El editor se abre con **lo que está en uso**, no con un borrador suelto.
+- Los borradores sueltos se borran al guardar: no quedan medias verdades.
+- En la lista, «En uso por los chats» en vez de «Versión 1 en vivo».
+- Sin jerga en lo demás: «1 herramientas» → «1 herramienta», «Guardada en
+  Ejecuciones para compararla con otra versión» → «Se guarda aparte para que
+  puedas compararla», y las últimas conversaciones ya no enseñan el número
+  de versión.
+
+**Un fallo que salió al probarlo**
+
+El detalle del agente nunca traía la versión que estaba en uso, así que el
+botón de deshacer (y antes el de «volver a la que está en vivo») nunca
+aparecían: el editor no sabía qué estaban usando los chats. Arreglado en el
+backend (`PorID` carga ahora la versión publicada).
+
+**Pruebas (en producción)**: guardar deja en uso lo guardado; deshacer vuelve
+al cambio anterior y se puede repetir; deshacer sin nada atrás avisa «no hay
+ningún cambio anterior que deshacer»; probar sin guardar no cambia lo
+guardado; el apartado de versiones no aparece y no quedan restos de la jerga.
+
+---
+
 ## 6. Lo que no se va a hacer
 
 Del análisis de Deskcomm quedó fuera a propósito, y no se retoma sin una decisión nueva:
