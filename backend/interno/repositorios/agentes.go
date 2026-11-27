@@ -135,7 +135,15 @@ func (r *RepoAgentes) PorID(ctx context.Context, ownerID string, id int64) (mode
 	if errors.Is(err, pgx.ErrNoRows) {
 		return modelos.Agente{}, ErrAgenteNoExiste
 	}
-	return a, err
+	if err != nil {
+		return modelos.Agente{}, err
+	}
+	// La versión que está en uso se carga también aquí: el editor tiene que
+	// saber qué es lo que usan los chats para poder deshacer un cambio.
+	if version, err := r.VersionPublicada(ctx, id); err == nil {
+		a.VersionPublicada = &version
+	}
+	return a, nil
 }
 
 // PorUUID busca un agente por su uuid.

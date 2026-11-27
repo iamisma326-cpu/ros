@@ -352,7 +352,10 @@ export function Agentes() {
   // «Deshacer» solo aparece si de verdad hay algo atrás: la versión que
   // estaba en uso antes del último guardado.
   const puedeDeshacer = useMemo(() => {
-    const enUso = detalle?.versionPublicada?.numero ?? 0;
+    const enUso =
+      versiones.find((version) => version.estado === 'publicada')?.numero ??
+      detalle?.versionPublicada?.numero ??
+      0;
     return versiones.some((version) => version.estado === 'archivada' && version.numero < enUso);
   }, [detalle?.versionPublicada?.numero, versiones]);
   const modelosDisponibles = useMemo(() => {
