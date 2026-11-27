@@ -1,7 +1,9 @@
 # Plan de integración: Bandeja, CRM y Agentes en Rous ✨
 
-> **Estado:** F0, F1 y F2 hechas y en producción. F3, F4 y F5 sin empezar. La parte de
-> F6 que depende de WhatsApp real está a la espera de vincular el número.
+> **Estado:** F0, F1 y F2 hechas y en producción. F3 hecha en local (agentes, versiones,
+> disparadores y handoff); falta desplegarla. F4 y F5 sin empezar. La parte de
+> F6 que depende de WhatsApp real está a la espera de vincular el número. Lo que falta,
+> tarea por tarea, está en `PENDIENTE-CRM-WHATSAPP.md`.
 > **Referencia:** `/home/isma/projects/DeskcommCRM-main` (MIT, Next.js + Supabase + WAHA).
 > **Destino:** `/home/isma/projects/agent-ep/ros` (Go + React/Vite + Postgres + whatsmeow/Meta).
 
