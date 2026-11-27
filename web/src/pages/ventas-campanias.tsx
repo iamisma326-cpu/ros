@@ -646,7 +646,7 @@ function EditorDeCampania({
             </Field>
           </div>
 
-          <Field label="O una lista a mano (un teléfono o jid por línea)">
+          <Field label="O una lista a mano (un teléfono por línea)">
             <textarea
               className="campanias-textarea"
               rows={2}

@@ -178,3 +178,44 @@ export function totalesDeColumnas(totales: Record<string, number>): string[] {
     .filter(([, centavos]) => centavos !== 0)
     .map(([moneda, centavos]) => dinero(centavos, moneda));
 }
+
+/**
+ * El estado de un negocio, como lo entiende el dueño.
+ *
+ * Por dentro se guarda «abierto», «ganado» o «perdido». En pantalla: «En
+ * curso», «Ganado» o «Perdido».
+ */
+export function estadoDeVenta(estado: string): string {
+  if (estado === 'ganado') return 'Ganado';
+  if (estado === 'perdido') return 'Perdido';
+  return 'En curso';
+}
+
+/**
+ * De dónde salió el negocio, en palabras del dueño.
+ *
+ * Por dentro se guarda "manual", "bandeja", "programado"… Al dueño le sirve
+ * saber si lo escribió él, si salió de un chat o si quedó programmed.
+ */
+export function origenDeNegocio(origen?: string | null): string {
+  if (origen === 'bandeja') return 'desde la bandeja';
+  if (origen === 'programado' || origen === 'programada') return 'programado';
+  if (origen && origen.startsWith('automat')) return 'automático';
+  if (origen === 'mensaje') return 'desde un mensaje';
+  return 'a mano';
+}
+
+/** El estado de una tarea, sin la palabra de la base de datos. */
+export function estadoDeTarea(estado: string): string {
+  if (estado === 'hecha') return 'Hecha';
+  if (estado === 'cancelada') return 'Cancelada';
+  if (estado === 'en-curso') return 'En curso';
+  return 'Pendiente';
+}
+
+/** Quién hizo una cosa. "sistema" es Ros moviéndose solo. */
+export function autorDe(autor?: string | null): string {
+  if (!autor || autor === 'sistema') return 'Ros';
+  if (autor === 'dueno' || autor === 'dueño') return 'tú';
+  return autor;
+}

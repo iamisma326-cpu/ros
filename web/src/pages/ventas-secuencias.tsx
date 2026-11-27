@@ -13,6 +13,7 @@ import {
   type Seguimiento,
   type Secuencia,
 } from '../shared/secuencias';
+import { nombreDeZona } from '../shared/zonas';
 
 // El editor y el tablero del seguimiento.
 //
@@ -24,14 +25,16 @@ import {
 // dice el backend. Cuando hay seguimientos en curso, la caja de los pasos queda
 // de solo lectura y dice por que.
 
+// Los dias se escriben como los dice la gente: «Lun», «Mar»… Una letra suelta
+// («L», «M») obliga a adivinar, y entre martes y miercoles es facil equivocarse.
 const DIAS: { clave: string; etiqueta: string }[] = [
-  { clave: 'lun', etiqueta: 'L' },
-  { clave: 'mar', etiqueta: 'M' },
-  { clave: 'mie', etiqueta: 'X' },
-  { clave: 'jue', etiqueta: 'J' },
-  { clave: 'vie', etiqueta: 'V' },
-  { clave: 'sab', etiqueta: 'S' },
-  { clave: 'dom', etiqueta: 'D' },
+  { clave: 'lun', etiqueta: 'Lun' },
+  { clave: 'mar', etiqueta: 'Mar' },
+  { clave: 'mie', etiqueta: 'Mié' },
+  { clave: 'jue', etiqueta: 'Jue' },
+  { clave: 'vie', etiqueta: 'Vie' },
+  { clave: 'sab', etiqueta: 'Sáb' },
+  { clave: 'dom', etiqueta: 'Dom' },
 ];
 
 interface BorradorPaso {
@@ -159,7 +162,7 @@ export function VentasSecuencias() {
                   </span>
                 </h2>
                 <p className="secuencias-tenue">
-                  {ventanaLegible(secuencia)} · {secuencia.huso}
+                  {ventanaLegible(secuencia)} · {nombreDeZona(secuencia.huso)}
                   {enCurso > 0 && ` · ${enCurso} en curso`}
                 </p>
               </div>

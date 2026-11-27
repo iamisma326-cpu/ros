@@ -316,7 +316,10 @@ func (c *ControladorVentas) Negocio(w http.ResponseWriter, r *http.Request) {
 	escribirJSON(w, http.StatusOK, map[string]any{
 		"negocio":      vistaNegocio(ficha.Negocio),
 		"etapa":        vistaEtapa(ficha.Etapa),
-		"embudo":       vistaEmbudo(ficha.Embudo, false),
+		// con las etapas: la ficha tiene el desplegable «Mover a…» y sin la
+		// lista de etapas salia vacio, sin forma de mover el negocio desde
+		// ahi (solo arrastrandolo en el tablero).
+		"embudo":       vistaEmbudo(ficha.Embudo, true),
 		"contacto":     vistaContacto(ficha.Contacto),
 		"actividades":  actividades,
 		"tareas":       tareas,

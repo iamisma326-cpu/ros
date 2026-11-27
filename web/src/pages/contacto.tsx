@@ -4,7 +4,7 @@ import { Button, Field, Input, Loading, Notice, Switch } from '../components/ui'
 import { api, errorMessage } from '../lib/api';
 import { formatDateTime } from '../lib/date-format';
 import { navigate } from '../lib/navigation';
-import { nombreVisible, type FichaContacto } from '../shared/contactos';
+import { nombreVisible, numeroDe, type FichaContacto } from '../shared/contactos';
 import { dinero, type EmbudoVentas } from '../shared/ventas';
 
 // La ficha del contacto: quien es, que se le vendio y si se le puede escribir.
@@ -12,17 +12,6 @@ import { dinero, type EmbudoVentas } from '../shared/ventas';
 // El aviso de veto va arriba y no se puede tapar: si el contacto esta bloqueado o
 // pidio no recibir mensajes, la pantalla lo dice antes que cualquier otra cosa.
 // Un veto invisible es un veto que alguien va a saltarse sin saberlo.
-
-/**
- * El número de un chat, sin lo que viene detrás.
- *
- * Debajo los chats se guardan como «51987654321@s.whatsapp.net». Eso no lo
- * entiende ni lo quiere escribir el dueño: en pantalla sale el número.
- */
-function numeroDe(jid: string): string {
-  const corte = jid.indexOf('@');
-  return corte > 0 ? jid.slice(0, corte) : jid;
-}
 
 export function Contacto({ jid }: { jid: string }) {
   const [ficha, setFicha] = useState<FichaContacto | null>(null);

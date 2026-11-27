@@ -42,3 +42,14 @@ export function nombreVisible(c: ContactoDatos): string {
   const arroba = c.jid.indexOf('@');
   return arroba > 0 ? c.jid.slice(0, arroba) : c.jid;
 }
+
+/**
+ * El teléfono de un chat, sin lo que viene detrás.
+ *
+ * Los chats se guardan como «51987654321@s.whatsapp.net». Al dueño le
+ * interesa el número, no el identificador.
+ */
+export function numeroDe(jid: string): string {
+  const arroba = jid.indexOf('@');
+  return arroba > 0 ? jid.slice(0, arroba) : jid;
+}

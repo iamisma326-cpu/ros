@@ -5,6 +5,7 @@ import { Button, Field, Input, Loading, Notice } from '../components/ui';
 import { PageTitle } from '../components/page-title';
 import { api, errorMessage } from '../lib/api';
 import { navigate } from '../lib/navigation';
+import { numeroDe } from '../shared/contactos';
 import { Ventas } from './ventas';
 import { VentasCampanias } from './ventas-campanias';
 import { VentasSecuencias } from './ventas-secuencias';
@@ -216,7 +217,7 @@ function Contactos() {
                 className="crm-contacto-nombre"
                 onClick={() => navigate(`/contactos/${encodeURIComponent(contacto.jid)}`)}
               >
-                {contacto.nombre || contacto.alias || contacto.numero || contacto.jid}
+                {contacto.nombre || contacto.alias || contacto.numero || numeroDe(contacto.jid)}
                 {contacto.bloqueado ? <span className="crm-veto">bloqueado</span> : null}
                 {contacto.recusa ? <span className="crm-veto">no recibe mensajes</span> : null}
               </button>

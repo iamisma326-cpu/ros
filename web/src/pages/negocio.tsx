@@ -5,8 +5,11 @@ import { api, errorMessage } from '../lib/api';
 import { navigate } from '../lib/navigation';
 import { formatDateTime } from '../lib/date-format';
 import {
+  autorDe,
   dinero,
   enlaceDeWhatsApp,
+  estadoDeTarea,
+  origenDeNegocio,
   tareaVencida,
   type FichaVentas,
   type NegocioVentas,
@@ -101,7 +104,7 @@ export function NegocioFicha({ id }: { id: string }) {
               <span className="negocio-etapa">{ficha.etapa.nombre}</span>
               <strong>{dinero(negocio.valorCentavos, negocio.moneda)}</strong>
               <span className="negocio-tenue">
-                abierto {formatDateTime(negocio.creado)} · origen {negocio.origen || 'manual'}
+                En curso desde el {formatDateTime(negocio.creado)} · {origenDeNegocio(negocio.origen)}
               </span>
             </div>
           </header>
@@ -137,7 +140,7 @@ export function NegocioFicha({ id }: { id: string }) {
                       )}
                       <div className="negocio-tenue">
                         {formatDateTime(actividad.cuando)}
-                        {actividad.autor ? ` · ${actividad.autor}` : ''}
+                        {actividad.autor ? ` · por ${autorDe(actividad.autor)}` : ''}
                       </div>
                     </div>
                   </li>
@@ -355,7 +358,7 @@ function TareasDelNegocio({
                 <div className="negocio-tarea-texto">
                   <strong>{tarea.titulo}</strong>
                   <span className="negocio-tenue">
-                    {tarea.estado}
+                    {estadoDeTarea(tarea.estado)}
                     {tarea.cerrada ? ` ${formatDateTime(tarea.cerrada)}` : ''}
                   </span>
                 </div>
@@ -482,7 +485,7 @@ function SeguimientoDelNegocio({
             <Loading label="Cargando secuencias" />
           ) : vivas.length === 0 ? (
             <Notice kind="info">
-              No hay ninguna secuencia encendida. Se crean y se encienden en Ventas → Seguimiento.
+              No hay ninguna secuencia encendida. Se crean y se encienden en Clientes → Seguimiento.
             </Notice>
           ) : (
             <ul className="negocio-secuencias">

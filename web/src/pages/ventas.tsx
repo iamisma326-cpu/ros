@@ -14,6 +14,7 @@ import { navigate } from '../lib/navigation';
 import { formatDateTime } from '../lib/date-format';
 import {
   dinero,
+  estadoDeVenta,
   nombreDeMoneda,
   totalesDeColumnas,
   type ActividadVentas,
@@ -189,11 +190,13 @@ export function Ventas() {
                         {fila.etapa.nombre}
                       </span>
                     </td>
-                    <td className="ventas-lista-contacto">{fila.negocio.contactoJid}</td>
+                    <td className="ventas-lista-contacto">
+                      {fila.negocio.contactoJid ? nombreCorto(fila.negocio.contactoJid) : '—'}
+                    </td>
                     <td className="ventas-lista-monto">
                       {dinero(fila.negocio.valorCentavos, fila.negocio.moneda)}
                     </td>
-                    <td className="ventas-lista-estado">{fila.negocio.estado}</td>
+                    <td className="ventas-lista-estado">{estadoDeVenta(fila.negocio.estado)}</td>
                   </tr>
                 ))}
             </tbody>
