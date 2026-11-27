@@ -5,7 +5,7 @@
 > más lo que la ejecución dejó a medias y lo que la comparación con Deskcomm dejó al
 > descubierto.
 >
-> **Última medición:** 27 nov 2026, sobre `main` en `5842063`.
+> **Última medición:** 27 nov 2026, sobre `main` en `e8cabb4`.
 >
 > **Cerrado en la tanda del 27 nov** (todo con pruebas y commit propio):
 >
@@ -19,11 +19,16 @@
 > | Aviso al 80 % del presupuesto | `7a569fb` | F4.5 completo |
 > | Horario de atención | `4041607` | F5.3 completo |
 > | Panel de analítica | `5842063` | F6.1 completo, en `/panel` |
+> | Bandeja en lote, reenviar y sugerencia | `d54f4fd` | selección múltiple, reenvío de texto y borrador del agente |
+> | Campañas con plantilla | `a5a9a24` | validadas al crear, no al enviar |
+> | Webhooks de salida | `0ef39bc` | HMAC, reintentos 1-2-4-8-16 min |
+> | Automatizaciones | `882be3c` | etiquetar, pausar, abrir caso, responder |
+> | Cuentas de canal | `e8cabb4` | registro y filtro; **falta la sesión por cuenta** |
 >
-> **Lo que sigue sin existir:** multi-cuenta (§5.1), webhooks de salida (§5.4),
-> automatizaciones (§5.5), campañas con plantilla (§5.6), y los huecos de bandeja de §3
-> (acciones en lote, reenviar, sugerencia de IA, atajos). El envío real por WhatsApp sigue
-> **sin probarse nunca**: no hay sesión de whatsmeow viva en producción.
+> **Lo que sigue sin existir:** dos sesiones de WhatsApp simultáneas (una por número), el
+> corte de seguridad de §6 y los atajos de teclado más allá de `/`, `s` y `Escape`. El envío
+> real por WhatsApp sigue **sin probarse nunca**: no hay sesión de whatsmeow viva en
+> producción, y las plantillas de Meta nunca se probaron contra Graph.
 >
 > Complementa a: `PLAN-CRM-WHATSAPP-ROUS.md` (diseño y fases F0–F6),
 > `../ESTADO-ROS.md` (estado del producto) y `../TRASPASO-CRM-WHATSAPP.md` (motor anterior).
@@ -39,11 +44,12 @@
 | F2 | CRM | ✅ desplegada |
 | F3 | Agentes | ✅ desplegada, con disparadores, handoff y habilidades por agente |
 | F4 | Conocimiento y casos | ✅ completo (conocimiento, enrutadores, casos, aviso al 80 %) |
-| F5 | Canales, plantillas, automatizaciones | 🟡 plantillas y horario hechos; faltan multi-cuenta, webhooks y automatizaciones |
+| F5 | Canales, plantillas, automatizaciones | 🟡 todo hecho salvo dos sesiones simultáneas |
 | F6 | Analítica y cierre | 🟡 panel operativo hecho; falta seguridad y corte |
 
-**La cifra que importa:** producción ya devuelve **200** en `/api/agentes`. Lo que falta es lo
-de §5.1, §5.4, §5.5 y §5.6.
+**La cifra que importa:** producción devuelve **200** en `/api/agentes` y **401** (existe, pide
+sesión) en las trece rutas nuevas. Lo que falta de verdad es una cosa: **un envío real por
+WhatsApp**, que nunca se ha visto funcionar.
 
 ---
 
