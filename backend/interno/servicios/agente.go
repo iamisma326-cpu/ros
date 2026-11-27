@@ -62,15 +62,18 @@ type ContextoHerramientas struct {
 	Tareas           AlmacenTareas
 	Observaciones    AlmacenObservaciones
 	DirectorioFuente string
-	Apps             AlmacenAppsAgente
-	AppsConectadas   []modelos.AppDelTurno
-	Busqueda         AlmacenBusqueda
-	Conversaciones   AlmacenConversaciones
-	Ventas           *ServicioVentas
-	Contactos        *ServicioContactos
-	Reportes         *ServicioReportes
-	Secuencias       *ServicioSecuencias
-	Campanias        *ServicioCampanias
+	// HabilidadesPermitidas, si no está vacío, es lo único que el agente
+	// puede leer. nil = todas.
+	HabilidadesPermitidas map[string]bool
+	Apps                  AlmacenAppsAgente
+	AppsConectadas        []modelos.AppDelTurno
+	Busqueda              AlmacenBusqueda
+	Conversaciones        AlmacenConversaciones
+	Ventas                *ServicioVentas
+	Contactos             *ServicioContactos
+	Reportes              *ServicioReportes
+	Secuencias            *ServicioSecuencias
+	Campanias             *ServicioCampanias
 
 	// Mensajes y Difusor son lo que hace que una respuesta del agente exista
 	// fuera del turno: la fila en la conversacion y el aviso a la interfaz.
@@ -90,33 +93,34 @@ func (a *Agente) ejecutorDeTurno(wa canal.Transporte, in EntradaAgente, respuest
 		transporte = a.Telegram
 	}
 	hctx := ContextoHerramientas{
-		ChatJID:          in.ChatJID,
-		MsgID:            in.MsgID,
-		Canal:            in.Canal,
-		Zona:             a.Zona,
-		WA:               transporte,
-		Respuesta:        respuesta,
-		Estado:           estado,
-		Pregunta:         pregunta,
-		OwnerID:          in.OwnerID,
-		Memoria:          a.Memoria,
-		Programaciones:   a.Programaciones,
-		Tareas:           a.Tareas,
-		Observaciones:    a.Observaciones,
-		DirectorioFuente: a.DirectorioFuente,
-		Apps:             a.Apps,
-		AppsConectadas:   apps,
-		Busqueda:         a.Busqueda,
-		Conversaciones:   a.Conversaciones,
-		Ventas:           a.Ventas,
-		Contactos:        a.Contactos,
-		Reportes:         a.Reportes,
-		Secuencias:       a.Secuencias,
-		Campanias:        a.Campanias,
-		Mensajes:         a.Mensajes,
-		Difusor:          a.Difusor,
-		HiloID:           in.HiloID,
-		EsSubagente:      in.EsSubagente,
+		ChatJID:               in.ChatJID,
+		MsgID:                 in.MsgID,
+		Canal:                 in.Canal,
+		Zona:                  a.Zona,
+		WA:                    transporte,
+		Respuesta:             respuesta,
+		Estado:                estado,
+		Pregunta:              pregunta,
+		HabilidadesPermitidas: a.habilidadesDelPerfil(),
+		OwnerID:               in.OwnerID,
+		Memoria:               a.Memoria,
+		Programaciones:        a.Programaciones,
+		Tareas:                a.Tareas,
+		Observaciones:         a.Observaciones,
+		DirectorioFuente:      a.DirectorioFuente,
+		Apps:                  a.Apps,
+		AppsConectadas:        apps,
+		Busqueda:              a.Busqueda,
+		Conversaciones:        a.Conversaciones,
+		Ventas:                a.Ventas,
+		Contactos:             a.Contactos,
+		Reportes:              a.Reportes,
+		Secuencias:            a.Secuencias,
+		Campanias:             a.Campanias,
+		Mensajes:              a.Mensajes,
+		Difusor:               a.Difusor,
+		HiloID:                in.HiloID,
+		EsSubagente:           in.EsSubagente,
 	}
 	hctx.CorrerSubagente = func(c context.Context, encargo string) (string, error) {
 		return a.correrSubagente(c, wa, in, apps, encargo)
@@ -342,7 +346,7 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 		NombreDueno: a.NombreDueno,
 		Ahora:       time.Now(),
 		Zona:        a.Zona,
-		Habilidades: a.catalogo(ejecutor),
+		Habilidades: a.catalogoDelPerfil(ejecutor),
 		Apps:        appsParaElPrompt(apps),
 		Canal:       in.Canal,
 		EstadoApp:   a.estadoDeLaApp(ctx, in, wa, len(apps)),
@@ -825,6 +829,46 @@ func sinElMensajeActual(msgs []MensajeLLM, instruccion string) []MensajeLLM {
 		return msgs[:len(msgs)-1]
 	}
 	return msgs
+}
+
+// catalogoDelPerfil es el catálogo que ve este agente: todo, o solo sus
+// habilidades cuando la versión eligió algunas. Sin esto, restringir las
+// habilidades por agente sería decorativo: el prompt se las seguía enseñando
+// todas.
+func (a *Agente) catalogoDelPerfil(ejecutor EjecutorHerramientas) []Habilidad {
+	todas := a.catalogo(ejecutor)
+	if a.Perfil == nil || len(a.Perfil.Version.Habilidades) == 0 {
+		return todas
+	}
+	permitidas := a.habilidadesDelPerfil()
+	if permitidas == nil {
+		// una lista con solo espacios significa «todas», no «ninguna»
+		return todas
+	}
+	salida := make([]Habilidad, 0, len(permitidas))
+	for _, h := range todas {
+		if permitidas[h.Nombre] {
+			salida = append(salida, h)
+		}
+	}
+	return salida
+}
+
+// habilidadesDelPerfil devuelve la lista blanca de habilidades del agente.
+func (a *Agente) habilidadesDelPerfil() map[string]bool {
+	if a.Perfil == nil || len(a.Perfil.Version.Habilidades) == 0 {
+		return nil
+	}
+	permitidas := make(map[string]bool, len(a.Perfil.Version.Habilidades))
+	for _, nombre := range a.Perfil.Version.Habilidades {
+		if nombre = strings.TrimSpace(nombre); nombre != "" {
+			permitidas[nombre] = true
+		}
+	}
+	if len(permitidas) == 0 {
+		return nil
+	}
+	return permitidas
 }
 
 func (a *Agente) catalogo(ejecutor EjecutorHerramientas) []Habilidad {

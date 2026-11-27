@@ -32,7 +32,20 @@ import './agentes.css';
 // trabaja sobre un borrador: guardar crea una versión nueva y publicar la
 // hace viva. Nunca se edita una versión ya publicada.
 
-type Pestana = 'prompt' | 'modelo' | 'herramientas' | 'disparadores' | 'handoff' | 'presupuesto';
+type Pestana =
+  | 'prompt'
+  | 'modelo'
+  | 'herramientas'
+  | 'habilidades'
+  | 'disparadores'
+  | 'handoff'
+  | 'presupuesto';
+
+/** Una guía del catálogo, tal como la devuelve `/api/skills`. */
+interface HabilidadCatalogo {
+  name: string;
+  description: string;
+}
 
 interface Borrador {
   prompt: string;
@@ -91,6 +104,7 @@ export function Agentes() {
   const [versionAProbar, setVersionAProbar] = useState<number | null>(null);
 
   const herramientas = usePageData<{ herramientas: HerramientaCatalogo[] }>('/api/agentes/herramientas');
+  const habilidades = usePageData<HabilidadCatalogo[]>('/api/skills');
   const modelos = usePageData<ModelsResponse>('/api/models');
   const [runs, setRuns] = useState<RunAgente[]>([]);
   const [consumo, setConsumo] = useState<ConsumoAgente | null>(null);
@@ -403,6 +417,7 @@ export function Agentes() {
                   ['prompt', 'Prompt'],
                   ['modelo', 'Modelo'],
                   ['herramientas', 'Herramientas'],
+                  ['habilidades', 'Habilidades'],
                   ['disparadores', 'Disparadores'],
                   ['handoff', 'Handoff'],
                   ['presupuesto', 'Presupuesto'],
@@ -509,6 +524,33 @@ export function Agentes() {
                       <span>
                         <strong>{herramienta.nombre}</strong>
                         <small>{herramienta.descripcion}</small>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              )}
+
+              {pestana === 'habilidades' && (
+                <div className="agente-lista">
+                  <p className="agente-nota">
+                    Sin nada marcado el agente ve las 30 guías. Si marcas alguna, solo ve
+                    esas: el prompt y la herramienta `skills` respetan la misma lista.
+                  </p>
+                  {(habilidades.data ?? []).map((habilidad) => (
+                    <label key={habilidad.name} className="agente-herramienta">
+                      <input
+                        type="checkbox"
+                        checked={borrador.habilidades.includes(habilidad.name)}
+                        onChange={(evento) => {
+                          const marcadas = borrador.habilidades.includes(habilidad.name)
+                            ? borrador.habilidades.filter((n) => n !== habilidad.name)
+                            : [...borrador.habilidades, habilidad.name];
+                          setBorrador({ ...borrador, habilidades: marcadas });
+                        }}
+                      />
+                      <span>
+                        <strong>{habilidad.name}</strong>
+                        <small>{habilidad.description}</small>
                       </span>
                     </label>
                   ))}

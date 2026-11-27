@@ -36,6 +36,10 @@ type Contexto struct {
 	Pregunta  *modelos.Pregunta
 
 	DirectorioHabilidades string
+	// HabilidadesPermitidas, si no está vacío, es lo único que este agente
+	// puede leer. nil = todas las del catálogo. Un agente de soporte no tiene
+	// por qué ver la guía de campañas.
+	HabilidadesPermitidas map[string]bool
 
 	OwnerID string
 	Memoria Memoria
@@ -289,14 +293,27 @@ func herramientaHabilidades(ctx *Contexto) Herramienta {
 			}
 
 			if strings.TrimSpace(in.Nombre) == "" {
-				return listarHabilidades(base)
+				return listarHabilidades(base, ctx.HabilidadesPermitidas)
 			}
-			return leerHabilidad(base, in.Nombre)
+			nombre := strings.TrimSpace(in.Nombre)
+			if !habilidadPermitida(ctx.HabilidadesPermitidas, nombre) {
+				return "", fmt.Errorf("la habilidad %q no está habilitada para este agente", nombre)
+			}
+			return leerHabilidad(base, nombre)
 		},
 	}
 }
 
-func listarHabilidades(base string) (string, error) {
+// habilidadPermitida dice si el agente puede leer una guía. Lista vacía =
+// todas: es lo que quiere la mayoría de las veces.
+func habilidadPermitida(permitidas map[string]bool, nombre string) bool {
+	if len(permitidas) == 0 {
+		return true
+	}
+	return permitidas[strings.TrimSpace(nombre)]
+}
+
+func listarHabilidades(base string, permitidas map[string]bool) (string, error) {
 	entradas, err := os.ReadDir(base)
 	if err != nil {
 		return "", fmt.Errorf("no pude leer el catalogo: %w", err)
@@ -310,6 +327,9 @@ func listarHabilidades(base string) (string, error) {
 			continue
 		}
 		if _, err := os.Stat(filepath.Join(base, e.Name(), "SKILL.md")); err != nil {
+			continue
+		}
+		if !habilidadPermitida(permitidas, e.Name()) {
 			continue
 		}
 		fmt.Fprintf(&b, "- %s\n", e.Name())
@@ -492,6 +512,7 @@ func RegistrarParaTurno(directorio string) func(servicios.ContextoHerramientas) 
 			Respuesta:             ch.Respuesta,
 			Estado:                ch.Estado,
 			DirectorioHabilidades: directorio,
+			HabilidadesPermitidas: ch.HabilidadesPermitidas,
 			OwnerID:               ch.OwnerID,
 			Memoria:               ch.Memoria,
 			Programaciones:        ch.Programaciones,
