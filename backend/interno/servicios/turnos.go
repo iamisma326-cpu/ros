@@ -93,6 +93,9 @@ func (s *ServicioTurnos) EncolarMensaje(ctx context.Context, chatJID, msgID, tex
 						s.Difusor.Publicar(Difusion{Tipo: "refresh"})
 					}
 				}
+				if evaluada.MensajeFueraDeHorario != "" {
+					s.avisarFueraDeHorario(ctx, chatJID, evaluada.MensajeFueraDeHorario)
+				}
 				if evaluada.PausarConMotivo != "" {
 					// Una regla del enrutador manda el chat a una persona: no
 					// se levanta turno, la conversación queda esperando.

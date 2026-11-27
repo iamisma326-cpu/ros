@@ -231,3 +231,15 @@ type PlantillaWhatsApp struct {
 	Creado      time.Time
 	Actualizado time.Time
 }
+
+// HorarioDeAtencion es cuándo el negocio atiende. Fuera de la franja el agente
+// manda el mensaje de fuera de horario y el chat espera a una persona.
+type HorarioDeAtencion struct {
+	OwnerID string
+	Activo  bool
+	Zona    string
+	Dias    []int // 0 = domingo … 6 = sábado
+	Desde   string
+	Hasta   string
+	Mensaje string
+}

@@ -136,3 +136,36 @@ func (s *ServicioTurnos) pausarPorRegla(ctx context.Context, chatJID, motivo str
 	}
 	slog.Info("conversación pausada por una regla de enrutamiento", "chat", chatJID, "motivo", motivo)
 }
+
+// avisarFueraDeHorario le dice al cliente que el negocio está cerrado, una vez
+// al día por chat. Se marca como aviso enviado en `preferences` con la misma
+// clave por chat que ya usa el aviso de tope, para no mandarlo en cada mensaje.
+func (s *ServicioTurnos) avisarFueraDeHorario(ctx context.Context, chatJID, texto string) {
+	if s.WA == nil || strings.TrimSpace(texto) == "" {
+		return
+	}
+	clave := "horario.aviso:" + chatJID
+	if s.Aviso != nil {
+		ya, err := s.Aviso.AvisoTopeEnviado(ctx, clave, s.zona())
+		if err != nil || ya {
+			return
+		}
+		if err := s.Aviso.MarcarAvisoTope(ctx, clave, s.zona()); err != nil {
+			slog.Error("no pude marcar el aviso de fuera de horario", "chat", chatJID, "error", err)
+			return
+		}
+	}
+	if _, err := s.WA.Enviar(ctx, chatJID, texto); err != nil {
+		slog.Error("no pude mandar el aviso de fuera de horario", "chat", chatJID, "error", err)
+		return
+	}
+	if s.Mensajes != nil {
+		if _, _, err := s.Mensajes.Guardar(ctx, modelos.Mensaje{
+			MsgID: fmt.Sprintf("horario-%d", time.Now().UnixNano()), ChatJID: chatJID,
+			DesdeMi: true, Momento: time.Now().UTC(), Tipo: "texto", Texto: texto,
+			OrigenDatos: "horario",
+		}); err != nil {
+			slog.Warn("el aviso de horario salió pero no pude guardarlo", "chat", chatJID, "error", err)
+		}
+	}
+}

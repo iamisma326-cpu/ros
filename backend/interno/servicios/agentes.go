@@ -44,6 +44,8 @@ type ServicioAgentes struct {
 	// modelo. El panel de prueba lo usa con la configuración del agente que
 	// se está probando.
 	Armar func() *Agente
+	// Horarios es el horario de atención. nil = siempre abierto.
+	Horarios HorarioDeAtencionRepo
 	// Conocimiento es de dónde saca las citas el agente. nil = sin
 	// conocimiento: el agente contesta con lo que sabe y con sus herramientas.
 	Conocimiento AlmacenConocimiento

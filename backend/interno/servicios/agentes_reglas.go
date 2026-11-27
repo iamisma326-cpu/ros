@@ -5,6 +5,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"ros/backend/interno/modelos"
 )
 
 // Las reglas de los agentes: quién atiende una conversación que acaba de
@@ -40,6 +42,15 @@ type EntradaEvaluada struct {
 	PausarConMotivo string
 	// Traspaso viene con valor cuando el texto pide una persona.
 	Traspaso *Traspaso
+	// MensajeFueraDeHorario es lo que hay que contestarle al cliente cuando el
+	// negocio está cerrado. Se manda una vez al día por chat, no en cada
+	// mensaje: si no, el cliente recibe el mismo aviso seis veces seguidas.
+	MensajeFueraDeHorario string
+}
+
+// HorarioDeAtencionRepo lee el horario configurado por el dueño.
+type HorarioDeAtencionRepo interface {
+	Leer(ctx context.Context, ownerID string) (modelos.HorarioDeAtencion, error)
 }
 
 // EnrutadorDeConversaciones decide, al entrar un mensaje, qué agente atiende
@@ -59,6 +70,18 @@ func (s *ServicioAgentes) EvaluarEntrada(ctx context.Context, chatJID, texto str
 	var salida EntradaEvaluada
 	if s.Repo == nil || strings.TrimSpace(texto) == "" {
 		return salida, nil
+	}
+
+	// 0. El horario. Se mira antes que nada: cerrado, el agente no opina.
+	if s.Horarios != nil {
+		horario, err := s.Horarios.Leer(ctx, s.OwnerID)
+		if err == nil {
+			if cerrado, motivo := CerradoAhora(horario, time.Now()); cerrado {
+				salida.PausarConMotivo = motivo
+				salida.MensajeFueraDeHorario = horario.Mensaje
+				return salida, nil
+			}
+		}
 	}
 
 	estado, err := s.Repo.ConversacionParaEnrutar(ctx, chatJID)

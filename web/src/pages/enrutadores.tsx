@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, Route, Trash2 } from '../components/icons';
+import { Check, Clock, Plus, Route, Trash2 } from '../components/icons';
 import { Button, Field, Input, Loading, Notice } from '../components/ui';
 import { PageTitle } from '../components/page-title';
 import { api, errorMessage } from '../lib/api';
@@ -45,6 +45,24 @@ const DIAS = [
   { valor: 6, nombre: 'S' },
   { valor: 0, nombre: 'D' },
 ];
+
+const HORARIO_INICIAL: Horario = {
+  activo: false,
+  zona: 'America/Lima',
+  dias: [1, 2, 3, 4, 5],
+  desde: '09:00',
+  hasta: '18:00',
+  mensaje: '',
+};
+
+interface Horario {
+  activo: boolean;
+  zona: string;
+  dias: number[];
+  desde: string;
+  hasta: string;
+  mensaje: string;
+}
 
 interface BorradorRegla {
   prioridad: number;
@@ -98,6 +116,7 @@ export function Enrutadores() {
   const [enrutadores, setEnrutadores] = useState<Enrutador[]>([]);
   const [cargando, setCargando] = useState(true);
   const [aviso, setAviso] = useState('');
+  const [horario, setHorario] = useState<Horario>(HORARIO_INICIAL);
   const [error, setError] = useState('');
   const [nombreNuevo, setNombreNuevo] = useState('');
   const [borradores, setBorradores] = useState<Record<number, BorradorRegla>>({});
@@ -118,7 +137,26 @@ export function Enrutadores() {
 
   useEffect(() => {
     void cargar();
+    api<Horario>('/api/horario')
+      .then((datos) => setHorario(datos))
+      .catch(() => {
+        /* sin horario configurado se muestra uno vacío */
+      });
   }, []);
+
+  async function guardarHorario() {
+    if (!horario) return;
+    try {
+      const guardado = await api<Horario>('/api/horario', {
+        method: 'PUT',
+        body: JSON.stringify(horario),
+      });
+      setHorario(guardado);
+      setAviso(guardado.activo ? 'Horario guardado y activo.' : 'Horario guardado (desactivado).');
+    } catch (fallo) {
+      setError(errorMessage(fallo));
+    }
+  }
 
   function borradorDe(id: number): BorradorRegla {
     return borradores[id] ?? borradorVacio();
@@ -215,6 +253,81 @@ export function Enrutadores() {
 
       {error && <Notice kind="error">{error}</Notice>}
       {aviso && <Notice kind="success">{aviso}</Notice>}
+
+      <article className="enrutador horario">
+        <header className="enrutador-cabecera">
+          <Clock size={18} aria-hidden="true" />
+          <strong>Horario de atención</strong>
+          <span className="enrutador-check">
+            {horario.activo ? 'activo' : 'desactivado'}
+          </span>
+        </header>
+        <p className="enrutador-nota">
+          Cerrado, el agente manda el mensaje de abajo una vez al día y la conversación queda
+          esperando a una persona. Manda sobre los enrutadores: si está cerrado, no se evalúa nada
+          más.
+        </p>
+        <div className="enrutador-fila">
+          <Field label="Abre">
+            <Input
+              type="time"
+              value={horario.desde ?? '09:00'}
+              onChange={(evento) => setHorario({ ...horario, desde: evento.target.value })}
+            />
+          </Field>
+          <Field label="Cierra">
+            <Input
+              type="time"
+              value={horario.hasta ?? '18:00'}
+              onChange={(evento) => setHorario({ ...horario, hasta: evento.target.value })}
+            />
+          </Field>
+          <Field label="Zona">
+            <Input
+              value={horario.zona ?? 'America/Lima'}
+              onChange={(evento) => setHorario({ ...horario, zona: evento.target.value })}
+            />
+          </Field>
+        </div>
+        <div className="enrutador-dias">
+          {DIAS.map((dia) => (
+            <label key={dia.valor} className="enrutador-dia">
+              <input
+                type="checkbox"
+                checked={(horario.dias ?? []).includes(dia.valor)}
+                onChange={(evento) => {
+                  const actuales = horario.dias ?? [];
+                  const dias = evento.target.checked
+                    ? [...actuales, dia.valor]
+                    : actuales.filter((d) => d !== dia.valor);
+                  setHorario({ ...horario, dias });
+                }}
+              />
+              {dia.nombre}
+            </label>
+          ))}
+        </div>
+        <Field label="Mensaje de fuera de horario">
+          <Input
+            value={horario.mensaje ?? ''}
+            placeholder="Estamos cerrados. Te contestamos mañana a primera hora."
+            onChange={(evento) => setHorario({ ...horario, mensaje: evento.target.value })}
+          />
+        </Field>
+        <div className="enrutador-acciones">
+          <label className="enrutador-check">
+            <input
+              type="checkbox"
+              checked={horario.activo ?? false}
+              onChange={(evento) => setHorario({ ...horario, activo: evento.target.checked })}
+            />
+            Activo
+          </label>
+          <Button onClick={() => void guardarHorario()}>
+            <Check size={15} aria-hidden="true" /> Guardar horario
+          </Button>
+        </div>
+      </article>
 
       <div className="enrutador-nuevo">
         <Field label="Nombre del enrutador">

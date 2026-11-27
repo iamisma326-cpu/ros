@@ -224,6 +224,9 @@ func main() {
 		repositorios.NuevoRepoConocimiento(pool), conf.AgenteDueno)
 	servConocimiento.HTTP = servicios.ClienteDeConocimiento()
 	servAgentes.Conocimiento = servConocimiento
+	// el horario de atención manda sobre disparadores y enrutadores
+	repoHorarios := repositorios.NuevoRepoHorarios(pool)
+	servAgentes.Horarios = repoHorarios
 
 	// El conocimiento tiene que llegar al agente que atiende turnos de verdad,
 	// no solo al del panel de prueba: se envuelve el constructor una vez.
@@ -444,6 +447,7 @@ func main() {
 		Casos:        &controladores.ControladorCasos{Casos: servCasos},
 		Conocimiento: &controladores.ControladorConocimiento{Conocimiento: servConocimiento},
 		Plantillas:   &controladores.ControladorPlantillas{Plantillas: servPlantillas},
+		Horario:      &controladores.ControladorHorario{Repo: repoHorarios, OwnerID: conf.AgenteDueno},
 		Enrutadores: &controladores.ControladorEnrutadores{
 			Repo:  repositorios.NuevoRepoAgentes(pool),
 			Owner: conf.AgenteDueno,
