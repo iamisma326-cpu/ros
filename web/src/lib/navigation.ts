@@ -146,6 +146,34 @@ const panel: DestinoDeNavegacion = {
   ],
 };
 
+/**
+ * Canales: por dónde te escriben los clientes.
+ *
+ * Es una entrada de la barra (no una pantalla escondida en Ajustes) porque
+ * es la primera pregunta que hace cualquiera: «¿ya está conectado mi
+ * WhatsApp?». Aquí se conecta Telegram o WhatsApp y se ven los números
+ * enlazados.
+ */
+const canales: DestinoDeNavegacion = {
+  path: '/channels',
+  label: 'Canales',
+  key: '4',
+  icon: Send,
+  descripcion: 'Conectar WhatsApp o Telegram',
+};
+
+/**
+ * Apps: las herramientas de fuera que el agente puede usar
+ * (Google, Notion, Linear y las tuyas).
+ */
+const apps: DestinoDeNavegacion = {
+  path: '/apps',
+  label: 'Apps',
+  key: '5',
+  icon: Blocks,
+  descripcion: 'Herramientas que puede usar el agente',
+};
+
 const agenda: DestinoDeNavegacion = {
   path: '/tasks',
   label: 'Agenda',
@@ -155,22 +183,28 @@ const agenda: DestinoDeNavegacion = {
 };
 
 /**
- * La barra, en seis entradas.
+ * La barra, en ocho entradas.
  *
- * Antes hubo diecinueve iconos, luego diez. Seis es el número que se lee de
- * un vistazo sin dejar de sitio lo que se usa todos los días: hablar con
- * Rous, la bandeja, los clientes, el agente, los números y la agenda. Todo lo
- * demás (las cuentas conectadas, las apps, las guías, los avisos) vive
- * dentro de Ajustes, que se abre una vez y se olvida.
+ * Antes hubo diecinueve iconos, luego diez, luego seis. Ocho es el número que
+ * se lee de un vistazo sin dejar de sitio lo que se usa todos los días: hablar
+ * con Rous, la bandeja, los clientes, los canales por los que te escriben,
+ * las apps que el agente puede usar, el agente, los números y la agenda.
+ *
+ * **Canales y Apps están en la barra y no escondidas en Ajustes**: conectarte
+ * tu WhatsApp o ver las herramientas del agente es de las primeras cosas que
+ * se buscan, y si están escondidas parece que no existen. Lo que sí es cosa
+ * de una vez (las preferencias, las guías, los avisos) sigue en Ajustes.
  */
 export const sidebarGroups: { label: string; items: DestinoDeNavegacion[] }[] = [
-  { label: '', items: [chat, bandeja, clientes, agente, panel, agenda] },
+  { label: '', items: [chat, bandeja, clientes, canales, apps, agente, panel, agenda] },
 ];
 
 export const sidebarItems: DestinoDeNavegacion[] = [
   chat,
   bandeja,
   clientes,
+  canales,
+  apps,
   agente,
   panel,
   agenda,
@@ -210,7 +244,8 @@ export const titulosDePantalla: Record<string, string> = {
   '/agentes/reglas': 'Reglas',
   '/agentes/enrutadores': 'A quién responde',
   '/agentes/casos': 'Pendientes',
-  '/channels': 'Tus cuentas',
+  '/channels': 'Canales',
+  '/channels/cuentas': 'Canales',
   '/channels/plantillas': 'Plantillas de WhatsApp',
   '/inbox': 'Conversaciones',
   '/tasks': 'Agenda',
@@ -450,6 +485,7 @@ export function navigationShortcut(
     'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey' | 'key' | 'repeat' | 'isComposing'
   >,
   mac = /Mac|iPhone|iPad/.test(navigator.platform),
+  crmSuite = true,
 ) {
   if (
     !isPrimaryModifier(event, mac) ||
@@ -461,7 +497,7 @@ export function navigationShortcut(
     return null;
   const key = event.key.toLowerCase();
   if (key === 'b') return { type: 'sidebar' } as const;
-  const item = sidebarItems.find((entry) => entry.key === key);
+  const item = (crmSuite ? sidebarItems : sidebarItemsClasicos).find((entry) => entry.key === key);
   return item ? ({ type: 'navigate', path: item.path } as const) : null;
 }
 
@@ -500,3 +536,57 @@ export function returnToChat(
     if (!window.closed) window.location.replace('/');
   }, 0);
 }
+
+// Navegación anterior, solo para el rollback de CRM_SUITE. Mantiene Ventas
+// visible y conserva sus atajos mientras la bandeja nueva no esté publicada.
+const chatClasico: DestinoDeNavegacion = { path: '/', label: 'Chat', key: '1', icon: MessageCircle };
+const tasksClasico: DestinoDeNavegacion = {
+  path: '/tasks',
+  label: 'Agenda',
+  key: '3',
+  icon: CalendarClock,
+};
+const appsClasico: DestinoDeNavegacion = { path: '/apps', label: 'Apps', key: '5', icon: Blocks };
+const channelsClasico: DestinoDeNavegacion = {
+  path: '/channels',
+  label: 'Canales',
+  key: '4',
+  icon: Send,
+};
+const usageClasico: DestinoDeNavegacion = { path: '/usage', label: 'Uso', key: '7', icon: Gauge };
+const ventasClasico: DestinoDeNavegacion = {
+  path: '/ventas',
+  label: 'Ventas',
+  key: '8',
+  icon: ChartColumn,
+};
+const skillsClasico: DestinoDeNavegacion = {
+  path: '/skills',
+  label: 'Habilidades',
+  key: '6',
+  icon: Sparkles,
+};
+
+export const sidebarGroupsClasicos: { label: string; items: DestinoDeNavegacion[] }[] = [
+  {
+    label: '',
+    items: [
+      chatClasico,
+      tasksClasico,
+      appsClasico,
+      channelsClasico,
+      usageClasico,
+      ventasClasico,
+      skillsClasico,
+    ],
+  },
+];
+export const sidebarItemsClasicos: DestinoDeNavegacion[] = [
+  chatClasico,
+  tasksClasico,
+  appsClasico,
+  channelsClasico,
+  usageClasico,
+  ventasClasico,
+  skillsClasico,
+];

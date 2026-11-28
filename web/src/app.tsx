@@ -5,6 +5,10 @@ import { Skills } from './pages/skills';
 import { Contacto } from './pages/contacto';
 import { AgenteHub, ClientesHub, PanelHub } from './pages/hubs';
 import { Webhooks } from './pages/webhooks';
+import { Ventas } from './pages/ventas';
+import { VentasReportes } from './pages/ventas-reportes';
+import { VentasSecuencias } from './pages/ventas-secuencias';
+import { VentasCampanias } from './pages/ventas-campanias';
 import { NegocioFicha } from './pages/negocio';
 import { Apps } from './pages/apps';
 import { Scheduled } from './pages/tasks';
@@ -301,6 +305,7 @@ function Workspace({
           onNavigate={navigate}
           account={account}
           actionsRef={setMobileActions}
+          crmSuite={session.capabilities.crmSuite !== false}
         />
       )}
       <div className="workspace-frame">
@@ -437,7 +442,8 @@ function Workspace({
                 </div>
               )}
             </div>
-            {(path === '/inbox' || path.startsWith('/inbox/')) && (
+            {session.capabilities.crmSuite !== false &&
+              (path === '/inbox' || path.startsWith('/inbox/')) && (
               <Inbox
                 jid={
                   path.startsWith('/inbox/') ? decodeURIComponent(path.slice('/inbox/'.length)) : undefined
@@ -464,13 +470,20 @@ function Workspace({
             {path === '/channels/plantillas' && (
               <ClientesHub seccion="plantillas" path={path} />
             )}
-            {/* Los dos caminos son la misma pantalla: «Cuentas conectadas»
-             * vive dentro de los canales, no en una pantalla aparte. */}
+            {/* Los dos caminos son la misma pantalla: los números que tienes
+             * enlazados viven dentro de los canales, no aparte. */}
             {(path === '/channels' || path === '/channels/cuentas') && <Channels />}
             {path === '/webhooks' && <Webhooks />}
             {path === '/usage' && <PanelHub seccion="consumo" path={path} />}
             {path === '/apps' && <Apps configuration={state?.configuration} onAsk={askInChat} />}
             {path === '/skills' && <Skills />}
+            {path === '/ventas' && <Ventas />}
+            {path === '/ventas/reportes' && <VentasReportes />}
+            {path === '/ventas/secuencias' && <VentasSecuencias />}
+            {path === '/ventas/campanias' && <VentasCampanias />}
+            {path === '/analitica' && <VentasReportes />}
+            {path === '/campanas' && <VentasCampanias />}
+            {path === '/secuencias' && <VentasSecuencias />}
             {path.startsWith('/negocios/') && (
               <NegocioFicha id={decodeURIComponent(path.slice('/negocios/'.length))} />
             )}
@@ -985,12 +998,21 @@ export function App({ sessionState }: { sessionState: ReturnType<typeof useSessi
   // gente se quede con direcciones que ya no significan nada.
   useEffect(() => {
     // Con la suite apagada se quedan las direcciones viejas: el cambio de
-    // Las direcciones viejas se redirigen a donde viven ahora. Se espera a
-    // que la sesión esté cargada para no redirigir antes de tiempo.
+    // rutas llega con la suite, no antes. Se espera a que la sesión esté
+    // cargada, porque hasta entonces no se sabe si la suite está encendida.
     if (!sessionState.session) return;
+    if (sessionState.session.capabilities.crmSuite === false) return;
     const destino = rutasViejas[path];
     if (destino) replaceNavigation(destino);
   }, [path, sessionState.session]);
+  // Rollback de la suite: la bandeja nueva desaparece y se vuelve al chat.
+  useEffect(() => {
+    if (
+      sessionState.session?.capabilities.crmSuite === false &&
+      (path === '/inbox' || path.startsWith('/inbox/'))
+    )
+      replaceNavigation('/');
+  }, [path, sessionState.session?.capabilities.crmSuite]);
   useEffect(
     () =>
       onFeedbackRequested(() => {

@@ -27,7 +27,9 @@ function validSession(value: unknown): value is SessionResponse {
   const session = value as Partial<SessionResponse>;
   if (
     typeof session.capabilities?.developer !== 'boolean' ||
-    typeof session.capabilities.traces !== 'boolean'
+    typeof session.capabilities.traces !== 'boolean' ||
+    (typeof session.capabilities.crmSuite !== 'boolean' &&
+      typeof session.capabilities.crmSuite !== 'undefined')
   )
     return false;
   if (session.user === null) return session.settings === null && !session.capabilities.developer;
@@ -76,6 +78,10 @@ function createSessionStore(
     for (const listener of listeners) listener();
   }
   function accept(session: SessionResponse) {
+    session = {
+      ...session,
+      capabilities: { ...session.capabilities, crmSuite: session.capabilities.crmSuite !== false },
+    };
     if (session.user && session.settings && usageRevoked.has(session.user.id))
       session = {
         ...session,
@@ -128,6 +134,7 @@ function createSessionStore(
             developer: false,
             traces: false,
             updatesEmail: false,
+            crmSuite: snapshot.session.capabilities.crmSuite !== false,
           },
         }
       : null;

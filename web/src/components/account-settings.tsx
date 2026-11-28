@@ -441,9 +441,9 @@ export function AccountSettings({
                         {
                           path: '/channels',
                           icon: Send,
-                          titulo: 'Tus cuentas',
+                          titulo: 'Canales',
                           texto:
-                            'Conectar el número por el que te escriben los clientes y ver de dónde entra cada conversación.',
+                            'Conectar tu WhatsApp o Telegram y ver los números que tienes enlazados.',
                         },
                         {
                           path: '/apps',

@@ -635,10 +635,10 @@ func (a *Agente) estadoDeLaApp(ctx context.Context, in EntradaAgente, wa canal.T
 		configurado, conectado, emparejado, usuario, ultimoError := est.EstadoTelegram()
 		switch {
 		case !configurado:
-			telegram.Detalle = "se conecta en Ajustes → Cuentas y conexiones → Tus cuentas, creando un bot con BotFather y pegando su token"
+			telegram.Detalle = "se conecta en Canales (en la barra lateral), creando un bot con BotFather y pegando su token"
 		case !emparejado:
 			telegram.Estado = "bot configurado, falta vincular tu cuenta"
-			telegram.Detalle = "se termina en Tus cuentas: abre el enlace del bot y pulsa Start, y confirma la cuenta"
+			telegram.Detalle = "se termina en Canales: abre el enlace del bot y pulsa Start, y confirma la cuenta"
 		case conectado:
 			telegram.Estado = "conectado"
 			if usuario != "" {
@@ -646,7 +646,7 @@ func (a *Agente) estadoDeLaApp(ctx context.Context, in EntradaAgente, wa canal.T
 			}
 		default:
 			telegram.Estado = "configurado, pero desconectado ahora mismo"
-			telegram.Detalle = "revisa la conexión en Ajustes → Cuentas y conexiones → Tus cuentas"
+			telegram.Detalle = "revisa la conexión en Canales (en la barra lateral)"
 		}
 		if ultimoError != "" {
 			if telegram.Detalle != "" {
@@ -655,7 +655,7 @@ func (a *Agente) estadoDeLaApp(ctx context.Context, in EntradaAgente, wa canal.T
 			telegram.Detalle += "último error: " + ultimoError
 		}
 	} else {
-		telegram.Detalle = "se conecta en Ajustes → Cuentas y conexiones → Tus cuentas, creando un bot con BotFather y pegando su token"
+		telegram.Detalle = "se conecta en Canales (en la barra lateral), creando un bot con BotFather y pegando su token"
 	}
 	estado.Canales = append(estado.Canales, telegram)
 

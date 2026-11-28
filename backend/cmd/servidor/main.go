@@ -423,6 +423,7 @@ func main() {
 			Confianza:           repositorios.NuevoRepoConfianza(pool),
 			ModoDev:             os.Getenv("ROS_MODO_DEV") == "true",
 			IntegracionesListas: appsCtl != nil,
+			CRMSuite:            conf.CRMSuite,
 			Transcripcion:       transcripcion,
 		},
 		Voz: &controladores.ControladorVoz{
