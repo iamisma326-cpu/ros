@@ -106,7 +106,7 @@ func (s *ServicioAgentes) EvaluarEntrada(ctx context.Context, chatJID, texto str
 		return salida, err
 	}
 	if pausar {
-		salida.PausarConMotivo = "enrutador: a una persona"
+		salida.PausarConMotivo = "una regla pidió que atienda una persona"
 		return salida, nil
 	}
 	if aplicada && estado.AgenteID == nil && agenteDeRegla != 0 {

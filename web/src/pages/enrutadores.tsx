@@ -198,7 +198,7 @@ export function Enrutadores() {
         body: JSON.stringify({ nombre }),
       });
       setNombreNuevo('');
-      setAviso(`Enrutador «${nombre}» creado.`);
+      setAviso(`Reparto «${nombre}» creado.`);
       await cargar();
     } catch (fallo) {
       setError(errorMessage(fallo));
@@ -217,7 +217,7 @@ export function Enrutadores() {
   async function borrarEnrutador(id: number) {
     try {
       await api(`/api/enrutadores/${id}`, { method: 'DELETE' });
-      setAviso('Enrutador borrado con sus reglas.');
+      setAviso('Reparto borrado con sus reglas.');
       await cargar();
     } catch (fallo) {
       setError(errorMessage(fallo));
@@ -268,8 +268,9 @@ export function Enrutadores() {
         <PageTitle path="/agentes/enrutadores" />
       </header>
       <p className="pagina-bajada">
-        Deciden qué agente atiende cada conversación, antes incluso de que el agente vea el
-        mensaje.
+        Aquí decides qué agente contesta cada conversación. Un <strong>reparto</strong> es un
+        grupo de reglas: si el cliente dice alguna de estas palabras, o lleva esta etiqueta, lo
+        contesta este agente. Si dos reglas se cumplen a la vez, gana la de número más alto.
       </p>
 
       {error && <Notice kind="error">{error}</Notice>}
@@ -285,8 +286,8 @@ export function Enrutadores() {
         </header>
         <p className="enrutador-nota">
           Cerrado, el agente manda el mensaje de abajo una vez al día y la conversación queda
-          esperando a una persona. Manda sobre los enrutadores: si está cerrado, no se evalúa nada
-          más.
+          esperando a una persona. Este horario manda sobre todo lo de abajo: si está cerrado, no
+          se aplica ninguna regla.
         </p>
         <div className="enrutador-fila">
           <Field label="Abre">
@@ -370,10 +371,10 @@ export function Enrutadores() {
       </article>
 
       <div className="enrutador-nuevo">
-        <Field label="Nombre del enrutador">
+        <Field label="Nombre del reparto">
           <Input
             value={nombreNuevo}
-            placeholder="El que manda primero"
+            placeholder="Por ejemplo: Ventas"
             onChange={(evento) => setNombreNuevo(evento.target.value)}
             onKeyDown={(evento) => {
               if (evento.key === 'Enter') void crearEnrutador();
@@ -389,7 +390,7 @@ export function Enrutadores() {
         <Loading />
       ) : enrutadores.length === 0 ? (
         <div className="vacio">
-          <strong>No hay enrutadores</strong>
+          <strong>No hay repartos</strong>
           <p>
             Cada conversación la atiende el agente que tenga asignado o el de por defecto.
           </p>
@@ -413,7 +414,7 @@ export function Enrutadores() {
                   <span>Activo</span>
                 </label>
                 <label className="enrutador-caida">
-                  <span>Si no encaja nada:</span>
+                  <span>Si no cumple ninguna regla:</span>
                   <select
                     className="input"
                     value={enrutador.fallbackAgenteId ?? 0}
@@ -425,7 +426,7 @@ export function Enrutadores() {
                       );
                     }}
                   >
-                    <option value={0}>Sin agente de caída</option>
+                    <option value={0}>Que conteste el de por defecto</option>
                     {listaAgentes.map((agente) => (
                       <option key={agente.id} value={agente.id}>
                         {agente.nombre}
@@ -439,7 +440,7 @@ export function Enrutadores() {
               </header>
 
               {enrutador.reglas.length === 0 ? (
-                <p className="pista">Este enrutador todavía no tiene reglas.</p>
+                <p className="pista">Este reparto todavía no tiene reglas.</p>
               ) : (
                 <ul className="enrutador-reglas">
                   {enrutador.reglas.map((regla) => (

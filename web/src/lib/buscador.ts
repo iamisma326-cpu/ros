@@ -101,7 +101,7 @@ export const entradasDelBuscador: EntradaDelBuscador[] = [
     titulo: 'A quién responde',
     area: 'El agente',
     descripcion: 'Qué agente atiende cada conversación y en qué horario.',
-    palabras: ['enrutadores', 'horario', 'turno', 'derivar', 'agente'],
+    palabras: ['reparto', 'repartos', 'enrutadores', 'horario', 'turno', 'derivar', 'agente'],
   },
   {
     path: '/agentes/casos',

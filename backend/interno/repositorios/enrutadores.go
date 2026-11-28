@@ -12,7 +12,7 @@ import (
 // El acceso a los enrutadores: grupos de reglas con un agente de caída.
 
 // ErrEnrutadorNoExiste = el enrutador pedido no está o no es de este dueño.
-var ErrEnrutadorNoExiste = errors.New("el enrutador no existe")
+var ErrEnrutadorNoExiste = errors.New("ese reparto no existe")
 
 // ErrReglaNoExiste = la regla pedida no existe.
 var ErrReglaNoExiste = errors.New("la regla no existe")

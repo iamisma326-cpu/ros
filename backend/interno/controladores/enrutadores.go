@@ -38,7 +38,7 @@ func (c *ControladorEnrutadores) Rutas(r chi.Router) {
 
 func (c *ControladorEnrutadores) listo(w http.ResponseWriter) bool {
 	if c.Repo == nil {
-		escribirError(w, http.StatusServiceUnavailable, "los enrutadores no están configurados")
+		escribirError(w, http.StatusServiceUnavailable, "los repartos no están configurados")
 		return false
 	}
 	return true
@@ -82,7 +82,7 @@ func (c *ControladorEnrutadores) Crear(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strings.TrimSpace(entrada.Nombre) == "" {
-		escribirError(w, http.StatusBadRequest, "el enrutador necesita un nombre")
+		escribirError(w, http.StatusBadRequest, "el reparto necesita un nombre")
 		return
 	}
 	e, err := c.Repo.CrearEnrutador(r.Context(), modelos.Enrutador{
@@ -332,7 +332,7 @@ func responderErrorEnrutadores(w http.ResponseWriter, err error) {
 		escribirError(w, http.StatusBadRequest,
 			"una regla tiene que ir a un agente o a una persona")
 	case errors.Is(err, repositorios.ErrEnrutadorNoExiste):
-		escribirError(w, http.StatusNotFound, "ese enrutador no existe")
+		escribirError(w, http.StatusNotFound, "ese reparto no existe")
 	case errors.Is(err, repositorios.ErrReglaNoExiste):
 		escribirError(w, http.StatusNotFound, "esa regla no existe")
 	case errors.Is(err, repositorios.ErrAgenteNoExiste):
