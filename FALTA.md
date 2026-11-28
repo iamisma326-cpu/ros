@@ -865,6 +865,13 @@ un agente que conteste; el botón aparece siempre; el diálogo explica; la líne
 del gasto de hoy ya no está; CI en verde (se arregló de paso una prueba que no
 compilaba y tres que estaban rojas).
 
+**Ajuste después** («mejor quita ello, ya que el usuario se podría
+confundir»): la ficha de cada agente en la lista también enseñaba el gasto del
+mes («0.00 USD» mientras no se ha usado nada). Fuera también: la ficha queda
+con chats y respuestas, y el gasto se sigue viendo en la pestaña «Gasto» del
+propio agente y en el Resumen del Panel, donde sí tiene contexto.
+Commit `387cd0b`.
+
 
 ---
 
