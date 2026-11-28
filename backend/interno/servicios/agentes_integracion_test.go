@@ -152,8 +152,10 @@ func TestGuardarDejaEnUsoYDeshacerVuelveAtras(t *testing.T) {
 	if err != nil {
 		t.Fatalf("no pude leer las versiones: %v", err)
 	}
-	if len(versiones) != 3 {
-		t.Fatalf("esperaba tres versiones y hay %d", len(versiones))
+	// Quedan dos: la 2 y la 3. La 1 (la vacía que se creó al dar de alta el
+	// agente) se borró al guardar, para que no queden medias verdades.
+	if len(versiones) != 2 {
+		t.Fatalf("esperaba dos versiones y hay %d", len(versiones))
 	}
 	// la ultima version guardada es la 3: el numero no se repite
 	if versiones[0].Numero != 3 {

@@ -9,7 +9,7 @@ Apps, El agente, Panel y Agenda. Lo demás está dentro de Ajustes.
 
 | Apartado | Para qué sirve | Direcciones |
 |---|---|---|
-| **Chat** (`/`) | La conversación con Rous: le preguntas y contesta. Aquí se cambia de conversación. | `/` |
+| **Chat** (`/`) | La conversación con Rous ✨: le preguntas y contesta. Aquí se cambia de conversación. | `/` |
 | **Bandeja** (`/inbox`) | Las conversaciones de WhatsApp con tus clientes. Es su propio apartado, con su pantalla completa y el contador de sin leer. | `/inbox`, `/inbox/{jid}` |
 | **Clientes** (`/crm/contactos`) | Todo lo de la gente con la que hablas, en pestañas: **Contactos**, **Empresas**, **Embudo** (en qué punto está cada venta), **Seguimiento** (a quién volver a escribirle), **Plantillas** (los mensajes que ya tenías escritos) y **Campañas** (mandar lo mismo a mucha gente). | `/crm/contactos`, `/crm/empresas`, `/crm/embudo`, `/crm/secuencias`, `/crm/campanas`, `/channels/plantillas` |
 | **Canales** (`/channels`) | Por dónde te escriben los clientes: conectar tu WhatsApp (con un código QR) o Telegram. | `/channels` |

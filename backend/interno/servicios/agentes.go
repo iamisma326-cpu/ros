@@ -191,6 +191,9 @@ func (s *ServicioAgentes) sembrarPrincipal(ctx context.Context) (modelos.Agente,
 }
 
 // Crear da de alta un agente con su primera versión en borrador.
+//
+// El agente nuevo no es el de por defecto: ese se cambia con «Ponerlo por
+// defecto» en la pantalla de El agente.
 func (s *ServicioAgentes) Crear(ctx context.Context, nombre, descripcion, color string) (modelos.Agente, error) {
 	if s.Repo == nil {
 		return modelos.Agente{}, errors.New("no hay repositorio de agentes")
@@ -199,22 +202,12 @@ func (s *ServicioAgentes) Crear(ctx context.Context, nombre, descripcion, color 
 	if nombre == "" {
 		return modelos.Agente{}, ErrNombreAgenteVacio
 	}
-	// Si la cuenta se quedó sin agente de por defecto (porque se borró el
-	// último), el que se crea ahora pasa a ser el que responde por defecto.
-	esDefecto := false
-	if _, err := s.Repo.PorDefecto(ctx, s.OwnerID); err != nil {
-		if !errors.Is(err, repositorios.ErrAgenteNoExiste) {
-			return modelos.Agente{}, err
-		}
-		esDefecto = true
-	}
 	agente, err := s.Repo.Crear(ctx, modelos.Agente{
 		OwnerID:     s.OwnerID,
 		Nombre:      nombre,
 		Descripcion: strings.TrimSpace(descripcion),
 		Color:       strings.TrimSpace(color),
 		Estado:      modelos.AgenteActivo,
-		EsDefecto:   esDefecto,
 	})
 	if err != nil {
 		if esViolationDeNombre(err) {
