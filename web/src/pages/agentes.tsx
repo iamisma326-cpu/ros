@@ -548,8 +548,7 @@ export function Agentes() {
               </div>
               {detalle.esDefecto && (
                 <p className="agente-nota">
-                  Es el que contesta los chats. Si no lo quieres usar, páusalo; si quieres
-                  borrarlo, pon antes otro agente por defecto.
+                  Es el que contesta los chats. Si no lo quieres usar, páusalo.
                 </p>
               )}
               {detalle.estado === 'archivado' && (
