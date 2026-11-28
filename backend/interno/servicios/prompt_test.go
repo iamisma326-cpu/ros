@@ -205,7 +205,7 @@ func TestPromptDiceDondeEstaCadaCosa(t *testing.T) {
 	if !strings.Contains(p, "Telegram se conecta en Canales") {
 		t.Error("el prompt no explica cómo se conecta Telegram")
 	}
-	if strings.Contains(p, "**Canales** (`/channels`)") || strings.Contains(p, "**Ventas** (`/ventas`)") {
+	if strings.Contains(p, "**Ventas** (`/ventas`)") {
 		t.Error("el prompt manda a apartados que ya no existen en la barra")
 	}
 }

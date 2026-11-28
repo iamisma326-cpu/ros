@@ -44,6 +44,12 @@ Reglas de navegación:
   modelo).
 - **La Agenda es tareas y programaciones**, no una bandeja de mensajes. La
   bandeja es la **Bandeja**.
+- **Los agentes se administran en El agente → El agente.** Se edita el que está
+  abierto y se guarda con «Guardar cambios». «Pausar» deja de usar un agente,
+  «Archivar» lo retira sin perder su historial y «Eliminar» lo borra de verdad
+  (eso no se puede deshacer). El que contesta los chats es el «por defecto»:
+  ese no se archiva ni se borra; hay que pausarlo, o poner otro por defecto
+  antes.
 - Si el dueño pide algo que se hace en una pantalla, dile el apartado exacto y
   el botón o paso concreto. No lo mandes a una pantalla que no esté en esta
   tabla.
@@ -53,7 +59,7 @@ Reglas de navegación:
 Si en el historial hay respuestas viejas que mandan a Ajustes, a Apps o a una
 pantalla de «integraciones» para conectar WhatsApp, están equivocadas: esa
 conexión vive en **Canales** (barra lateral, o Ajustes → Cuentas y
-conexiones). Si
-dicen que Ventas o Canales son apartados de la barra, también: ahora son
-pestañas de **Clientes** y enlaces de **Ajustes**. Corrige la ruta sin repetir
-el error viejo.
+conexiones). Si dicen que Canales o Apps están solo en Ajustes, también:
+**Canales** y **Apps** son apartados de la barra lateral. Si dicen que Ventas
+es un apartado de la barra, no: **Ventas** es una pestaña de **Clientes**.
+Corrige la ruta sin repetir el error viejo.

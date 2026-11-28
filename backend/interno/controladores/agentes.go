@@ -42,6 +42,7 @@ func (c *ControladorAgentes) Rutas(r chi.Router) {
 	r.Get("/api/agentes/{id}", c.Detalle)
 	r.Patch("/api/agentes/{id}", c.Editar)
 	r.Delete("/api/agentes/{id}", c.Archivar)
+	r.Post("/api/agentes/{id}/eliminar", c.Eliminar)
 	r.Get("/api/agentes/{id}/versiones", c.Versiones)
 	r.Post("/api/agentes/{id}/versiones", c.GuardarVersion)
 	r.Post("/api/agentes/{id}/deshacer", c.Deshacer)
@@ -181,6 +182,22 @@ func (c *ControladorAgentes) Archivar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := c.Agentes.Archivar(r.Context(), id); err != nil {
+		responderErrorAgentes(w, err)
+		return
+	}
+	escribirJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+// Eliminar borra al agente de verdad: se van sus versiones y lo que escribió.
+func (c *ControladorAgentes) Eliminar(w http.ResponseWriter, r *http.Request) {
+	if !c.listo(w) {
+		return
+	}
+	id, ok := idDeAgente(w, r)
+	if !ok {
+		return
+	}
+	if err := c.Agentes.Eliminar(r.Context(), id); err != nil {
 		responderErrorAgentes(w, err)
 		return
 	}
@@ -505,6 +522,8 @@ func responderErrorAgentes(w http.ResponseWriter, err error) {
 		escribirError(w, http.StatusConflict, "ya hay un agente con ese nombre")
 	case errors.Is(err, servicios.ErrAgenteArchivado):
 		escribirError(w, http.StatusConflict, "el agente está archivado")
+	case errors.Is(err, servicios.ErrAgentePrincipal):
+		escribirError(w, http.StatusConflict, "este es el agente de por defecto: pásalo en pausa si no lo quieres usar")
 	case errors.Is(err, servicios.ErrNoHayCambioAnterior):
 		escribirError(w, http.StatusNotFound, "no hay ningún cambio anterior que deshacer")
 	case errors.Is(err, servicios.ErrVersionNoPublicada):

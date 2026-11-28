@@ -353,6 +353,12 @@
   color: var(--muted-foreground);
 }
 
+/* Las notas de la cabecera del editor (el agente de por defecto, el
+   archivado) van debajo de los botones. */
+.agente-editor-cabecera > .agente-nota {
+  margin-top: 6px;
+}
+
 /* La prueba del panel en la lista de ejecuciones: se distingue de una
    conversación real porque no cuenta como gasto. */
 .agente-run-prueba {
@@ -368,13 +374,7 @@
   font-size: 12px;
 }
 
-/* el gasto del día: la única cifra que explica por qué el agente calla */
-.agente-gasto {
-  margin: 0 0 12px;
-  font-size: 12px;
-  color: var(--muted-foreground);
-  font-variant-numeric: tabular-nums;
-}
+
 
 /* El modelo: primero se dice cuál se usa y la lista queda guardada. */
 .agente-modelo-actual {

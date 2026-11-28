@@ -52,6 +52,9 @@ var (
 	ErrNoHayCambioAnterior = errors.New("no hay ningún cambio anterior que deshacer")
 	// ErrVersionNoPublicada = el agente todavía no tiene versión publicada.
 	ErrVersionNoPublicada = errors.New("el agente todavía no tiene una versión publicada")
+	// ErrAgentePrincipal = el agente de por defecto responde a los chats: no
+	// se puede archivar ni borrar, porque Rous se quedaría sin quien conteste.
+	ErrAgentePrincipal = errors.New("este es el agente de por defecto: pásalo en pausa si no lo quieres usar")
 )
 
 // ServicioAgentes es el servicio de los agentes y sus versiones.
@@ -196,12 +199,22 @@ func (s *ServicioAgentes) Crear(ctx context.Context, nombre, descripcion, color 
 	if nombre == "" {
 		return modelos.Agente{}, ErrNombreAgenteVacio
 	}
+	// Si la cuenta se quedó sin agente de por defecto (porque se borró el
+	// último), el que se crea ahora pasa a ser el que responde por defecto.
+	esDefecto := false
+	if _, err := s.Repo.PorDefecto(ctx, s.OwnerID); err != nil {
+		if !errors.Is(err, repositorios.ErrAgenteNoExiste) {
+			return modelos.Agente{}, err
+		}
+		esDefecto = true
+	}
 	agente, err := s.Repo.Crear(ctx, modelos.Agente{
 		OwnerID:     s.OwnerID,
 		Nombre:      nombre,
 		Descripcion: strings.TrimSpace(descripcion),
 		Color:       strings.TrimSpace(color),
 		Estado:      modelos.AgenteActivo,
+		EsDefecto:   esDefecto,
 	})
 	if err != nil {
 		if esViolationDeNombre(err) {
@@ -242,7 +255,12 @@ func (s *ServicioAgentes) Actualizar(ctx context.Context, id int64, cambio repos
 		return modelos.Agente{}, err
 	}
 	if actual.Estado == modelos.AgenteArchivado {
-		return modelos.Agente{}, ErrAgenteArchivado
+		// Un agente archivado solo puede volver a la vida (activo o en
+		// pausa). Mientras esté archivado no se edita nada más.
+		if cambio.Estado == nil ||
+			(*cambio.Estado != modelos.AgenteActivo && *cambio.Estado != modelos.AgentePausado) {
+			return modelos.Agente{}, ErrAgenteArchivado
+		}
 	}
 	if cambio.Nombre != nil {
 		*cambio.Nombre = strings.TrimSpace(*cambio.Nombre)
@@ -265,11 +283,38 @@ func (s *ServicioAgentes) Actualizar(ctx context.Context, id int64, cambio repos
 }
 
 // Archivar retira al agente de la operación sin borrar su historial.
+//
+// El agente de por defecto no se archiva: es el que contesta los chats.
+// Para dejar de usarlo está «Pausar».
 func (s *ServicioAgentes) Archivar(ctx context.Context, id int64) error {
 	if s.Repo == nil {
 		return errors.New("no hay repositorio de agentes")
 	}
+	agente, err := s.Repo.PorID(ctx, s.OwnerID, id)
+	if err != nil {
+		return err
+	}
+	if agente.EsDefecto {
+		return ErrAgentePrincipal
+	}
 	return s.Repo.Archivar(ctx, s.OwnerID, id)
+}
+
+// Eliminar borra al agente de verdad. Se van sus versiones, sus reglas y la
+// memoria que escribió. Las conversaciones y los turnos que atendió se
+// quedan, sin agente, para que el historial no desaparezca.
+func (s *ServicioAgentes) Eliminar(ctx context.Context, id int64) error {
+	if s.Repo == nil {
+		return errors.New("no hay repositorio de agentes")
+	}
+	agente, err := s.Repo.PorID(ctx, s.OwnerID, id)
+	if err != nil {
+		return err
+	}
+	if agente.EsDefecto {
+		return ErrAgentePrincipal
+	}
+	return s.Repo.Eliminar(ctx, s.OwnerID, id)
 }
 
 // Versiones devuelve el historial del agente: de la más nueva a la más vieja.

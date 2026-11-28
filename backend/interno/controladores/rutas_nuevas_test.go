@@ -2,7 +2,11 @@ package controladores
 
 import (
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
+
+	"ros/backend/interno/servicios"
 )
 
 // Cada controlador nuevo tiene que registrar sus rutas. Es una prueba tonta
@@ -39,3 +43,28 @@ func TestLosControladoresNuevosRegistranSusRutas(t *testing.T) {
 	}
 }
 
+
+// Lo mismo para los agentes: si el controlador deja de registrarse, sus
+// pantallas contestan 404 en producción sin que nada se queje.
+func TestLosAgentesRegistranSusRutas(t *testing.T) {
+	enrutador := NuevoEnrutador(Dependencias{
+		Salud:   &ControladorSalud{VerificarBase: func() error { return nil }},
+		Token:   tokenDePrueba,
+		Agentes: &ControladorAgentes{Agentes: &servicios.ServicioAgentes{}},
+	}, []string{"*"})
+
+	cabeceras := map[string]string{"Authorization": "Bearer " + tokenDePrueba}
+	for _, ruta := range []string{"/api/agentes", "/api/agentes/1"} {
+		if codigo := pedir(enrutador, ruta, cabeceras); codigo == http.StatusNotFound {
+			t.Errorf("%s devuelve 404: el controlador no está registrado", ruta)
+		}
+	}
+
+	peticion := httptest.NewRequest(http.MethodPost, "/api/agentes/1/eliminar", strings.NewReader("{}"))
+	peticion.Header.Set("Authorization", "Bearer "+tokenDePrueba)
+	grabador := httptest.NewRecorder()
+	enrutador.ServeHTTP(grabador, peticion)
+	if grabador.Code == http.StatusNotFound {
+		t.Error("/api/agentes/1/eliminar devuelve 404: la ruta no está registrada")
+	}
+}

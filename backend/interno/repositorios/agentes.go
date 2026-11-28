@@ -242,6 +242,22 @@ func (r *RepoAgentes) Archivar(ctx context.Context, ownerID string, id int64) er
 	return nil
 }
 
+// Eliminar borra al agente de verdad: sus versiones, sus reglas y la
+// memoria que escribió se van con él (las tablas lo hacen solas con
+// «on delete cascade»). El historial de los chats y de los turnos que atendió
+// se queda, sin agente, para que no se pierdan las conversaciones.
+func (r *RepoAgentes) Eliminar(ctx context.Context, ownerID string, id int64) error {
+	res, err := r.pool.Exec(ctx, `
+		delete from agentes where id = $1 and owner_id = $2`, id, ownerID)
+	if err != nil {
+		return err
+	}
+	if res.RowsAffected() == 0 {
+		return ErrAgenteNoExiste
+	}
+	return nil
+}
+
 // CrearVersion guarda una versión nueva. El número es correlativo dentro del
 // agente: no se puede repetir.
 func (r *RepoAgentes) CrearVersion(ctx context.Context, v modelos.VersionAgente) (modelos.VersionAgente, error) {

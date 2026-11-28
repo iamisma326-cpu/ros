@@ -8,7 +8,7 @@ import {
   Trash2,
   Users,
 } from '../components/icons';
-import { Button, Field, Input, Loading, Notice } from '../components/ui';
+import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, Field, Input, Loading, Notice } from '../components/ui';
 import { PageTitle } from '../components/page-title';
 import { api, errorMessage } from '../lib/api';
 import { usePageData } from '../hooks/use-page-data';
@@ -42,14 +42,6 @@ type Pestana =
   | 'disparadores'
   | 'handoff'
   | 'presupuesto';
-
-interface GastoDeHoy {
-  disponible: boolean;
-  coste_usd: number;
-  tope_usd: number;
-  agotado?: boolean;
-  nivel?: string;
-}
 
 interface FuenteDeConocimiento {
   id: number;
@@ -179,12 +171,12 @@ export function Agentes() {
   const [probando, setProbando] = useState(false);
   const [prueba, setPrueba] = useState<PruebaAgente | null>(null);
   const [nuevoAbierto, setNuevoAbierto] = useState(false);
+  const [borrando, setBorrando] = useState(false);
 
   const herramientas = usePageData<{ herramientas: HerramientaCatalogo[] }>('/api/agentes/herramientas');
   const habilidades = usePageData<HabilidadCatalogo[]>('/api/skills');
   const fuentes = usePageData<{ fuentes: FuenteDeConocimiento[] }>('/api/conocimiento/fuentes');
   const modelos = usePageData<ModelsResponse>('/api/models');
-  const gasto = usePageData<GastoDeHoy>('/api/agente/gasto');
   const [runs, setRuns] = useState<RunAgente[]>([]);
   const [consumo, setConsumo] = useState<ConsumoAgente | null>(null);
 
@@ -246,7 +238,7 @@ export function Agentes() {
   };
 
   const guardarAgente = async (
-    cambio: Partial<Pick<Agente, 'nombre' | 'descripcion' | 'estado' | 'prioridad'>>,
+    cambio: Partial<Pick<Agente, 'nombre' | 'descripcion' | 'estado' | 'prioridad' | 'esDefecto'>>,
   ) => {
     if (!seleccion) return;
     setGuardando(true);
@@ -322,8 +314,51 @@ export function Agentes() {
     try {
       await api(`/api/agentes/${seleccion}`, { method: 'DELETE' });
       setSeleccion(null);
+      setDetalle(null);
       await cargarAgentes();
       setAviso('Agente archivado. Sus conversaciones quedan sin agente.');
+    } catch (fallo) {
+      setAviso(errorMessage(fallo));
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  // Poner un agente de por defecto: es el que contesta los chats cuando no
+  // hay otro asignado.
+  const ponerPorDefecto = async () => {
+    if (!seleccion) return;
+    setGuardando(true);
+    setAviso(null);
+    try {
+      await api(`/api/agentes/${seleccion}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ esDefecto: true }),
+      });
+      await Promise.all([cargarAgentes(), cargarDetalle(seleccion)]);
+      setAviso('Este agente contesta ahora los chats que no tengan otro asignado.');
+    } catch (fallo) {
+      setAviso(errorMessage(fallo));
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  // Eliminar borra al agente de verdad. Antes se pregunta: no tiene vuelta
+  // atrás.
+  const eliminar = async () => {
+    if (!seleccion) return;
+    setGuardando(true);
+    try {
+      await api(`/api/agentes/${seleccion}/eliminar`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+      setBorrando(false);
+      setSeleccion(null);
+      setDetalle(null);
+      await cargarAgentes();
+      setAviso('Agente eliminado.');
     } catch (fallo) {
       setAviso(errorMessage(fallo));
     } finally {
@@ -393,17 +428,6 @@ export function Agentes() {
 
       {error && <Notice kind="error">{error}</Notice>}
       {aviso && <Notice kind="info">{aviso}</Notice>}
-
-      {gasto.data?.disponible && gasto.data.tope_usd > 0 && (
-        <p className="agente-gasto">
-          Gasto de hoy: {gasto.data.coste_usd.toFixed(2)} de {gasto.data.tope_usd.toFixed(2)} USD ·{' '}
-          {gasto.data.agotado
-            ? 'tope alcanzado, el agente no responde hasta mañana'
-            : gasto.data.nivel === 'aviso'
-              ? 'pasaste el 80 %: al llegar al tope el agente deja de responder'
-              : 'queda margen'}
-        </p>
-      )}
 
       <div className="agentes-zona">
         <aside className="agentes-lista" aria-label="Agentes">
@@ -496,10 +520,38 @@ export function Agentes() {
                 >
                   Reanudar
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => void archivar()}>
-                  <Trash2 size={15} aria-hidden="true" /> Archivar
-                </Button>
+                {!detalle.esDefecto && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void ponerPorDefecto()}
+                    disabled={guardando}
+                  >
+                    Ponerlo por defecto
+                  </Button>
+                )}
+                {!detalle.esDefecto && (
+                  <Button variant="outline" size="sm" onClick={() => void archivar()}>
+                    <Trash2 size={15} aria-hidden="true" /> Archivar
+                  </Button>
+                )}
+                {!detalle.esDefecto && (
+                  <Button variant="destructive" size="sm" onClick={() => setBorrando(true)}>
+                    <Trash2 size={15} aria-hidden="true" /> Eliminar
+                  </Button>
+                )}
               </div>
+              {detalle.esDefecto && (
+                <p className="agente-nota">
+                  Es el que contesta los chats. Si no lo quieres usar, páusalo; si quieres
+                  borrarlo, pon antes otro agente por defecto.
+                </p>
+              )}
+              {detalle.estado === 'archivado' && (
+                <p className="agente-nota">
+                  Este agente está archivado. Para volver a usarlo, elige «Activo» arriba.
+                </p>
+              )}
             </header>
 
             <nav className="agente-pestanas" role="tablist" aria-label="Configuración del agente">
@@ -921,6 +973,30 @@ export function Agentes() {
           }}
         />
       )}
+
+      <Dialog
+        open={borrando}
+        onOpenChange={(value) => {
+          if (!value && !guardando) setBorrando(false);
+        }}
+      >
+        <DialogContent>
+          <DialogTitle>¿Eliminar «{detalle?.nombre}»?</DialogTitle>
+          <DialogDescription>
+            Se borran sus instrucciones, sus reglas y todo lo que aprendió. Los chats que atendió
+            se quedan en la bandeja, pero los contesta el agente de por defecto. Esto no se puede
+            deshacer.
+          </DialogDescription>
+          <div className="agente-dialogo-acciones">
+            <Button variant="outline" disabled={guardando} onClick={() => setBorrando(false)}>
+              Mejor no
+            </Button>
+            <Button variant="destructive" disabled={guardando} onClick={() => void eliminar()}>
+              {guardando ? 'Eliminando…' : 'Eliminar del todo'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
