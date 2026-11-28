@@ -13,6 +13,7 @@ import { NegocioFicha } from './pages/negocio';
 import { Apps } from './pages/apps';
 import { Scheduled } from './pages/tasks';
 import { Channels } from './pages/channels';
+import { Usage } from './pages/usage';
 import { Inbox } from './pages/inbox';
 import { useAppState } from './hooks/use-app-state';
 import { useChatUnread } from './hooks/use-chat-unread';
@@ -474,7 +475,7 @@ function Workspace({
              * enlazados viven dentro de los canales, no aparte. */}
             {(path === '/channels' || path === '/channels/cuentas') && <Channels />}
             {path === '/webhooks' && <Webhooks />}
-            {path === '/usage' && <PanelHub seccion="consumo" path={path} />}
+            {path === '/usage' && <Usage />}
             {path === '/apps' && <Apps configuration={state?.configuration} onAsk={askInChat} />}
             {path === '/skills' && <Skills />}
             {path === '/ventas' && <Ventas />}

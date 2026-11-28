@@ -140,9 +140,10 @@ const panel: DestinoDeNavegacion = {
   secciones: [
     { path: '/panel', label: 'Resumen', icon: ChartColumn },
     { path: '/panel/ventas', label: 'Ventas', icon: FileSpreadsheet },
-    // `/usage` conserva su dirección de siempre: hay mensajes guardados y
-    // enlaces sueltos que la apuntan, y renombrarla rompía los dos.
-    { path: '/usage', label: 'Gasto', icon: Gauge },
+    // «Gasto» ya no es una pestaña del Panel: el Resumen ya enseña lo que
+    // costó. La pantalla sigue existiendo en `/usage` (la necesitan el aviso
+    // del límite mensual y el registro de lo que respondió Rous), pero ya no
+    // se ofrece como un apartado más.
   ],
 };
 

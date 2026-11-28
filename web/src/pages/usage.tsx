@@ -837,8 +837,16 @@ export function Usage({ hidden = false }: { hidden?: boolean }) {
   const error = trust.error || models.error;
   return (
     <div className="content-page secondary-page" hidden={hidden}>
+      {/* Ya no es una pestaña del Panel: es una pantalla suelta, y por eso
+       * avisa de dónde se viene. */}
+      <a className="migas" href="/panel">
+        Panel
+      </a>
       <header className="page-heading secondary-heading">
         <PageTitle path="/usage" />
+        <p className="pagina-bajada">
+          Cuánto costó este mes y todo lo que respondió Rous ✨, con de dónde salió cada dato.
+        </p>
         <div className="secondary-heading-actions">
           <Button
             variant="ghost"

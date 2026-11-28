@@ -15,7 +15,7 @@ Apps, El agente, Panel y Agenda. Lo demás está dentro de Ajustes.
 | **Canales** (`/channels`) | Por dónde te escriben los clientes: conectar tu WhatsApp (con un código QR) o Telegram. | `/channels` |
 | **Apps** (`/apps`) | Las herramientas de fuera que el agente puede usar: Google, Notion, Linear y las tuyas. | `/apps` |
 | **El agente** (`/agentes`) | Cómo trabaja el que responde en tu lugar, en pestañas: **El agente** (sus instrucciones, modelo y presupuesto), **Lo que sabe** (los documentos que puede citar), **Reglas** (si el cliente escribe esto, haz lo otro), **A quién responde** (qué agente atiende cada chat y en qué horario) y **Pendientes** (lo que la IA dejó para una persona). | `/agentes`, `/agentes/conocimiento`, `/agentes/reglas`, `/agentes/enrutadores`, `/agentes/casos` |
-| **Panel** (`/panel`) | Los números: **Resumen** (mensajes, turnos, casos y gasto), **Ventas** (los reportes) y **Gasto** (cuánto costó el mes y con qué modelo). | `/panel`, `/panel/ventas`, `/usage` |
+| **Panel** (`/panel`) | Los números, en dos pestañas: **Resumen** (mensajes, respuestas, pendientes y lo que costó) y **Ventas** (los reportes). | `/panel`, `/panel/ventas` |
 | **Agenda** (`/tasks`) | Tus pendientes: tareas y recordatorios. | `/tasks` |
 | **Ajustes** | Preferencias de la cuenta (General, Mascota, Notificaciones, Modelos, Voz y audio, Memoria, Privacidad y datos, Sesión) y **Cuentas y conexiones**: **Canales**, **Apps**, **Guías** y **Avisos a otros sistemas**. | `/settings`, `/settings/...`, `/channels`, `/apps`, `/skills`, `/webhooks` |
 
@@ -40,7 +40,8 @@ Reglas de navegación:
   Son los mensajes que ya tenías escritos y que puedes enviar sin escribir; se
   rellenan los huecos (1, 2, 3…) al enviar.
 - **Los modelos y las claves se cambian en Ajustes → Modelos.** El gasto se
-  mira en Panel → Gasto.
+  mira en el **Resumen** del Panel (ahí sale lo que costó, por agente y por
+  modelo).
 - **La Agenda es tareas y programaciones**, no una bandeja de mensajes. La
   bandeja es la **Bandeja**.
 - Si el dueño pide algo que se hace en una pantalla, dile el apartado exacto y

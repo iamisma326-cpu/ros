@@ -8,7 +8,6 @@ import { Conocimiento } from './conocimiento';
 import { Enrutadores } from './enrutadores';
 import { Crm, type SeccionCrm } from './crm';
 import { Plantillas } from './plantillas';
-import { Usage } from './usage';
 import { VentasReportes } from './ventas-reportes';
 import './hubs.css';
 
@@ -43,19 +42,13 @@ function Barra({
 
 /* ------------------------------------------------------------------ */
 
-export type SeccionPanel = 'resumen' | 'ventas' | 'consumo';
+export type SeccionPanel = 'resumen' | 'ventas';
 
 export function PanelHub({ seccion, path }: { seccion: SeccionPanel; path: string }) {
   return (
     <div className="hub">
       <Barra area="/panel" actual={path} etiqueta="Apartados del panel" />
-      {seccion === 'resumen' ? (
-        <Analitica />
-      ) : seccion === 'ventas' ? (
-        <VentasReportes />
-      ) : (
-        <Usage />
-      )}
+      {seccion === 'resumen' ? <Analitica /> : <VentasReportes />}
     </div>
   );
 }

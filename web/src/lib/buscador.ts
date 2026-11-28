@@ -125,13 +125,6 @@ export const entradasDelBuscador: EntradaDelBuscador[] = [
     palabras: ['reportes', 'ventas', 'informes', 'estadisticas'],
   },
   {
-    path: '/usage',
-    titulo: 'Gasto',
-    area: 'Panel',
-    descripcion: 'Cuánto ha costado el mes y qué modelo se usó.',
-    palabras: ['gasto', 'consumo', 'tokens', 'modelo', 'precio', 'factura'],
-  },
-  {
     path: '/tasks',
     titulo: 'Agenda',
     area: 'Agenda',

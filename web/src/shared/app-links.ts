@@ -15,7 +15,7 @@ export { appPages };
 export const paginasNuevas: Record<string, string> = {
   '/panel': 'Panel > Resumen',
   '/panel/ventas': 'Panel > Ventas',
-  '/usage': 'Panel > Gasto',
+  '/usage': 'Gasto',
   '/crm': 'Clientes > Contactos',
   '/crm/contactos': 'Clientes > Contactos',
   '/crm/empresas': 'Clientes > Empresas',

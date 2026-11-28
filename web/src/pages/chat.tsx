@@ -2518,7 +2518,7 @@ export function Chat({
           {spendingPaused && trust?.limit && (
             <Notice kind="info">
               Has llegado a tu límite mensual de gasto de {money(trust.limit.monthlyUsd)}. Súbelo o
-              quítalo en <a href="/usage">Uso</a>, o pídeselo a Rous ✨ aquí.
+              quítalo en <a href="/usage">Gasto</a>, o pídeselo a Rous ✨ aquí.
             </Notice>
           )}
           <div
