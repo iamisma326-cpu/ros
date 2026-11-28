@@ -748,6 +748,45 @@ responde» y dentro se hablaba de «enrutadores».
 
 ---
 
+## 5-trececes. Fuera el sistema de cuentas de canal: un solo número (hecho)
+
+**El encargo:** «lo de tener solo un número y cuenta lo hiciste?».
+
+**La respuesta corta:** en la pantalla, sí. Pero quedaba una parte por dentro
+que no se veía: la tabla de cuentas de canal, la columna de la cuenta en cada
+conversación y el filtro «Filtrar por cuenta» de la bandeja.
+
+**Lo que se comprobó antes de tocar nada**
+
+En la base de datos de producción: **0 cuentas y 0 conversaciones con cuenta
+asignada de 221**. La tabla estaba vacía y ningún chat tenía cuenta: el dueño
+tiene un número, y el sistema de cuentas nunca llegó a usarse. Lo que parecía
+«varios números» era andamiaje, no trabajo de fondo.
+
+**Lo que se quitó**
+
+1. **La tabla `canal_cuentas` y la columna `conversations.cuenta_id`**
+   (migración `0051_sin_cuentas.sql`). La columna va primero, porque hace
+   referencia a la tabla.
+2. **El servicio, el repositorio y el controlador de cuentas**: ya no existe
+   `GET /api/cuentas` ni su alta manual ni su borrado. La ingesta ya no liga
+   cada chat a una cuenta.
+3. **El filtro por cuenta de la bandeja** y el parámetro `?cuenta=` de la URL.
+   (La URL con el parámetro sigue respondiendo, pero ya no filtra nada.)
+
+**Lo que se queda**
+
+- **El número enlazado se ve en la tarjeta de WhatsApp**: «Tu número:
+  5199…». Es el único sitio donde el dueño necesita ver su número.
+- **El chat de Telegram y el de WhatsApp** siguen siendo dos canales, pero no
+  son «cuentas»: son por dónde te escriben.
+
+**Pruebas (en producción)**: `/api/cuentas` responde 404; la tabla y la columna
+ya no existen en la base de datos; la bandeja carga sin el filtro y con sus
+contadores; ninguna pantalla falla.
+
+---
+
 
 ## 6. Lo que no se va a hacer
 
