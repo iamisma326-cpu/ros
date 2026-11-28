@@ -38,7 +38,7 @@ const providers = [
   {
     id: 'whatsapp' as const,
     name: 'WhatsApp',
-    description: 'Habla con Rous ✨ en WhatsApp.',
+    description: 'Tus clientes escriben a este número y Rous ✨ les responde.',
   },
 ];
 const channelStatus = {
