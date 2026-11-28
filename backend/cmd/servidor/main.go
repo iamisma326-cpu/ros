@@ -213,7 +213,7 @@ func main() {
 
 	modeloSvc := nuevoServicioModelos(conf, pool)
 
-	servTurnos, armar := armarAgente(conf, pool, wa, telegram, difusor, modeloSvc, servVentas, servContactos,
+	servTurnos, armar, clienteDelAgente := armarAgente(conf, pool, wa, telegram, difusor, modeloSvc, servVentas, servContactos,
 		servReportes, servTareas, servSecuencias, servCampanias)
 
 	// Los agentes: varios agentes de IA, cada uno con su prompt, su modelo y
@@ -299,6 +299,10 @@ func main() {
 		repositorios.NuevoRepoPlantillas(pool), conf.AgenteDueno)
 	servPlantillas.WA = wa
 	servPlantillas.Mensajes = repoMensajes
+	// El agente propone los huecos de una plantilla leyendo la conversación;
+	// el dueño los revisa y manda.
+	servPlantillas.LLM = clienteDelAgente
+	servPlantillas.Historial = repoMensajes
 	// las campañas con plantilla se validan contra el catálogo
 	servCampanias.Plantillas = servPlantillas
 
@@ -538,11 +542,11 @@ func armarAgente(conf *configuracion.Configuracion, pool *pgxpool.Pool,
 	servReportes *servicios.ServicioReportes,
 	servTareas servicios.AlmacenTareas,
 	servSecuencias *servicios.ServicioSecuencias,
-	servCampanias *servicios.ServicioCampanias) (*servicios.ServicioTurnos, func() *servicios.Agente) {
+	servCampanias *servicios.ServicioCampanias) (*servicios.ServicioTurnos, func() *servicios.Agente, servicios.ClienteLLM) {
 
 	if !conf.AgenteActivo {
 		slog.Info("agente apagado (AGENTE_ACTIVO != true)")
-		return nil, nil
+		return nil, nil, nil
 	}
 
 	var fijo servicios.ClienteLLM
@@ -563,7 +567,7 @@ func armarAgente(conf *configuracion.Configuracion, pool *pgxpool.Pool,
 	}
 	if fijo == nil && modeloSvc == nil {
 		slog.Error("AGENTE_ACTIVO=true pero no hay clave del modelo ni bóveda; el agente queda apagado")
-		return nil, nil
+		return nil, nil, nil
 	}
 
 	var cliente servicios.ClienteLLM = fijo
@@ -624,8 +628,8 @@ func armarAgente(conf *configuracion.Configuracion, pool *pgxpool.Pool,
 		Aviso:                repo,
 		ChatAviso:            conf.AgenteAvisoChat,
 		Intervalo:            2 * time.Second,
-	}, armar
-}
+	}, armar, cliente
+} // el cliente del modelo sale también, para la sugerencia de huecos de plantillas
 
 type credencialesDelEntorno struct{}
 

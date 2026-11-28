@@ -368,6 +368,10 @@ export function Inbox({ jid }: { jid?: string }) {
   const [variablesWA, setVariablesWA] = useState<string[]>([]);
   const [errorWA, setErrorWA] = useState('');
   const [enviandoWA, setEnviandoWA] = useState(false);
+  // La sugerencia de huecos: Rous ✨ lee la conversación y propone los
+  // valores; quedan editables y el envío siempre lo da el dueño.
+  const [sugiriendoHuecos, setSugiriendoHuecos] = useState(false);
+  const [sugerenciaLista, setSugerenciaLista] = useState(false);
   // selección múltiple, reenvío y sugerencia: lo que hace utilizable una
   // bandeja con doscientos chats.
   const [seleccion, setSeleccion] = useState<string[]>([]);
@@ -749,6 +753,31 @@ export function Inbox({ jid }: { jid?: string }) {
       setErrorWA(fallo instanceof Error ? fallo.message : 'No pude enviar la plantilla.');
     } finally {
       setEnviandoWA(false);
+    }
+  }
+
+  // Rous ✨ lee la conversación y propone los valores de los huecos. Lo que
+  // no se sabe de la conversación queda vacío, y lo que el dueño ya escribió
+  // no se pisa. Si el agente está apagado o falla, no pasa nada: a mano.
+  async function sugerirVariables(plantillaID: number) {
+    if (!jid) return;
+    setSugiriendoHuecos(true);
+    try {
+      const datos = await api<{ variables: string[] }>(
+        `/api/bandeja/${encodeURIComponent(jid)}/plantilla/sugerencia`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ plantillaId: plantillaID }),
+        },
+      );
+      setVariablesWA((prev) =>
+        (datos.variables ?? []).map((valor, indice) => valor.trim() || prev[indice] || ''),
+      );
+      setSugerenciaLista(true);
+    } catch {
+      setSugerenciaLista(false);
+    } finally {
+      setSugiriendoHuecos(false);
     }
   }
 
@@ -2866,6 +2895,8 @@ export function Inbox({ jid }: { jid?: string }) {
                     setPlantillaElegida(id);
                     const plantilla = plantillasWA.find((p) => p.id === id);
                     setVariablesWA(new Array(plantilla?.variables ?? 0).fill(''));
+                    setSugerenciaLista(false);
+                    if (id) void sugerirVariables(id);
                   }}
                 >
                   <option value="">Elige una plantilla</option>
@@ -2879,6 +2910,16 @@ export function Inbox({ jid }: { jid?: string }) {
                     ))}
                 </select>
               </label>
+              {sugiriendoHuecos && (
+                <p className="inbox-plantilla-sugerencia">
+                  Rous ✨ está leyendo la conversación para rellenar los huecos…
+                </p>
+              )}
+              {!sugiriendoHuecos && sugerenciaLista && (
+                <p className="inbox-plantilla-sugerencia">
+                  Relleno con lo que leyó del chat. Revísalo antes de enviar.
+                </p>
+              )}
               {variablesWA.map((valor, indice) => (
                 <label className="inbox-campo" key={indice}>
                   <span className="inbox-variable">
@@ -2896,6 +2937,16 @@ export function Inbox({ jid }: { jid?: string }) {
                 </label>
               ))}
               <div className="inbox-programar-actions">
+                {plantillaElegida && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => void sugerirVariables(plantillaElegida)}
+                    disabled={sugiriendoHuecos || enviandoWA}
+                  >
+                    Que Rous ✨ los rellene
+                  </Button>
+                )}
                 <Button
                   type="button"
                   size="sm"

@@ -1318,6 +1318,14 @@
   color: var(--muted-foreground);
   font-size: 12px;
 }
+
+/* lo que Rous ✨ propone para los huecos: una nota, no un título */
+.inbox-plantilla-sugerencia {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+}
 .inbox-plantillas-lista {
   display: flex;
   max-height: 260px;

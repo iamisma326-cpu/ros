@@ -68,3 +68,20 @@ func TestLosAgentesRegistranSusRutas(t *testing.T) {
 		t.Error("/api/agentes/1/eliminar devuelve 404: la ruta no está registrada")
 	}
 }
+
+// La sugerencia de huecos de una plantilla: ruta nueva en la bandeja.
+func TestLaSugerenciaDePlantillaEstaRegistrada(t *testing.T) {
+	enrutador := NuevoEnrutador(Dependencias{
+		Salud:      &ControladorSalud{VerificarBase: func() error { return nil }},
+		Token:      tokenDePrueba,
+		Plantillas: &ControladorPlantillas{Plantillas: &servicios.ServicioPlantillas{}},
+	}, []string{"*"})
+
+	peticion := httptest.NewRequest(http.MethodPost, "/api/bandeja/51999998877@s.whatsapp.net/plantilla/sugerencia", strings.NewReader(`{"plantillaId":1}`))
+	peticion.Header.Set("Authorization", "Bearer "+tokenDePrueba)
+	grabador := httptest.NewRecorder()
+	enrutador.ServeHTTP(grabador, peticion)
+	if grabador.Code == http.StatusNotFound {
+		t.Error("/api/bandeja/{jid}/plantilla/sugerencia devuelve 404: la ruta no está registrada")
+	}
+}

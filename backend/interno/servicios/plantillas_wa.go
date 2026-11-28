@@ -2,6 +2,7 @@ package servicios
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -78,6 +79,16 @@ type ServicioPlantillas struct {
 	OwnerID  string
 	WA       canal.Transporte
 	Mensajes RegistroDeMensajes
+	// Historial es de dónde se lee la conversación para proponer los huecos.
+	Historial HistorialDeChat
+	// LLM es el modelo que propone los valores. nil = el agente está
+	// apagado y los huecos se rellenan a mano.
+	LLM ClienteLLM
+}
+
+// HistorialDeChat es de dónde se lee la conversación con el cliente.
+type HistorialDeChat interface {
+	Hilo(ctx context.Context, chatJID string, limite int) ([]modelos.Mensaje, error)
 }
 
 func NuevoServicioPlantillas(repo *repositorios.RepoPlantillas, ownerID string) *ServicioPlantillas {
@@ -141,6 +152,95 @@ func CuantasVariables(cuerpo string) int {
 		}
 	}
 	return mayor
+}
+
+// SugerenciaDePlantilla son los valores que el agente propone para los huecos
+// de una plantilla, leídos de la conversación. Quedan editables: quien manda
+// es siempre el dueño.
+type SugerenciaDePlantilla struct {
+	Variables []string `json:"variables"`
+}
+
+// cuantosMensajesParaSugerir es cuánto del chat lee el modelo: una plantilla
+// se rellena con lo reciente, no con todo el historial.
+const cuantosMensajesParaSugerir = 30
+
+// Sugerir lee la conversación y propone el valor de cada hueco de la
+// plantilla. Lo que no se sabe de la conversación queda vacío: el modelo no
+// inventa, y los huecos vacíos los llena el dueño.
+func (s *ServicioPlantillas) Sugerir(ctx context.Context, chatJID string, plantillaID int64) (SugerenciaDePlantilla, error) {
+	if s.LLM == nil {
+		return SugerenciaDePlantilla{}, ErrSinLLM
+	}
+	if s.Historial == nil {
+		return SugerenciaDePlantilla{}, errors.New("no hay historial de la conversación")
+	}
+	plantilla, err := s.Repo.PorID(ctx, s.OwnerID, plantillaID)
+	if err != nil {
+		return SugerenciaDePlantilla{}, err
+	}
+	mensajes, err := s.Historial.Hilo(ctx, chatJID, cuantosMensajesParaSugerir)
+	if err != nil {
+		return SugerenciaDePlantilla{}, err
+	}
+	// Hilo devuelve de la más nueva a la más vieja: la conversación se lee
+	// como se vivió.
+	for i, j := 0, len(mensajes)-1; i < j; i, j = i+1, j-1 {
+		mensajes[i], mensajes[j] = mensajes[j], mensajes[i]
+	}
+	var guion strings.Builder
+	for _, m := range mensajes {
+		quien := "Cliente"
+		if m.DesdeMi {
+			quien = "Negocio"
+		}
+		texto := strings.TrimSpace(m.Texto)
+		if texto == "" {
+			texto = strings.TrimSpace(m.Caption)
+		}
+		if texto == "" {
+			texto = "[" + m.Tipo + "]"
+		}
+		guion.WriteString(quien + ": " + texto + "\n")
+	}
+
+	cuantos := CuantasVariables(plantilla.Cuerpo)
+	pedido := fmt.Sprintf(`Vas a rellenar los huecos de una plantilla de WhatsApp con datos que aparezcan en una conversación con un cliente de un negocio pequeño.
+
+La plantilla:
+%s
+
+La conversación, de la más antigua a la más reciente:
+%s
+
+Responde ÚNICAMENTE un array JSON de %d cadenas, en orden: el valor del hueco {{1}}, luego el del {{2}}, y así hasta el {{%d}}. Usa los datos tal cual aparecen en la conversación. Si un dato no aparece, devuelve la cadena vacía "" en esa posición. No inventes nada, no expliques nada, no escribas nada fuera del array.`,
+		plantilla.Cuerpo, guion.String(), cuantos, cuantos)
+
+	tarea, cancelar := context.WithTimeout(ctx, 30*time.Second)
+	defer cancelar()
+	respuesta, err := s.LLM.Completar(tarea, []MensajeLLM{{Rol: "user", Contenido: pedido}}, nil)
+	if err != nil {
+		return SugerenciaDePlantilla{}, fmt.Errorf("el modelo no contestó: %w", err)
+	}
+	return SugerenciaDePlantilla{Variables: valoresDeLaRespuesta(respuesta.Texto, cuantos)}, nil
+}
+
+// valoresDeLaRespuesta saca la lista de valores de lo que contestó el modelo:
+// puede venir con texto alrededor, así que se busca el array de corchetes.
+// Lo que falte queda vacío (lo llena el dueño) y lo que sobre se corta.
+func valoresDeLaRespuesta(texto string, cuantos int) []string {
+	inicio := strings.Index(texto, "[")
+	fin := strings.LastIndex(texto, "]")
+	if inicio < 0 || fin <= inicio {
+		return make([]string, cuantos)
+	}
+	var valores []string
+	if json.Unmarshal([]byte(texto[inicio:fin+1]), &valores) != nil {
+		return make([]string, cuantos)
+	}
+	salida := make([]string, cuantos)
+	copy(salida, valores)
+	return salida
 }
 
 // Render reemplaza {{1}}, {{2}}… por los valores. Falla si falta alguno: mandar

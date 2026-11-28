@@ -38,7 +38,9 @@ Reglas de navegación:
   Canales es solo para los canales.
 - **Las plantillas de WhatsApp están en Clientes → Plantillas**, no en Canales.
   Son los mensajes que ya tenías escritos y que puedes enviar sin escribir; se
-  rellenan los huecos (1, 2, 3…) al enviar.
+  rellenan los huecos (1, 2, 3…) al enviar. En la Bandeja, al elegir una
+  plantilla para mandar, **Rous ✨ propone los valores de los huecos leyendo la
+  conversación**, pero el dueño los revisa y él aprieta Enviar.
 - **Los modelos y las claves se cambian en Ajustes → Modelos.** El gasto se
   mira en el **Resumen** del Panel (ahí sale lo que costó, por agente y por
   modelo).

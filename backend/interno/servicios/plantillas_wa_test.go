@@ -1,6 +1,7 @@
 package servicios
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -74,5 +75,32 @@ func TestRenderRellenaYFallaSiFalta(t *testing.T) {
 	}
 	if _, err := Render(cuerpo, []string{"Ana", "   "}); err == nil {
 		t.Fatal("una variable en blanco tampoco vale")
+	}
+}
+
+// modeloDeMentira responde siempre lo mismo: para probar lo que el modelo
+// contesta sin gastar ni depender de una clave.
+type modeloDeMentira struct{ texto string }
+
+func (m modeloDeMentira) Completar(ctx context.Context, mensajes []MensajeLLM,
+	herramientas []DefinicionHerramienta) (RespuestaLLM, error) {
+	return RespuestaLLM{Texto: m.texto}, nil
+}
+
+func TestValoresDeLaRespuesta(t *testing.T) {
+	// la respuesta viene limpia
+	valores := valoresDeLaRespuesta(`["María","consultas","vacunación"]`, 3)
+	if len(valores) != 3 || valores[0] != "María" || valores[2] != "vacunación" {
+		t.Fatalf("los valores quedaron %+v", valores)
+	}
+	// y puede venir con texto alrededor
+	valores = valoresDeLaRespuesta("Claro, aquí van:\n[\"Firulais\",\"Martes 3 pm\"]", 3)
+	if len(valores) != 3 || valores[0] != "Firulais" || valores[2] != "" {
+		t.Fatalf("los valores con texto alrededor quedaron %+v", valores)
+	}
+	// si el modelo se salta del guion, los huecos quedan vacíos: los llena el dueño
+	valores = valoresDeLaRespuesta("lo siento, no sé qué poner", 2)
+	if len(valores) != 2 || valores[0] != "" || valores[1] != "" {
+		t.Fatalf("una respuesta inútil debería dejar los huecos vacíos: %+v", valores)
 	}
 }

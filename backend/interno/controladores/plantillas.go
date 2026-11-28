@@ -1,6 +1,7 @@
 package controladores
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -37,6 +38,7 @@ func (c *ControladorPlantillas) Rutas(r chi.Router) {
 	r.Post("/api/plantillas", c.Crear)
 	r.Delete("/api/plantillas/{id}", c.Borrar)
 	r.Post("/api/bandeja/{jid}/plantilla", c.Enviar)
+	r.Post("/api/bandeja/{jid}/plantilla/sugerencia", c.Sugerir)
 }
 
 func (c *ControladorPlantillas) Listar(w http.ResponseWriter, r *http.Request) {
@@ -95,6 +97,39 @@ func (c *ControladorPlantillas) Borrar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// Sugerir pide al agente los valores de los huecos leyendo la conversación.
+// Lo propuesto queda editable: el envío siempre lo da el dueño.
+func (c *ControladorPlantillas) Sugerir(w http.ResponseWriter, r *http.Request) {
+	if c.Plantillas == nil {
+		escribirError(w, http.StatusServiceUnavailable, "sin plantillas")
+		return
+	}
+	var entrada struct {
+		PlantillaID int64 `json:"plantillaId"`
+	}
+	if err := leerJSON(r, &entrada); err != nil {
+		escribirError(w, http.StatusBadRequest, "json invalido")
+		return
+	}
+	if entrada.PlantillaID == 0 {
+		escribirError(w, http.StatusBadRequest, "falta la plantilla")
+		return
+	}
+	sugerencia, err := c.Plantillas.Sugerir(r.Context(), jidDe(r), entrada.PlantillaID)
+	if err != nil {
+		switch {
+		case errors.Is(err, servicios.ErrSinLLM):
+			escribirError(w, http.StatusServiceUnavailable, "el agente no está encendido: rellena los huecos a mano")
+		case strings.Contains(err.Error(), "el modelo"):
+			escribirError(w, http.StatusBadGateway, "Rous ✨ no pudo leer la conversación: rellena los huecos a mano")
+		default:
+			escribirError(w, http.StatusInternalServerError, "no pude proponer los huecos")
+		}
+		return
+	}
+	escribirJSON(w, http.StatusOK, sugerencia)
 }
 
 // Enviar manda una plantilla a un chat. Es la salida cuando la ventana de 24
