@@ -610,42 +610,48 @@ guardado; el apartado de versiones no aparece y no quedan restos de la jerga.
 ## 5-decies. Fuera lo redundante de WhatsApp (hecho)
 
 **El encargo:** «verifica que cosas más son redundantes para quitarlo, con
-tema del whatsapp».
+tema del whatsapp». Y el aviso después: «no quites lo demás».
 
 **Lo que estaba duplicado y se quitó**
 
 1. **Dos pantallas para los números de WhatsApp.** «WhatsApp y Telegram»
    (conectar el número) y «Cuentas conectadas» (ver los números) eran dos
    pantallas del mismo asunto, con datos de dos fuentes distintas. Ahora hay
-   una sola, **«Tus cuentas»**: los canales y los números enlazados, en el
-   mismo sitio. El alta a mano (la que pedía el `phone_number_id`) queda
-   escondida detrás de «Añadir una cuenta a mano», porque la cuenta se
-   registra sola cuando llega el primer mensaje.
+   una sola, **«Canales»**: los canales y los números enlazados, en el mismo
+   sitio. El alta a mano (la que pedía el `phone_number_id`) queda escondida
+   detrás de «Añadir una cuenta a mano», porque la cuenta se registra sola
+   cuando llega el primer mensaje.
 2. **El QR viejo de WhatsApp.** El backend tenía dos formas de enlazar el
    número: `/api/vinculacion/*` (la vieja, que ya nadie pedía) y
    `/api/channel-settings/whatsapp/pairing` (la que usa la pantalla). Fuera la
    vieja.
-3. **«Publicar» y «Volver a esta versión»** del agente, que quedaron sin uso
-   al cambiar el guardado. Fuera las rutas y el código muerto.
-4. **La navegación «clásica».** Eran siete entradas (Chat, Agenda, Apps,
-   Canales, Uso, Ventas, Habilidades) que solo existían para poder volver
-   atrás antes del cambio, con un interruptor `CRM_SUITE` que nadie apagaba.
-   Fuera la navegación clásica, el interruptor (también en el backend) y las
-   ramas de rutas viejas que solo redirigían.
-5. **Ajustes, en español**: Pet → Mascota, Notifications → Notificaciones,
-   Models → Modelos, Voice & audio → Voz y audio, Memory → Memoria,
-   Privacy & data → Privacidad y datos, Session → Sesión.
+3. **«Cuentas conectadas»** como entrada propia de Ajustes: era lo mismo, con
+   otro nombre.
+
+**Lo que volvió (porque no era cosa de WhatsApp)**
+
+- **Canales y Apps están en la barra lateral**, no escondidos en Ajustes. La
+  barra tiene **ocho entradas**: Chat, Bandeja, Clientes, Canales, Apps, El
+  agente, Panel y Agenda. Es lo que el dueño pidió: que se vean notables.
+- **La navegación «clásica» y el interruptor `CRM_SUITE`** volvieron a su
+  sitio. Solo se activan si se apaga la suite, pero quitarlos era quitar
+  cosas que no tocaban con el WhatsApp.
+- **Las pantallas viejas** (`/ventas`, `/analitica`, `/campanas`,
+  `/secuencias`) vuelven a estar montadas en sus direcciones, con la
+  redirección hacia donde viven ahora.
+- **Ajustes, en español**: Pet → Mascota, Notifications → Notificaciones,
+  Models → Modelos, Voice & audio → Voz y audio, Memory → Memoria,
+  Privacy & data → Privacidad y datos, Session → Sesión. (Esto no es quitar
+  nada: es ponerle el nombre en el idioma del dueño.)
 
 **Lo que el asistente dice**: el mapa de la interfaz y los mensajes de
-Telegram ya no mandan a «WhatsApp y Telegram» ni a «Cuentas conectadas»:
-mandan a «Tus cuentas».
+Telegram mandan a **«Canales»**, que es como lo llama el dueño.
 
-**Pruebas (en producción)**: las 22 pantallas cargan sin errores; la barra
-tiene seis entradas; `/channels` y `/channels/cuentas` muestran lo mismo;
-en el buscador (⌘K) «whatsapp» devuelve una sola cuenta; las direcciones
-viejas (`/ventas`, `/analitica`, `/campanas`, `/secuencias`, `/canales`,
-`/plantillas`) siguen llevando a donde vivir ahora; los endpoints quitados
-responden 404.
+**Pruebas (en producción)**: las pantallas cargan sin errores; la barra tiene
+ocho entradas; `/channels` y `/channels/cuentas` muestran lo mismo; en el
+buscador (⌘K) «canal» y «whatsapp» devuelven el apartado Canales; Canales y
+Apps ya no llevan las migas de «Ajustes» (Guías y Avisos sí, porque siguen
+dentro de Ajustes).
 
 **Queda por decidir (no se tocó)**: quedan **42 rutas del backend que la web
 ya no pide** (las del historial viejo, `/api/agente/*`, `/api/estado`,
