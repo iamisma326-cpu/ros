@@ -665,6 +665,58 @@ un cron fuera de la web, y eso no se ve desde aquí. Si el dueño dice que no,
 se borran en otra pasada.
 
 ---
+## 5-undevies. Todo lo de WhatsApp, para una pyme (hecho)
+
+**El encargo:** «debido a que Rous está concentrado a pymes pequeñas y
+medianas, como que tenga para poner varios números/cuentas es lo de menos,
+corrige ello y quitarlo correctamente (me refiero a todo lo de whatsapp)».
+
+**Lo que sobraba**
+
+1. **La pantalla «Los números que tienes»**: una lista de cuentas de canal,
+   un contador («0 cuentas») y un formulario de alta a mano con proveedor,
+   nombre, teléfono y `phone_number_id`. Para un dueño con un solo número,
+   eso es una pantalla de catálogo de una tienda de una persona.
+2. **Las rutas que solo existían para esa pantalla**: `POST /api/cuentas` (alta
+   manual), `DELETE /api/cuentas/{id}` (borrar cuenta) y
+   `GET /api/cuentas/proveedores`. Se van con la pantalla: la cuenta del canal
+   se registra sola en cuanto entra el primer mensaje.
+3. **La pregunta del número al vincular WhatsApp**: «Número de bot aparte» o
+   «usar mi propio número», más el campo «Tu número personal de WhatsApp…
+   Solo este número puede dar órdenes».
+
+**Lo que se hizo**
+
+- **Una sola pregunta** al vincular: «¿Por dónde te escriben tus clientes?» →
+  **Al número de mi negocio** (Rous ✨ les responde por ese número) o **A mi
+  WhatsApp personal** (hablas con Rous ✨ en «Mensaje a ti mismo»).
+- **Fuera el campo del número personal.** El backend lo guardaba (campo
+  `numero_permitido`) y **no lo usaba para nada**: la promesa de «solo este
+  número puede dar órdenes» no era verdad. Ahora el aviso de riesgo dice la
+  verdad: «Rous ✨ escribe solo a este número».
+- **El número enlazado se ve en la tarjeta de WhatsApp** («Tu número:
+  5199…»), no en una lista aparte.
+- **El selector de transporte, en una línea**: si lo único que hay es el QR,
+  se dice «Rous ✨ entra por tu teléfono: un código QR y ya está» y la API de
+  Meta queda a un clic («Prefiero la API oficial de Meta»), en vez de un botón
+  de radio apagado con un motivo técnico.
+- Ajustes y el buscador (⌘K) dicen «Conectar tu WhatsApp (con un código QR) o
+  Telegram» y el mapa del asistente avisa de que **no le hable al dueño de
+  cuentas, de varios números ni de paneles de cuentas**.
+
+**Pruebas (en producción)**: la pantalla Canales no dice «cuenta» ni «número»
+en ninguna parte; el diálogo de vinculación sale sin campos de número; las
+pantallas cargan sin errores; `GET /api/cuentas` sigue funcionando (lo usa el
+filtro de la bandeja) y las rutas dadas de baja ya no existen.
+
+**Queda pendiente (no es de esta pasada)**
+
+- **El dueño no se reconoce como tal en el modo «número de mi negocio».** El
+  campo del número permitido nunca se comprobó, así que si el dueño escribe
+  desde su móvil al número de su negocio, Rous ✨ lo trata como a un cliente
+  más. Si algún día se quiere, hay que implementar ese filtro en la ingesta
+  (y no solo guardarlo en la base).
+
 
 ## 6. Lo que no se va a hacer
 
