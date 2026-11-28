@@ -368,7 +368,7 @@ conversaciones. Eso está en §3.4 y §3.7.
 
 **El agente se contradecía con la pantalla.** El prompt que le dice a Rous dónde está cada
 cosa (`backend/interno/servicios/prompt/interfaz.md`) era de la era de los iconos: mandaba a
-«Canales» a conectar WhatsApp,说的是 que «Ventas» era un apartado y no conocía la bandeja,
+«Canales» a conectar WhatsApp, decía que «Ventas» era un apartado y no conocía la bandeja,
 ni el bloque del agente, ni las plantillas, ni las cuentas. El dueño preguntaba «¿dónde
 conecto WhatsApp?» y Rous contestaba una ruta que ya no existía: justo lo contrario de
 entendible.
@@ -814,6 +814,57 @@ números en otra pantalla.
 **Pruebas (en producción)**: el Panel enseña solo Resumen y Ventas; `/usage`
 sigue funcionando con sus migas; ⌘K con «gasto» devuelve el Resumen; ninguna
 pantalla falla.
+
+---
+
+
+## 5-quindecies. Botón para eliminar un agente (hecho)
+
+**El encargo:** «en el agente, pon un boton para eliminar un agente» y «quita
+eso de *Gasto de hoy: 0.00 de 2.00 USD · queda margen*, ese texto es
+innecesario».
+
+**El texto que sobraba**: la línea del gasto del día estaba encima de la lista
+de agentes, en un tamaño diminuto, y repetía una información que ya está en la
+pestaña **Gasto** del propio agente y en el **Resumen** del Panel. Fuera.
+
+**El botón que faltaba**: antes solo se podía **archivar** un agente (que lo
+retiraba pero lo dejaba en la base) y el agente archivado ya no se podía ni
+editar ni recuperar: era un callejón sin salida.
+
+**Lo que se hizo**
+
+- **Eliminar** aparece junto a «Archivar» en el editor del agente, con una
+  pregunta antes («¿Eliminar «Rous»?») que dice qué se borra (sus
+  instrucciones, sus reglas y lo que aprendió), qué se queda (los chats) y que
+  **no se puede deshacer**. Ruta nueva: `POST /api/agentes/{id}/eliminar`.
+- Lo que se borra de verdad: el agente, sus versiones, sus reglas y la memoria
+  que escribió. Los chats y las respuestas que atendió se quedan, ya sin
+  agente (lo hace la base de datos sola).
+- **La cuenta nunca se queda sin quien conteste**: si se borra el agente que
+  estaba «Por defecto», otro de los que quedan pasa a serlo y, si no queda
+  ninguno, se crea un **Rous nuevo** (vacío) para que los chats sigan
+  contestando. La interfaz avisa de eso.
+- **Archivar el agente de por defecto está rechazado** (sale un 409 con «este
+  es el agente de por defecto: pásalo en pausa si no lo quieres usar»): antes
+  archivalo lo dejaba, en silencio, sin agente por defecto y con la cuenta
+  respondiendo con el Rous de siempre, sin las instrucciones del dueño. Para
+  eso está «Pausar».
+- **Un agente archivado se puede volver a activar** (elegir «Activo» en su
+  estado): antes no se podía.
+- **«Ponerlo por defecto»** para cambiar qué agente contesta los chats.
+- El **mapa del asistente** cuenta esto, y se corrigió una nota old que mandaba
+  Canales y Apps solo a Ajustes (ya están en la barra lateral).
+
+**Limpieza en la cuenta del dueño**: el agente de prueba que había sobrado
+(«agent») se borró con el botón nuevo; «Rous» volvió a estar activo y de
+por defecto (estaba archivado por una prueba anterior).
+
+**Pruebas**: en producción, eliminar un agente (201 → «ok») deja la cuenta con
+un agente que conteste; el botón aparece siempre; el diálogo explica; la línea
+del gasto de hoy ya no está; CI en verde (se arregló de paso una prueba que no
+compilaba y tres que estaban rojas).
+
 
 ---
 
