@@ -443,7 +443,7 @@ export function AccountSettings({
                           icon: Send,
                           titulo: 'Canales',
                           texto:
-                            'Conectar tu WhatsApp o Telegram y ver los números que tienes enlazados.',
+                            'Conectar tu WhatsApp (con un código QR) o Telegram.',
                         },
                         {
                           path: '/apps',

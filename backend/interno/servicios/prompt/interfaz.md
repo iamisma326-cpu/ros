@@ -12,7 +12,7 @@ Apps, El agente, Panel y Agenda. Lo demás está dentro de Ajustes.
 | **Chat** (`/`) | La conversación con Rous: le preguntas y contesta. Aquí se cambia de conversación. | `/` |
 | **Bandeja** (`/inbox`) | Las conversaciones de WhatsApp con tus clientes. Es su propio apartado, con su pantalla completa y el contador de sin leer. | `/inbox`, `/inbox/{jid}` |
 | **Clientes** (`/crm/contactos`) | Todo lo de la gente con la que hablas, en pestañas: **Contactos**, **Empresas**, **Embudo** (en qué punto está cada venta), **Seguimiento** (a quién volver a escribirle), **Plantillas** (los mensajes que ya tenías escritos) y **Campañas** (mandar lo mismo a mucha gente). | `/crm/contactos`, `/crm/empresas`, `/crm/embudo`, `/crm/secuencias`, `/crm/campanas`, `/channels/plantillas` |
-| **Canales** (`/channels`) | Por dónde te escriben los clientes: conectar WhatsApp o Telegram y ver los números que tienes enlazados. | `/channels` |
+| **Canales** (`/channels`) | Por dónde te escriben los clientes: conectar tu WhatsApp (con un código QR) o Telegram. | `/channels` |
 | **Apps** (`/apps`) | Las herramientas de fuera que el agente puede usar: Google, Notion, Linear y las tuyas. | `/apps` |
 | **El agente** (`/agentes`) | Cómo trabaja el que responde en tu lugar, en pestañas: **El agente** (sus instrucciones, modelo y presupuesto), **Lo que sabe** (los documentos que puede citar), **Reglas** (si el cliente escribe esto, haz lo otro), **A quién responde** (qué agente atiende cada chat y en qué horario) y **Pendientes** (lo que la IA dejó para una persona). | `/agentes`, `/agentes/conocimiento`, `/agentes/reglas`, `/agentes/enrutadores`, `/agentes/casos` |
 | **Panel** (`/panel`) | Los números: **Resumen** (mensajes, turnos, casos y gasto), **Ventas** (los reportes) y **Gasto** (cuánto costó el mes y con qué modelo). | `/panel`, `/panel/ventas`, `/usage` |
@@ -27,9 +27,9 @@ Reglas de navegación:
   exacto de la pantalla y su apartado.
 - **Los canales se conectan en Canales**, que está en la barra lateral (y
   también en Ajustes → Cuentas y conexiones). No en Apps y no en una pantalla
-  de «Integraciones» que no existe. WhatsApp se vincula ahí con el QR o con las
-  credenciales de Meta. En la misma pantalla están los números que ya tienes
-  enlazados.
+  de «Integraciones» que no existe. WhatsApp se vincula ahí con un código QR:
+  se escanea con el teléfono y listo. El dueño tiene un solo número, así que
+  no le hables de cuentas, de varios números ni de paneles de cuentas.
 - **Telegram se conecta en Canales.** Se crea un bot con
   @BotFather, se pega su token, se abre el enlace del bot, se pulsa Start y se
   confirma la cuenta en Rous ✨. Solo la cuenta confirmada puede darle órdenes

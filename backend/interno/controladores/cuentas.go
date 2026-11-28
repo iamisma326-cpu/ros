@@ -2,8 +2,6 @@ package controladores
 
 import (
 	"net/http"
-	"strconv"
-	"strings"
 
 	"github.com/go-chi/chi/v5"
 
@@ -12,6 +10,11 @@ import (
 )
 
 // Las cuentas de canal: por dónde entra y sale cada conversación.
+//
+// Aquí solo se consulta. El dueño no da de alta cuentas ni borra números: la
+// cuenta de canal (WhatsApp, Telegram, web) se registra sola en cuanto entra
+// el primer mensaje. Para una pyme el número es uno, y una pantalla para
+// llevar la cuenta de varios números es ruido.
 
 type ControladorCuentas struct {
 	Cuentas *servicios.ServicioCuentas
@@ -19,9 +22,6 @@ type ControladorCuentas struct {
 
 func (c *ControladorCuentas) Rutas(r chi.Router) {
 	r.Get("/api/cuentas", c.Listar)
-	r.Post("/api/cuentas", c.Crear)
-	r.Delete("/api/cuentas/{id}", c.Borrar)
-	r.Get("/api/cuentas/proveedores", c.Proveedores)
 }
 
 func vistaCuenta(c repositorios.CuentaDeCanal) map[string]any {
@@ -35,10 +35,6 @@ func vistaCuenta(c repositorios.CuentaDeCanal) map[string]any {
 		"conversaciones": c.Conversaciones,
 		"creado":         c.Creado.UTC().Format("2006-01-02T15:04:05Z"),
 	}
-}
-
-func (c *ControladorCuentas) Proveedores(w http.ResponseWriter, r *http.Request) {
-	escribirJSON(w, http.StatusOK, map[string]any{"proveedores": servicios.ProveedoresDeCuenta})
 }
 
 func (c *ControladorCuentas) Listar(w http.ResponseWriter, r *http.Request) {
@@ -56,45 +52,4 @@ func (c *ControladorCuentas) Listar(w http.ResponseWriter, r *http.Request) {
 		vistas = append(vistas, vistaCuenta(cuenta))
 	}
 	escribirJSON(w, http.StatusOK, map[string]any{"cuentas": vistas})
-}
-
-func (c *ControladorCuentas) Crear(w http.ResponseWriter, r *http.Request) {
-	if c.Cuentas == nil {
-		escribirError(w, http.StatusServiceUnavailable, "sin cuentas")
-		return
-	}
-	var entrada struct {
-		Proveedor     string `json:"proveedor"`
-		Nombre        string `json:"nombre"`
-		Telefono      string `json:"telefono"`
-		Identificador string `json:"identificador"`
-	}
-	if err := leerJSON(r, &entrada); err != nil {
-		escribirError(w, http.StatusBadRequest, "json invalido")
-		return
-	}
-	creada, err := c.Cuentas.Crear(r.Context(), entrada.Proveedor, entrada.Nombre,
-		entrada.Telefono, entrada.Identificador)
-	if err != nil {
-		escribirError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	escribirJSON(w, http.StatusCreated, vistaCuenta(creada))
-}
-
-func (c *ControladorCuentas) Borrar(w http.ResponseWriter, r *http.Request) {
-	if c.Cuentas == nil {
-		escribirError(w, http.StatusServiceUnavailable, "sin cuentas")
-		return
-	}
-	id, err := strconv.ParseInt(strings.TrimSpace(chi.URLParam(r, "id")), 10, 64)
-	if err != nil || id <= 0 {
-		escribirError(w, http.StatusBadRequest, "id invalido")
-		return
-	}
-	if err := c.Cuentas.Borrar(r.Context(), id); err != nil {
-		escribirError(w, http.StatusNotFound, err.Error())
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
 }

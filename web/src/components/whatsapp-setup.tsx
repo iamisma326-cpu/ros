@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import type { ChannelLinkStatus, ChannelSetupSummary } from '../shared/contracts';
 import { api, errorMessage } from '../lib/api';
-import { Button, Checkbox, Field, Input, Notice } from './ui';
+import { Button, Checkbox, Notice } from './ui';
 import { TransportSelector } from './transport-selector';
 
 export function WhatsAppSetup({
@@ -16,7 +16,6 @@ export function WhatsAppSetup({
   onDone,
   onDisconnect,
   onWarning,
-  selfChatOnly = false,
 }: {
   setup?: ChannelSetupSummary;
   busy: boolean;
@@ -24,7 +23,6 @@ export function WhatsAppSetup({
   error: string;
   onSave(input: {
     mode: 'bot' | 'self-chat';
-    allowedNumber?: string;
     policyConfirmed: true;
   }): Promise<boolean>;
   onRefresh(): Promise<unknown>;
@@ -32,12 +30,8 @@ export function WhatsAppSetup({
   onDone(): void;
   onDisconnect?(): void;
   onWarning?(message: string): void;
-  selfChatOnly?: boolean;
 }) {
-  const [mode, setMode] = useState<'bot' | 'self-chat'>(
-    selfChatOnly ? 'self-chat' : (setup?.linkMode ?? 'bot'),
-  );
-  const [number, setNumber] = useState('');
+  const [mode, setMode] = useState<'bot' | 'self-chat'>(setup?.linkMode ?? 'bot');
   const [policy, setPolicy] = useState(false);
   const [link, setLink] = useState<ChannelLinkStatus>();
   const [failure, setFailure] = useState('');
@@ -156,69 +150,48 @@ export function WhatsAppSetup({
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            if (policy)
-              void onSave({
-                mode: selfChatOnly ? 'self-chat' : mode,
-                ...(!selfChatOnly && mode === 'bot' ? { allowedNumber: number.trim() } : {}),
-                policyConfirmed: true,
-              });
+            if (policy) void onSave({ mode, policyConfirmed: true });
           }}
         >
-          {!selfChatOnly && (
-            <fieldset disabled={busy} className="channel-modes">
-              <legend>Elige cómo hablarás con Rous ✨</legend>
-              <label>
-                <input
-                  type="radio"
-                  name="whatsapp-mode"
-                  checked={mode === 'bot'}
-                  onChange={() => setMode('bot')}
-                />{' '}
-                Número de bot aparte
-              </label>
-              <label>
-                <input
-                  type="radio"
-                  name="whatsapp-mode"
-                  checked={mode === 'self-chat'}
-                  onChange={() => setMode('self-chat')}
-                />{' '}
-                Usar mi propio número
-              </label>
-            </fieldset>
-          )}
-          {!selfChatOnly && mode === 'bot' ? (
-            <>
-              <p>
-                Registra un segundo número en WhatsApp o en WhatsApp Business. Ese número
-                será el que vincules a Rous ✨.
-              </p>
-              <Field
-                label="Tu número personal de WhatsApp"
-                hint="Incluye el código de país, sin + ni espacios. Solo este número puede dar órdenes."
-              >
-                <Input
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  pattern="[0-9]{7,15}"
-                  maxLength={15}
-                  required
-                  value={number}
-                  onChange={(event) => setNumber(event.target.value)}
-                  disabled={busy}
-                />
-              </Field>
-            </>
+          {/* Una sola pregunta, la del dueño: ¿por dónde me escriben? El
+           * formulario de antes pedía Registrar un segundo número y el
+           * número personal «que puede dar órdenes», y el backend ni siquiera
+           * usaba ese segundo número. Para una pyme eso es ruido. */}
+          <fieldset disabled={busy} className="channel-modes">
+            <legend>¿Por dónde te escriben tus clientes?</legend>
+            <label>
+              <input
+                type="radio"
+                name="whatsapp-mode"
+                checked={mode === 'bot'}
+                onChange={() => setMode('bot')}
+              />{' '}
+              Al número de mi negocio
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="whatsapp-mode"
+                checked={mode === 'self-chat'}
+                onChange={() => setMode('self-chat')}
+              />{' '}
+              A mi WhatsApp personal
+            </label>
+          </fieldset>
+          {mode === 'bot' ? (
+            <p>
+              Es el número al que te escriben los clientes. Rous ✨ les responde por ese mismo
+              número.
+            </p>
           ) : (
             <p>
-              Usa <strong>Mensaje a ti mismo</strong> para hablar con Rous ✨. Los demás chats quedan fuera de Rous ✨.
+              Hablas con Rous ✨ en <strong>Mensaje a ti mismo</strong>. Los demás chats quedan
+              fuera de Rous ✨.
             </p>
           )}
           <p>
             WhatsApp no admite oficialmente esta conexión, así que hay un pequeño riesgo de
-            restricciones en la cuenta. Rous ✨ solo te escribe a ti.
-            {!selfChatOnly && ' Un número de bot aparte mantiene tus chats personales a salvo.'}
+            restricciones en la cuenta. Rous ✨ escribe solo a este número.
           </p>
           <label className="channel-policy">
             <Checkbox
@@ -244,7 +217,7 @@ export function WhatsAppSetup({
               {busy ? 'Preparando la conexión…' : 'Mostrar código QR'}
             </Button>
           </div>
-          {!selfChatOnly && onCloud && (
+          {onCloud && (
             <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onCloud}>
               Usar la API de Meta
             </Button>

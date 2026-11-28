@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, errorMessage } from '../lib/api';
 import type { ChannelSetupSummary } from '../shared/contracts';
 import { MetaCredentialsForm } from './meta-setup';
-import { Notice } from './ui';
+import { Notice, Button } from './ui';
 
 interface TransportOption {
   id: string;
@@ -78,6 +78,22 @@ export function TransportSelector({
   }
 
   const activo = state.transports.find((item) => item.id === state.active);
+  const opcionMeta = state.transports.find((item) => item.id === 'meta');
+  // Para una pyme esto es ruido: un botón de radio apagado con un motivo
+  // técnico. Cuando lo único que hay es el QR, se dice en una línea y la API
+  // de Meta queda a un clic, en su sitio.
+  const soloQR = !conectandoMeta && state.active === 'whatsmeow' && opcionMeta && !opcionMeta.available;
+  if (soloQR) {
+    return (
+      <div className="channel-transport-simple">
+        <p className="hint">Rous ✨ entra por tu teléfono: un código QR y ya está.</p>
+        <Button variant="ghost" size="sm" disabled={disabled} onClick={() => setConectandoMeta(true)}>
+          Prefiero la API oficial de Meta
+        </Button>
+        {error && <Notice>{error}</Notice>}
+      </div>
+    );
+  }
   return (
     <fieldset className="channel-modes" disabled={disabled || saving !== null}>
       <legend>Cómo se conecta WhatsApp</legend>

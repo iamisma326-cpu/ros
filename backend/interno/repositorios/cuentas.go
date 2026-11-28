@@ -105,17 +105,6 @@ func (r *RepoCuentas) PorProveedor(ctx context.Context, ownerID, proveedor strin
 	return c, err
 }
 
-func (r *RepoCuentas) Borrar(ctx context.Context, ownerID string, id int64) error {
-	res, err := r.pool.Exec(ctx, `delete from canal_cuentas where id = $1 and owner_id = $2`, id, ownerID)
-	if err != nil {
-		return err
-	}
-	if res.RowsAffected() == 0 {
-		return ErrCuentaNoExiste
-	}
-	return nil
-}
-
 // AsignarCuenta deja la conversación ligada a la cuenta por la que entró. No
 // se cambia una cuenta ya puesta: si el chat se abrió por un número, sigue
 // siendo de ese número.

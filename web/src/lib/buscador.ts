@@ -142,7 +142,7 @@ export const entradasDelBuscador: EntradaDelBuscador[] = [
     path: '/channels',
     titulo: 'Canales',
     area: 'Barra',
-    descripcion: 'Conectar tu WhatsApp o Telegram y ver los números que tienes enlazados.',
+    descripcion: 'Conectar tu WhatsApp (con un código QR) o Telegram.',
     palabras: ['cuentas', 'canales', 'whatsapp', 'telegram', 'numero', 'numeros', 'qr', 'conectar', 'reconectar', 'bot', 'meta'],
   },
   {

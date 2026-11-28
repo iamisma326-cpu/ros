@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"strings"
 
 	"ros/backend/interno/modelos"
 	"ros/backend/interno/repositorios"
@@ -12,12 +11,12 @@ import (
 
 // Las cuentas de canal.
 //
-// Cada conversación pertenece a la cuenta por la que entró. Con una sola
-// sesión de WhatsApp parece un detalle; el día que hay dos números es lo único
-// que permite saber de dónde salió un chat y por dónde hay que contestar.
+// Cada conversación pertenece a la cuenta por la que entró: así se sabe por
+// dónde hay que contestar. El dueño no las da de alta —la primera se registra
+// sola al entrar el primer mensaje— y para una pyme el número es uno.
 
-// Proveedores que existen. Se repiten aquí y no se derivan del canal para que
-// la validación falle al crear y no al mandar.
+// Proveedores que existen. Se repiten aquí y no se derivan del canal porque se
+// usan como nombre de la cuenta cuando se registra sola.
 var ProveedoresDeCuenta = map[string]string{
 	"whatsapp": "WhatsApp (QR)",
 	"meta":     "WhatsApp oficial (Meta)",
@@ -39,31 +38,6 @@ func (s *ServicioCuentas) Listar(ctx context.Context) ([]repositorios.CuentaDeCa
 		return nil, errors.New("no hay registro de cuentas")
 	}
 	return s.Repo.Listar(ctx, s.OwnerID)
-}
-
-func (s *ServicioCuentas) Crear(ctx context.Context, proveedor, nombre, telefono,
-	identificador string) (repositorios.CuentaDeCanal, error) {
-
-	proveedor = strings.ToLower(strings.TrimSpace(proveedor))
-	if _, ok := ProveedoresDeCuenta[proveedor]; !ok {
-		return repositorios.CuentaDeCanal{}, errors.New("ese proveedor no existe")
-	}
-	nombre = strings.TrimSpace(nombre)
-	if nombre == "" {
-		return repositorios.CuentaDeCanal{}, errors.New("la cuenta necesita un nombre")
-	}
-	if s == nil || s.Repo == nil {
-		return repositorios.CuentaDeCanal{}, errors.New("no hay registro de cuentas")
-	}
-	return s.Repo.Crear(ctx, repositorios.CuentaDeCanal{
-		OwnerID: s.OwnerID, Proveedor: proveedor, Nombre: nombre,
-		Telefono:      strings.TrimSpace(telefono),
-		Identificador: strings.TrimSpace(identificador), Estado: "conectada",
-	})
-}
-
-func (s *ServicioCuentas) Borrar(ctx context.Context, id int64) error {
-	return s.Repo.Borrar(ctx, s.OwnerID, id)
 }
 
 // Asignar liga el chat a la cuenta de su proveedor.

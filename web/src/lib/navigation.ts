@@ -151,8 +151,7 @@ const panel: DestinoDeNavegacion = {
  *
  * Es una entrada de la barra (no una pantalla escondida en Ajustes) porque
  * es la primera pregunta que hace cualquiera: «¿ya está conectado mi
- * WhatsApp?». Aquí se conecta Telegram o WhatsApp y se ven los números
- * enlazados.
+ * WhatsApp?». Aquí se conecta Telegram o WhatsApp con un código QR.
  */
 const canales: DestinoDeNavegacion = {
   path: '/channels',

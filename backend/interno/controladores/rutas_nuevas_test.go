@@ -32,7 +32,6 @@ func TestLosControladoresNuevosRegistranSusRutas(t *testing.T) {
 		"/api/automatizaciones",
 		"/api/automatizaciones/acciones",
 		"/api/cuentas",
-		"/api/cuentas/proveedores",
 	}
 	for _, ruta := range rutas {
 		codigo := pedir(enrutador, ruta, map[string]string{"Authorization": "Bearer " + tokenDePrueba})

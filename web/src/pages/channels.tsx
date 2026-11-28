@@ -15,7 +15,6 @@ import { MetaConnectionDetails } from '../components/meta-setup';
 import { TelegramSetup } from '../components/telegram-setup';
 import { TransportSelector } from '../components/transport-selector';
 import { WhatsAppSetup } from '../components/whatsapp-setup';
-import { CuentasConectadas } from './cuentas';
 import type { ChannelProvider, ChannelSetupSummary } from '../shared/contracts';
 import { telegramState, useChannelSettings } from '../hooks/use-channel-settings';
 import { telegramBotUrl } from '../lib/secondary-pages';
@@ -99,6 +98,7 @@ function ChannelCard({
   onReconnect,
   available,
   error,
+  numero,
 }: {
   provider: (typeof providers)[number];
   setup?: ChannelSetupSummary;
@@ -110,6 +110,7 @@ function ChannelCard({
   onReconnect(): void;
   available?: boolean;
   error?: string;
+  numero?: string;
 }) {
   const comingSoon = 'comingSoon' in provider;
   const needsDelivery = Boolean(
@@ -154,9 +155,11 @@ function ChannelCard({
       detail={
         error
           ? `${setup?.managed ? 'Gestionado por Rous ✨. ' : ''}${error}`
-          : setup?.managed
-            ? 'Gestionado por Rous ✨'
-            : undefined
+          : numero
+            ? `${provider.id === 'telegram' ? 'Tu bot' : 'Tu número'}: ${numero}`
+            : setup?.managed
+              ? 'Gestionado por Rous ✨'
+              : undefined
       }
       badge={
         status && (
@@ -285,6 +288,9 @@ export function Channels() {
       ),
       available: live?.available,
       error: live?.error,
+      // El número enlazado es lo único que el dueño necesita ver: por
+      // dónde entran los mensajes. Ni una lista de cuentas ni un contador.
+      numero: setup?.accountHandle,
     };
   });
   const telegramSetup = channels[0].setup;
@@ -455,10 +461,6 @@ export function Channels() {
               {cards(available)}
             </section>
           )}
-          {/* Los números que ya están enlazados viven aquí, en la misma
-           * pantalla: el dueño no busca «mis cuentas» en un sitio y «mis
-           * canales» en otro. */}
-          <CuentasConectadas />
         </>
       )}
       <Dialog
