@@ -717,6 +717,37 @@ filtro de la bandeja) y las rutas dadas de baja ya no existen.
   más. Si algún día se quiere, hay que implementar ese filtro en la ingesta
   (y no solo guardarlo en la base).
 
+## 5-duodecies. «Enrutador» no le dice nada a nadie (hecho)
+
+**El encargo:** «en este apartado a qué se refiere con enrutador?».
+
+**La respuesta**: un enrutador era un grupo de reglas que decide qué agente
+contesta cada conversación (si el cliente dice estas palabras o lleva esta
+etiqueta, lo contesta este agente; si dos reglas se cumplen, gana la de
+número más alto). Funcionaba, pero la palabra no significaba nada fuera del
+código, y el texto mezclaba las dos cosas: la pestaña se llamaba «A quién
+responde» y dentro se hablaba de «enrutadores».
+
+**Lo que se hizo**
+
+- Un enrutador pasó a llamarse **reparto**: «Nombre del reparto», «No hay
+  repartos», «Este reparto todavía no tiene reglas».
+- Se explican de entrada, en una frase: «Un reparto es un grupo de reglas: si
+  el cliente dice alguna de estas palabras, o lleva esta etiqueta, lo contesta
+  este agente. Si dos reglas se cumplen a la vez, gana la de número más alto».
+- «Si no encaja nada» → «Si no cumple ninguna regla». «Sin agente de caída» →
+  «Que conteste el de por defecto».
+- El horario decía «manda sobre los enrutadores»; ahora: «manda sobre todo lo
+  de abajo: si está cerrado, no se aplica ninguna regla».
+- El motivo de pausa que aparece en la bandeja («La IA no responde aquí: …»)
+  decía «enrutador: a una persona»; ahora: «una regla pidió que atienda una
+  persona».
+- Los mensajes de error del backend: «ese reparto no existe», «el reparto
+  necesita un nombre», «los repartos no están configurados».
+- El buscador (⌘K) también encuentra la pantalla con «reparto».
+
+---
+
 
 ## 6. Lo que no se va a hacer
 
