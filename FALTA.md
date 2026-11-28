@@ -256,7 +256,7 @@ abren las tareas de §1 y §2 con nombre y apellidos.
 
 ---
 
-## 5-bis. La navegación: de diecinueve iconos a seis apartados (hecho)
+## 5-bis. La navegación: de diecinueve iconos a ocho apartados (hecho)
 
 > **Qué cambió.** La barra lateral tenía diecinueve destinos y las pantallas nuevas llegaron
 > como una fila de iconos más: Panel, Chat, Bandeja, Plantillas WA, Agenda, CRM, Campañas,
@@ -265,18 +265,22 @@ abren las tareas de §1 y §2 con nombre y apellidos.
 > trabajo de la tanda anterior (plantillas, reglas, enrutadores, casos, conocimiento, cuentas),
 > la barra había crecido hasta esconder la mitad de lo que había detrás.
 
-**Ahora la barra tiene seis entradas y cada una lleva sus pestañas:**
+**Ahora la barra tiene ocho entradas y cada una lleva sus pestañas:**
 
 | Entrada | Pestañas | Dirección |
 |---|---|---|
 | **Chat** | — | `/` |
 | **Bandeja** | — (pantalla completa) | `/inbox` |
 | **Clientes** | Contactos · Empresas · Embudo · Seguimiento · Plantillas · Campañas | `/crm/...`, `/channels/plantillas` |
+| **Canales** | — (conectar WhatsApp o Telegram y ver tus números) | `/channels` |
+| **Apps** | — (las herramientas que el agente puede usar) | `/apps` |
 | **El agente** | El agente · Lo que sabe · Reglas · A quién responde · Pendientes | `/agentes/...` |
 | **Panel** | Resumen · Ventas · Gasto | `/panel`, `/panel/ventas`, `/usage` |
 | **Agenda** | — | `/tasks` |
 
-Seis entradas. Lo que se puede hacer no ha cambiado: ha cambiado dónde se busca.
+Ocho entradas (Canales y Apps volvieron a la barra porque no se veían
+escondidos en Ajustes). Lo que se puede hacer no ha cambiado: ha cambiado
+dónde se busca.
 
 **Por qué «Clientes» y no «CRM».** El dueño no habla de CRM: habla de sus clientes. Y todo
 lo de WhatsApp —las conversaciones, los contactos, las empresas, el embudo, a quién volver a
