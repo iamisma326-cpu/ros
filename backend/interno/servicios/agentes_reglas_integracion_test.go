@@ -90,8 +90,7 @@ func agenteCon(t *testing.T, agentes *ServicioAgentes, nombre string,
 		Disparadores: disparadores,
 		Handoff:      handoff,
 		Publicar:     true,
-	})
-	if err != nil {
+	}); err != nil {
 		t.Fatalf("no pude guardar la versión de %q: %v", nombre, err)
 	}
 	return agente
