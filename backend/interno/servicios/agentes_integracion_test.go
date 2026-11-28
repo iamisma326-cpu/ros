@@ -254,7 +254,7 @@ func TestElNombreDelAgenteNoSeRepite(t *testing.T) {
 }
 
 func TestEliminarBorraElAgenteYDejaUnoQueConteste(t *testing.T) {
-	servicio, owner, _ := servicioDeAgentesDePrueba(t)
+	servicio, _, _ := servicioDeAgentesDePrueba(t)
 	ctx := context.Background()
 
 	agente, err := servicio.Crear(ctx, "Agente que se va", "", "")
