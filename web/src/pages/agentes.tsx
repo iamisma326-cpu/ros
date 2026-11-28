@@ -462,9 +462,6 @@ export function Agentes() {
                   <span className="agente-fila-cifras" title="Respuestas que ha dado este agente">
                     <Brain size={13} aria-hidden="true" /> {agente.turnos} respuestas
                   </span>
-                  <span className="agente-fila-cifras" title="Lo que ha gastado este mes">
-                    {agente.costeMesUSD.toFixed(2)} USD
-                  </span>
                 </span>
                 <span className="agente-fila-version">
                   {agente.versionPublicada ? 'En uso por los chats' : 'Sin usar todavía'}
