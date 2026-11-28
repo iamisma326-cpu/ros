@@ -252,3 +252,47 @@ func TestElNombreDelAgenteNoSeRepite(t *testing.T) {
 		t.Fatalf("un agente sin nombre deberia fallar: %v", err)
 	}
 }
+
+func TestEliminarBorraElAgenteYDejaUnoQueConteste(t *testing.T) {
+	servicio, owner, _ := servicioDeAgentesDePrueba(t)
+	ctx := context.Background()
+
+	agente, err := servicio.Crear(ctx, "Agente que se va", "", "")
+	if err != nil {
+		t.Fatalf("no pude crear el agente: %v", err)
+	}
+	if _, err := servicio.GuardarVersion(ctx, agente.ID, servicios.VersionNueva{
+		Prompt:   "Se va.",
+		Publicar: true,
+	}); err != nil {
+		t.Fatalf("no pude guardar la version: %v", err)
+	}
+	defecto := true
+	if _, err := servicio.Actualizar(ctx, agente.ID, repositorios.CambioAgente{EsDefecto: &defecto}); err != nil {
+		t.Fatalf("no pude marcarlo como agente por defecto: %v", err)
+	}
+
+	// Al borrar el que estaba por defecto, la cuenta no puede quedarse sin
+	// quien conteste los chats: se crea uno nuevo.
+	seCreoOtro, err := servicio.Eliminar(ctx, agente.ID)
+	if err != nil {
+		t.Fatalf("no pude eliminar el agente: %v", err)
+	}
+	if !seCreoOtro {
+		t.Error("al borrar el único agente deberia quedar otro que conteste")
+	}
+
+	lista, err := servicio.Listar(ctx)
+	if err != nil {
+		t.Fatalf("no pude leer los agentes: %v", err)
+	}
+	if len(lista) != 1 {
+		t.Fatalf("esperaba un agente y hay %d", len(lista))
+	}
+	if lista[0].ID == agente.ID {
+		t.Error("el agente borrado sigue en la lista")
+	}
+	if !lista[0].EsDefecto {
+		t.Error("el agente que quedó no es el de por defecto")
+	}
+}

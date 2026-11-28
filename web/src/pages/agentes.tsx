@@ -350,15 +350,22 @@ export function Agentes() {
     if (!seleccion) return;
     setGuardando(true);
     try {
-      await api(`/api/agentes/${seleccion}/eliminar`, {
-        method: 'POST',
-        body: JSON.stringify({}),
-      });
+      const respuesta = await api<{ ok: boolean; seCreoOtro?: boolean }>(
+        `/api/agentes/${seleccion}/eliminar`,
+        {
+          method: 'POST',
+          body: JSON.stringify({}),
+        },
+      );
       setBorrando(false);
       setSeleccion(null);
       setDetalle(null);
       await cargarAgentes();
-      setAviso('Agente eliminado.');
+      setAviso(
+        respuesta.seCreoOtro
+          ? 'Agente eliminado. Como era el único, se creó uno nuevo para que los chats sigan contestando.'
+          : 'Agente eliminado.',
+      );
     } catch (fallo) {
       setAviso(errorMessage(fallo));
     } finally {
@@ -535,11 +542,9 @@ export function Agentes() {
                     <Trash2 size={15} aria-hidden="true" /> Archivar
                   </Button>
                 )}
-                {!detalle.esDefecto && (
-                  <Button variant="destructive" size="sm" onClick={() => setBorrando(true)}>
-                    <Trash2 size={15} aria-hidden="true" /> Eliminar
-                  </Button>
-                )}
+                <Button variant="destructive" size="sm" onClick={() => setBorrando(true)}>
+                  <Trash2 size={15} aria-hidden="true" /> Eliminar
+                </Button>
               </div>
               {detalle.esDefecto && (
                 <p className="agente-nota">
@@ -984,8 +989,8 @@ export function Agentes() {
           <DialogTitle>¿Eliminar «{detalle?.nombre}»?</DialogTitle>
           <DialogDescription>
             Se borran sus instrucciones, sus reglas y todo lo que aprendió. Los chats que atendió
-            se quedan en la bandeja, pero los contesta el agente de por defecto. Esto no se puede
-            deshacer.
+            se quedan en la bandeja. Si era el único agente, se crea uno nuevo para que los chats
+            sigan contestando. Esto no se puede deshacer.
           </DialogDescription>
           <div className="agente-dialogo-acciones">
             <Button variant="outline" disabled={guardando} onClick={() => setBorrando(false)}>

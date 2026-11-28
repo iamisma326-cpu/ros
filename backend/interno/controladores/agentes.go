@@ -197,11 +197,12 @@ func (c *ControladorAgentes) Eliminar(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := c.Agentes.Eliminar(r.Context(), id); err != nil {
+	seCreoOtro, err := c.Agentes.Eliminar(r.Context(), id)
+	if err != nil {
 		responderErrorAgentes(w, err)
 		return
 	}
-	escribirJSON(w, http.StatusOK, map[string]any{"ok": true})
+	escribirJSON(w, http.StatusOK, map[string]any{"ok": true, "seCreoOtro": seCreoOtro})
 }
 
 // Versiones devuelve el historial del agente.

@@ -296,18 +296,53 @@ func (s *ServicioAgentes) Archivar(ctx context.Context, id int64) error {
 // Eliminar borra al agente de verdad. Se van sus versiones, sus reglas y la
 // memoria que escribió. Las conversaciones y los turnos que atendió se
 // quedan, sin agente, para que el historial no desaparezca.
-func (s *ServicioAgentes) Eliminar(ctx context.Context, id int64) error {
+//
+// La cuenta nunca se queda sin quien conteste: si se borra el agente que
+// estaba por defecto, otro pasa a serlo y, si no queda ninguno, se crea un
+// Rous nuevo (vacío). Devuelve true cuando ese Rous nuevo es el que se creó.
+func (s *ServicioAgentes) Eliminar(ctx context.Context, id int64) (bool, error) {
 	if s.Repo == nil {
-		return errors.New("no hay repositorio de agentes")
+		return false, errors.New("no hay repositorio de agentes")
 	}
-	agente, err := s.Repo.PorID(ctx, s.OwnerID, id)
+	if _, err := s.Repo.PorID(ctx, s.OwnerID, id); err != nil {
+		return false, err
+	}
+	if err := s.Repo.Eliminar(ctx, s.OwnerID, id); err != nil {
+		return false, err
+	}
+	if _, err := s.Repo.PorDefecto(ctx, s.OwnerID); err == nil {
+		return false, nil
+	}
+	return s.asegurarAgentePorDefecto(ctx)
+}
+
+// asegurarAgentePorDefecto deja la cuenta con un agente que conteste los
+// chats: otro de los que quedan pasa a ser el de por defecto y, si no queda
+// ninguno, se crea un Rous nuevo. Devuelve true si tuvo que crearlo.
+func (s *ServicioAgentes) asegurarAgentePorDefecto(ctx context.Context) (bool, error) {
+	lista, err := s.Repo.Listar(ctx, s.OwnerID)
 	if err != nil {
-		return err
+		return false, err
 	}
-	if agente.EsDefecto {
-		return ErrAgentePrincipal
+	for _, a := range lista {
+		if a.Estado == modelos.AgenteArchivado {
+			continue
+		}
+		defecto := true
+		if _, err := s.Repo.Actualizar(ctx, s.OwnerID, a.ID, repositorios.CambioAgente{
+			EsDefecto: &defecto,
+		}); err == nil {
+			return false, nil
+		}
 	}
-	return s.Repo.Eliminar(ctx, s.OwnerID, id)
+	// No queda ninguno: se crea un Rous nuevo para que los chats sigan
+	// contestando. Si el nombre ya está ocupado (un Rous archivado), se
+	// deja la cuenta sin agente: el chat sigue contestando con el Rous de
+	// siempre, pero sin las instrucciones del dueño.
+	if _, err := s.sembrarPrincipal(ctx); err != nil {
+		return false, nil
+	}
+	return true, nil
 }
 
 // Versiones devuelve el historial del agente: de la más nueva a la más vieja.
