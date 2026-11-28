@@ -190,8 +190,6 @@ func main() {
 	// agente: el texto de cada paso lo escribio el dueno.
 	// Los casos: lo que la IA deja a una persona. El motor de turnos los
 	// abre al traspasar y al pausar por una regla.
-	// las cuentas de canal: por dónde entró cada conversación
-	servCuentas := servicios.NuevoServicioCuentas(repositorios.NuevoRepoCuentas(pool), conf.AgenteDueno)
 
 	// los webhooks de salida: avisar a otros sistemas cuando pasa algo. Se
 	// crean antes que la bandeja y los casos porque los tres publican en ellos.
@@ -310,7 +308,6 @@ func main() {
 	}
 	ingesta := &servicios.Ingesta{WA: wa, Mensajes: repoMensajes, Difusor: difusor,
 		Nombres: servNombres, Media: servMedia, Turnos: servTurnos, Webhooks: servWebhooks,
-		Cuentas:   servCuentas,
 		Contactos: repoContactos, Lid: repositorios.NuevoRepoLid(pool), Alta: servAlta,
 		Secuencias: servSecuencias, ResponderGrupos: conf.AgenteGrupos}
 	go ingesta.Correr(ctx)
@@ -324,7 +321,7 @@ func main() {
 		Media:   servicios.NuevoServicioMedia(repositorios.NuevoRepoMedia(pool), telegram),
 		Turnos:  servTurnos, Contactos: repoContactos,
 		Lid: repositorios.NuevoRepoLid(pool), Alta: servAlta, Secuencias: servSecuencias,
-		Cuentas: servCuentas, Webhooks: servWebhooks,
+		Webhooks: servWebhooks,
 	}
 	go ingestaTelegram.Correr(ctx)
 
@@ -474,7 +471,6 @@ func main() {
 		Plantillas:   &controladores.ControladorPlantillas{Plantillas: servPlantillas},
 		Horario:      &controladores.ControladorHorario{Repo: repoHorarios, OwnerID: conf.AgenteDueno},
 		Webhooks:     &controladores.ControladorWebhooks{Webhooks: servWebhooks},
-		Cuentas:      &controladores.ControladorCuentas{Cuentas: servCuentas},
 		Automatizaciones: &controladores.ControladorAutomatizaciones{
 			Automatizaciones: servAutomatizaciones,
 		},

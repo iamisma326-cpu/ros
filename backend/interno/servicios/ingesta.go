@@ -33,10 +33,6 @@ type Ingesta struct {
 	// Webhooks avisa a otros sistemas de lo que llega. nil = sin webhooks.
 	Webhooks *ServicioWebhooks
 
-	// Cuentas liga el chat a la cuenta por la que entró. nil = sin registro de
-	// cuentas.
-	Cuentas *ServicioCuentas
-
 	// ResponderGrupos apaga el agente en los grupos por defecto. Los mensajes
 	// se siguen guardando y se ven en la bandeja; lo que no ocurre es el turno
 	// del agente, que en un grupo puede contestar en nombre del dueno a gente
@@ -125,12 +121,6 @@ func (i *Ingesta) procesar(ctx context.Context, ev canal.Evento) {
 
 	slog.Info("mensaje guardado", "chat", mensaje.ChatJID, "de", mensaje.AutorJID)
 	i.Difusor.Publicar(Difusion{Tipo: "mensaje", Dato: mensaje})
-
-	if i.Cuentas != nil {
-		if err := i.Cuentas.Asignar(ctx, mensaje.ChatJID); err != nil {
-			slog.Warn("no pude asignar la cuenta del chat", "chat", mensaje.ChatJID, "error", err)
-		}
-	}
 
 	// el webhook se publica aquí y no después del turno: el dueño quiere
 	// enterarse de que el cliente escribió, no de que el agente contestó bien.

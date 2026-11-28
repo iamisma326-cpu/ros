@@ -22,8 +22,6 @@ type FiltroBandeja struct {
 	// Atencion filtra por conversaciones con la IA activa ("ia") o pausadas
 	// para atenderlas a mano ("humano"). Vacío no filtra.
 	Atencion string
-	// CuentaID filtra por la cuenta de canal por la que entró el chat.
-	CuentaID     int64
 	SoloNoLeidos bool
 	Antes        time.Time
 	AntesJID     string
@@ -179,13 +177,6 @@ func (r *RepoBandeja) Listar(ctx context.Context, f FiltroBandeja) (PaginaConver
 	}
 	if f.SoloNoLeidos {
 		condiciones = append(condiciones, "b.no_leidos > 0")
-	}
-	if f.CuentaID > 0 {
-		// la cuenta vive en `conversations`, no en la vista `b`: se filtra por
-		// el jid del chat con una subconsulta, que con el índice de la cuenta
-		// resuelve igual de rápido
-		condiciones = append(condiciones, "b.chat_jid in (select v.chat_jid from conversations v where v.cuenta_id = "+
-			arg(f.CuentaID)+")")
 	}
 	switch f.Atencion {
 	case "ia":

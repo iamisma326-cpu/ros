@@ -20,7 +20,6 @@ func TestLosControladoresNuevosRegistranSusRutas(t *testing.T) {
 		Analitica:        &ControladorAnalitica{},
 		Webhooks:         &ControladorWebhooks{},
 		Automatizaciones: &ControladorAutomatizaciones{},
-		Cuentas:          &ControladorCuentas{},
 	}, []string{"*"})
 
 	rutas := []string{
@@ -31,7 +30,6 @@ func TestLosControladoresNuevosRegistranSusRutas(t *testing.T) {
 		"/api/webhooks/eventos",
 		"/api/automatizaciones",
 		"/api/automatizaciones/acciones",
-		"/api/cuentas",
 	}
 	for _, ruta := range rutas {
 		codigo := pedir(enrutador, ruta, map[string]string{"Authorization": "Bearer " + tokenDePrueba})
@@ -41,18 +39,3 @@ func TestLosControladoresNuevosRegistranSusRutas(t *testing.T) {
 	}
 }
 
-func TestElFiltroPorCuentaLlegaALaBandeja(t *testing.T) {
-	// el filtro se pasa por la URL; si el controlador lo ignora, la bandeja
-	// devuelve todo y el filtro parece roto sin serlo
-	enrutador := NuevoEnrutador(Dependencias{
-		Salud:   &ControladorSalud{VerificarBase: func() error { return nil }},
-		Token:   tokenDePrueba,
-		Bandeja: &ControladorBandeja{},
-	}, []string{"*"})
-
-	codigo := pedir(enrutador, "/api/bandeja?cuenta=3",
-		map[string]string{"Authorization": "Bearer " + tokenDePrueba})
-	if codigo == http.StatusBadRequest {
-		t.Errorf("?cuenta=3 no puede ser una petición inválida, fue %d", codigo)
-	}
-}
