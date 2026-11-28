@@ -787,6 +787,36 @@ contadores; ninguna pantalla falla.
 
 ---
 
+## 5-cuatorceces. El Panel sin la pestaña «Gasto» (hecho)
+
+**El encargo:** «en Panel, quita lo de Gasto, pienso que es innecesario».
+
+**Por qué era redundante**: el **Resumen** del Panel ya enseña lo que costó
+(por agente y por modelo, y el total). La pestaña «Gasto» repetía esos
+números en otra pantalla.
+
+**Lo que se hizo**
+
+- El Panel se queda con **Resumen** y **Ventas**.
+- La pantalla **no se borra**: hacen falta dos cosas que no están en ninguna
+  otra parte —el aviso de «has llegado a tu límite mensual de gasto» (que
+  ofrece subirlo o quitarlo) y el **registro de lo que respondió Rous con de
+  dónde salió cada dato**, donde está el «exportar» y donde se quita lo que la
+  IA aprendió. Ahora es una pantalla suelta en `/usage`, con sus migas para
+  volver al Panel y una frase que la explica: «Cuánto costó este mes y todo lo
+  que respondió Rous ✨, con de dónde salió cada dato».
+- **Fuera del buscador (⌘K)**: si se busca «gasto», aparece el **Resumen**,
+  que es donde están los números.
+- El **mapa del asistente** apunta al Resumen para lo del gasto.
+- El enlace del chat que aparecía al llegar al límite mensual ahora dice
+  «Gasto» (que es como se llama la pantalla), no «Uso».
+
+**Pruebas (en producción)**: el Panel enseña solo Resumen y Ventas; `/usage`
+sigue funcionando con sus migas; ⌘K con «gasto» devuelve el Resumen; ninguna
+pantalla falla.
+
+---
+
 
 ## 6. Lo que no se va a hacer
 
