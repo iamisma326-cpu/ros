@@ -872,6 +872,42 @@ con chats y respuestas, y el gasto se sigue viendo en la pestaña «Gasto» del
 propio agente y en el Resumen del Panel, donde sí tiene contexto.
 Commit `387cd0b`.
 
+---
+
+
+## 5-sedecies. El agente propone los huecos de una plantilla (hecho)
+
+**El encargo:** «ok, haz ello» — la idea que salió de la conversación sobre
+plantillas: que Rous ✨ **proponga la plantilla ya rellena** leyendo la
+conversación, y que el dueño solo revise y mande.
+
+**La regla de oro**: el agente nunca manda una plantilla por su cuenta. Lo que
+propone queda editable en los campos de siempre, y el botón de enviar es del
+dueño. Un mensaje de WhatsApp no se puede retractar, y un valor inventado
+(«castración» en vez de «vacunación») le cuesta la reputación a tu número.
+
+**Lo que se hizo**
+
+- En la **Bandeja**, al elegir una plantilla en el diálogo de «Plantilla», Rous
+  ✨ lee los últimos 30 mensajes del chat y propone el valor de cada hueco.
+  Encima de los campos aparece una línea: «Relleno con lo que leyó del chat.
+  Revísalo antes de enviar».
+- **Lo que no aparece en la conversación queda vacío** (el modelo no inventa
+  nada) y lo llena el dueño. Lo que el dueño ya escribió no se pisa.
+- Botón **«Que Rous ✨ los rellene»** para repetir la lectura (por si cambió de
+  plantilla o quiere otra pasada).
+- Si el agente está apagado o el modelo no contesta, el diálogo lo dice en una
+  línea y todo sigue funcionando a mano, como antes. Ruta nueva:
+  `POST /api/bandeja/{jid}/plantilla/sugerencia`.
+- El **mapa del asistente** lo cuenta, para que no se contradiga con la
+  pantalla.
+
+**Pruebas (en producción)**: en el chat de pruebas, elegir
+`recordatorio_cita` rellenó los tres huecos con lo que decía la conversación,
+editables y con la nota de revisión; en un chat sin datos útiles, los tres
+huecos quedaron vacíos (sin inventar); con una plantilla que no existe, error
+claro y sin romper nada. CI en verde. No se mandó ningún mensaje de prueba a
+nadie.
 
 ---
 
