@@ -1729,7 +1729,8 @@ export function Inbox({ jid }: { jid?: string }) {
                               </span>
                             )}
                           </span>
-                          {(fila.fijada ||
+                          {(esGrupoDeChat(fila.jid) ||
+                            fila.fijada ||
                             fila.pausado ||
                             fila.estado !== 'abierta' ||
                             fila.etiquetas.length > 0) && (
