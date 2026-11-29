@@ -1010,6 +1010,29 @@ y build en verde; CI en verde.
 
 ---
 
+## 5-tertiusdecies. Fuera la pestaña «Guías» del agente (hecho)
+
+**El encargo:** tras el análisis — «quita la pestaña. Que el agente, dependiendo
+la tarea, use el que vea necesario».
+
+**Por qué:** mismo caso que «Lo que puede usar». Las guías son el saber hacer
+interno del agente (cómo atender, cómo agendar, cómo limpiar datos); el dueño
+no tiene ese concepto y no se pregunta qué guías debe usar. Y las casillas
+restringían: marcar unas dejaba al agente sin ver las demás, rompiéndolo sin
+darse cuenta. «Lo que puede citar» sí queda: ahí el dueño controla documentos
+suyos (catálogo, precios, políticas).
+
+**Lo que se hizo:** el editor queda con **cinco pestañas**: Instrucciones,
+Modelo, Lo que puede citar, Cuándo lo activan y Pasar a una persona. Por
+debajo no se quitó nada: la lista de guías se guarda siempre vacía («todas
+disponibles», como estaba Rous) y el agente elige la que vea necesaria para
+cada tarea. El catálogo de guías se sigue viendo en Ajustes › Guías.
+
+**Pruebas (en producción)**: la barra del editor con cinco pestañas y sin
+«Guías». tsc y build en verde; CI en verde.
+
+---
+
 
 ## 6. Lo que no se va a hacer
 
