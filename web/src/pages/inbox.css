@@ -215,6 +215,10 @@
 }
 .inbox-rows {
   display: grid;
+  /* La columna única tiene que poder encogerse: sin el minmax(0,1fr), el
+   * texto más largo de la lista dimensiona la pista y las filas desbordan
+   * el ancho de la bandeja. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1px;
   margin: 0;
   padding: 0;
