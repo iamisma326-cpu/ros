@@ -1033,6 +1033,40 @@ cada tarea. El catálogo de guías se sigue viendo en Ajustes › Guías.
 
 ---
 
+## 5-quartusdecies. «Lo que sabe» ya lee PDFs por URL (hecho)
+
+**El encargo:** «qué necesitamos para que se pueda subir un PDF?» → se acordó
+el Camino A: que la fuente de tipo URL acepte PDFs (la subida de archivos
+locales queda para más adelante).
+
+**Lo que se hizo** (`f8dc53e`):
+
+- En `descargar` (servicios/conocimiento.go), si lo bajado empieza con la
+  firma `%PDF-` (sin fiarse del Content-Type, que muchos servidores mandan
+  mal), se extrae el texto con `github.com/ledongthuc/pdf`.
+- La extracción decodifica las codificaciones comunes: WinAnsi (acentos y
+  eñes), ToUnicode/CID y diferencias de fuente. Un PDF escaneado no tiene
+  capa de texto y el error lo dice tal cual.
+- El formulario de «Desde una URL» ya no dice «Los PDF todavía no».
+- Pruebas unitarias nuevas (`conocimiento_pdf_test.go`) con PDFs mínimos
+  construidos en el propio test: texto plano, WinAnsi con acentos, y basura
+  con firma de PDF que debe rechazar. CI en verde (go build, vet, test).
+
+**Prueba en producción** (`ee2ef0b` después limpió los artefactos): se subió
+un PDF de catálogo de prueba servido desde la propia web, la fuente quedó
+«indexada» con su fragmento y «Probar una búsqueda» devolvió el texto
+completo del PDF, con la eñe de «uña» correcta. Luego se borró la fuente de
+prueba y el PDF de ejemplo de los repos (web y backend).
+
+**Nota honesta**: los saltos de línea dependen de cómo está hecho el PDF
+(bloques BT/ET separados sí ponen salto); PDFs con todo en un solo bloque de
+texto sacan las líneas pegadas, lo que no impide la búsqueda ni la cita.
+
+**Pendiente para más adelante**: subir PDFs desde la computadora (Camino B,
+requiere endpoint de archivos) y OCR para escaneos.
+
+---
+
 
 ## 6. Lo que no se va a hacer
 
