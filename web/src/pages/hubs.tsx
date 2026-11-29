@@ -20,8 +20,9 @@ import './hubs.css';
  * diecinueve; ahora hay cuatro entradas y las pantallas cuelgan de pestañas.
  *
  * La barra de pestañas va pegada arriba y se queda al hacer scroll (por eso
- * el `.hub-barra` es `sticky`): en Clientes hay siete apartados, y sin esto
- * habría que volver arriba para cambiar.
+ * el `.hub-barra` es `sticky`): en Clientes hay cinco apartados (más las
+ * conversaciones en la Bandeja), y sin esto habría que volver arriba para
+ * cambiar.
  */
 function Barra({
   area,
@@ -58,10 +59,11 @@ export function PanelHub({ seccion, path }: { seccion: SeccionPanel; path: strin
 /**
  * Clientes: todo lo que pasa con la gente que te escribe.
  *
- * Las conversaciones de WhatsApp, los contactos, las empresas, el embudo, el
- * seguimiento, las plantillas y las campañas viven en un solo apartado, que
- * es donde el dueño trabaja. La bandeja va primero porque es la pantalla que
- * se abre cien veces al día; el resto, en el orden en que se usa.
+ * Las conversaciones de WhatsApp (en la Bandeja), los contactos, las
+ * empresas, el embudo, el seguimiento y las campañas viven en un solo
+ * apartado, que es donde el dueño trabaja. Las plantillas de WhatsApp se usan
+ * desde la Bandeja al enviar: ya no son pestaña, pero la pantalla sigue
+ * alcanzable por enlace directo, así que aquí sigue el renderizado.
  */
 export type SeccionClientes =
   | 'contactos'

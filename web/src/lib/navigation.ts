@@ -86,9 +86,11 @@ const bandeja: DestinoDeNavegacion = {
 /**
  * Clientes: los datos de la gente con la que hablas.
  *
- * Una entrada con seis pestañas, no seis iconos: las personas y las empresas
- * con las que trabajas, en qué punto está cada venta, el seguimiento, los
- * mensajes que ya tenías escritos y las campañas.
+ * Una entrada con cinco pestañas, no cinco iconos: las personas y las
+ * empresas con las que trabajas, en qué punto está cada venta, el
+ * seguimiento y las campañas. Las plantillas de WhatsApp dejaron de ser
+ * pestaña: se usan desde la Bandeja al enviar, y la pantalla sigue
+ * alcanzable por enlace directo (por eso su ruta sigue aquí).
  */
 const clientes: DestinoDeNavegacion = {
   path: '/crm/contactos',
@@ -102,7 +104,6 @@ const clientes: DestinoDeNavegacion = {
     { path: '/crm/empresas', label: 'Empresas', icon: Briefcase },
     { path: '/crm/embudo', label: 'Embudo', icon: Filter },
     { path: '/crm/secuencias', label: 'Seguimiento', icon: ListOrdered },
-    { path: '/channels/plantillas', label: 'Plantillas', icon: FileText },
     { path: '/crm/campanas', label: 'Campañas', icon: Megaphone },
   ],
 };

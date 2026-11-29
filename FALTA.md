@@ -911,6 +911,35 @@ nadie.
 
 ---
 
+## 5-septiesdecies. Fuera la pestaña «Plantillas» de Clientes (hecho)
+
+**El encargo:** «quita el apartado de plantillas». Venía del análisis honesto
+que se pidió sobre las pestañas de Clientes: para el dueño de una pyme con un
+solo número de WhatsApp, una pestaña propia de plantillas es un rincón que no
+se visita. Las plantillas importan solo en un momento: cuando la ventana de 24
+horas cerró y toca mandar una, y eso pasa **en la Bandeja**.
+
+**Lo que se hizo**
+
+- Clientes queda con **cinco pestañas**: Contactos, Empresas, Embudo,
+  Seguimiento y Campañas. La pestaña salió de la barra y del buscador (⌘K),
+  así que ya no hay camino de navegación hacia ella.
+- La pantalla y su ruta (`/channels/plantillas`) **siguen existiendo**: quien
+  tenga un enlace viejo llega igual, y las plantillas se siguen usando en la
+  Bandeja (para elegir y enviar) y en las Campañas (para elegir el mensaje),
+  que cargan del mismo catálogo por API. Nada de esto cambió en el backend.
+- El mapa del asistente se actualizó para que Rous ✨ ya no mande al dueño a
+  «Clientes → Plantillas»: ahora explica que las plantillas se usan desde la
+  Bandeja al enviar, y que ahí mismo él propone los valores de los huecos.
+
+**Pruebas**: `npx tsc --noEmit` y `npm run build` en verde; la pestaña dejó de
+aparecer en la barra de Clientes y en ⌘K; abrir `/channels/plantillas` a mano
+sigue mostrando la pantalla (enlace directo intacto); la Bandeja y las
+Campañas siguen listando las plantillas de Meta. No se mandó ningún mensaje
+de prueba a nadie.
+
+---
+
 
 ## 6. Lo que no se va a hacer
 

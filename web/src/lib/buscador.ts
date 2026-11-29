@@ -61,13 +61,8 @@ export const entradasDelBuscador: EntradaDelBuscador[] = [
     descripcion: 'Lo que toca volver a escribirle a alguien.',
     palabras: ['seguimiento', 'recordatorios', 'secuencias', 'pendientes'],
   },
-  {
-    path: '/channels/plantillas',
-    titulo: 'Plantillas',
-    area: 'Clientes',
-    descripcion: 'Los mensajes que ya tenías escritos, para enviar sin escribir.',
-    palabras: ['plantillas', 'plantilla', 'mensajes', 'respuestas', 'meta', '24 horas'],
-  },
+  // Las plantillas de WhatsApp no se buscan: ya no son una pestaña de
+  // Clientes; se usan desde la Bandeja al enviar un mensaje.
   {
     path: '/crm/campanas',
     titulo: 'Campañas',

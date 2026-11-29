@@ -68,9 +68,9 @@ export function Crm({ seccion }: { seccion: SeccionCrm }) {
     };
   }, []);
 
-  // La barra de pestañas la dibuja el área de Clientes, no esta pantalla: las
-  // siete pestañas del área incluyen las conversaciones y las plantillas, que
-  // no son del CRM.
+  // La barra de pestañas la dibuja el área de Clientes, no esta pantalla:
+  // las conversaciones viven en la Bandeja y las plantillas se usan desde
+  // la Bandeja al enviar, así que ninguna de las dos es pestaña del área.
   const rutaDeSeccion = (nombre: SeccionCrm) => `/crm/${nombre}`;
 
   return (
