@@ -1067,6 +1067,42 @@ requiere endpoint de archivos) y OCR para escaneos.
 
 ---
 
+## 5-quindecies. Subir un PDF desde la computadora (Camino B, hecho)
+
+**El encargo:** el dueño esperaba escoger el PDF de su computadora, no pegar
+una URL — «creí que se pueda subir un pdf de archivo». Se hizo el Camino B
+(`abd4d22`, `b0ac787`).
+
+**Lo que se hizo:**
+
+- Pantalla: tercera opción **«Archivo PDF»** en «Lo que sabe», con selector de
+  archivo (solo PDFs, hasta 10 MB).
+- Backend: `POST /api/conocimiento/archivo` recibe el PDF por partes, verifica
+  la firma `%PDF-`, saca el texto con la misma extracción del Camino A y crea
+  la fuente **ya indexada** de una vez (el dueño no tiene que apretar
+  «Preparar»). Sin capa de texto (escaneo) o PDF roto: error claro.
+- El PDF se lee del input al enviar, sin estado de React de por medio: en esta
+  pantalla el onChange del file input no se disparaba de forma fiable.
+- Nombre repetido: el índice único por dueño y nombre ahora responde 409
+  «ya tienes una fuente con ese nombre: elige otro» en vez de un error
+  interno (`b0ac787`).
+- Pruebas: ruta registrada (unit), PDF → indexado → búsqueda (integración
+  contra Postgres), CI en verde.
+
+**Prueba en producción**: subida desde el navegador de un PDF de prueba →
+«subida y preparada: 1 parte», quedó «indexada» y «Probar una búsqueda» con
+«Trujillo» devolvió el texto del PDF. Luego se borró la fuente de prueba y el
+PDF de ejemplo de los repos.
+
+**Nota de depuración**: hubo un rato perdido porque el redactor de chats
+tiene un input de archivo oculto y el script de prueba le echaba el PDF a
+ese; el código nunca estuvo roto. Igualmente se dejó la lectura al enviar,
+que no depende del sistema de eventos.
+
+**Sigue pendiente**: OCR para escaneos.
+
+---
+
 
 ## 6. Lo que no se va a hacer
 
