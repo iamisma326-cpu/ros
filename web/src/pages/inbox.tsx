@@ -1925,9 +1925,12 @@ export function Inbox({ jid }: { jid?: string }) {
                 <button
                   type="button"
                   className="inbox-icon-button inbox-context-toggle"
-                  aria-label="Abrir ficha del contacto"
-                  aria-expanded={contextoAbierto}
-                  onClick={() => setContextoAbierto(true)}
+                  aria-label="Ver la ficha del contacto en Clientes"
+                  title="Ficha del contacto en Clientes"
+                  disabled={!detalle?.contacto.jid}
+                  onClick={() =>
+                    navigate(`/contactos/${encodeURIComponent(detalle.contacto.jid)}`)
+                  }
                 >
                   <UserRound size={18} aria-hidden="true" />
                 </button>
@@ -1936,6 +1939,15 @@ export function Inbox({ jid }: { jid?: string }) {
                     <Ellipsis size={18} aria-hidden="true" />
                   </summary>
                   <div className="inbox-menu-panel">
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.currentTarget.closest('details')?.removeAttribute('open');
+                        setContextoAbierto(true);
+                      }}
+                    >
+                      Panel del contacto (aquí)
+                    </button>
                     <button
                       type="button"
                       onClick={(event) => {

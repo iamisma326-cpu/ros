@@ -1213,6 +1213,26 @@ personas), `grupos=solo` (solo grupos) y sin filtro (todo); la bandeja sin
 el chip no muestra ningún `@g.us` y con el chip apareció con insignia.
 CI en verde.
 
+## 5-decies. Un botón por chat para tomar la conversación (hecho)
+
+**El encargo:** el dueño quiere un botón en cada chat de la bandeja para
+apagar al agente y contestar él mismo — por chat, sin afectar a los demás.
+
+**Lo que se hizo** (`ad36ac9`, `50746b3`):
+
+- La pausa ya era por chat en el motor; lo que faltaba era el botón a la
+  vista. Ahora **cada fila de la bandeja tiene el botón del reloj** junto a
+  la fecha: un toque y la IA se calla en ese chat («La IA queda en silencio;
+  respondo yo»), otro toque y vuelve. El botón queda marcado mientras la
+  conversación sea tuya, y la fila lleva su insignia «IA en pausa».
+- De paso se arregló un desborde que ya arrastraba la lista: el texto más
+  largo dimensionaba la pista del grid y las filas se salían del ancho de
+  la bandeja (minmax(0,1fr) en la columna).
+
+**Pruebas (en producción)**: 45 botones en la lista; pausar uno solo deja
+una insignia; pausar dos deja dos; reanudar cada uno lo quita solo a él.
+CI en verde.
+
 ## 6. Lo que no se va a hacer
 
 Del análisis de Deskcomm quedó fuera a propósito, y no se retoma sin una decisión nueva:
