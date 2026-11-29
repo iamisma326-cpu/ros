@@ -983,6 +983,33 @@ configuración.
 
 ---
 
+## 5-duodevicies. Fuera la pestaña «Lo que puede usar» del agente (hecho)
+
+**El encargo:** tras pedir el análisis — «ok, hazlo: quita esa pestaña visible.
+Que el agente, dependiendo de lo que necesite, utilice lo que quiera».
+
+**Por qué:** era el permiso fino por herramienta interna, escrito para un
+ingeniero de prompts («devuelve el nombre exacto y el esquema exacto»,
+identificadores como `app_tool` y `ask_user`), con una lógica invertida (sin
+marcar nada = casi todo permitido). El dueño no tiene ese concepto en la
+cabeza y al marcar casillas «para activarlas» podía dejar al agente medio
+manco sin entender qué rompió. La pantalla de Apps ya le muestra, en su
+vocabulario, qué está conectado y qué hace.
+
+**Lo que se hizo:** el editor queda con **seis pestañas**: Instrucciones,
+Modelo, Guías, Lo que puede citar, Cuándo lo activan y Pasar a una persona.
+Por debajo no se quitó nada: la lista de herramientas permitidas se guarda
+siempre vacía («todas las que hay», que era como estaba Rous), así el agente
+usa lo que la conversación necesite — mandar WhatsApp, agendar, crear
+documentos, lo que sea. El catálogo interno y la API siguen intactos para
+quien construye.
+
+**Pruebas (en producción)**: la barra del editor con seis pestañas y sin «Lo
+que puede usar»; la versión guardada de Rous sigue con `herramientas: []`. tsc
+y build en verde; CI en verde.
+
+---
+
 
 ## 6. Lo que no se va a hacer
 
