@@ -940,6 +940,32 @@ de prueba a nadie.
 
 ---
 
+## 5-octiesdecies. La API oficial de Meta se marca al elegirla (hecho)
+
+**El encargo:** el reporte de un bug en «Conectar WhatsApp»: al pulsar
+«Prefiero la API oficial de Meta» y luego el radio de la API, no se marcaba —
+seguía marcado «Teléfono vinculado (QR)» y parecía que la opción no se podía
+seleccionar.
+
+**La causa:** sin credenciales de Meta guardadas, elegir la API no cambia el
+transporte todavía (el cambio real ocurre al guardar las credenciales y
+validarlas), pero la pantalla no reflejaba la elección: el radio seguía en el
+QR.
+
+**Lo que se hizo:** la elección ahora se ve al instante. Pulsar «Prefiero la
+API oficial de Meta» (o el radio de la API) marca esa opción y abre el
+formulario de credenciales debajo; el transporte activo en el servidor sigue
+siendo el QR hasta que se guardan. Volver a marcar «Teléfono vinculado (QR)»
+cierra el formulario y regresa a la vista del código QR. Al guardar las
+credenciales, el formulario se cierra y el transporte queda cambiado.
+
+**Pruebas (en producción)**: abrir el diálogo de Canales, pulsar «Prefiero la
+API oficial de Meta» → radio de la API marcado y formulario visible;
+pulsar el radio del QR → regresa a la vista del código QR. tsc y build en
+verde, CI en verde. No se guardó ninguna credencial ni se conectó nada.
+
+---
+
 
 ## 6. Lo que no se va a hacer
 
