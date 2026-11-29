@@ -303,6 +303,28 @@ function tamano(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+// Los grupos de WhatsApp (@g.us), canales y estados no son personas: se
+// apartan por defecto en la bandeja y solo aparecen si el dueño los pide.
+function esGrupoDeChat(jid: string): boolean {
+  const bajo = (jid || '').toLowerCase();
+  return (
+    bajo.endsWith('@g.us') ||
+    bajo.endsWith('@broadcast') ||
+    bajo.endsWith('@newsletter') ||
+    bajo === 'status@broadcast'
+  );
+}
+
+const CLAVE_VER_GRUPOS = 'ros-bandeja-grupos';
+
+function verGruposGuardada(): boolean {
+  try {
+    return localStorage.getItem(CLAVE_VER_GRUPOS) === '1';
+  } catch {
+    return false;
+  }
+}
+
 function etiquetaEstado(estado: Estado) {
   if (estado === 'pendiente') return 'Pendiente';
   if (estado === 'cerrada') return 'Cerrada';
@@ -338,6 +360,7 @@ export function Inbox({ jid }: { jid?: string }) {
   const [busquedaAplicada, setBusquedaAplicada] = useState('');
   const [soloNoLeidos, setSoloNoLeidos] = useState(false);
   const [atencion, setAtencion] = useState<'' | 'humano' | 'ia'>('');
+  const [verGrupos, setVerGrupos] = useState(verGruposGuardada);
   const [etiqueta, setEtiqueta] = useState('');
   const [pagina, setPagina] = useState<Pagina | null>(null);
   const [resumen, setResumen] = useState<Resumen | null>(null);
@@ -477,6 +500,7 @@ export function Inbox({ jid }: { jid?: string }) {
     if (soloNoLeidos) consulta.set('noLeidos', '1');
     if (atencion) consulta.set('atencion', atencion);
     if (etiqueta) consulta.set('etiqueta', etiqueta);
+    if (!verGrupos) consulta.set('grupos', 'ocultar');
     setCargando(true);
     setError('');
     Promise.all([
@@ -497,7 +521,7 @@ export function Inbox({ jid }: { jid?: string }) {
         if (!controller.signal.aborted) setCargando(false);
       });
     return () => controller.abort();
-  }, [filtro, busquedaAplicada, soloNoLeidos, atencion, etiqueta, recarga]);
+  }, [filtro, busquedaAplicada, soloNoLeidos, atencion, etiqueta, verGrupos, recarga]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -681,6 +705,7 @@ export function Inbox({ jid }: { jid?: string }) {
       if (soloNoLeidos) consulta.set('noLeidos', '1');
       if (atencion) consulta.set('atencion', atencion);
       if (etiqueta) consulta.set('etiqueta', etiqueta);
+    if (!verGrupos) consulta.set('grupos', 'ocultar');
       const siguiente = await api<Pagina>(`/api/bandeja?${consulta.toString()}`);
       setPagina((actual) =>
         actual
@@ -1542,6 +1567,25 @@ export function Inbox({ jid }: { jid?: string }) {
             <Bot size={14} aria-hidden="true" />
             Del agente
           </button>
+          <button
+            type="button"
+            className={`inbox-filter-chip ${verGrupos ? 'is-active' : ''}`}
+            aria-pressed={verGrupos}
+            aria-label="Mostrar también los grupos de WhatsApp"
+            onClick={() => {
+              const siguientes = !verGrupos;
+              setVerGrupos(siguientes);
+              try {
+                if (siguientes) localStorage.setItem(CLAVE_VER_GRUPOS, '1');
+                else localStorage.removeItem(CLAVE_VER_GRUPOS);
+              } catch {
+                /* sin localStorage igual funciona en la sesión */
+              }
+            }}
+          >
+            <Users size={14} aria-hidden="true" />
+            Grupos
+          </button>
           <label className="inbox-tag-select">
             <span className="sr-only">Filtrar por etiqueta</span>
             <select value={etiqueta} onChange={(event) => setEtiqueta(event.target.value)}>
@@ -1571,7 +1615,7 @@ export function Inbox({ jid }: { jid?: string }) {
             <div className="inbox-empty-list">
               <MessageSquareText size={26} aria-hidden="true" />
               <p>No hay conversaciones con este filtro.</p>
-              {(busqueda || filtro || soloNoLeidos || atencion || etiqueta) && (
+              {(busqueda || filtro || soloNoLeidos || atencion || verGrupos || etiqueta) && (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -1580,6 +1624,12 @@ export function Inbox({ jid }: { jid?: string }) {
                     setFiltro('');
                     setSoloNoLeidos(false);
                     setAtencion('');
+                    setVerGrupos(false);
+                    try {
+                      localStorage.removeItem(CLAVE_VER_GRUPOS);
+                    } catch {
+                      /* igual funciona en la sesión */
+                    }
                     setEtiqueta('');
                   }}
                 >
@@ -1684,6 +1734,11 @@ export function Inbox({ jid }: { jid?: string }) {
                             fila.estado !== 'abierta' ||
                             fila.etiquetas.length > 0) && (
                             <span className="inbox-row-meta">
+                              {esGrupoDeChat(fila.jid) && (
+                                <span className="inbox-mini-tag is-group">
+                                  <Users size={11} aria-hidden="true" /> Grupo
+                                </span>
+                              )}
                               {fila.fijada && (
                                 <span className="inbox-mini-tag is-pin">
                                   <Flag size={11} aria-hidden="true" /> Fijada

@@ -63,9 +63,15 @@ func (c *ControladorBandeja) Listar(w http.ResponseWriter, r *http.Request) {
 		escribirError(w, http.StatusBadRequest, "atencion tiene que ser ia o humano")
 		return
 	}
+	grupos := q.Get("grupos")
+	if grupos != "" && grupos != "ocultar" && grupos != "solo" {
+		escribirError(w, http.StatusBadRequest, "grupos tiene que ser ocultar o solo")
+		return
+	}
 	filtro := repositorios.FiltroBandeja{
 		Estado: q.Get("estado"), Busqueda: q.Get("q"), Etiqueta: q.Get("etiqueta"),
 		Atencion:     atencion,
+		Grupos:       grupos,
 		SoloNoLeidos: q.Get("noLeidos") == "1" || q.Get("noLeidos") == "true",
 		Limite:       limite,
 	}

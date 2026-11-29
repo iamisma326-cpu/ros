@@ -1653,3 +1653,10 @@
   align-items: center;
   gap: 6px;
 }
+
+/* La insignia de grupo: los grupos de WhatsApp no son personas y se
+ * distinguen a la vista, igual que «Fijada» o «IA en pausa». */
+.inbox-mini-tag.is-group {
+  background: color-mix(in srgb, var(--muted) 60%, transparent);
+  color: var(--muted-foreground);
+}

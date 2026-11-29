@@ -23,6 +23,11 @@ type FiltroBandeja struct {
 	// para atenderlas a mano ("humano"). Vacío no filtra.
 	Atencion string
 	SoloNoLeidos bool
+	// Grupos aparta los grupos de WhatsApp del listado: "ocultar" deja solo
+	// conversaciones de personas, "solo" trae únicamente los grupos. Vacío
+	// trae todo. El agente no responde en grupos y un grupo ruidoso ensucia
+	// la lista de clientes reales.
+	Grupos string
 	Antes        time.Time
 	AntesJID     string
 	AntesFijada  bool
@@ -177,6 +182,12 @@ func (r *RepoBandeja) Listar(ctx context.Context, f FiltroBandeja) (PaginaConver
 	}
 	if f.SoloNoLeidos {
 		condiciones = append(condiciones, "b.no_leidos > 0")
+	}
+	switch f.Grupos {
+	case "ocultar":
+		condiciones = append(condiciones, "(b.chat_jid not like '%@g.us' and b.chat_jid not like '%@broadcast' and b.chat_jid not like '%@newsletter' and b.chat_jid <> 'status@broadcast')")
+	case "solo":
+		condiciones = append(condiciones, "(b.chat_jid like '%@g.us' or b.chat_jid like '%@broadcast' or b.chat_jid like '%@newsletter' or b.chat_jid = 'status@broadcast')")
 	}
 	switch f.Atencion {
 	case "ia":
