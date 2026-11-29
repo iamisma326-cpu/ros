@@ -40,8 +40,7 @@ type Pestana =
   | 'habilidades'
   | 'conocimiento'
   | 'disparadores'
-  | 'handoff'
-  | 'presupuesto';
+  | 'handoff';
 
 interface FuenteDeConocimiento {
   id: number;
@@ -565,7 +564,6 @@ export function Agentes() {
                   ['conocimiento', 'Lo que puede citar'],
                   ['disparadores', 'Cuándo lo activan'],
                   ['handoff', 'Pasar a una persona'],
-                  ['presupuesto', 'Gasto'],
                 ] as const
               ).map(([valor, etiqueta]) => (
                 <button
@@ -827,36 +825,6 @@ export function Agentes() {
                 </div>
               )}
 
-              {pestana === 'presupuesto' && (
-                <div className="agente-rejilla">
-                  <Field
-                    label="Cuánto puede gastar en una respuesta (USD)"
-                    hint="Es un tope de seguridad, no un presupuesto: con 0 no hay tope."
-                  >
-                    <input
-                      className="input"
-                      type="number"
-                      min={0}
-                      step={0.05}
-                      value={borrador.topeCosto}
-                      onChange={(evento) =>
-                        setBorrador({ ...borrador, topeCosto: Number(evento.target.value) })
-                      }
-                    />
-                  </Field>
-                  <div className="agente-consumo">
-                    <h3>Este mes</h3>
-                    <p>
-                      {consumo?.turnos ?? 0} respuestas · {dineroEnUsd(consumo?.costeUSD ?? 0)}
-                    </p>
-                    {(consumo?.turnosFallidos ?? 0) > 0 && (
-                      <p className="muted">
-                        {consumo?.turnosFallidos} respuestas no se pudieron completar.
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
             </div>
 
             <div className="agente-acciones">
