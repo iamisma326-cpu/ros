@@ -966,6 +966,23 @@ verde, CI en verde. No se guardó ninguna credencial ni se conectó nada.
 
 ---
 
+## 5-noviesdecies. Fuera la pestaña «Gasto» del agente (hecho)
+
+**El encargo:** «del agente quita el apartado de gasto, lo veo innecesario».
+
+**Lo que se hizo:** el editor del agente queda con siete pestañas:
+Instrucciones, Modelo, Lo que puede usar, Guías, Lo que puede citar, Cuándo lo
+activan y Pasar a una persona. El tope de seguridad por respuesta sigue
+existiendo en el backend y se envía igual al guardar (lo que haya guardado no
+cambia); el gasto del agente se sigue viendo en el Resumen del Panel. El mapa
+del asistente actualizado.
+
+**Pruebas (en producción)**: la barra del editor muestra siete pestañas y «Gasto»
+no está; tsc y build en verde; CI en verde. No se cambió ninguna
+configuración.
+
+---
+
 
 ## 6. Lo que no se va a hacer
 
