@@ -4,6 +4,7 @@ import { Button, Field, Input, Loading, Notice, Switch } from '../components/ui'
 import { api, errorMessage } from '../lib/api';
 import { formatDateTime } from '../lib/date-format';
 import { navigate } from '../lib/navigation';
+import { limpiarVolverAlChat, volverAlChat } from '../lib/volver-al-chat';
 import { nombreVisible, numeroDe, type FichaContacto } from '../shared/contactos';
 import { dinero, type EmbudoVentas } from '../shared/ventas';
 
@@ -14,6 +15,9 @@ import { dinero, type EmbudoVentas } from '../shared/ventas';
 // Un veto invisible es un veto que alguien va a saltarse sin saberlo.
 
 export function Contacto({ jid }: { jid: string }) {
+  // Si la ficha se abrió desde un chat de la bandeja, atrás es ese chat.
+  const [deChat] = useState(() => volverAlChat());
+  useEffect(() => () => limpiarVolverAlChat(), []);
   const [ficha, setFicha] = useState<FichaContacto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -157,8 +161,15 @@ export function Contacto({ jid }: { jid: string }) {
   if (!ficha) {
     return (
       <section className="content-page secondary-page contacto-pagina">
-        <Button variant="outline" onClick={() => navigate('/crm/contactos')}>
-          <ArrowLeft size={16} aria-hidden="true" /> Volver a clientes
+        <Button
+          variant="outline"
+          onClick={() => {
+            limpiarVolverAlChat();
+            navigate(deChat ? `/inbox/${encodeURIComponent(deChat)}` : '/crm/contactos');
+          }}
+        >
+          <ArrowLeft size={16} aria-hidden="true" />
+          {deChat ? 'Volver al chat' : 'Volver a clientes'}
         </Button>
         <Notice kind="error">{error ?? 'No pude abrir el contacto.'}</Notice>
       </section>
@@ -170,8 +181,15 @@ export function Contacto({ jid }: { jid: string }) {
   return (
     <section className="content-page secondary-page contacto-pagina">
       <div className="contacto-cabecera">
-        <Button variant="outline" onClick={() => navigate('/crm/contactos')}>
-          <ArrowLeft size={16} aria-hidden="true" /> Volver a clientes
+        <Button
+          variant="outline"
+          onClick={() => {
+            limpiarVolverAlChat();
+            navigate(deChat ? `/inbox/${encodeURIComponent(deChat)}` : '/crm/contactos');
+          }}
+        >
+          <ArrowLeft size={16} aria-hidden="true" />
+          {deChat ? 'Volver al chat' : 'Volver a clientes'}
         </Button>
         <div>
           <h1 className="page-title">{nombreVisible(c)}</h1>

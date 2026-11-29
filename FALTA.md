@@ -1233,6 +1233,21 @@ apagar al agente y contestar él mismo — por chat, sin afectar a los demás.
 una insignia; pausar dos deja dos; reanudar cada uno lo quita solo a él.
 CI en verde.
 
+## 5-undecies. El icono de la ficha lleva a la ficha de verdad (hecho)
+
+**El encargo:** «al hacer click a ese icono no me envía a la ficha de
+contacto, corrige ello» — el ícono abría el panel lateral dentro del chat,
+no la ficha que el dueño esperaba (además el dibujo del ícono no parecía
+una persona).
+
+**Lo que se hizo** (`62cf9d4`): el tercer ícono de la cabecera del chat
+ahora **navega a la ficha del contacto en Clientes**. El panel lateral
+(etiquetas, tomar la conversación, negocios, tareas y notas sin salir del
+chat) sigue disponible en el menú **⋯ › «Panel del contacto (aquí)»**.
+
+**Pruebas (en producción)**: el click lleva a `/contactos/{jid}`; el panel
+sigue abriendo desde el menú ⋯. CI en verde.
+
 ## 6. Lo que no se va a hacer
 
 Del análisis de Deskcomm quedó fuera a propósito, y no se retoma sin una decisión nueva:

@@ -42,6 +42,7 @@ import {
 import { api, errorMessage } from '../lib/api';
 import { downloadExport } from '../lib/download';
 import { emitInboxChange, subscribeInboxChanges } from '../lib/inbox-events';
+import { marcarVolverAlChat } from '../lib/volver-al-chat';
 import { navigate } from '../lib/navigation';
 import { textoDeMensaje } from '../shared/mensajes';
 import './inbox.css';
@@ -1928,9 +1929,10 @@ export function Inbox({ jid }: { jid?: string }) {
                   aria-label="Ver la ficha del contacto en Clientes"
                   title="Ficha del contacto en Clientes"
                   disabled={!detalle?.contacto.jid}
-                  onClick={() =>
-                    navigate(`/contactos/${encodeURIComponent(detalle.contacto.jid)}`)
-                  }
+                  onClick={() => {
+                    marcarVolverAlChat(detalle.contacto.jid);
+                    navigate(`/contactos/${encodeURIComponent(detalle.contacto.jid)}`);
+                  }}
                 >
                   <UserRound size={18} aria-hidden="true" />
                 </button>
@@ -2518,7 +2520,10 @@ export function Inbox({ jid }: { jid?: string }) {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => navigate(`/contactos/${encodeURIComponent(detalle.contacto.jid)}`)}
+                onClick={() => {
+                  marcarVolverAlChat(detalle.contacto.jid);
+                  navigate(`/contactos/${encodeURIComponent(detalle.contacto.jid)}`);
+                }}
               >
                 <Users size={14} aria-hidden="true" />
                 Ficha
