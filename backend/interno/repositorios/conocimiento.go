@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"ros/backend/interno/modelos"
@@ -15,6 +16,9 @@ import (
 var (
 	// ErrFuenteNoExiste = la fuente pedida no está o no es de este dueño.
 	ErrFuenteNoExiste = errors.New("la fuente no existe")
+	// ErrNombreDeFuenteRepetido = ya hay una fuente con ese nombre para este
+	// dueño (índice único por dueño y nombre).
+	ErrNombreDeFuenteRepetido = errors.New("ya tienes una fuente con ese nombre")
 )
 
 type RepoConocimiento struct{ pool *pgxpool.Pool }
@@ -88,6 +92,11 @@ func (r *RepoConocimiento) CrearFuente(ctx context.Context, f modelos.FuenteDeCo
 		values ($1, $2, $3, $4, $5, $6) returning id`,
 		f.OwnerID, f.Nombre, f.Tipo, f.URL, f.Contenido, f.Estado).Scan(&id)
 	if err != nil {
+		// 23505: el índice único por dueño y nombre ya tiene esa fuente.
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return modelos.FuenteDeConocimiento{}, ErrNombreDeFuenteRepetido
+		}
 		return modelos.FuenteDeConocimiento{}, err
 	}
 	return r.FuentePorID(ctx, f.OwnerID, id)

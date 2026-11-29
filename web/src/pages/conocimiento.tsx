@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FileText, Plus, RefreshCw, Search, Trash2, Upload } from '../components/icons';
+import { FileText, Plus, RefreshCw, Search, Trash2 } from '../components/icons';
 import { Button, Field, Input, Loading, Notice } from '../components/ui';
 import { PageTitle } from '../components/page-title';
 import { api, errorMessage } from '../lib/api';
@@ -47,7 +47,8 @@ export function Conocimiento() {
   const [aviso, setAviso] = useState('');
   const [nombre, setNombre] = useState('');
   const [tipo, setTipo] = useState<'texto' | 'url' | 'archivo'>('texto');
-  const [archivo, setArchivo] = useState<File | null>(null);
+  // El PDF se lee directo del input al enviar: sin estado de React de por
+  // medio, para que no dependa de cómo cada navegador dispara el cambio.
   const archivoRef = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState('');
   const [contenido, setContenido] = useState('');
@@ -75,7 +76,11 @@ export function Conocimiento() {
     if (!nombre.trim()) return;
     try {
       if (tipo === 'archivo') {
-        if (!archivo) return;
+        const archivo = archivoRef.current?.files?.[0];
+        if (!archivo) {
+          setError('Elige un PDF de tu computadora primero.');
+          return;
+        }
         const cuerpo = new FormData();
         cuerpo.append('nombre', nombre);
         cuerpo.append('file', archivo);
@@ -84,7 +89,6 @@ export function Conocimiento() {
           body: cuerpo,
         });
         setNombre('');
-        setArchivo(null);
         if (archivoRef.current) archivoRef.current.value = '';
         setAviso(
           fuente.estado === 'indexado'
@@ -230,20 +234,16 @@ export function Conocimiento() {
               />
             </Field>
           ) : tipo === 'archivo' ? (
-            <Field label="Archivo">
+            <Field
+              label="Archivo"
+              hint="Eliges el PDF de tu computadora, hasta 10 MB."
+            >
               <input
                 ref={archivoRef}
                 className="input"
                 type="file"
                 accept="application/pdf,.pdf"
-                onChange={(evento) => setArchivo(evento.target.files?.[0] ?? null)}
               />
-              {archivo && (
-                <p className="muted">
-                  <Upload size={13} aria-hidden="true" /> {archivo.name} ·{' '}
-                  {(archivo.size / 1024 / 1024).toFixed(1)} MB
-                </p>
-              )}
             </Field>
           ) : (
             <Field label="Texto">
@@ -256,10 +256,7 @@ export function Conocimiento() {
             </Field>
           )}
 
-          <Button
-            onClick={() => void crear()}
-            disabled={!nombre.trim() || (tipo === 'archivo' && !archivo)}
-          >
+          <Button onClick={() => void crear()} disabled={!nombre.trim()}>
             <Plus size={16} aria-hidden="true" /> Añadir fuente
           </Button>
         </article>

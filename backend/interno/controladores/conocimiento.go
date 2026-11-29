@@ -324,6 +324,8 @@ func responderErrorConocimiento(w http.ResponseWriter, err error) {
 		escribirError(w, http.StatusRequestEntityTooLarge, "la fuente pasa de 2 MB")
 	case errors.Is(err, repositorios.ErrFuenteNoExiste):
 		escribirError(w, http.StatusNotFound, "esa fuente no existe")
+	case errors.Is(err, repositorios.ErrNombreDeFuenteRepetido):
+		escribirError(w, http.StatusConflict, "ya tienes una fuente con ese nombre: elige otro")
 	default:
 		escribirError(w, http.StatusInternalServerError, "no pude completar la operación: "+err.Error())
 	}
