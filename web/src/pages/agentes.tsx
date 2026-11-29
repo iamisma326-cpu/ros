@@ -22,7 +22,6 @@ import type {
   VersionAgente,
 } from '../shared/agentes';
 import type { ModelsResponse } from '../shared/models';
-import { descripcionDeGuia, tituloDeGuia } from '../shared/guias';
 import './agentes.css';
 
 // Los agentes de IA.
@@ -35,7 +34,6 @@ import './agentes.css';
 type Pestana =
   | 'prompt'
   | 'modelo'
-  | 'habilidades'
   | 'conocimiento'
   | 'disparadores'
   | 'handoff';
@@ -45,12 +43,6 @@ interface FuenteDeConocimiento {
   nombre: string;
   estado: string;
   fragmentos: number;
-}
-
-/** Una guía del catálogo, tal como la devuelve `/api/skills`. */
-interface HabilidadCatalogo {
-  name: string;
-  description: string;
 }
 
 /**
@@ -137,9 +129,10 @@ function borradorDe(version: VersionAgente | null): Borrador {
     // El agente usa lo que necesite: la lista de herramientas permitidas se
     // queda vacía («todas las que hay»). La pestaña de permisos finos salió:
     // para el dueño era ruido técnico y podía dejar al agente medio manco sin
-    // darse cuenta.
+    // darse cuenta. Igual con las guías: se guardan vacías («todas
+    // disponibles») y el agente elige la que vea necesaria para cada tarea.
     herramientas: [],
-    habilidades: [...(version?.habilidades ?? [])],
+    habilidades: [],
     conocimiento: [...(version?.conocimiento ?? [])],
     disparadores: {
       palabrasClave: (version?.disparadores?.palabrasClave as string[] | undefined) ?? [],
@@ -174,7 +167,6 @@ export function Agentes() {
   const [nuevoAbierto, setNuevoAbierto] = useState(false);
   const [borrando, setBorrando] = useState(false);
 
-  const habilidades = usePageData<HabilidadCatalogo[]>('/api/skills');
   const fuentes = usePageData<{ fuentes: FuenteDeConocimiento[] }>('/api/conocimiento/fuentes');
   const modelos = usePageData<ModelsResponse>('/api/models');
   const [runs, setRuns] = useState<RunAgente[]>([]);
@@ -272,7 +264,7 @@ export function Agentes() {
           // versión guardada heredaría los números de la anterior.
           topeCosto: borrador.topeCosto,
           herramientas: [],
-          habilidades: borrador.habilidades,
+          habilidades: [],
           conocimiento: borrador.conocimiento,
           disparadores: borrador.disparadores,
           handoff: borrador.handoff,
@@ -559,7 +551,6 @@ export function Agentes() {
                 [
                   ['prompt', 'Instrucciones'],
                   ['modelo', 'Modelo'],
-                  ['habilidades', 'Guías'],
                   ['conocimiento', 'Lo que puede citar'],
                   ['disparadores', 'Cuándo lo activan'],
                   ['handoff', 'Pasar a una persona'],
@@ -635,33 +626,6 @@ export function Agentes() {
                     cosas puede hacer en una respuesta y cuánto texto mira antes de decidir. No
                     hace falta tocar nada de eso.
                   </p>
-                </div>
-              )}
-
-              {pestana === 'habilidades' && (
-                <div className="agente-lista">
-                  <p className="agente-nota">
-                    Sin marcar ninguna, el agente tiene todas las guías a mano. Si marcas
-                    algunas, solo usará esas y no verá las demás.
-                  </p>
-                  {(habilidades.data ?? []).map((habilidad) => (
-                    <label key={habilidad.name} className="agente-herramienta">
-                      <input
-                        type="checkbox"
-                        checked={borrador.habilidades.includes(habilidad.name)}
-                        onChange={(evento) => {
-                          const marcadas = borrador.habilidades.includes(habilidad.name)
-                            ? borrador.habilidades.filter((n) => n !== habilidad.name)
-                            : [...borrador.habilidades, habilidad.name];
-                          setBorrador({ ...borrador, habilidades: marcadas });
-                        }}
-                      />
-                      <span>
-                        <strong>{tituloDeGuia(habilidad.name)}</strong>
-                        <small>{descripcionDeGuia(habilidad.description)}</small>
-                      </span>
-                    </label>
-                  ))}
                 </div>
               )}
 
