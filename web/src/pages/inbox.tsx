@@ -361,6 +361,7 @@ export function Inbox({ jid }: { jid?: string }) {
   const [soloNoLeidos, setSoloNoLeidos] = useState(false);
   const [atencion, setAtencion] = useState<'' | 'humano' | 'ia'>('');
   const [verGrupos, setVerGrupos] = useState(verGruposGuardada);
+  const [pausandoDe, setPausandoDe] = useState('');
   const [etiqueta, setEtiqueta] = useState('');
   const [pagina, setPagina] = useState<Pagina | null>(null);
   const [resumen, setResumen] = useState<Resumen | null>(null);
@@ -1263,6 +1264,41 @@ export function Inbox({ jid }: { jid?: string }) {
     }
   }
 
+  // La pausa es por chat: apagar al agente en uno no toca a los demás.
+  async function alternarPausaDe(fila: Fila) {
+    setPausandoDe(fila.jid);
+    try {
+      await api<{ pausado: boolean }>(`/api/bandeja/${encodeURIComponent(fila.jid)}/pausar`, {
+        method: 'POST',
+        body: JSON.stringify({
+          pausado: !fila.pausado,
+          motivo: fila.pausado ? '' : 'La IA queda en silencio; respondo yo.',
+        }),
+      });
+      setPagina((actual) =>
+        actual
+          ? {
+              ...actual,
+              conversaciones: actual.conversaciones.map((una) =>
+                una.jid === fila.jid
+                  ? {
+                      ...una,
+                      pausado: !fila.pausado,
+                      ...(fila.pausado ? { pospuestoHasta: una.pospuestoHasta } : {}),
+                    }
+                  : una,
+              ),
+            }
+          : actual,
+      );
+      emitInboxChange();
+    } catch (fallo) {
+      setError(errorMessage(fallo));
+    } finally {
+      setPausandoDe('');
+    }
+  }
+
   async function alternarPausa() {
     if (!jid || !detalle) return;
     setAccion('pausa');
@@ -1716,7 +1752,32 @@ export function Inbox({ jid }: { jid?: string }) {
                         <span className="inbox-row-body">
                           <span className="inbox-row-top">
                             <strong>{nombreBonito(fila.nombre, fila.numero)}</strong>
-                            <time dateTime={fila.ultimoMomento}>{fechaCorta(fila.ultimoMomento)}</time>
+                            <span className="inbox-row-top-derecha">
+                              <time dateTime={fila.ultimoMomento}>{fechaCorta(fila.ultimoMomento)}</time>
+                              <button
+                                type="button"
+                                className={`inbox-row-pausa ${fila.pausado ? 'is-activo' : ''}`}
+                                aria-pressed={fila.pausado}
+                                aria-label={
+                                  fila.pausado
+                                    ? 'Reanudar la IA en este chat'
+                                    : 'Tomar este chat: la IA deja de contestar'
+                                }
+                                title={
+                                  fila.pausado
+                                    ? 'Reanudar la IA en este chat'
+                                    : 'Tomar este chat: la IA deja de contestar'
+                                }
+                                disabled={pausandoDe === fila.jid}
+                                onClick={(evento) => {
+                                  evento.preventDefault();
+                                  evento.stopPropagation();
+                                  void alternarPausaDe(fila);
+                                }}
+                              >
+                                <Clock size={14} aria-hidden="true" />
+                              </button>
+                            </span>
                           </span>
                           <span className="inbox-row-preview">
                             <span>

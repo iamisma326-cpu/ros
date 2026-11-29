@@ -1660,3 +1660,46 @@
   background: color-mix(in srgb, var(--muted) 60%, transparent);
   color: var(--muted-foreground);
 }
+
+/* El botón de «te toca a ti» en cada fila: apaga al agente solo en este
+ * chat. Se ve siempre (en celular no hay hover) y queda marcado mientras
+ * la IA esté en pausa en ese chat. */
+.inbox-row-top-derecha {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.inbox-row-top time {
+  flex: none;
+}
+
+.inbox-row-pausa {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  color: var(--muted-foreground);
+  background: transparent;
+  cursor: pointer;
+  flex: none;
+}
+
+.inbox-row-pausa:hover {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.inbox-row-pausa.is-activo {
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+  color: var(--primary);
+}
+
+.inbox-row-pausa:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}

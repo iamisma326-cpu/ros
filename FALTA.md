@@ -1191,6 +1191,28 @@ se creó, se vio en la ficha y se borró. Nota: en producción hay dos agentes
 (Rous y «xd», que parece prueba de una sesión anterior), así que la opción
 de agente sí aparece en «Reglas».
 
+## 5-nonodecies. La bandeja aparta los grupos (hecho)
+
+**El encargo:** el dueño preguntó si era normal ver grupos en la bandeja —
+sí, era deliberado (los mensajes se guardan, pero el agente no despierta en
+grupos) — y pidió apartarlos.
+
+**Lo que se hizo** (`1b71215`, `f0f673e`):
+
+- **Los grupos de WhatsApp, canales y estados quedan ocultos por defecto**
+  en la bandeja: el listado muestra solo conversaciones de personas. Es un
+  filtro del backend (migración no necesaria: condición en la consulta), así
+  que la paginación no se rompe.
+- Un **chip «Grupos»** en la fila de filtros los trae de vuelta cuando el
+  dueño los quiere ver; la elección se recuerda en el navegador.
+- Cada grupo visible lleva la **insignia «Grupo»** junto al nombre, igual
+  que «Fijada» o «IA en pausa».
+
+**Pruebas (en producción)**: la API responde `grupos=ocultar` (solo
+personas), `grupos=solo` (solo grupos) y sin filtro (todo); la bandeja sin
+el chip no muestra ningún `@g.us` y con el chip apareció con insignia.
+CI en verde.
+
 ## 6. Lo que no se va a hacer
 
 Del análisis de Deskcomm quedó fuera a propósito, y no se retoma sin una decisión nueva:
