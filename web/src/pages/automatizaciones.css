@@ -83,3 +83,60 @@
   gap: 8px;
   align-items: center;
 }
+
+/* El horario opcional de una regla: las dos horas juntas en una fila y los
+ * días como fichas horizontales, igual que en el horario de atención. */
+.automatizaciones-horas {
+  display: flex;
+  gap: 8px;
+}
+
+.automatizaciones-horas > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.automatizaciones-dias {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.automatizaciones-dias > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.automatizaciones-dias label {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  cursor: pointer;
+  font-size: 11px;
+  user-select: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.automatizaciones-dias label:hover {
+  border-color: var(--primary);
+}
+
+.automatizaciones-dias label.es {
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+  border-color: var(--primary);
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.automatizaciones-dias input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}

@@ -1154,6 +1154,43 @@ poner el agente de caída. En producción con un agente: solo horario, sin
 ---
 
 
+## 5-octavodecies. Las Reglas absorben el reparto (hecho)
+
+**El encargo:** «ok, hazlo» — la fusión que se había quedado en análisis:
+las reglas («Reglas») ahora pueden decidir qué agente contesta, así se
+desaparece el segundo lugar donde se decía lo mismo.
+
+**Lo que se hizo** (`831df3f`…`5c3d6c4`):
+
+- Migración `0052`: la tabla de automatizaciones ahora guarda también
+  **etiquetas** (disparo por estado del contacto), **franja horaria con días
+  y zona** (por defecto Lima) y la acción nueva **«agente»** en el check.
+- El servicio: una regla se dispara si dice alguna palabra **o** lleva la
+  etiqueta; sin palabras ni etiquetas vale para cualquier mensaje **dentro
+  de su franja** — la forma de decir «de 9 a 6, que una persona lo tome
+  todo». Crear/editar exigen nombre, algo que dispare y el valor según la
+  acción (para «agente», el id del agente).
+- En el motor de entrada: las reglas van **antes de los enrutadores**, y la
+  primera que elige agente fija quién contesta (si el chat no tiene ya uno).
+- «Reglas» en la web: el formulario ganó «O si lleva la etiqueta», «Solo
+  entre» con los días en fichas, y en «Entonces» la opción **«Que conteste
+  un agente»** — solo se ofrece con dos o más agentes; con uno, «Reglas» se
+  ve igual que siempre. En la lista de reglas la ficha dice todo seguido:
+  «Si el cliente dice «precio» o lleva «moroso» · de 09:00 a 18:00 · Lun,
+  Mar → Que conteste un agente: Rous».
+- «A quién responde» queda reducida al **horario de atención**: el reparto
+  se jubiló. El motor de enrutadores sigue funcionando como reserva, sin
+  reglas hoy; si alguna día hiciera falta algo que las reglas no cubren,
+  ahí está.
+
+**Pruebas**: CI en verde (tres corridas; dos fallos fueron de las pruebas
+nuevas, no del código). En producción: la API rechaza una regla sin nada
+que la dispare («dime cuándo se dispara») y una de agente sin agente
+(«elige el agente que contesta»); una regla de prueba con palabra inventada
+se creó, se vio en la ficha y se borró. Nota: en producción hay dos agentes
+(Rous y «xd», que parece prueba de una sesión anterior), así que la opción
+de agente sí aparece en «Reglas».
+
 ## 6. Lo que no se va a hacer
 
 Del análisis de Deskcomm quedó fuera a propósito, y no se retoma sin una decisión nueva:
