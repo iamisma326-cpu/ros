@@ -89,8 +89,18 @@ func (s *ServicioAgentes) EvaluarEntrada(ctx context.Context, chatJID, texto str
 
 	// 0.5. Las automatizaciones del dueño. Van antes que los enrutadores
 	// porque etiquetar puede ser justo lo que una regla necesita para decidir.
+	// Y desde que absorbieron el reparto, una regla también puede elegir qué
+	// agente contesta: la primera que lo decida gana.
 	if s.Automatizaciones != nil {
-		salida.Automatizaciones = s.Automatizaciones.Evaluar(ctx, chatJID, texto)
+		hechas, agenteDeRegla := s.Automatizaciones.Evaluar(ctx, chatJID, texto, estado.Etiquetas, time.Now())
+		salida.Automatizaciones = hechas
+		if agenteDeRegla != 0 && estado.AgenteID == nil {
+			if err := s.Repo.Asignar(ctx, s.OwnerID, chatJID, agenteDeRegla); err != nil {
+				return salida, err
+			}
+			estado.AgenteID = &agenteDeRegla
+			salida.AgenteAsignado = agenteDeRegla
+		}
 	}
 
 	estado, err := s.Repo.ConversacionParaEnrutar(ctx, chatJID)

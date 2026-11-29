@@ -31,6 +31,10 @@ func vistaAutomatizacion(a repositorios.Automatizacion) map[string]any {
 		"nombre":   a.Nombre,
 		"activo":   a.Activo,
 		"palabras": listaSeguraDeTexto(a.Palabras),
+		"etiquetas": listaSeguraDeTexto(a.Etiquetas),
+		"desde":    a.Desde,
+		"hasta":    a.Hasta,
+		"dias":     a.Dias,
 		"accion":   a.Accion,
 		"valor":    a.Valor,
 		"veces":    a.Veces,
@@ -70,17 +74,24 @@ func (c *ControladorAutomatizaciones) Crear(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	var entrada struct {
-		Nombre   string `json:"nombre"`
-		Palabras string `json:"palabras"`
-		Accion   string `json:"accion"`
-		Valor    string `json:"valor"`
+		Nombre    string `json:"nombre"`
+		Palabras  string `json:"palabras"`
+		Etiquetas string `json:"etiquetas"`
+		Desde     string `json:"desde"`
+		Hasta     string `json:"hasta"`
+		Dias      []int  `json:"dias"`
+		Accion    string `json:"accion"`
+		Valor     string `json:"valor"`
 	}
 	if err := leerJSON(r, &entrada); err != nil {
 		escribirError(w, http.StatusBadRequest, "json invalido")
 		return
 	}
-	creada, err := c.Automatizaciones.Crear(r.Context(), entrada.Nombre, entrada.Palabras,
-		entrada.Accion, entrada.Valor)
+	creada, err := c.Automatizaciones.Crear(r.Context(), servicios.NuevaAutomatizacion{
+		Nombre: entrada.Nombre, Palabras: entrada.Palabras, Etiquetas: entrada.Etiquetas,
+		Desde: entrada.Desde, Hasta: entrada.Hasta, Dias: entrada.Dias,
+		Accion: entrada.Accion, Valor: entrada.Valor,
+	})
 	if err != nil {
 		escribirError(w, http.StatusBadRequest, err.Error())
 		return
@@ -94,20 +105,29 @@ func (c *ControladorAutomatizaciones) CambiarActivo(w http.ResponseWriter, r *ht
 		return
 	}
 	var entrada struct {
-		Activo   *bool  `json:"activo"`
-		Nombre   string `json:"nombre"`
-		Palabras string `json:"palabras"`
-		Accion   string `json:"accion"`
-		Valor    string `json:"valor"`
+		Activo    *bool  `json:"activo"`
+		Nombre    string `json:"nombre"`
+		Palabras  string `json:"palabras"`
+		Etiquetas string `json:"etiquetas"`
+		Desde     string `json:"desde"`
+		Hasta     string `json:"hasta"`
+		Dias      []int  `json:"dias"`
+		Accion    string `json:"accion"`
+		Valor     string `json:"valor"`
 	}
 	if err := leerJSON(r, &entrada); err != nil {
 		escribirError(w, http.StatusBadRequest, "json invalido")
 		return
 	}
 	// con contenido se edita la regla; sin contenido solo se enciende o apaga.
-	if entrada.Nombre != "" || entrada.Palabras != "" || entrada.Accion != "" || entrada.Valor != "" {
-		editada, err := c.Automatizaciones.Editar(r.Context(), id, entrada.Nombre,
-			entrada.Palabras, entrada.Accion, entrada.Valor)
+	if entrada.Nombre != "" || entrada.Palabras != "" || entrada.Etiquetas != "" ||
+		entrada.Desde != "" || entrada.Hasta != "" || len(entrada.Dias) > 0 ||
+		entrada.Accion != "" || entrada.Valor != "" {
+		editada, err := c.Automatizaciones.Editar(r.Context(), id, servicios.NuevaAutomatizacion{
+			Nombre: entrada.Nombre, Palabras: entrada.Palabras, Etiquetas: entrada.Etiquetas,
+			Desde: entrada.Desde, Hasta: entrada.Hasta, Dias: entrada.Dias,
+			Accion: entrada.Accion, Valor: entrada.Valor,
+		})
 		if err != nil {
 			escribirError(w, http.StatusBadRequest, err.Error())
 			return

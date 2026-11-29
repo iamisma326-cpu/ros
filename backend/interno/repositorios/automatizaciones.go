@@ -20,6 +20,11 @@ type Automatizacion struct {
 	Activo     bool
 	Disparador string
 	Palabras   []string
+	Etiquetas  []string
+	Desde      string
+	Hasta      string
+	Dias       []int
+	Zona       string
 	Accion     string
 	Valor      string
 	Veces      int
@@ -30,10 +35,14 @@ type Automatizacion struct {
 // CambioAutomatizacion son los campos que el dueño puede corregir de una
 // regla ya creada. Los que llegan vacíos se dejan como estaban.
 type CambioAutomatizacion struct {
-	Nombre   string
-	Palabras []string
-	Accion   string
-	Valor    string
+	Nombre    string
+	Palabras  []string
+	Etiquetas []string
+	Desde     string
+	Hasta     string
+	Dias      []int
+	Accion    string
+	Valor     string
 }
 
 type RepoAutomatizaciones struct{ pool *pgxpool.Pool }
@@ -43,12 +52,14 @@ func NuevoRepoAutomatizaciones(pool *pgxpool.Pool) *RepoAutomatizaciones {
 }
 
 const columnasAutomatizacion = `
-  a.id, a.owner_id, a.nombre, a.activo, a.disparador, a.palabras, a.accion, a.valor,
+  a.id, a.owner_id, a.nombre, a.activo, a.disparador, a.palabras, a.etiquetas,
+  a.desde, a.hasta, a.dias, a.zona, a.accion, a.valor,
   a.veces, a.ultima_vez, a.creado`
 
 func leerAutomatizacion(row pgx.Row) (Automatizacion, error) {
 	var a Automatizacion
 	err := row.Scan(&a.ID, &a.OwnerID, &a.Nombre, &a.Activo, &a.Disparador, &a.Palabras,
+		&a.Etiquetas, &a.Desde, &a.Hasta, &a.Dias, &a.Zona,
 		&a.Accion, &a.Valor, &a.Veces, &a.UltimaVez, &a.Creado)
 	return a, err
 }
@@ -95,9 +106,11 @@ func (r *RepoAutomatizaciones) Activas(ctx context.Context, ownerID string) ([]A
 func (r *RepoAutomatizaciones) Crear(ctx context.Context, a Automatizacion) (Automatizacion, error) {
 	var id int64
 	err := r.pool.QueryRow(ctx, `
-		insert into automatizaciones (owner_id, nombre, activo, disparador, palabras, accion, valor)
-		values ($1, $2, $3, $4, $5, $6, $7) returning id`,
-		a.OwnerID, a.Nombre, a.Activo, a.Disparador, a.Palabras, a.Accion, a.Valor).Scan(&id)
+		insert into automatizaciones
+		  (owner_id, nombre, activo, disparador, palabras, etiquetas, desde, hasta, dias, zona, accion, valor)
+		values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) returning id`,
+		a.OwnerID, a.Nombre, a.Activo, a.Disparador, a.Palabras, a.Etiquetas,
+		a.Desde, a.Hasta, a.Dias, a.Zona, a.Accion, a.Valor).Scan(&id)
 	if err != nil {
 		return Automatizacion{}, err
 	}
@@ -136,10 +149,15 @@ func (r *RepoAutomatizaciones) Editar(ctx context.Context, ownerID string, id in
 		update automatizaciones a set
 		  nombre = case when $3 <> '' then $3 else a.nombre end,
 		  palabras = case when $4 is not null then $4 else a.palabras end,
-		  accion = case when $5 <> '' then $5 else a.accion end,
-		  valor = case when $6 <> '' then $6 else a.valor end
+		  etiquetas = case when $5 is not null then $5 else a.etiquetas end,
+		  desde = case when $6 <> '' then $6 else a.desde end,
+		  hasta = case when $7 <> '' then $7 else a.hasta end,
+		  dias = case when $8 is not null then $8 else a.dias end,
+		  accion = case when $9 <> '' then $9 else a.accion end,
+		  valor = case when $10 <> '' then $10 else a.valor end
 		where a.id = $1 and a.owner_id = $2`,
-		id, ownerID, cambio.Nombre, cambio.Palabras, cambio.Accion, cambio.Valor)
+		id, ownerID, cambio.Nombre, cambio.Palabras, cambio.Etiquetas,
+		cambio.Desde, cambio.Hasta, cambio.Dias, cambio.Accion, cambio.Valor)
 	if err != nil {
 		return err
 	}

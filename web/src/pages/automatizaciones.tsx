@@ -3,19 +3,26 @@ import { Check, Pencil, Plus, Trash2, Workflow, X } from '../components/icons';
 import { Button, Field, Input, Loading, Notice } from '../components/ui';
 import { PageTitle } from '../components/page-title';
 import { api, errorMessage } from '../lib/api';
+import { usePageData } from '../hooks/use-page-data';
+import type { Agente } from '../shared/agentes';
 import './automatizaciones.css';
 
 // Las reglas del dueño.
 //
 // «Si el cliente dice esto, haz lo otro». No gastan un token porque son
-// reglas: una regla que depende del modelo deja de ser una regla. Las que
-// deciden qué agente atiende son los enrutadores, no esto.
+// reglas: una regla que depende del modelo deja de ser una regla. Con dos o
+// más agentes, también pueden decidir qué agente contesta: era lo que hacía
+// el «reparto», que quedó absorbido aquí.
 
 interface Automatizacion {
   id: number;
   nombre: string;
   activo: boolean;
   palabras: string[];
+  etiquetas: string[];
+  desde: string;
+  hasta: string;
+  dias: number[];
   accion: string;
   valor: string;
   veces: number;
@@ -50,7 +57,19 @@ const VALOR_DE: Record<string, { etiqueta: string; ejemplo: string; pista: strin
   },
 };
 
+// Los días con su nombre, igual que en el horario.
+const DIAS = [
+  { valor: 1, nombre: 'Lun' },
+  { valor: 2, nombre: 'Mar' },
+  { valor: 3, nombre: 'Mié' },
+  { valor: 4, nombre: 'Jue' },
+  { valor: 5, nombre: 'Vie' },
+  { valor: 6, nombre: 'Sáb' },
+  { valor: 0, nombre: 'Dom' },
+];
+
 export function Automatizaciones() {
+  const agentes = usePageData<{ agentes: Agente[] }>('/api/agentes');
   const [reglas, setReglas] = useState<Automatizacion[]>([]);
   const [acciones, setAcciones] = useState<Accion>({});
   const [cargando, setCargando] = useState(true);
@@ -58,6 +77,10 @@ export function Automatizaciones() {
   const [aviso, setAviso] = useState('');
   const [nombre, setNombre] = useState('');
   const [palabras, setPalabras] = useState('');
+  const [etiquetas, setEtiquetas] = useState('');
+  const [desde, setDesde] = useState('');
+  const [hasta, setHasta] = useState('');
+  const [dias, setDias] = useState<number[]>([]);
   const [accion, setAccion] = useState('etiquetar');
   const [valor, setValor] = useState('');
   // la regla que se está corrigiendo ahora mismo (null = se crea una nueva)
@@ -84,23 +107,32 @@ export function Automatizaciones() {
       });
   }, []);
 
+  const listaAgentes = agentes.data?.agentes ?? [];
+  // «Que conteste un agente» solo tiene sentido con dos o más.
+  const hayReparto = listaAgentes.length >= 2;
+
   async function guardar() {
     try {
+      const cuerpo = JSON.stringify({ nombre, palabras, etiquetas, desde, hasta, dias, accion, valor });
       if (editando) {
         const corregida = await api<Automatizacion>(`/api/automatizaciones/${editando.id}`, {
           method: 'PATCH',
-          body: JSON.stringify({ nombre, palabras, accion, valor }),
+          body: cuerpo,
         });
         setAviso(`Regla «${corregida.nombre}» corregida.`);
       } else {
         const creada = await api<Automatizacion>('/api/automatizaciones', {
           method: 'POST',
-          body: JSON.stringify({ nombre, palabras, accion, valor }),
+          body: cuerpo,
         });
         setAviso(`Regla «${creada.nombre}» creada y activa.`);
       }
       setNombre('');
       setPalabras('');
+      setEtiquetas('');
+      setDesde('');
+      setHasta('');
+      setDias([]);
       setValor('');
       setEditando(null);
       await cargar();
@@ -114,6 +146,10 @@ export function Automatizaciones() {
     setEditando(regla);
     setNombre(regla.nombre);
     setPalabras(regla.palabras.join(', '));
+    setEtiquetas(regla.etiquetas?.join(', ') ?? '');
+    setDesde(regla.desde ?? '');
+    setHasta(regla.hasta ?? '');
+    setDias(regla.dias ?? []);
     setAccion(regla.accion);
     setValor(regla.valor);
     setAviso('');
@@ -125,6 +161,10 @@ export function Automatizaciones() {
     setEditando(null);
     setNombre('');
     setPalabras('');
+    setEtiquetas('');
+    setDesde('');
+    setHasta('');
+    setDias([]);
     setValor('');
   }
 
@@ -155,6 +195,13 @@ export function Automatizaciones() {
     ejemplo: '',
     pista: 'Es lo que se le pasa a la acción.',
   };
+  const hayDisparo = palabras.trim() || etiquetas.trim() || desde || hasta || dias.length > 0;
+  const valorOk =
+    accion === 'agente'
+      ? valor !== '' && valor !== '0'
+      : accion === 'pausar' || accion === 'abrir_caso'
+        ? true
+        : Boolean(valor.trim());
 
   return (
     <section className="content-page secondary-page pagina">
@@ -206,27 +253,93 @@ export function Automatizaciones() {
             />
           </Field>
 
+          <Field
+            label="O si lleva la etiqueta"
+            hint="Opcional. Por si el disparo es el estado del contacto, no lo que escribió."
+          >
+            <Input
+              value={etiquetas}
+              placeholder="moroso"
+              onChange={(evento) => setEtiquetas(evento.target.value)}
+            />
+          </Field>
+
           <Field label="Entonces">
             <select
               className="input"
               value={accion}
               onChange={(evento) => setAccion(evento.target.value)}
             >
-              {Object.entries(acciones).map(([clave, descripcion]) => (
-                <option key={clave} value={clave}>
-                  {descripcion}
-                </option>
-              ))}
+              {Object.entries(acciones)
+                .filter(([clave]) => clave !== 'agente' || hayReparto)
+                .map(([clave, descripcion]) => (
+                  <option key={clave} value={clave}>
+                    {descripcion}
+                  </option>
+                ))}
             </select>
           </Field>
 
-          <Field label={valorDe.etiqueta} hint={valorDe.pista}>
-            <Input
-              value={valor}
-              placeholder={valorDe.ejemplo}
-              onChange={(evento) => setValor(evento.target.value)}
-            />
+          {accion === 'agente' ? (
+            <Field label="Cuál agente" hint="Es quien atenderá los chats que cumplan esta regla.">
+              <select
+                className="input"
+                value={valor}
+                onChange={(evento) => setValor(evento.target.value)}
+              >
+                <option value="">Elige un agente…</option>
+                {listaAgentes.map((agente) => (
+                  <option key={agente.id} value={String(agente.id)}>
+                    {agente.nombre}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          ) : (
+            <Field label={valorDe.etiqueta} hint={valorDe.pista}>
+              <Input
+                value={valor}
+                placeholder={valorDe.ejemplo}
+                onChange={(evento) => setValor(evento.target.value)}
+              />
+            </Field>
+          )}
+
+          <Field label="Solo entre" hint="Opcional. Vacío es a toda hora y cualquier día.">
+            <div className="automatizaciones-horas">
+              <Input
+                type="time"
+                value={desde}
+                onChange={(evento) => setDesde(evento.target.value)}
+              />
+              <Input
+                type="time"
+                value={hasta}
+                onChange={(evento) => setHasta(evento.target.value)}
+              />
+            </div>
           </Field>
+
+          <div className="automatizaciones-dias">
+            <span>Días</span>
+            <div>
+              {DIAS.map((dia) => (
+                <label key={dia.valor} className={dias.includes(dia.valor) ? 'es' : ''}>
+                  <input
+                    type="checkbox"
+                    checked={dias.includes(dia.valor)}
+                    onChange={(evento) => {
+                      const actuales = evento.target.checked
+                        ? [...dias, dia.valor]
+                        : dias.filter((d) => d !== dia.valor);
+                      setDias(actuales);
+                    }}
+                  />
+                  <span>{dia.nombre}</span>
+                </label>
+              ))}
+            </div>
+          </div>
 
           {accion === 'responder' && (
             <Notice kind="info">
@@ -238,7 +351,7 @@ export function Automatizaciones() {
           <div className="automatizaciones-acciones">
             <Button
               onClick={() => void guardar()}
-              disabled={!nombre.trim() || !palabras.trim() || !valor.trim()}
+              disabled={!nombre.trim() || !hayDisparo || !valorOk}
             >
               {editando ? (
                 <>
@@ -314,9 +427,25 @@ export function Automatizaciones() {
                     </div>
                   </div>
                   <p className="ficha-texto">
-                    Si el cliente dice {regla.palabras.map((p) => `«${p}»`).join(', ')} →{' '}
+                    Si el cliente dice {regla.palabras.map((p) => `«${p}»`).join(', ')}
+                    {(regla.etiquetas ?? []).length > 0 && (
+                      <>
+                        {regla.palabras.length > 0 ? ' o lleva ' : 'lleva '}
+                        {regla.etiquetas.map((e) => `«${e}»`).join(', ')}
+                      </>
+                    )}
+                    {(!regla.palabras.length && !(regla.etiquetas ?? []).length) && 'cualquier cosa'}
+                    {(regla.desde || regla.hasta) &&
+                      ` · de ${regla.desde || '00:00'} a ${regla.hasta || '23:59'}`}
+                    {(regla.dias ?? []).length > 0 &&
+                      ` · ${DIAS.filter((d) => regla.dias.includes(d.valor)).map((d) => d.nombre).join(', ')}`}
+                    {' → '}
                     <strong>{acciones[regla.accion] ?? regla.accion}</strong>
-                    {regla.valor ? `: ${regla.valor}` : ''}
+                    {regla.accion === 'agente'
+                      ? `: ${listaAgentes.find((a) => String(a.id) === regla.valor)?.nombre ?? 'agente ' + regla.valor}`
+                      : regla.valor
+                        ? `: ${regla.valor}`
+                        : ''}
                   </p>
                   <span className="ficha-meta">
                     {regla.veces === 0
