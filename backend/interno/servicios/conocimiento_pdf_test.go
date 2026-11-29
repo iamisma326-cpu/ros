@@ -2,10 +2,13 @@ package servicios
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"strconv"
 	"strings"
 	"testing"
+
+	"ros/backend/interno/modelos"
 )
 
 // pdfConFuente arma un PDF mínimo, sin comprimir, con el texto que se le
@@ -56,7 +59,7 @@ func pdfDePrueba(lineas ...string) []byte {
 
 func TestTextoDePdfSacaElTexto(t *testing.T) {
 	datos := pdfDePrueba("Envio a Trujillo: 2 dias", "Costo del envio: S/ 15")
-	texto, err := textoDePdf(datos)
+	texto, err := TextoDePdf(datos)
 	if err != nil {
 		t.Fatalf("no pude leer el PDF de prueba: %v", err)
 	}
@@ -73,7 +76,7 @@ func TestTextoDePdfSacaElTexto(t *testing.T) {
 func TestTextoDePdfConAcentos(t *testing.T) {
 	fuente := "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
 	datos := pdfConFuente([]string{"El env\xedo a Arequipa demora 3 d\xedas"}, fuente)
-	texto, err := textoDePdf(datos)
+	texto, err := TextoDePdf(datos)
 	if err != nil {
 		t.Fatalf("no pude leer el PDF de prueba: %v", err)
 	}
@@ -84,7 +87,43 @@ func TestTextoDePdfConAcentos(t *testing.T) {
 
 func TestTextoDePdfRechazaBasura(t *testing.T) {
 	datos := append([]byte("%PDF-1.4\n"), []byte("esto no es un pdf de verdad, es basura que parece pdf")...)
-	if _, err := textoDePdf(datos); err == nil {
+	if _, err := TextoDePdf(datos); err == nil {
 		t.Fatal("esperaba un error con un PDF que no existe de verdad")
+	}
+}
+
+// De punta a punta: el texto que sale del PDF se puede crear como fuente,
+// indexar y buscar, igual que una fuente pegada a mano.
+func TestPdfSubidoSeBusca(t *testing.T) {
+	conocimiento, _, _ := montarConocimiento(t)
+	ctx := context.Background()
+
+	texto, err := TextoDePdf(pdfDePrueba("Envio a Trujillo: 2 dias"))
+	if err != nil {
+		t.Fatalf("no pude leer el PDF de prueba: %v", err)
+	}
+	fuente, err := conocimiento.Crear(ctx, "Manual de envios", "texto", "", texto)
+	if err != nil {
+		t.Fatalf("no pude crear la fuente: %v", err)
+	}
+	indexada, err := conocimiento.Indexar(ctx, fuente.ID)
+	if err != nil {
+		t.Fatalf("no pude indexar: %v", err)
+	}
+	if indexada.Estado != modelos.FuenteIndexada {
+		t.Fatalf("la fuente quedo %q (%s)", indexada.Estado, indexada.Motivo)
+	}
+	fragmentos, err := conocimiento.Buscar(ctx, "Trujillo", nil)
+	if err != nil {
+		t.Fatalf("no pude buscar: %v", err)
+	}
+	hay := false
+	for _, f := range fragmentos {
+		if strings.Contains(f.Texto, "Envio a Trujillo") {
+			hay = true
+		}
+	}
+	if !hay {
+		t.Fatal("la busqueda no encontro el texto del PDF")
 	}
 }

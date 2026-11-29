@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { FileText, Plus, RefreshCw, Search, Trash2 } from '../components/icons';
+import { useEffect, useRef, useState } from 'react';
+import { FileText, Plus, RefreshCw, Search, Trash2, Upload } from '../components/icons';
 import { Button, Field, Input, Loading, Notice } from '../components/ui';
 import { PageTitle } from '../components/page-title';
 import { api, errorMessage } from '../lib/api';
@@ -46,7 +46,9 @@ export function Conocimiento() {
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [nombre, setNombre] = useState('');
-  const [tipo, setTipo] = useState<'texto' | 'url'>('texto');
+  const [tipo, setTipo] = useState<'texto' | 'url' | 'archivo'>('texto');
+  const [archivo, setArchivo] = useState<File | null>(null);
+  const archivoRef = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState('');
   const [contenido, setContenido] = useState('');
   const [consulta, setConsulta] = useState('');
@@ -72,6 +74,26 @@ export function Conocimiento() {
   async function crear() {
     if (!nombre.trim()) return;
     try {
+      if (tipo === 'archivo') {
+        if (!archivo) return;
+        const cuerpo = new FormData();
+        cuerpo.append('nombre', nombre);
+        cuerpo.append('file', archivo);
+        const fuente = await api<Fuente>('/api/conocimiento/archivo', {
+          method: 'POST',
+          body: cuerpo,
+        });
+        setNombre('');
+        setArchivo(null);
+        if (archivoRef.current) archivoRef.current.value = '';
+        setAviso(
+          fuente.estado === 'indexado'
+            ? `«${fuente.nombre}» subida y preparada: ${fuente.fragmentos} parte${fuente.fragmentos === 1 ? '' : 's'}.`
+            : `«${fuente.nombre}» subida, pero no se pudo preparar: ${fuente.motivo || 'intenta «Preparar» en la lista'}.`,
+        );
+        await cargar();
+        return;
+      }
       const fuente = await api<Fuente>('/api/conocimiento/fuentes', {
         method: 'POST',
         body: JSON.stringify({ nombre, tipo, url, contenido }),
@@ -185,6 +207,18 @@ export function Conocimiento() {
                 <small>Se descarga y se lee como texto. También PDFs con texto (no escaneos).</small>
               </span>
             </label>
+            <label className={`opcion ${tipo === 'archivo' ? 'es-activa' : ''}`}>
+              <input
+                type="radio"
+                name="conocimiento-tipo"
+                checked={tipo === 'archivo'}
+                onChange={() => setTipo('archivo')}
+              />
+              <span className="opcion-texto">
+                <strong>Archivo PDF</strong>
+                <small>Lo escoges de tu computadora. Hasta 10 MB. No escaneos.</small>
+              </span>
+            </label>
           </fieldset>
 
           {tipo === 'url' ? (
@@ -194,6 +228,22 @@ export function Conocimiento() {
                 placeholder="https://mi-negocio.com/envios"
                 onChange={(evento) => setUrl(evento.target.value)}
               />
+            </Field>
+          ) : tipo === 'archivo' ? (
+            <Field label="Archivo">
+              <input
+                ref={archivoRef}
+                className="input"
+                type="file"
+                accept="application/pdf,.pdf"
+                onChange={(evento) => setArchivo(evento.target.files?.[0] ?? null)}
+              />
+              {archivo && (
+                <p className="muted">
+                  <Upload size={13} aria-hidden="true" /> {archivo.name} ·{' '}
+                  {(archivo.size / 1024 / 1024).toFixed(1)} MB
+                </p>
+              )}
             </Field>
           ) : (
             <Field label="Texto">
@@ -206,7 +256,10 @@ export function Conocimiento() {
             </Field>
           )}
 
-          <Button onClick={() => void crear()} disabled={!nombre.trim()}>
+          <Button
+            onClick={() => void crear()}
+            disabled={!nombre.trim() || (tipo === 'archivo' && !archivo)}
+          >
             <Plus size={16} aria-hidden="true" /> Añadir fuente
           </Button>
         </article>

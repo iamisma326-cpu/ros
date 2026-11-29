@@ -177,9 +177,9 @@ func (s *ServicioConocimiento) FuentesDeVersion(ctx context.Context, versionID i
 
 // descargar baja una URL pública. Reusa la validación SSRF de las apps: solo
 // https y solo direcciones públicas.
-// El umbral de magia de los PDF: todo PDF empieza con «%PDF-». Da igual el
+// MagiaPdf es la firma de los PDF: todo empieza con «%PDF-». Da igual el
 // Content-Type que diga el servidor, muchos los mandan mal etiquetados.
-var magiaPdf = []byte("%PDF-")
+var MagiaPdf = []byte("%PDF-")
 
 func (s *ServicioConocimiento) descargar(ctx context.Context, cruda string) (string, error) {
 	if s.HTTP == nil {
@@ -206,10 +206,10 @@ func (s *ServicioConocimiento) descargar(ctx context.Context, cruda string) (str
 	if err != nil {
 		return "", fmt.Errorf("no pude leer la fuente: %w", err)
 	}
-	if bytes.HasPrefix(datos, magiaPdf) {
+	if bytes.HasPrefix(datos, MagiaPdf) {
 		// Es un PDF: se saca su texto (si es un escaneo, no tiene texto que
 		// sacar y el error lo dice).
-		texto, err := textoDePdf(datos)
+		texto, err := TextoDePdf(datos)
 		if err != nil {
 			return "", err
 		}
@@ -221,11 +221,12 @@ func (s *ServicioConocimiento) descargar(ctx context.Context, cruda string) (str
 	return htmlATexto(string(datos)), nil
 }
 
-// textoDePdf saca el texto que trae escrito adentro un PDF. Los PDF hechos
+// TextoDePdf saca el texto que trae escrito adentro un PDF. Los PDF hechos
 // por computadora (catálogos, facturas, manuales) tienen esa capa de texto y
 // aquí sale completa. Los escaneos son imágenes: no hay nada que extraer y el
-// error lo dice en su idioma.
-func textoDePdf(datos []byte) (string, error) {
+// error lo dice en su idioma. También la usa el endpoint que sube PDFs desde
+// la computadora.
+func TextoDePdf(datos []byte) (string, error) {
 	lector, err := pdf.NewReader(bytes.NewReader(datos), int64(len(datos)))
 	if err != nil {
 		return "", fmt.Errorf("el PDF no se pudo leer: %w", err)

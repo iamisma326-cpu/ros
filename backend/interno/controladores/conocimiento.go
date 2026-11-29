@@ -1,9 +1,12 @@
 package controladores
 
 import (
+	"bytes"
 	"errors"
+	"io"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
@@ -21,6 +24,7 @@ type ControladorConocimiento struct {
 func (c *ControladorConocimiento) Rutas(r chi.Router) {
 	r.Get("/api/conocimiento/fuentes", c.Listar)
 	r.Post("/api/conocimiento/fuentes", c.Crear)
+	r.Post("/api/conocimiento/archivo", c.SubirArchivo)
 	r.Patch("/api/conocimiento/fuentes/{id}", c.Editar)
 	r.Delete("/api/conocimiento/fuentes/{id}", c.Borrar)
 	r.Post("/api/conocimiento/fuentes/{id}/indexar", c.Indexar)
@@ -80,6 +84,73 @@ func (c *ControladorConocimiento) Crear(w http.ResponseWriter, r *http.Request) 
 	if err != nil {
 		responderErrorConocimiento(w, err)
 		return
+	}
+	escribirJSON(w, http.StatusCreated, vistaFuente(fuente))
+}
+
+// topePdf = cuánto puede pesar el PDF que sube el dueño. Diez megas cubre de
+// sobra los catálogos, facturas y manuales de una pyme.
+const topePdf = 10 << 20
+
+// SubirArchivo crea una fuente desde un PDF que sube el dueño desde su
+// computadora. Se saca el texto aquí mismo y la fuente queda de tipo texto:
+// el indexado y el buscado son los de siempre. Sin capa de texto (un
+// escaneo) se rechaza con un aviso claro. Si el indexado falla, la fuente
+// queda guardada y el dueño puede reintentar «Preparar» desde la lista.
+func (c *ControladorConocimiento) SubirArchivo(w http.ResponseWriter, r *http.Request) {
+	if !c.listo(w) {
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, topePdf+1<<20)
+	archivo, cabecera, err := r.FormFile("file")
+	if err != nil {
+		var demasiado *http.MaxBytesError
+		if errors.As(err, &demasiado) {
+			escribirError(w, http.StatusRequestEntityTooLarge, "el archivo pasa de 10 MB")
+			return
+		}
+		escribirError(w, http.StatusBadRequest, "falta el archivo")
+		return
+	}
+	defer archivo.Close()
+
+	datos, err := io.ReadAll(io.LimitReader(archivo, topePdf+1))
+	if err != nil {
+		var demasiado *http.MaxBytesError
+		if errors.As(err, &demasiado) {
+			escribirError(w, http.StatusRequestEntityTooLarge, "el archivo pasa de 10 MB")
+			return
+		}
+		escribirError(w, http.StatusBadRequest, "no pude leer el archivo")
+		return
+	}
+	if int64(len(datos)) > topePdf {
+		escribirError(w, http.StatusRequestEntityTooLarge, "el archivo pasa de 10 MB")
+		return
+	}
+	if !bytes.HasPrefix(datos, servicios.MagiaPdf) {
+		escribirError(w, http.StatusUnsupportedMediaType, "solo acepto archivos PDF")
+		return
+	}
+	texto, err := servicios.TextoDePdf(datos)
+	if err != nil {
+		escribirError(w, http.StatusUnsupportedMediaType, err.Error())
+		return
+	}
+
+	nombre := strings.TrimSpace(r.FormValue("nombre"))
+	if nombre == "" {
+		nombre = nombreSeguro(strings.TrimSuffix(cabecera.Filename, ".pdf"))
+	}
+	fuente, err := c.Conocimiento.Crear(r.Context(), nombre, "texto", "", texto)
+	if err != nil {
+		responderErrorConocimiento(w, err)
+		return
+	}
+	// Ya que el texto está en la mano, se indexa de una: el dueño no debería
+	// tener que apretar «Preparar» en algo que acaba de subir.
+	if indexada, err := c.Conocimiento.Indexar(r.Context(), fuente.ID); err == nil {
+		fuente = indexada
 	}
 	escribirJSON(w, http.StatusCreated, vistaFuente(fuente))
 }

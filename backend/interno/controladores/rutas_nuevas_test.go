@@ -85,3 +85,37 @@ func TestLaSugerenciaDePlantillaEstaRegistrada(t *testing.T) {
 		t.Error("/api/bandeja/{jid}/plantilla/sugerencia devuelve 404: la ruta no está registrada")
 	}
 }
+
+// La subida de PDFs desde la computadora: ruta nueva en el conocimiento.
+func TestLaSubidaDeArchivoEstaRegistrada(t *testing.T) {
+	enrutador := NuevoEnrutador(Dependencias{
+		Salud:        &ControladorSalud{VerificarBase: func() error { return nil }},
+		Token:        tokenDePrueba,
+		Conocimiento: &ControladorConocimiento{},
+	}, []string{"*"})
+
+	peticion := httptest.NewRequest(http.MethodPost, "/api/conocimiento/archivo", strings.NewReader("x"))
+	peticion.Header.Set("Authorization", "Bearer "+tokenDePrueba)
+	grabador := httptest.NewRecorder()
+	enrutador.ServeHTTP(grabador, peticion)
+	if grabador.Code == http.StatusNotFound {
+		t.Error("/api/conocimiento/archivo devuelve 404: la ruta no está registrada")
+	}
+}
+
+// La subida de PDFs desde la computadora: ruta nueva en el conocimiento.
+func TestLaSubidaDeArchivoEstaRegistrada(t *testing.T) {
+	enrutador := NuevoEnrutador(Dependencias{
+		Salud:        &ControladorSalud{VerificarBase: func() error { return nil }},
+		Token:        tokenDePrueba,
+		Conocimiento: &ControladorConocimiento{},
+	}, []string{"*"})
+
+	peticion := httptest.NewRequest(http.MethodPost, "/api/conocimiento/archivo", strings.NewReader("x"))
+	peticion.Header.Set("Authorization", "Bearer "+tokenDePrueba)
+	grabador := httptest.NewRecorder()
+	enrutador.ServeHTTP(grabador, peticion)
+	if grabador.Code == http.StatusNotFound {
+		t.Error("/api/conocimiento/archivo devuelve 404: la ruta no está registrada")
+	}
+}
