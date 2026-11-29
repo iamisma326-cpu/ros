@@ -113,7 +113,7 @@ func TestPdfSubidoSeBusca(t *testing.T) {
 	if indexada.Estado != modelos.FuenteIndexada {
 		t.Fatalf("la fuente quedo %q (%s)", indexada.Estado, indexada.Motivo)
 	}
-	fragmentos, err := conocimiento.Buscar(ctx, "Trujillo", nil)
+	fragmentos, err := conocimiento.Buscar(ctx, "Trujillo", []int64{fuente.ID})
 	if err != nil {
 		t.Fatalf("no pude buscar: %v", err)
 	}
