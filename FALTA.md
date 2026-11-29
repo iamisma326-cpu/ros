@@ -1103,6 +1103,39 @@ que no depende del sistema de eventos.
 
 ---
 
+## 5-sextiesdecies. «A quién responde» sin reparto si solo hay un agente (hecho)
+
+**El encargo:** análisis honesto del dueño — «¿no crees que este apartado para
+un usuario común es complejo?» → acordado el plan en dos partes. Se hizo la
+parte 1 y 2 juntas (`156e730`).
+
+**Lo que se hizo:**
+
+- **Con un solo agente** (hoy): la pantalla muestra solo el **Horario de
+  atención** y una nota clara: «Hoy solo tienes un agente: Rous contesta todo
+  lo que entra. Cuando crees otro agente en «El agente», aquí aparecerá el
+  reparto».
+- **Con dos o más agentes** el reparto aparece pero plano:
+  - Una lista de reglas de arriba hacia abajo — gana la primera que coincida;
+    las de arriba son las más importantes.
+  - Flechas ↑/↓ para subir o bajar una regla en la evaluación, en vez del
+    número de «Orden» a mano.
+  - «Si no cumple ninguna regla» queda **una sola vez**, arriba, no dentro de
+    cada reparto.
+  - El formulario de regla: quién contesta, palabras, etiqueta y horario
+    opcional. Sin prioridad a mano.
+  - Las reglas nuevas van al final y solo ganan si ninguna de arriba
+    coincide; el motor no cambió (ya evaluaba todas las reglas juntas por
+    prioridad; el agrupar en repartos era puro adorno de pantalla).
+- El mapa del asistente actualizado.
+
+**Pruebas**: en local con un segundo agente fingido se probó la vista de dos
+agentes: crear regla, subirla con la flecha (prioridad pasó de 0 a 1) y
+poner el agente de caída. En producción con un agente: solo horario, sin
+«Nombre del reparto», sin «Orden». CI en verde.
+
+---
+
 
 ## 6. Lo que no se va a hacer
 
