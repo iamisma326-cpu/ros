@@ -168,3 +168,52 @@
   display: inline-flex;
   gap: 4px;
 }
+
+/* El formulario de regla en dos filas de tres: los días de la semana como
+ * chips en una fila, no amontonados en columna. */
+.enrutador-form {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+
+.enrutador-form-secundaria {
+  border-top: none;
+  padding-top: 0;
+  margin-top: -4px;
+}
+
+.enrutador-horas {
+  display: flex;
+  gap: 8px;
+}
+
+.enrutador-horas > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.enrutador-dias-form {
+  align-self: center;
+  gap: 8px;
+}
+
+.enrutador-dias-form > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.enrutador-crear {
+  justify-self: end;
+  align-self: end;
+}
+
+@media (max-width: 700px) {
+  .enrutador-form {
+    grid-template-columns: 1fr;
+  }
+
+  .enrutador-crear {
+    justify-self: start;
+  }
+}

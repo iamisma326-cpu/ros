@@ -521,11 +521,11 @@ export function Enrutadores() {
                 onChange={(evento) => cambiarBorrador({ etiquetas: evento.target.value })}
               />
             </Field>
-            <Field
-              label="Solo entre"
-              hint="Opcional. Vacío es a toda hora."
-            >
-              <div className="enrutador-fila">
+          </div>
+
+          <div className="enrutador-form enrutador-form-secundaria">
+            <Field label="Solo entre" hint="Opcional. Vacío es a toda hora.">
+              <div className="enrutador-horas">
                 <Input
                   type="time"
                   value={borrador.desde}
@@ -538,7 +538,7 @@ export function Enrutadores() {
                 />
               </div>
             </Field>
-            <div className="enrutador-dias">
+            <div className="enrutador-dias enrutador-dias-form">
               <span>Días</span>
               <div>
                 {DIAS.map((dia) => (
@@ -558,9 +558,11 @@ export function Enrutadores() {
                 ))}
               </div>
             </div>
-            <Button variant="secondary" onClick={() => void crearRegla()}>
-              <Plus size={16} aria-hidden="true" /> Añadir regla
-            </Button>
+            <div className="enrutador-crear">
+              <Button variant="secondary" onClick={() => void crearRegla()}>
+                <Plus size={16} aria-hidden="true" /> Añadir regla
+              </Button>
+            </div>
           </div>
         </article>
       )}
