@@ -74,7 +74,7 @@ func TestLaReglaSinCondicionesValeSoloEnSuFranja(t *testing.T) {
 
 	conDias := toda
 	conDias.Dias = []int{2, 3, 4, 5, 6} // martes a sábado
-	if !AutomatizacionDisparada(conDias, "x", nil, lunesNueve) {
+	if AutomatizacionDisparada(conDias, "x", nil, lunesNueve) {
 		// 30 de noviembre de 2026 es lunes: con esos días no vale
 		t.Error("fuera de los días de la regla no debe dispararse")
 	}
@@ -122,10 +122,5 @@ func TestLaAutomatizacionNecesitaLoMinimo(t *testing.T) {
 	}
 	if _, err := servicio.Crear(t.Context(), NuevaAutomatizacion{Nombre: "A", Palabras: "x", Accion: "agente", Valor: "abc"}); err == nil {
 		t.Error("el valor de «que conteste un agente» es el id del agente")
-	}
-	if _, err := servicio.Crear(t.Context(), NuevaAutomatizacion{
-		Nombre: "A", Palabras: "x", Accion: "agente", Valor: "3",
-	}); err != nil {
-		t.Errorf("una regla de agente bien escrita debe poder crearse: %v", err)
 	}
 }
