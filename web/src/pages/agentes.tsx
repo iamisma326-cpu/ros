@@ -17,7 +17,6 @@ import type {
   ConsumoAgente,
   DisparadoresAgente,
   HandoffAgente,
-  HerramientaCatalogo,
   PruebaAgente,
   RunAgente,
   VersionAgente,
@@ -36,7 +35,6 @@ import './agentes.css';
 type Pestana =
   | 'prompt'
   | 'modelo'
-  | 'herramientas'
   | 'habilidades'
   | 'conocimiento'
   | 'disparadores'
@@ -136,7 +134,11 @@ function borradorDe(version: VersionAgente | null): Borrador {
     prompt: version?.prompt ?? '',
     modelo: version?.modelo ?? '',
     topeCosto: version?.topeCosto ?? 0,
-    herramientas: [...(version?.herramientas ?? [])],
+    // El agente usa lo que necesite: la lista de herramientas permitidas se
+    // queda vacía («todas las que hay»). La pestaña de permisos finos salió:
+    // para el dueño era ruido técnico y podía dejar al agente medio manco sin
+    // darse cuenta.
+    herramientas: [],
     habilidades: [...(version?.habilidades ?? [])],
     conocimiento: [...(version?.conocimiento ?? [])],
     disparadores: {
@@ -172,7 +174,6 @@ export function Agentes() {
   const [nuevoAbierto, setNuevoAbierto] = useState(false);
   const [borrando, setBorrando] = useState(false);
 
-  const herramientas = usePageData<{ herramientas: HerramientaCatalogo[] }>('/api/agentes/herramientas');
   const habilidades = usePageData<HabilidadCatalogo[]>('/api/skills');
   const fuentes = usePageData<{ fuentes: FuenteDeConocimiento[] }>('/api/conocimiento/fuentes');
   const modelos = usePageData<ModelsResponse>('/api/models');
@@ -270,7 +271,7 @@ export function Agentes() {
           // backend con valores que ya funcionan. Si los mandáramos, cada
           // versión guardada heredaría los números de la anterior.
           topeCosto: borrador.topeCosto,
-          herramientas: borrador.herramientas,
+          herramientas: [],
           habilidades: borrador.habilidades,
           conocimiento: borrador.conocimiento,
           disparadores: borrador.disparadores,
@@ -389,7 +390,6 @@ export function Agentes() {
     }
   };
 
-  const catalogo = herramientas.data?.herramientas ?? [];
   // «Deshacer» solo aparece si de verdad hay algo atrás: la versión que
   // estaba en uso antes del último guardado.
   const puedeDeshacer = useMemo(() => {
@@ -559,7 +559,6 @@ export function Agentes() {
                 [
                   ['prompt', 'Instrucciones'],
                   ['modelo', 'Modelo'],
-                  ['herramientas', 'Lo que puede usar'],
                   ['habilidades', 'Guías'],
                   ['conocimiento', 'Lo que puede citar'],
                   ['disparadores', 'Cuándo lo activan'],
@@ -636,33 +635,6 @@ export function Agentes() {
                     cosas puede hacer en una respuesta y cuánto texto mira antes de decidir. No
                     hace falta tocar nada de eso.
                   </p>
-                </div>
-              )}
-
-              {pestana === 'herramientas' && (
-                <div className="agente-herramientas">
-                  <p className="muted">
-                    Si no eliges ninguna, el agente puede usar todas menos las que tienen efecto en
-                    el mundo (mandar WhatsApp, agendar, reaccionar, mandar correo).
-                  </p>
-                  {catalogo.map((herramienta) => (
-                    <label key={herramienta.nombre} className="agente-herramienta">
-                      <input
-                        type="checkbox"
-                        checked={borrador.herramientas.includes(herramienta.nombre)}
-                        onChange={(evento) => {
-                          const marcadas = borrador.herramientas.includes(herramienta.nombre)
-                            ? borrador.herramientas.filter((n) => n !== herramienta.nombre)
-                            : [...borrador.herramientas, herramienta.nombre];
-                          setBorrador({ ...borrador, herramientas: marcadas });
-                        }}
-                      />
-                      <span>
-                        <strong>{herramienta.descripcion}</strong>
-                        <small>{herramienta.nombre}</small>
-                      </span>
-                    </label>
-                  ))}
                 </div>
               )}
 
