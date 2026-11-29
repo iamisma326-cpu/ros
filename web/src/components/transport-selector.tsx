@@ -31,6 +31,10 @@ export function TransportSelector({
   const [error, setError] = useState('');
   const [saving, setSaving] = useState<string | null>(null);
   const [conectandoMeta, setConectandoMeta] = useState(false);
+  // La elección visual del dueño: mientras llena las credenciales de Meta, el
+  // radio muestra «API de WhatsApp (Meta)» marcada, aunque el transporte
+  // activo en el servidor siga siendo el QR hasta que se guarden.
+  const [metaElegida, setMetaElegida] = useState(false);
 
   async function cargar(signal?: AbortSignal) {
     try {
@@ -53,12 +57,19 @@ export function TransportSelector({
   if (!state || state.transports.length < 2) return null;
 
   async function choose(id: string) {
-    if (id === state?.active || saving) return;
+    if (id === state?.active && !metaElegida) return;
+    if (saving) return;
     const opcion = state?.transports.find((item) => item.id === id);
     if (id === 'meta' && !opcion?.available) {
       setError('');
       setConectandoMeta(true);
+      setMetaElegida(true);
       return;
+    }
+    if (id !== 'meta') {
+      // volvió a marcar el QR: se cierra el formulario de credenciales
+      setMetaElegida(false);
+      setConectandoMeta(false);
     }
     setSaving(id);
     setError('');
@@ -87,7 +98,15 @@ export function TransportSelector({
     return (
       <div className="channel-transport-simple">
         <p className="hint">Rous ✨ entra por tu teléfono: un código QR y ya está.</p>
-        <Button variant="ghost" size="sm" disabled={disabled} onClick={() => setConectandoMeta(true)}>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={disabled}
+          onClick={() => {
+            setConectandoMeta(true);
+            setMetaElegida(true);
+          }}
+        >
           Prefiero la API oficial de Meta
         </Button>
         {error && <Notice>{error}</Notice>}
@@ -102,7 +121,7 @@ export function TransportSelector({
           <input
             type="radio"
             name="whatsapp-transport"
-            checked={item.id === state.active}
+            checked={item.id === (metaElegida ? 'meta' : state.active)}
             disabled={!item.available && item.id !== 'meta'}
             onChange={() => void choose(item.id)}
           />{' '}
@@ -116,6 +135,7 @@ export function TransportSelector({
           disabled={disabled || saving !== null}
           onSaved={() => {
             setConectandoMeta(false);
+            setMetaElegida(false);
             void cargar();
             onChanged?.();
           }}
