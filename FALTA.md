@@ -1103,6 +1103,23 @@ que no depende del sistema de eventos.
 
 ---
 
+## 5-septimaesdecies. UI: formulario en dos filas y los días en fichas
+
+**El encargo:** el dueño señaló que los días de la semana parecían un
+desplegable roto cuando estaban en columna vertical (`a467a0a`).
+
+**Lo que se hizo:** el formulario de regla del reparto quedó en **dos filas
+de tres campos**: arriba Quién contesta, Si el mensaje dice y O si lleva la
+etiqueta; abajo Solo entre (las dos horas juntas), los **días de la semana
+como fichas horizontales** (Lun Mar Mié Jue Vie Sáb Dom, uno al lado del otro)
+y el botón de Añadir regla a la derecha. En pantallas angostas todo se apila.
+La vista de un solo agente no cambia (solo horario + nota).
+
+**Pruebas**: los días quedaron en una sola fila (medido en el navegador: los
+dos extremos a la misma altura). CI en verde.
+
+---
+
 ## 5-sextiesdecies. «A quién responde» sin reparto si solo hay un agente (hecho)
 
 **El encargo:** análisis honesto del dueño — «¿no crees que este apartado para
