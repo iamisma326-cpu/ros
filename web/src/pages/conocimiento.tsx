@@ -182,7 +182,7 @@ export function Conocimiento() {
               />
               <span className="opcion-texto">
                 <strong>Desde una URL</strong>
-                <small>Se descarga y se lee como texto. Los PDF todavía no.</small>
+                <small>Se descarga y se lee como texto. También PDFs con texto (no escaneos).</small>
               </span>
             </label>
           </fieldset>

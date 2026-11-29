@@ -1,6 +1,7 @@
 package servicios
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -11,6 +12,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/ledongthuc/pdf"
 
 	"ros/backend/interno/modelos"
 	"ros/backend/interno/repositorios"
@@ -174,6 +177,10 @@ func (s *ServicioConocimiento) FuentesDeVersion(ctx context.Context, versionID i
 
 // descargar baja una URL pública. Reusa la validación SSRF de las apps: solo
 // https y solo direcciones públicas.
+// El umbral de magia de los PDF: todo PDF empieza con «%PDF-». Da igual el
+// Content-Type que diga el servidor, muchos los mandan mal etiquetados.
+var magiaPdf = []byte("%PDF-")
+
 func (s *ServicioConocimiento) descargar(ctx context.Context, cruda string) (string, error) {
 	if s.HTTP == nil {
 		return "", errors.New("la descarga de fuentes está apagada")
@@ -199,10 +206,39 @@ func (s *ServicioConocimiento) descargar(ctx context.Context, cruda string) (str
 	if err != nil {
 		return "", fmt.Errorf("no pude leer la fuente: %w", err)
 	}
+	if bytes.HasPrefix(datos, magiaPdf) {
+		// Es un PDF: se saca su texto (si es un escaneo, no tiene texto que
+		// sacar y el error lo dice).
+		texto, err := textoDePdf(datos)
+		if err != nil {
+			return "", err
+		}
+		return texto, nil
+	}
 	if !utf8.Valid(datos) {
 		return "", errors.New("la fuente no es texto")
 	}
 	return htmlATexto(string(datos)), nil
+}
+
+// textoDePdf saca el texto que trae escrito adentro un PDF. Los PDF hechos
+// por computadora (catálogos, facturas, manuales) tienen esa capa de texto y
+// aquí sale completa. Los escaneos son imágenes: no hay nada que extraer y el
+// error lo dice en su idioma.
+func textoDePdf(datos []byte) (string, error) {
+	lector, err := pdf.NewReader(bytes.NewReader(datos), int64(len(datos)))
+	if err != nil {
+		return "", fmt.Errorf("el PDF no se pudo leer: %w", err)
+	}
+	plano, err := lector.GetPlainText()
+	if err != nil {
+		return "", fmt.Errorf("no pude leer el texto del PDF: %w", err)
+	}
+	contenido, err := io.ReadAll(plano)
+	if err != nil {
+		return "", fmt.Errorf("no pude leer el texto del PDF: %w", err)
+	}
+	return string(contenido), nil
 }
 
 // Trocear parte el texto en trozos citables, cortando por párrafo cuando se
