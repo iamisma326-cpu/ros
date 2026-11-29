@@ -217,3 +217,40 @@
     justify-self: start;
   }
 }
+
+/* El pie de la tarjeta de horario: el interruptor de Activo y el botón de
+ * guardar no van pegados; y Abre/Cierra/Zona comparten fila, igual que en
+ * el formulario de reglas. */
+.enrutador-fila {
+  display: flex;
+  gap: 12px;
+}
+
+.enrutador-fila > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.enrutador-acciones {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.enrutador-acciones .pista {
+  margin: 0;
+}
+
+.enrutador-nota {
+  margin: 8px 0 14px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+@media (max-width: 700px) {
+  .enrutador-fila {
+    flex-direction: column;
+  }
+}
