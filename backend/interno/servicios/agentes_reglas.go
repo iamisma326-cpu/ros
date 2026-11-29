@@ -87,6 +87,11 @@ func (s *ServicioAgentes) EvaluarEntrada(ctx context.Context, chatJID, texto str
 		}
 	}
 
+	estado, err := s.Repo.ConversacionParaEnrutar(ctx, chatJID)
+	if err != nil {
+		return salida, err
+	}
+
 	// 0.5. Las automatizaciones del dueño. Van antes que los enrutadores
 	// porque etiquetar puede ser justo lo que una regla necesita para decidir.
 	// Y desde que absorbieron el reparto, una regla también puede elegir qué
@@ -101,11 +106,6 @@ func (s *ServicioAgentes) EvaluarEntrada(ctx context.Context, chatJID, texto str
 			estado.AgenteID = &agenteDeRegla
 			salida.AgenteAsignado = agenteDeRegla
 		}
-	}
-
-	estado, err := s.Repo.ConversacionParaEnrutar(ctx, chatJID)
-	if err != nil {
-		return salida, err
 	}
 
 	// 1. Las reglas del dueño. Mandan sobre todo lo demás, y una regla de
