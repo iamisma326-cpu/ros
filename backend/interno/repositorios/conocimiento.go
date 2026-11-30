@@ -32,6 +32,15 @@ type RepoConocimiento struct{ pool *pgxpool.Pool }
 // agente contestaba de memoria. Con "palabra | palabra" bastan algunas y el
 // ranking ordena la mejor coincidencia primero.
 func consultaDeBusqueda(consulta string) string {
+	// Palabras que están en cualquier frase y no dicen nada del contenido.
+	parasitas := map[string]bool{
+		"de": true, "el": true, "la": true, "los": true, "las": true,
+		"un": true, "una": true, "del": true, "al": true,
+		"y": true, "o": true, "que": true, "en": true, "por": true,
+		"con": true, "para": true, "es": true, "son": true, "hay": true,
+		"se": true, "lo": true, "le": true, "te": true, "me": true,
+		"su": true, "si": true, "no": true,
+	}
 	tildes := map[rune]string{'á': "a", 'é': "e", 'í': "i", 'ó': "o", 'ú': "u", 'ü': "u"}
 	palabras := make([]string, 0, 8)
 	vista := map[string]bool{}
@@ -49,7 +58,7 @@ func consultaDeBusqueda(consulta string) string {
 			}
 		}
 		palabra = limpia.String()
-		if len(palabra) < 2 || vista[palabra] {
+		if len(palabra) < 2 || parasitas[palabra] || vista[palabra] {
 			continue
 		}
 		vista[palabra] = true
