@@ -86,6 +86,11 @@ func (s *ServicioAutomatizaciones) Crear(ctx context.Context, nueva NuevaAutomat
 	if etiquetas == nil {
 		etiquetas = []string{}
 	}
+	// Igual con los días de la franja horaria.
+	dias := nueva.Dias
+	if dias == nil {
+		dias = []int{}
+	}
 	desde := strings.TrimSpace(nueva.Desde)
 	hasta := strings.TrimSpace(nueva.Hasta)
 	valor := strings.TrimSpace(nueva.Valor)
@@ -106,7 +111,7 @@ func (s *ServicioAutomatizaciones) Crear(ctx context.Context, nueva NuevaAutomat
 	return s.Repo.Crear(ctx, repositorios.Automatizacion{
 		OwnerID: s.OwnerID, Nombre: nombre, Activo: true,
 		Disparador: "mensaje", Palabras: palabras, Etiquetas: etiquetas,
-		Desde: desde, Hasta: hasta, Dias: nueva.Dias,
+		Desde: desde, Hasta: hasta, Dias: dias,
 		Accion: accion, Valor: valor,
 	})
 }
@@ -157,7 +162,7 @@ nueva NuevaAutomatizacion) (repositorios.Automatizacion, error) {
 		Nombre: strings.TrimSpace(nueva.Nombre), Palabras: lista,
 		Etiquetas: etiquetas,
 		Desde:     strings.TrimSpace(nueva.Desde), Hasta: strings.TrimSpace(nueva.Hasta),
-		Dias:  nueva.Dias,
+		Dias:  dias,
 		Accion: accion, Valor: valor,
 	}); err != nil {
 		return repositorios.Automatizacion{}, err
