@@ -81,6 +81,11 @@ func (s *ServicioAutomatizaciones) Crear(ctx context.Context, nueva NuevaAutomat
 	}
 	palabras := partirPalabras(nueva.Palabras)
 	etiquetas := partirPalabras(nueva.Etiquetas)
+	// La columna etiquetas no admite nulo: una regla que se dispara solo
+	// por palabras lleva la lista vacía, no nula.
+	if etiquetas == nil {
+		etiquetas = []string{}
+	}
 	desde := strings.TrimSpace(nueva.Desde)
 	hasta := strings.TrimSpace(nueva.Hasta)
 	valor := strings.TrimSpace(nueva.Valor)
