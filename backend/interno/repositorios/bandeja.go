@@ -265,6 +265,67 @@ func (r *RepoBandeja) Resumen(ctx context.Context) (ResumenBandeja, error) {
 	return resumen, err
 }
 
+// ResumenLimpieza dice cuánto se borró al vaciar la bandeja.
+type ResumenLimpieza struct {
+	Mensajes       int64
+	Conversaciones int64
+	Contactos      int64
+	Tareas         int64
+	Negocios       int64
+}
+
+// Vaciar borra todo lo que vive en la bandeja: mensajes, conversaciones,
+// notas, media cacheada, casos y las tareas que nacieron de un chat. Con
+// conContactos también borra los contactos y sus negocios — salvo los que
+// pidieron que no les escribas o están bloqueados: una recusa no se pierde
+// por hacer limpieza. Todo en una transacción: o se vacía o no se toca nada.
+func (r *RepoBandeja) Vaciar(ctx context.Context, conContactos bool) (ResumenLimpieza, error) {
+	var resumen ResumenLimpieza
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return resumen, err
+	}
+	defer tx.Rollback(ctx)
+
+	borrar := []struct {
+		sql   string
+		donde *int64
+	}{
+		{`delete from messages`, &resumen.Mensajes},
+		{`delete from conversations`, &resumen.Conversaciones},
+		{`delete from notas_conversacion`, nil},
+		{`delete from wa_media`, nil},
+		{`delete from casos`, nil},
+		{`delete from caso_mensajes`, nil},
+		{`delete from tareas where chat_jid is not null`, &resumen.Tareas},
+	}
+	for _, b := range borrar {
+		ct, err := tx.Exec(ctx, b.sql)
+		if err != nil {
+			return resumen, err
+		}
+		if b.donde != nil {
+			*b.donde = ct.RowsAffected()
+		}
+	}
+	if conContactos {
+		ct, err := tx.Exec(ctx, `delete from contacts where not coalesce(bloqueado, false) and recusa_marketing is null`)
+		if err != nil {
+			return resumen, err
+		}
+		resumen.Contactos = ct.RowsAffected()
+		if _, err := tx.Exec(ctx, `delete from negocio_actividades where negocio_id in (select id from negocios where coalesce(contacto_jid, '') <> '')`); err != nil {
+			return resumen, err
+		}
+		ct, err = tx.Exec(ctx, `delete from negocios where coalesce(contacto_jid, '') <> ''`)
+		if err != nil {
+			return resumen, err
+		}
+		resumen.Negocios = ct.RowsAffected()
+	}
+	return resumen, tx.Commit(ctx)
+}
+
 func (r *RepoBandeja) Asegurar(ctx context.Context, chatJID string) error {
 	if strings.TrimSpace(chatJID) == "" {
 		return errors.New("hace falta el chat")

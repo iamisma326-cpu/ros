@@ -430,3 +430,49 @@
   font-size: 12px;
   white-space: nowrap;
 }
+
+/* La tarjeta de «Empezar de cero»: la limpieza de la bandeja vive junto a
+ * los canales, que es donde se entiende el cambio de número. */
+.vaciar-tarjeta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.vaciar-tarjeta p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  max-width: 60ch;
+}
+
+@media (max-width: 700px) {
+  .vaciar-tarjeta {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.vaciar-bandeja-texto {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.vaciar-bandeja-contactos {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.vaciar-bandeja-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

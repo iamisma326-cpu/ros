@@ -161,6 +161,13 @@ func NuevoServicioBandeja(repo *repositorios.RepoBandeja) *ServicioBandeja {
 	return &ServicioBandeja{Repo: repo}
 }
 
+// Vaciar borra todo lo de la bandeja; el repo lo hace en una transacción.
+// El servicio solo pasa la palabra: la confirmación («VACIAR») la exige el
+// controlador, que es donde llega la petición del dueño.
+func (s *ServicioBandeja) Vaciar(ctx context.Context, conContactos bool) (repositorios.ResumenLimpieza, error) {
+	return s.Repo.Vaciar(ctx, conContactos)
+}
+
 func (s *ServicioBandeja) Listar(ctx context.Context, filtro repositorios.FiltroBandeja) (PaginaBandeja, error) {
 	filtro.Estado = strings.ToLower(strings.TrimSpace(filtro.Estado))
 	switch filtro.Estado {

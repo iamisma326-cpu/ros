@@ -1291,6 +1291,18 @@ encuentra el fragmento.
 
 **Estado final**: fuente de prueba borrada; CI en verde.
 
+## 5-quartusdecies (2.ª). «Guías» pasa a «Skills» (hecho)
+
+**El encargo:** «renombra lo de las guías a skills ya que es el término
+correcto».
+
+**Lo que se hizo** (`7e7c2eb`): la pantalla (`/skills`), su buscador, sus
+estados vacíos, el buscador global, el enlace en Ajustes › Cuentas y
+conexiones y el mapa de la interfaz (`interfaz.md`) ahora dicen **Skills**.
+Las rutas no cambian (`/skills` sigue). Se buscan igual por «guias» y por
+«skills». Verificado en producción: la pantalla no menciona ninguna «guía».
+CI en verde.
+
 ## 6. Lo que no se va a hacer
 
 Del análisis de Deskcomm quedó fuera a propósito, y no se retoma sin una decisión nueva:

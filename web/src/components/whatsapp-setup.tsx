@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import type { ChannelLinkStatus, ChannelSetupSummary } from '../shared/contracts';
 import { api, errorMessage } from '../lib/api';
+import { VaciarBandeja } from './vaciar-bandeja';
 import { Button, Checkbox, Notice } from './ui';
 import { TransportSelector } from './transport-selector';
 
@@ -36,6 +37,9 @@ export function WhatsAppSetup({
   const [link, setLink] = useState<ChannelLinkStatus>();
   const [failure, setFailure] = useState('');
   const [restarting, setRestarting] = useState(false);
+  // Conectar un número distinto al de antes es el momento de preguntar si
+  // quiere empezar con la bandeja limpia. Se pregunta una vez por conexión.
+  const [sugerirLimpieza, setSugerirLimpieza] = useState(false);
   const currentLink = useRef<ChannelLinkStatus | undefined>(undefined);
   const visible = useRef(false);
   const restartPending = useRef(false);
@@ -68,8 +72,14 @@ export function WhatsAppSetup({
           return;
         setLink(next);
         setFailure('');
-        if (next.state === 'connected' && currentLink.current?.state !== 'connected')
+        if (next.state === 'connected' && currentLink.current?.state !== 'connected') {
           void onRefresh();
+          const numeroViejo = setup?.accountHandle?.replace(/^\+/, '');
+          const numeroNuevo = next.accountHandle?.replace(/^\+/, '');
+          setSugerirLimpieza(
+            Boolean(numeroViejo && numeroNuevo && numeroViejo !== numeroNuevo),
+          );
+        }
         currentLink.current = next;
       } catch (cause) {
         if (!controller.signal.aborted && !restartPending.current && version === revision.current) {
@@ -225,6 +235,16 @@ export function WhatsAppSetup({
         </form>
       ) : (
         <>
+          {sugerirLimpieza && (
+            <Notice kind="info">
+              Conectaste un número distinto al que estaba guardado. Si los chats viejos ya no
+              te sirven, puedes vaciar la bandeja y empezar de cero (se conserva lo que pidió
+              no recibir mensajes).
+              <div style={{ marginTop: 10 }}>
+                <VaciarBandeja etiqueta="Vaciar la bandeja y empezar de cero" />
+              </div>
+            </Notice>
+          )}
           <div className="whatsapp-setup-status" role="status" aria-live="polite">
             {state === 'connected' ? (
               <>

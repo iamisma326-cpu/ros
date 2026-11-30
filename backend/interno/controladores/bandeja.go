@@ -35,6 +35,7 @@ func (c *ControladorBandeja) Rutas(r chi.Router) {
 	r.Get("/api/bandeja/{jid}", c.Detalle)
 	r.Post("/api/bandeja/{jid}/leido", c.MarcarLeido)
 	r.Post("/api/bandeja/{jid}/estado", c.CambiarEstado)
+	r.Post("/api/bandeja/vaciar", c.Vaciar)
 	r.Post("/api/bandeja/{jid}/pausar", c.Pausar)
 	r.Post("/api/bandeja/{jid}/fijar", c.Fijar)
 	r.Post("/api/bandeja/{jid}/posponer", c.Posponer)
@@ -214,6 +215,35 @@ func (c *ControladorBandeja) CambiarEstado(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	escribirJSON(w, http.StatusOK, map[string]string{"estado": strings.ToLower(strings.TrimSpace(p.Estado))})
+}
+
+// Vaciar borra todo lo de la bandeja. Exige que el dueño escriba VACIAR:
+// una limpieza así no se hace con un click equivocado.
+func (c *ControladorBandeja) Vaciar(w http.ResponseWriter, r *http.Request) {
+	var entrada struct {
+		Palabra   string `json:"palabra"`
+		Contactos bool   `json:"contactos"`
+	}
+	if err := leerJSON(r, &entrada); err != nil {
+		escribirError(w, http.StatusBadRequest, "json invalido")
+		return
+	}
+	if strings.ToUpper(strings.TrimSpace(entrada.Palabra)) != "VACIAR" {
+		escribirError(w, http.StatusBadRequest, "escribe VACIAR para confirmar la limpieza")
+		return
+	}
+	resumen, err := c.Bandeja.Vaciar(r.Context(), entrada.Contactos)
+	if err != nil {
+		responderErrorBandeja(w, err)
+		return
+	}
+	escribirJSON(w, http.StatusOK, map[string]any{
+		"mensajes":       resumen.Mensajes,
+		"conversaciones": resumen.Conversaciones,
+		"contactos":      resumen.Contactos,
+		"tareas":         resumen.Tareas,
+		"negocios":       resumen.Negocios,
+	})
 }
 
 func (c *ControladorBandeja) Pausar(w http.ResponseWriter, r *http.Request) {

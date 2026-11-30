@@ -15,6 +15,7 @@ import { MetaConnectionDetails } from '../components/meta-setup';
 import { TelegramSetup } from '../components/telegram-setup';
 import { TransportSelector } from '../components/transport-selector';
 import { WhatsAppSetup } from '../components/whatsapp-setup';
+import { VaciarBandeja } from '../components/vaciar-bandeja';
 import type { ChannelProvider, ChannelSetupSummary } from '../shared/contracts';
 import { telegramState, useChannelSettings } from '../hooks/use-channel-settings';
 import { telegramBotUrl } from '../lib/secondary-pages';
@@ -461,6 +462,17 @@ export function Channels() {
               {cards(available)}
             </section>
           )}
+          <section className="channels-group vaciar-grupo" aria-labelledby="vaciar-bandeja">
+            <h2 id="vaciar-bandeja">Empezar de cero</h2>
+            <div className="vaciar-tarjeta">
+              <p>
+                Si vas a conectar un número nuevo, puedes vaciar la bandeja para no arrastrar
+                los chats viejos. Se borra todo y no hay vuelta atrás; lo que pidieron no
+                recibir mensajes se conserva.
+              </p>
+              <VaciarBandeja />
+            </div>
+          </section>
         </>
       )}
       <Dialog
