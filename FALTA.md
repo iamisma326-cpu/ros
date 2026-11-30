@@ -1303,6 +1303,34 @@ Las rutas no cambian (`/skills` sigue). Se buscan igual por «guias» y por
 «skills». Verificado en producción: la pantalla no menciona ninguna «guía».
 CI en verde.
 
+## 5-quindecies (2.ª). Vaciar la bandeja (hecho)
+
+**El encargo:** después del análisis de «qué pasa si cambio de número», el
+dueño pidió un botón para vaciar/borrar todo lo de la bandeja por si va a
+conectar un número nuevo.
+
+**Lo que se hizo** (`ccf79e7`):
+
+- **Backend**: `POST /api/bandeja/vaciar` — borra en una transacción
+  mensajes, conversaciones, notas, media cacheada, casos y las tareas nacidas
+  de un chat; con la casilla aparte también los contactos y sus negocios.
+  **Nunca borra** a los que pidieron no recibir mensajes ni a los
+  bloqueados. Exige escribir **VACIAR** en el cuerpo: un click equivocado no
+  vacía nada.
+- **Ajustes › Cuentas y conexiones**: tarjeta «Empezar de cero» con el botón
+  y un diálogo de doble confirmación (casilla de contactos, desmarcada por
+  defecto, y la palabra VACIAR).
+- **Aviso contextual**: al conectar un número distinto al que estaba
+  guardado, el flujo de WhatsApp ofrece «Vaciar la bandeja y empezar de
+  cero».
+- Se conservan siempre: recusas y bloqueos, la agenda programada, reglas,
+  agentes, conocimiento, memoria del agente y métricas de uso.
+
+**Pruebas**: integración nueva (`TestVaciarDejaLaBandejaEnCero`, solo corre
+contra base de pruebas: borra toda la base); en producción se probó el
+candado (rechaza sin la palabra) y el diálogo en la web (se canceló sin
+borrar). CI en verde.
+
 ## 6. Lo que no se va a hacer
 
 Del análisis de Deskcomm quedó fuera a propósito, y no se retoma sin una decisión nueva:

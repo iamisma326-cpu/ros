@@ -52,6 +52,14 @@ func (g *GuardaHistorial) procesarConversacion(ctx context.Context, conv canal.C
 		}
 	}
 
+	// Sin mensajes no se importa. El teléfono trae TODOS sus chats — gente
+	// guardada que nunca escribió, conversaciones vacías — y ninguno de
+	// esos tiene nada que hacer en la bandeja. Que aparezcan cuando haya
+	// actividad de verdad: si alguien escribe.
+	if len(conv.Mensajes) == 0 {
+		return
+	}
+
 	if err := g.Mensajes.AsegurarConversacion(ctx, conv.ChatJID); err != nil {
 		g.Errores.Add(1)
 	}
