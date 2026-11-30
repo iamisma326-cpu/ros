@@ -1248,6 +1248,23 @@ chat) sigue disponible en el menú **⋯ › «Panel del contacto (aquí)»**.
 **Pruebas (en producción)**: el click lleva a `/contactos/{jid}`; el panel
 sigue abriendo desde el menú ⋯. CI en verde.
 
+## 5-duodecies. Ficha desde un chat: atrás vuelve al chat (hecho)
+
+**El encargo:** «estoy en un chat, le doy para ver su ficha y al retroceder
+quiero volver a ese mismo chat, no al apartado de Clientes».
+
+**Lo que se hizo** (`14740b8`): al entrar a la ficha desde la bandeja (por
+el ícono de la cabecera o por el panel del contacto) la ficha **recuerda el
+chat de origen** y su botón de atrás dice **«Volver al chat»** y devuelve a
+la conversación abierta. Si se llega desde Clientes o por enlace directo,
+el botón sigue diciendo «Volver a clientes». El recuerdo vive solo en
+memoria del navegador y se limpia al salir de la ficha: no contamina otra
+ficha ni sobrevive a la sesión.
+
+**Pruebas (en producción)**: bandeja → ficha → «Volver al chat» aterriza en
+la misma conversación; ficha abierta por URL sin origen muestra «Volver a
+clientes». CI en verde.
+
 ## 6. Lo que no se va a hacer
 
 Del análisis de Deskcomm quedó fuera a propósito, y no se retoma sin una decisión nueva:

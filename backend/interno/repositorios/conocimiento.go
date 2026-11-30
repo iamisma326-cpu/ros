@@ -3,6 +3,8 @@ package repositorios
 import (
 	"context"
 	"errors"
+	"strings"
+	"unicode"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -22,6 +24,42 @@ var (
 )
 
 type RepoConocimiento struct{ pool *pgxpool.Pool }
+
+// consultaDeBusqueda convierte la pregunta del cliente en una búsqueda que
+// no exige todas las palabras: «¿cuánto cuesta el rack de 6 botellas?»
+// tiene que encontrar un fragmento que solo dice «rack» y «cuesta». Con el
+// tsquery normal (todas las palabras) la pregunta natural fallaba y el
+// agente contestaba de memoria. Con "palabra | palabra" bastan algunas y el
+// ranking ordena la mejor coincidencia primero.
+func consultaDeBusqueda(consulta string) string {
+	tildes := map[rune]string{'á': "a", 'é': "e", 'í': "i", 'ó': "o", 'ú': "u", 'ü': "u"}
+	palabras := make([]string, 0, 8)
+	vista := map[string]bool{}
+	for _, palabra := range strings.Fields(strings.ToLower(consulta)) {
+		var limpia strings.Builder
+		for _, r := range palabra {
+			if !unicode.IsLetter(r) && !unicode.IsDigit(r) {
+				continue
+			}
+			// sin acentos: «garantía» y «garantia» buscan lo mismo
+			if cambio, hay := tildes[r]; hay {
+				limpia.WriteString(cambio)
+			} else {
+				limpia.WriteRune(r)
+			}
+		}
+		palabra = limpia.String()
+		if len(palabra) < 2 || vista[palabra] {
+			continue
+		}
+		vista[palabra] = true
+		palabras = append(palabras, palabra)
+	}
+	if len(palabras) == 0 {
+		return ""
+	}
+	return strings.Join(palabras, " | ")
+}
 
 func NuevoRepoConocimiento(pool *pgxpool.Pool) *RepoConocimiento {
 	return &RepoConocimiento{pool: pool}
@@ -191,13 +229,18 @@ func (r *RepoConocimiento) BuscarFragmentos(ctx context.Context, fuenteIDs []int
 	if limite <= 0 || limite > 20 {
 		limite = 5
 	}
+	consultaTS := consultaDeBusqueda(consulta)
+	if consultaTS == "" {
+		return nil, nil
+	}
+	consulta = consultaTS
 	filas, err := r.pool.Query(ctx, `
 		select fr.id, d.fuente_id, f.nombre, fr.ordinal, fr.texto,
 		       ts_rank(fr.tsv, q) as ranking
 		from conocimiento_fragmentos fr
 		join conocimiento_documentos d on d.id = fr.documento_id
 		join conocimiento_fuentes f on f.id = d.fuente_id
-		cross join websearch_to_tsquery('spanish', $1) q
+		cross join to_tsquery('spanish', $1) q
 		where fr.tsv @@ q and d.fuente_id = any($2)
 		order by ranking desc, fr.id asc
 		limit $3`, consulta, fuenteIDs, limite)
