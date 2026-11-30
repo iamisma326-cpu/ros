@@ -152,6 +152,18 @@ nueva NuevaAutomatizacion) (repositorios.Automatizacion, error) {
 	if nueva.Etiquetas != "" {
 		etiquetas = partirPalabras(nueva.Etiquetas)
 	}
+	// En la tabla ninguna de estas listas admite nulo: vacío es un array
+	// vacío, no NULL.
+	if etiquetas == nil {
+		etiquetas = []string{}
+	}
+	if lista == nil {
+		lista = []string{}
+	}
+	dias := nueva.Dias
+	if dias == nil {
+		dias = []int{}
+	}
 	valor := strings.TrimSpace(nueva.Valor)
 	if accion == "agente" {
 		if _, err := strconv.ParseInt(valor, 10, 64); err != nil || valor == "0" {
