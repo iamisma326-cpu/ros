@@ -476,3 +476,14 @@
   justify-content: flex-end;
   gap: 8px;
 }
+
+/* Aire en el diálogo de limpieza: la casilla de contactos y el campo de
+ * confirmación no van pegados, y las acciones respiran al final. */
+.vaciar-bandeja-contactos {
+  margin: 4px 0 18px;
+}
+
+.vaciar-bandeja .field + .vaciar-bandeja-acciones,
+.vaciar-bandeja-acciones {
+  margin-top: 18px;
+}

@@ -1331,6 +1331,28 @@ contra base de pruebas: borra toda la base); en producción se probó el
 candado (rechaza sin la palabra) y el diálogo en la web (se canceló sin
 borrar). CI en verde.
 
+## 5-sexiesdecies (2.ª). La bandeja ya no se llena de chats vacíos al conectar (hecho)
+
+**El encargo:** «al conectar mi WhatsApp se ponen todos mis chats en la
+bandeja, incluso si nunca escribieron. Que no se importe nada: que vayan
+apareciendo según la actividad».
+
+**Qué pasaba** (`historial.go`): al sincronizar el historial, **cada chat
+del teléfono creaba su conversación** — gente guardada que nunca escribió,
+conversaciones vacías. La bandeja quedaba llena de fichas sin nada.
+
+**Lo que se hizo** (`963482b`):
+
+- El historial ahora **se salta los chats sin mensajes**: solo entran los
+  que tienen actividad. El resto aparecerá cuando alguien escriba de
+  verdad (los mensajes en vivo ya funcionaban así).
+- Migración `0053`: borra las conversaciones sin mensajes que quedaron de
+  la importación anterior.
+
+**Verificado en producción**: la bandeja pasó de 221 conversaciones a 50 —
+las 171 vacías ya no están; todas las que quedan tienen mensajes. CI en
+verde.
+
 ## 6. Lo que no se va a hacer
 
 Del análisis de Deskcomm quedó fuera a propósito, y no se retoma sin una decisión nueva:
