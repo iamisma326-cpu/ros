@@ -402,6 +402,11 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 		mensajes[len(mensajes)-1].Imagenes = imagenes
 	}
 
+	// entrego recuerda si una llamada a send_message salio bien. Es lo que
+	// distingue «el agente ya mando su respuesta» de «el modelo escribio un
+	// texto que no llego a nadie».
+	entrego := false
+
 	for vuelta := 1; vuelta <= limite; vuelta++ {
 		res.Vueltas = vuelta
 
@@ -437,8 +442,23 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 				a.anotar(ctx, in.TurnoID, modelos.EventoTurno{
 					Tipo: modelos.EventoMensaje, Contenido: texto,
 				})
-				if respuesta == "" {
+				// En WhatsApp y Telegram el texto suelto no lo lee nadie: la
+				// unica via es send_message. El modelo a veces contesta
+				// directo sin llamarla; entregarlo igual evita que el cliente
+				// se quede sin respuesta aunque el turno diga «terminado».
+				sinEnviar := respuesta == ""
+				if sinEnviar {
 					respuesta = texto
+				}
+				canalTurno := in.Canal
+				if canalTurno == "" {
+					canalTurno = repositorios.CanalDeJID(in.ChatJID)
+				}
+				if sinEnviar && !entrego && canalTurno != modelos.CanalWeb {
+					args, _ := json.Marshal(map[string]string{"texto": texto})
+					if _, errEntrega := ejecutor.Ejecutar(ctx, "send_message", args); errEntrega != nil {
+						return res, fmt.Errorf("no pude entregar la respuesta: %w", errEntrega)
+					}
 				}
 				break
 			}
@@ -478,6 +498,9 @@ func (a *Agente) Ejecutar(ctx context.Context, in EntradaAgente, wa canal.Transp
 
 		salidas, errores := a.ejecutarLlamadas(ctx, ejecutor, resp.Llamadas, in.TurnoID)
 		for i, llamada := range resp.Llamadas {
+			if llamada.Nombre == "send_message" && errores[i] == nil {
+				entrego = true
+			}
 			mensajes = append(mensajes, MensajeLLM{
 				Rol:       "tool",
 				Contenido: salidas[i],

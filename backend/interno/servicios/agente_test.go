@@ -42,13 +42,15 @@ type ejecutorFalso struct {
 	resultados map[string]string
 	errores    map[string]error
 	llamadas   []string
+	argumentos []json.RawMessage
 	catalogo   []Habilidad
 }
 
 func (e *ejecutorFalso) Definiciones() []DefinicionHerramienta { return e.defs }
 
-func (e *ejecutorFalso) Ejecutar(_ context.Context, nombre string, _ json.RawMessage) (string, error) {
+func (e *ejecutorFalso) Ejecutar(_ context.Context, nombre string, args json.RawMessage) (string, error) {
 	e.llamadas = append(e.llamadas, nombre)
+	e.argumentos = append(e.argumentos, args)
 	if err, ok := e.errores[nombre]; ok {
 		return "", err
 	}
@@ -660,5 +662,44 @@ func TestElAgenteUsaTelegramParaLosTurnosDeTelegram(t *testing.T) {
 	sistema := llm.mensajes[0][0].Contenido
 	if !strings.Contains(sistema, "**Telegram**: conectado") || !strings.Contains(sistema, "@isma") {
 		t.Errorf("el prompt no refleja Telegram conectado:\n%s", sistema)
+	}
+}
+
+func TestAgenteEntregaEnWhatsAppAunqueNoLlameASendMessage(t *testing.T) {
+	llm := &llmFalso{respuestas: []RespuestaLLM{
+		{Texto: "Hola, ¿en qué te ayudo?", Motivo: "stop"},
+	}}
+	ej := &ejecutorFalso{defs: []DefinicionHerramienta{{Nombre: "send_message"}}}
+	a := &Agente{LLM: llm, Repo: &repoFalso{}, Herramientas: ej}
+
+	res, err := a.Ejecutar(context.Background(), EntradaAgente{
+		ChatJID: "j@s.whatsapp.net", Instruccion: "hola", Canal: modelos.CanalWhatsApp,
+	}, transporteNulo{})
+	if err != nil {
+		t.Fatalf("no deberia fallar: %v", err)
+	}
+	if res.Respuesta != "Hola, ¿en qué te ayudo?" {
+		t.Errorf("respuesta=%q", res.Respuesta)
+	}
+	if len(ej.llamadas) != 1 || ej.llamadas[0] != "send_message" {
+		t.Fatalf("llamadas=%v, queria entregar con send_message", ej.llamadas)
+	}
+	if len(ej.argumentos[0]) == 0 {
+		t.Error("send_message se llamo sin el texto")
+	}
+}
+
+func TestAgenteEnWebNoEntregaSolo(t *testing.T) {
+	llm := &llmFalso{respuestas: []RespuestaLLM{{Texto: "respuesta de prueba"}}}
+	ej := &ejecutorFalso{defs: []DefinicionHerramienta{{Nombre: "send_message"}}}
+	a := &Agente{LLM: llm, Repo: &repoFalso{}, Herramientas: ej}
+
+	if _, err := a.Ejecutar(context.Background(), EntradaAgente{
+		ChatJID: "web:dueno", Instruccion: "hola", Canal: modelos.CanalWeb,
+	}, transporteNulo{}); err != nil {
+		t.Fatalf("no deberia fallar: %v", err)
+	}
+	if len(ej.llamadas) != 0 {
+		t.Fatalf("en web no se manda sola: %v", ej.llamadas)
 	}
 }
