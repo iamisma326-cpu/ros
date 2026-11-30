@@ -159,8 +159,7 @@ export function Landing() {
         <nav id="landing-nav" className={menuOpen ? 'landing-nav is-open' : 'landing-nav'} aria-label="Navegación principal">
           <a href="/" onClick={() => setMenuOpen(false)}>Inicio</a>
           <a href="/contacto" onClick={() => setMenuOpen(false)}>Contacto</a>
-          <a className="landing-login" href="/app">Iniciar sesión</a>
-          <a className="landing-nav-cta" href="/contacto">Hablar con nosotros</a>
+          <a className="landing-nav-cta" href="/app">Conoce a Rous <Arrow /></a>
         </nav>
       </header>
 
