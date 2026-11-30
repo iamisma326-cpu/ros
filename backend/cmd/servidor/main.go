@@ -70,7 +70,9 @@ func main() {
 	transportesArrancados := map[string]canal.Transporte{}
 
 	meow := transportes.NuevaWhatsmeow(conf.URLBaseDatos, conf.NombreSesionWA,
-		conf.NombreDispositivo, bufferQR.Guardar)
+		conf.NombreDispositivo, func(codigo string, vigencia time.Duration) error {
+			return bufferQR.Guardar(codigo, vigencia)
+		})
 	if err := meow.Arrancar(ctx); err != nil {
 		slog.Error("whatsapp no arranco", "error", err)
 		os.Exit(1)

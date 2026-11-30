@@ -21,8 +21,6 @@ import (
 
 const proveedorWhatsApp = "whatsapp"
 
-const vigenciaQR = 25 * time.Second
-
 type SelectorDeTransporte interface {
 	Activo() string
 	Elegir(nombre string) error
@@ -275,7 +273,7 @@ func (c *ControladorCanales) EstadoEnlace(w http.ResponseWriter, r *http.Request
 	}
 	e := c.estadoDe("whatsmeow")
 	if cfg.Habilitado && !e.Vinculado {
-		if _, _, hay := c.Buffer.ObtenerDetalle(vigenciaQR); !hay {
+		if _, _, _, hay := c.Buffer.ObtenerDetalle(); !hay {
 			c.pedirQR(r, false)
 		}
 	}
@@ -375,15 +373,15 @@ func (c *ControladorCanales) enlaceDe(e canal.Estado, habilitado bool) map[strin
 	if c.Buffer == nil {
 		return traducirEnlace(e, "", time.Time{}, false)
 	}
-	codigo, momento, hayQR := c.Buffer.ObtenerDetalle(vigenciaQR)
-	salida := traducirEnlace(e, codigo, momento, hayQR)
+	codigo, _, expira, hayQR := c.Buffer.ObtenerDetalle()
+	salida := traducirEnlace(e, codigo, expira, hayQR)
 	if !habilitado && !e.Vinculado {
 		salida = map[string]any{"pairingId": proveedorWhatsApp, "state": "disconnected"}
 	}
 	return salida
 }
 
-func traducirEnlace(e canal.Estado, codigo string, momento time.Time, hayQR bool) map[string]any {
+func traducirEnlace(e canal.Estado, codigo string, expira time.Time, hayQR bool) map[string]any {
 	salida := map[string]any{"pairingId": proveedorWhatsApp}
 	switch {
 	case e.Vinculado && e.Conectado:
@@ -401,7 +399,7 @@ func traducirEnlace(e canal.Estado, codigo string, momento time.Time, hayQR bool
 	case hayQR && codigo != "":
 		salida["state"] = "awaiting_scan"
 		salida["qr"] = codigo
-		salida["expiresAt"] = momento.Add(vigenciaQR).UTC().Format(time.RFC3339)
+		salida["expiresAt"] = expira.UTC().Format(time.RFC3339)
 	default:
 		salida["state"] = "connecting"
 	}

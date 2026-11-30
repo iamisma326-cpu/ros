@@ -32,7 +32,7 @@ type WhatsAppWhatsmeow struct {
 	almacen   *sqlstore.Container
 	cliente   *whatsmeow.Client
 	salida    chan Evento
-	guardarQR func(string) error
+	guardarQR func(string, time.Duration) error
 
 	alHistorial func(*events.HistorySync)
 
@@ -47,7 +47,7 @@ type WhatsAppWhatsmeow struct {
 	cancelarQR context.CancelFunc
 }
 
-func NuevaWhatsmeow(urlBaseDatos, nombreSesion, aliasDisp string, guardarQR func(string) error) *WhatsAppWhatsmeow {
+func NuevaWhatsmeow(urlBaseDatos, nombreSesion, aliasDisp string, guardarQR func(string, time.Duration) error) *WhatsAppWhatsmeow {
 	return &WhatsAppWhatsmeow{
 		urlBaseDatos: urlBaseDatos,
 		nombreSesion: nombreSesion,
@@ -161,7 +161,7 @@ func (w *WhatsAppWhatsmeow) escucharQR(codigos <-chan whatsmeow.QRChannelItem, c
 			w.estado.UltimoError = ""
 			w.mu.Unlock()
 			if w.guardarQR != nil {
-				if err := w.guardarQR(item.Code); err != nil {
+				if err := w.guardarQR(item.Code, item.Timeout); err != nil {
 					slog.Error("no pude guardar el QR", "error", err)
 				}
 			}

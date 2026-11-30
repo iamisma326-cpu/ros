@@ -30,19 +30,19 @@ func TestEnlaceConectadoTraeElNumero(t *testing.T) {
 }
 
 func TestEnlaceConQRPideEscanear(t *testing.T) {
-	momento := time.Now()
-	s := traducirEnlace(canal.Estado{}, "2@abc", momento, true)
+	expira := time.Now().Add(60 * time.Second)
+	s := traducirEnlace(canal.Estado{}, "2@abc", expira, true)
 	if s["state"] != "awaiting_scan" {
 		t.Fatalf("estado %v, queria awaiting_scan", s["state"])
 	}
 	if s["qr"] != "2@abc" {
 		t.Fatalf("qr %v", s["qr"])
 	}
-	expira, ok := s["expiresAt"].(string)
+	textoExpira, ok := s["expiresAt"].(string)
 	if !ok {
 		t.Fatal("falta expiresAt: la interfaz no esconde el QR caducado")
 	}
-	if _, err := time.Parse(time.RFC3339, expira); err != nil {
+	if _, err := time.Parse(time.RFC3339, textoExpira); err != nil {
 		t.Fatalf("expiresAt no es RFC3339: %v", err)
 	}
 }
@@ -54,7 +54,7 @@ func TestEnlaceSinSesionNiQRSeQuedaConectando(t *testing.T) {
 }
 
 func TestEnlaceConSocketSinSesionNoSeCreeConectado(t *testing.T) {
-	s := traducirEnlace(canal.Estado{Conectado: true}, "2@abc", time.Now(), true)
+	s := traducirEnlace(canal.Estado{Conectado: true}, "2@abc", time.Now().Add(20*time.Second), true)
 	if s["state"] != "awaiting_scan" {
 		t.Fatalf("estado %v, queria awaiting_scan", s["state"])
 	}
