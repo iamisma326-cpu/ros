@@ -157,13 +157,10 @@ export function Landing() {
         <a href="/" className="landing-logo" aria-label="Rous ✨, inicio"><BrandMark /><span>Rous <b>✨</b></span></a>
         <button className="landing-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="landing-nav" aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'} onClick={() => setMenuOpen((open) => !open)}>{menuOpen ? '×' : '☰'}</button>
         <nav id="landing-nav" className={menuOpen ? 'landing-nav is-open' : 'landing-nav'} aria-label="Navegación principal">
-          <a href="#dos-formas" onClick={() => setMenuOpen(false)}>Para quién</a>
-          <a href="#como-ayuda" onClick={() => setMenuOpen(false)}>Qué hace</a>
-          <a href="#preguntas" onClick={() => setMenuOpen(false)}>Preguntas</a>
-          <a href="/planes" onClick={() => setMenuOpen(false)}>Planes</a>
+          <a href="/" onClick={() => setMenuOpen(false)}>Inicio</a>
           <a href="/contacto" onClick={() => setMenuOpen(false)}>Contacto</a>
           <a className="landing-login" href="/app">Iniciar sesión</a>
-          <a className="landing-nav-cta" href="/app">Conoce a Rous <Arrow /></a>
+          <a className="landing-nav-cta" href="/contacto">Hablar con nosotros</a>
         </nav>
       </header>
 
