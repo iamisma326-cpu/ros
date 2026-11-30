@@ -47,6 +47,8 @@ import { readUiPreference, writeUiPreference } from './lib/ui-preferences';
 import type { AccountPreferences, AccountUpdate, SessionResponse } from './shared/account';
 import type { useSession } from './hooks/use-session';
 import { Privacy } from './pages/privacy';
+import { Planes } from './pages/planes';
+import { ContactoPublico } from './pages/contacto-publico';
 import { Landing } from './pages/landing';
 import { RousBoot } from './components/rous-boot';
 import { PetOverlay } from './components/pet/pet-overlay';
@@ -1029,6 +1031,10 @@ export function App({ sessionState }: { sessionState: ReturnType<typeof useSessi
         <SetupProgress title="Actualizando Rous ✨…" description="Rous ✨ se abre de nuevo cuando termina." />
       ) : /^\/privacy\/?$/.test(path) ? (
         <Privacy />
+      ) : /^\/planes\/?$/.test(path) ? (
+        <Planes />
+      ) : /^\/contacto\/?$/.test(path) ? (
+        <ContactoPublico />
       ) : path === '/app' &&
         sessionState.loading &&
         sessionState.resolution === 'unknown' ? (

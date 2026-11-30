@@ -98,7 +98,7 @@ function ChatPreview() {
   );
 }
 
-function useReveal() {
+export function useReveal() {
   useEffect(() => {
     const elements = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -160,6 +160,8 @@ export function Landing() {
           <a href="#dos-formas" onClick={() => setMenuOpen(false)}>Para quién</a>
           <a href="#como-ayuda" onClick={() => setMenuOpen(false)}>Qué hace</a>
           <a href="#preguntas" onClick={() => setMenuOpen(false)}>Preguntas</a>
+          <a href="/planes" onClick={() => setMenuOpen(false)}>Planes</a>
+          <a href="/contacto" onClick={() => setMenuOpen(false)}>Contacto</a>
           <a className="landing-login" href="/app">Iniciar sesión</a>
           <a className="landing-nav-cta" href="/app">Conoce a Rous <Arrow /></a>
         </nav>
@@ -248,7 +250,7 @@ export function Landing() {
         <section className="landing-cta" data-reveal><div className="cta-spark spark-left" aria-hidden="true">✳</div><div className="landing-eyebrow"><span className="eyebrow-line" /> AQUÍ EMPIEZA LO QUE SIGUE</div><h2>Lo que estás construyendo<br /><em>merece llegar más lejos.</em></h2><p>Un espacio para tu negocio, tus planes y todo lo que sueñas hacer.</p><a href="/app" className="button-lime">Empieza una conversación <Arrow diagonal /></a><div className="cta-spark spark-right" aria-hidden="true">✦</div></section>
       </div>
 
-      <footer className="landing-footer"><a href="/" className="landing-logo"><BrandMark /><span>Rous <b>✨</b></span></a><span className="footer-note">Un agente de tu lado, para lo que importa.</span><div className="footer-links"><a href="#dos-formas">Para quién</a><a href="#como-ayuda">Qué hace</a><a href="/privacy">Privacidad</a><a href="/app">Abrir Rous ↗</a></div><span className="footer-copy">© {new Date().getFullYear()} Rous ✨</span></footer>
+      <footer className="landing-footer"><a href="/" className="landing-logo"><BrandMark /><span>Rous <b>✨</b></span></a><span className="footer-note">Un agente de tu lado, para lo que importa.</span><div className="footer-links"><a href="#dos-formas">Para quién</a><a href="#como-ayuda">Qué hace</a><a href="/planes">Planes</a><a href="/contacto">Contacto</a><a href="/privacy">Privacidad</a><a href="/app">Abrir Rous ↗</a></div><span className="footer-copy">© {new Date().getFullYear()} Rous ✨</span></footer>
     </main>
   );
 }

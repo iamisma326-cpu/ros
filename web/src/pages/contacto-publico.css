@@ -1,0 +1,48 @@
+/* Página pública de contacto. Comparte el sistema de la portada
+   (.rous-landing) y añade solo lo propio de esta pantalla. */
+
+.contacto-head { display: grid; gap: 14px; padding: 96px 0 56px; text-align: center; }
+.contacto-head h1 { margin: 18px 0 0; font-size: clamp(44px, 6vw, 72px); font-weight: 480; letter-spacing: -.07em; line-height: 1.05; }
+.contacto-head h1 em { color: #fafafa; font-family: var(--land-serif); font-weight: 430; letter-spacing: -.055em; }
+.contacto-head p { max-width: 560px; margin: 0 auto; color: var(--land-muted); font-size: 13px; line-height: 1.75; }
+
+.contacto-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, .85fr); gap: 18px; align-items: start; }
+
+/* El formulario */
+.contacto-form { display: grid; gap: 16px; padding: 28px; border: 1px solid var(--land-line); border-radius: 14px; background: #1a1a1a; }
+.cform-field { display: grid; gap: 7px; }
+.cform-field label { color: var(--land-muted); font-size: 9px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; }
+.cform-field input, .cform-field select, .cform-field textarea {
+  width: 100%; min-height: 44px; padding: 10px 13px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 9px;
+  color: var(--land-ink); background: #111; font: inherit; font-size: 13px; transition: border-color 160ms ease;
+}
+.cform-field textarea { min-height: 128px; resize: vertical; line-height: 1.6; }
+.cform-field input:focus, .cform-field select:focus, .cform-field textarea:focus { border-color: rgba(242, 183, 108, .55); outline: none; }
+.cform-field input::placeholder, .cform-field textarea::placeholder { color: #6b6a64; }
+.cform-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.cform-field select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, #8a887f 50%), linear-gradient(135deg, #8a887f 50%, transparent 50%); background-position: calc(100% - 19px) 50%, calc(100% - 14px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+.cform-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 6px; }
+.cform-actions .button-lime, .cform-actions .button-quiet { justify-content: center; text-align: center; }
+.cform-hint { color: #898c80; font-size: 10px; line-height: 1.7; }
+.cform-error { padding: 10px 12px; border: 1px solid rgba(229, 151, 112, .4); border-radius: 8px; color: #e59770; font-size: 11px; }
+
+/* Contacto directo, al lado del formulario */
+.contacto-direct { display: grid; gap: 14px; position: sticky; top: 24px; }
+.contacto-direct-card { display: grid; gap: 12px; padding: 24px; border: 1px solid var(--land-line); border-radius: 14px; background: #1a1a1a; }
+.contacto-direct-card > span { color: #f2b76c; font-size: 9px; font-weight: 650; letter-spacing: .1em; }
+.contacto-direct-row { display: grid; gap: 4px; padding: 12px 0; border-top: 1px solid var(--land-line); }
+.contacto-direct-row strong { color: var(--land-ink); font-size: 13px; font-weight: 550; }
+.contacto-direct-row small { color: var(--land-muted); font-size: 10px; }
+.contacto-direct-row a { color: #f2b76c; font-size: 12.5px; margin-top: 3px; word-break: break-all; }
+.contacto-direct-row a:hover { text-decoration: underline; }
+.contacto-direct-card p { margin: 0; color: var(--land-muted); font-size: 11px; line-height: 1.7; border-top: 1px solid var(--land-line); padding-top: 12px; }
+
+@media (max-width: 900px) {
+  .contacto-layout { grid-template-columns: 1fr; }
+  .contacto-direct { position: static; }
+  .contacto-head { padding: 64px 0 42px; }
+}
+@media (max-width: 560px) {
+  .cform-row, .cform-actions { grid-template-columns: 1fr; }
+}
