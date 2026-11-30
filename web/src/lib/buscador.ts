@@ -142,7 +142,7 @@ export const entradasDelBuscador: EntradaDelBuscador[] = [
   },
   {
     path: '/skills',
-    titulo: 'Guías',
+    titulo: 'Skills',
     area: 'Ajustes',
     descripcion: 'Las instrucciones que el agente puede leer.',
     palabras: ['habilidades', 'guias', 'skills', 'instrucciones', 'ayuda'],

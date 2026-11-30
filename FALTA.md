@@ -1265,6 +1265,32 @@ ficha ni sobrevive a la sesión.
 la misma conversación; ficha abierta por URL sin origen muestra «Volver a
 clientes». CI en verde.
 
+## 5-tertiusdecies (2.ª). Prueba de punta a punta: «Lo que sabe» ↔ «Lo que puede citar» (hecho)
+
+**El encargo:** «probarlo para ver si funciona, si los dos se relacionan».
+
+**Qué se probó en producción**, con una fuente de prueba (catálogo con
+«El rack de 6 botellas cuesta 250 soles»):
+
+1. **Fuente cargada pero NO marcada** en «Lo que puede citar»: el agente
+   contestó de memoria con precios de México. El documento dormía en la
+   biblioteca, como se sospechaba.
+2. **Fuente marcada** (versión nueva publicada): la misma pregunta devolvió
+   **«250 soles [K1]»** — respondió del documento y lo citó.
+3. **Fuente borrada**: sin error, la versión queda sin conocimiento y el
+   agente vuelve a contestar de memoria.
+
+**Lo que la prueba destapó y se arregló** (`d128005`, `638665b`): la
+búsqueda del conocimiento exigía **todas** las palabras de la pregunta.
+Una pregunta natural («¿cuánto cuesta el rack de 6 botellas?») no encontraba
+nada porque el fragmento no dice «cuánto» — y el agente contestaba de
+memoria con datos ajenos. Ahora la búsqueda junta las palabras de la
+pregunta con «o», descarta las palabras vacías del español (de, el, que…)
+y el ranking trae primero lo que más coincide. La misma pregunta ahora
+encuentra el fragmento.
+
+**Estado final**: fuente de prueba borrada; CI en verde.
+
 ## 6. Lo que no se va a hacer
 
 Del análisis de Deskcomm quedó fuera a propósito, y no se retoma sin una decisión nueva:

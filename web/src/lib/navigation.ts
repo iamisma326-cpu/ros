@@ -251,7 +251,7 @@ export const titulosDePantalla: Record<string, string> = {
   '/inbox': 'Conversaciones',
   '/tasks': 'Agenda',
   '/apps': 'Apps',
-  '/skills': 'Guías',
+  '/skills': 'Skills',
   '/webhooks': 'Avisos a otros sistemas',
   '/contactos': 'Contacto',
 };

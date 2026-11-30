@@ -31,7 +31,7 @@ export const paginasNuevas: Record<string, string> = {
   '/channels/cuentas': 'Canales',
   '/channels/plantillas': 'Clientes > Plantillas',
   '/webhooks': 'Ajustes > Avisos a otros sistemas',
-  '/skills': 'Ajustes > Guías',
+  '/skills': 'Ajustes > Skills',
 };
 
 export function appPagePath(path: string): string | null {

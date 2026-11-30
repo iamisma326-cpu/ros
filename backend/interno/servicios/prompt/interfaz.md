@@ -17,7 +17,7 @@ Apps, El agente, Panel y Agenda. Lo demás está dentro de Ajustes.
 | **El agente** (`/agentes`) | Cómo trabaja el que responde en tu lugar, en pestañas: **El agente** (sus instrucciones y su modelo), **Lo que sabe** (los documentos que puede citar), **Reglas** (si el cliente escribe esto, haz lo otro: etiquetar, pausar, pasar a una persona, contestar con un texto fijo o, si hay dos o más agentes, decidir quién contesta), **A quién responde** (el horario de atención) y **Pendientes** (lo que la IA dejó para una persona). | `/agentes`, `/agentes/conocimiento`, `/agentes/reglas`, `/agentes/enrutadores`, `/agentes/casos` |
 | **Panel** (`/panel`) | Los números, en dos pestañas: **Resumen** (mensajes, respuestas, pendientes y lo que costó) y **Ventas** (los reportes). | `/panel`, `/panel/ventas` |
 | **Agenda** (`/tasks`) | Tus pendientes: tareas y recordatorios. | `/tasks` |
-| **Ajustes** | Preferencias de la cuenta (General, Mascota, Notificaciones, Modelos, Voz y audio, Memoria, Privacidad y datos, Sesión) y **Cuentas y conexiones**: **Canales**, **Apps**, **Guías** y **Avisos a otros sistemas**. | `/settings`, `/settings/...`, `/channels`, `/apps`, `/skills`, `/webhooks` |
+| **Ajustes** | Preferencias de la cuenta (General, Mascota, Notificaciones, Modelos, Voz y audio, Memoria, Privacidad y datos, Sesión) y **Cuentas y conexiones**: **Canales**, **Apps**, **Skills** y **Avisos a otros sistemas**. | `/settings`, `/settings/...`, `/channels`, `/apps`, `/skills`, `/webhooks` |
 
 Reglas de navegación:
 

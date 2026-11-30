@@ -44,7 +44,7 @@ export function Skills() {
       </a>
       <PageTitle path="/skills" />
       <p className="skills-intro">
-        Lo que Rous ✨ sabe hacer. Cada guía se carga en la conversación solo cuando hace falta,
+        Lo que Rous ✨ sabe hacer. Cada skill se carga en la conversación solo cuando hace falta,
         así que puede explicarte cómo trabaja sin cargárselo todo de golpe.
       </p>
 
@@ -54,19 +54,19 @@ export function Skills() {
           type="search"
           value={consulta}
           onChange={(event) => setConsulta(event.target.value)}
-          placeholder="Buscar una guía…"
-          aria-label="Buscar guías"
+          placeholder="Buscar un skill…"
+          aria-label="Buscar skills"
         />
       </label>
 
       {lista.error ? (
-        <Notice kind="error">No se pudieron cargar las guías.</Notice>
+        <Notice kind="error">No se pudieron cargar los skills.</Notice>
       ) : !lista.data ? (
-        <Loading label="Cargando guías…" />
+        <Loading label="Cargando skills…" />
       ) : !habilidades.length ? (
-        <Notice>Rous ✨ todavía no tiene guías instaladas.</Notice>
+        <Notice>Rous ✨ todavía no tiene skills instaladas.</Notice>
       ) : !filtradas.length ? (
-        <Notice>Ninguna guía coincide con «{consulta}».</Notice>
+        <Notice>Ningún skill coincide con «{consulta}».</Notice>
       ) : (
         <ul className="skills-list">
           {filtradas.map((h) => {
@@ -107,7 +107,7 @@ function SkillBody({ nombre }: { nombre: string }) {
   if (detalle.error) {
     return (
       <div className="skill-body">
-        <Notice kind="error">No se pudo leer la guía.</Notice>
+        <Notice kind="error">No se pudo leer el skill.</Notice>
         <Button variant="outline" size="sm" onClick={() => void detalle.refresh()}>
           Reintentar
         </Button>
@@ -117,7 +117,7 @@ function SkillBody({ nombre }: { nombre: string }) {
   if (!detalle.data) {
     return (
       <div className="skill-body">
-        <Loading label="Leyendo la guía…" />
+        <Loading label="Leyendo el skill…" />
       </div>
     );
   }

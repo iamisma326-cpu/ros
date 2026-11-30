@@ -454,7 +454,7 @@ export function AccountSettings({
                         {
                           path: '/skills',
                           icon: Sparkles,
-                          titulo: 'Guías',
+                          titulo: 'Skills',
                           texto: 'Las instrucciones que puede leer el agente.',
                         },
                         {
