@@ -164,7 +164,12 @@ func herramientaCrearProgramacion(ctx *Contexto) Herramienta {
 		Nombre: "schedule_create",
 		Descripcion: "Crea una tarea que se repite o se hace una sola vez. " +
 			"Para una sola vez usa cuando (fecha y hora) o en_minutos; para repetir usa cron de 5 campos. " +
-			"Si el dueño quiere un mensaje de WhatsApp a un número, usa schedule_message.",
+			"Si el dueño quiere un mensaje de WhatsApp a un número, usa schedule_message. " +
+			"Úsala también para citas y reservas: cuando confirmas una cita con el cliente " +
+			"(médica, de servicio, de visita…), créala aquí de una vez a la hora de la cita " +
+			"con nombre \"Cita de X\" e instrucción \"Recuérdale a X su cita de Y el [día] a las [hora]\". " +
+			"Así la cita aparece en la agenda del dueño y el recordatorio sale solo.",
+
 		Esquema: objeto(map[string]any{
 			"nombre":      texto("nombre corto para reconocerla (ej: resumen matutino)"),
 			"instruccion": texto("qué debe hacer el agente cada vez que despierte"),
