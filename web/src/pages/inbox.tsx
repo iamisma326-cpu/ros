@@ -2090,7 +2090,10 @@ export function Inbox({ jid }: { jid?: string }) {
                     )}`
                   : '';
                 return (
-                  <div key={mensaje.id}>
+                  <div
+                    key={mensaje.id}
+                    className={`inbox-msg-row ${mensaje.desdeMi ? 'is-out-row' : 'is-in-row'}`}
+                  >
                     {nuevoDia && <div className="inbox-day">{dia(mensaje.momento)}</div>}
                     <article
                       className={`inbox-message ${mensaje.desdeMi ? 'is-out' : 'is-in'} ${

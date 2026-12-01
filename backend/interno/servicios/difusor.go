@@ -71,8 +71,13 @@ func conTipo(cuerpo []byte, tipo string) []byte {
 		return cuerpo
 	}
 	var objeto map[string]json.RawMessage
-	if json.Unmarshal(cuerpo, &objeto) != nil {
+	if err := json.Unmarshal(cuerpo, &objeto); err != nil {
 		return cuerpo
+	}
+	// un cuerpo nulo (Difusion sin Dato) deja el mapa en nil: sin este
+	// recaudo, asignar una llave encima tumba el proceso completo.
+	if objeto == nil {
+		objeto = map[string]json.RawMessage{}
 	}
 	if _, hay := objeto["type"]; hay {
 		return cuerpo

@@ -54,3 +54,14 @@ func TestPublicarRespetaElTipoDelDato(t *testing.T) {
 		t.Fatalf("type %v, queria refresh", evento["type"])
 	}
 }
+
+func TestPublicarSinDatoNoTumbaElProceso(t *testing.T) {
+	// antes: Publicar(Difusion{Tipo: "refresh"}) — sin Dato — llegaba a
+	// conTipo con cuerpo "null" y el proceso moria con
+	// "assignment to entry in nil map". Ese pánico tardó ~60 s en
+	// contestar: el backend se reiniciaba antes de responder.
+	evento := publicarYLeer(t, Difusion{Tipo: "refresh"})
+	if evento["type"] != "refresh" {
+		t.Fatalf("type %v, queria refresh", evento["type"])
+	}
+}

@@ -587,18 +587,17 @@
   font-weight: 500;
   text-transform: capitalize;
 }
+.inbox-msg-row {
+  display: flex;
+}
+.inbox-msg-row.is-out-row {
+  justify-content: flex-end;
+}
 .inbox-message {
   display: flex;
   max-width: 78%;
   align-items: flex-end;
   gap: 7px;
-}
-.inbox-message.is-in {
-  align-self: flex-start;
-}
-.inbox-message.is-out {
-  align-self: flex-end;
-  justify-content: flex-end;
 }
 .inbox-bubble {
   min-width: 70px;
