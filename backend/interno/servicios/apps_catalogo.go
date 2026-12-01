@@ -97,6 +97,20 @@ var Catalogo = []App{
 		Token:     "https://oauth2.googleapis.com/token",
 		Revocar:   "https://oauth2.googleapis.com/revoke",
 		Scopes:    []string{"https://www.googleapis.com/auth/drive.file"}},
+	{Slug: "googleclassroom", Nombre: "Google Classroom", Transporte: TransporteDirecto,
+		Endpoint:  "https://classroom.googleapis.com/v1",
+		Autorizar: "https://accounts.google.com/o/oauth2/v2/auth",
+		Token:     "https://oauth2.googleapis.com/token",
+		Revocar:   "https://oauth2.googleapis.com/revoke",
+		Scopes: []string{
+			"https://www.googleapis.com/auth/classroom.courses.readonly",
+			"https://www.googleapis.com/auth/classroom.rosters.readonly",
+			"https://www.googleapis.com/auth/classroom.profile.emails",
+			"https://www.googleapis.com/auth/classroom.announcements.readonly",
+			"https://www.googleapis.com/auth/classroom.coursework.me.readonly",
+			"https://www.googleapis.com/auth/classroom.coursework.students.readonly",
+			"https://www.googleapis.com/auth/classroom.student-submissions.me.readonly",
+		}},
 }
 
 func AppPorSlug(slug string) (App, bool) {

@@ -21,6 +21,10 @@ export const integrationServices: Record<
     name: 'Google Drive',
     description: 'Encuentra archivos y ten tus documentos a mano.',
   },
+  googleclassroom: {
+    name: 'Google Classroom',
+    description: 'Tus clases, avisos y tareas de Classroom a la mano.',
+  },
   googlesheets: { name: 'Google Sheets', description: 'Lee y actualiza tus hojas de cálculo.' },
   googledocs: { name: 'Google Docs', description: 'Trabaja con tus notas y documentos.' },
   googletasks: { name: 'Google Tasks', description: 'Consulta y añade tus tareas del día a día.' },

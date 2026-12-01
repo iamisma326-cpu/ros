@@ -55,10 +55,11 @@ func TestN8nYOutlookQuedanFuera(t *testing.T) {
 	}
 }
 
-func TestLasNueveDeNodEstan(t *testing.T) {
+func TestLasDiezDeNodEstan(t *testing.T) {
 	esperadas := []string{
 		"gmail", "googlecalendar", "googledrive", "notion",
 		"linear", "slack", "googlesheets", "googledocs", "googletasks",
+		"googleclassroom",
 	}
 	for _, s := range esperadas {
 		if _, ok := servicios.AppPorSlug(s); !ok {

@@ -53,8 +53,269 @@ func herramientasDe(app App) []HerramientaDirecta {
 		return herramientasDeCalendar()
 	case "googledrive":
 		return herramientasDeDrive()
+	case "googleclassroom":
+		return herramientasDeClassroom()
 	}
 	return nil
+}
+
+func herramientasDeClassroom() []HerramientaDirecta {
+	return []HerramientaDirecta{
+		{
+			Nombre:      "listar_cursos",
+			Descripcion: "Lista tus clases activas de Google Classroom.",
+			Esquema: esquemaDe(map[string]any{
+				"cuantos": campo("cuántas clases como máximo, por defecto 30"),
+			}),
+			Armar: func(args map[string]any) (peticionDirecta, error) {
+				consulta := url.Values{}
+				consulta.Set("pageSize", cuantosDe(args, 30))
+				consulta.Set("courseStates", "ACTIVE")
+				consulta.Set("fields", "courses(id,name,section,alternateLink,courseState)")
+				return peticionDirecta{
+					Metodo: http.MethodGet,
+					Ruta:   "/courses?" + consulta.Encode(),
+					Resumen: func(datos []byte) string {
+						var salida struct {
+							Courses []struct {
+								Id      string `json:"id"`
+								Name    string `json:"name"`
+								Section string `json:"section"`
+								Link    string `json:"alternateLink"`
+								Estado  string `json:"courseState"`
+							} `json:"courses"`
+						}
+						if json.Unmarshal(datos, &salida) != nil || len(salida.Courses) == 0 {
+							return "no hay clases activas en Classroom"
+						}
+						lineas := make([]string, 0, len(salida.Courses))
+						for _, c := range salida.Courses {
+							linea := "- " + c.Name
+							if c.Section != "" {
+								linea += " (" + c.Section + ")"
+							}
+							if c.Id != "" {
+								linea += " [id: " + c.Id + "]"
+							}
+							lineas = append(lineas, linea)
+						}
+						return strings.Join(lineas, "\n")
+					},
+				}, nil
+			},
+		},
+		{
+			Nombre:      "ver_curso",
+			Descripcion: "Muestra el detalle de una clase: sección, descripción, código de inscripción y enlace.",
+			Esquema: esquemaDe(map[string]any{
+				"curso": campo("id de la clase, sale de listar_cursos"),
+			}, "curso"),
+			Armar: func(args map[string]any) (peticionDirecta, error) {
+				curso := textoDe(args, "curso")
+				if curso == "" {
+					return peticionDirecta{}, fmt.Errorf("hace falta `curso`")
+				}
+				return peticionDirecta{
+					Metodo: http.MethodGet,
+					Ruta:   "/courses/" + url.QueryEscape(curso) + "?fields=name,section,descriptionHeading,description,room,enrollmentCode,alternateLink,courseState",
+					Resumen: func(datos []byte) string {
+						var salida struct {
+							Name    string `json:"name"`
+							Section string `json:"section"`
+							Titulo  string `json:"descriptionHeading"`
+							Detalle string `json:"description"`
+							Room    string `json:"room"`
+							Codigo  string `json:"enrollmentCode"`
+							Link    string `json:"alternateLink"`
+						}
+						if json.Unmarshal(datos, &salida) != nil || salida.Name == "" {
+							return "no pude leer esa clase"
+						}
+						lineas := []string{"Clase: " + salida.Name}
+						if salida.Section != "" {
+							lineas = append(lineas, "Sección: "+salida.Section)
+						}
+						if salida.Titulo != "" {
+							lineas = append(lineas, "Tema: "+salida.Titulo)
+						}
+						if salida.Detalle != "" {
+							lineas = append(lineas, "Detalle: "+salida.Detalle)
+						}
+						if salida.Room != "" {
+							lineas = append(lineas, "Aula: "+salida.Room)
+						}
+						if salida.Codigo != "" {
+							lineas = append(lineas, "Código de inscripción: "+salida.Codigo)
+						}
+						if salida.Link != "" {
+							lineas = append(lineas, "Enlace: "+salida.Link)
+						}
+						return strings.Join(lineas, "\n")
+					},
+				}, nil
+			},
+		},
+		{
+			Nombre:      "listar_avisos",
+			Descripcion: "Lista los avisos recientes de una clase.",
+			Esquema: esquemaDe(map[string]any{
+				"curso":   campo("id de la clase, sale de listar_cursos"),
+				"cuantos": campo("cuántos avisos como máximo, por defecto 10"),
+			}, "curso"),
+			Armar: func(args map[string]any) (peticionDirecta, error) {
+				curso := textoDe(args, "curso")
+				if curso == "" {
+					return peticionDirecta{}, fmt.Errorf("hace falta `curso`")
+				}
+				consulta := url.Values{}
+				consulta.Set("pageSize", cuantosDe(args, 10))
+				consulta.Set("fields", "announcements(id,text,createTime)")
+				return peticionDirecta{
+					Metodo: http.MethodGet,
+					Ruta:   "/courses/" + url.QueryEscape(curso) + "/announcements?" + consulta.Encode(),
+					Resumen: func(datos []byte) string {
+						var salida struct {
+							Avisos []struct {
+								Id     string `json:"id"`
+								Texto  string `json:"text"`
+								Creado string `json:"createTime"`
+							} `json:"announcements"`
+						}
+						if json.Unmarshal(datos, &salida) != nil || len(salida.Avisos) == 0 {
+							return "no hay avisos en esa clase"
+						}
+						lineas := make([]string, 0, len(salida.Avisos))
+						for _, a := range salida.Avisos {
+							linea := "- " + a.Creado + " · " + a.Texto
+							if a.Id != "" {
+								linea += " [id: " + a.Id + "]"
+							}
+							lineas = append(lineas, linea)
+						}
+						return strings.Join(lineas, "\n")
+					},
+				}, nil
+			},
+		},
+		{
+			Nombre:      "listar_trabajos",
+			Descripcion: "Lista las tareas y materiales evaluados de una clase, con su fecha de entrega.",
+			Esquema: esquemaDe(map[string]any{
+				"curso":   campo("id de la clase, sale de listar_cursos"),
+				"cuantos": campo("cuántos trabajos como máximo, por defecto 25"),
+			}, "curso"),
+			Armar: func(args map[string]any) (peticionDirecta, error) {
+				curso := textoDe(args, "curso")
+				if curso == "" {
+					return peticionDirecta{}, fmt.Errorf("hace falta `curso`")
+				}
+				consulta := url.Values{}
+				consulta.Set("pageSize", cuantosDe(args, 25))
+				consulta.Set("fields", "courseWork(id,title,dueDate,dueTime,maxPoints,alternateLink)")
+				return peticionDirecta{
+					Metodo: http.MethodGet,
+					Ruta:   "/courses/" + url.QueryEscape(curso) + "/courseWork?" + consulta.Encode(),
+					Resumen: func(datos []byte) string {
+						var salida struct {
+							Trabajos []struct {
+								Id      string `json:"id"`
+								Titulo  string `json:"title"`
+								Entrega struct {
+									Year  int `json:"year"`
+									Month int `json:"month"`
+									Day   int `json:"day"`
+								} `json:"dueDate"`
+								Hora struct {
+									Hours   int `json:"hours"`
+									Minutes int `json:"minutes"`
+								} `json:"dueTime"`
+								Puntos int `json:"maxPoints"`
+							} `json:"courseWork"`
+						}
+						if json.Unmarshal(datos, &salida) != nil || len(salida.Trabajos) == 0 {
+							return "no hay trabajos publicados en esa clase"
+						}
+						lineas := make([]string, 0, len(salida.Trabajos))
+						for _, t := range salida.Trabajos {
+							linea := "- " + t.Titulo
+							if t.Entrega.Year > 0 {
+								cuando := fmt.Sprintf("%04d-%02d-%02d", t.Entrega.Year, t.Entrega.Month, t.Entrega.Day)
+								if t.Hora.Hours > 0 || t.Hora.Minutes > 0 {
+									cuando += fmt.Sprintf(" %02d:%02d", t.Hora.Hours, t.Hora.Minutes)
+								}
+								linea += " — entrega: " + cuando
+							} else {
+								linea += " — sin fecha de entrega"
+							}
+							if t.Puntos > 0 {
+								linea += fmt.Sprintf(" · %d puntos", t.Puntos)
+							}
+							if t.Id != "" {
+								linea += " [id: " + t.Id + "]"
+							}
+							lineas = append(lineas, linea)
+						}
+						return strings.Join(lineas, "\n")
+					},
+				}, nil
+			},
+		},
+		{
+			Nombre:      "mis_entregas",
+			Descripcion: "Lista tus entregas en una clase y su estado (sin entregar, entregada, calificada). Cruza los ids con listar_trabajos para saber de qué tarea se trata.",
+			Esquema: esquemaDe(map[string]any{
+				"curso":   campo("id de la clase, sale de listar_cursos"),
+				"cuantos": campo("cuántas entregas como máximo, por defecto 30"),
+			}, "curso"),
+			Armar: func(args map[string]any) (peticionDirecta, error) {
+				curso := textoDe(args, "curso")
+				if curso == "" {
+					return peticionDirecta{}, fmt.Errorf("hace falta `curso`")
+				}
+				consulta := url.Values{}
+				consulta.Set("userId", "me")
+				consulta.Set("pageSize", cuantosDe(args, 30))
+				consulta.Set("fields", "studentSubmissions(courseWorkId,state,updateTime)")
+				return peticionDirecta{
+					Metodo: http.MethodGet,
+					Ruta:   "/courses/" + url.QueryEscape(curso) + "/studentSubmissions?" + consulta.Encode(),
+					Resumen: func(datos []byte) string {
+						var salida struct {
+							Entregas []struct {
+								Trabajo string `json:"courseWorkId"`
+								Estado  string `json:"state"`
+								Cambio  string `json:"updateTime"`
+							} `json:"studentSubmissions"`
+						}
+						if json.Unmarshal(datos, &salida) != nil || len(salida.Entregas) == 0 {
+							return "no hay entregas registradas para ti en esa clase"
+						}
+						estados := map[string]string{
+							"NEW":                  "sin entregar",
+							"CREATED":              "borrador",
+							"TURNED_IN":            "entregada",
+							"RETURNED":             "revisada y devuelta",
+							"RECLAIMED_BY_STUDENT": "reabierta",
+						}
+						lineas := make([]string, 0, len(salida.Entregas))
+						for _, e := range salida.Entregas {
+							linea := "- tarea " + e.Trabajo
+							if estado, hay := estados[e.Estado]; hay {
+								linea += " — " + estado
+							} else {
+								linea += " — " + e.Estado
+							}
+							if e.Cambio != "" {
+								linea += " (" + e.Cambio + ")"
+							}
+							lineas = append(lineas, linea)
+						}
+						return strings.Join(lineas, "\n")
+					},
+				}, nil
+			},
+		},
+	}
 }
 
 func DescubiertasDe(app App) []modelos.HerramientaDescubierta {
