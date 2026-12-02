@@ -3,6 +3,7 @@ package servicios
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -59,6 +60,31 @@ func herramientasDe(app App) []HerramientaDirecta {
 	return nil
 }
 
+// idDeCurso normaliza lo que el modelo mande como "curso". Los ids de
+// Classroom son números largos; un nombre ("Legislación") o un enlace pegado
+// construye una URL rota y Google responde 404 con HTML. Se acepta el número
+// pelado, un alias "courses/123" y el id dentro de un enlace.
+func idDeCurso(crudo string) (string, error) {
+	x := strings.TrimSpace(crudo)
+	x = strings.TrimPrefix(x, "courses/")
+	if i := strings.Index(x, "/"); i >= 0 { // enlace completo alternateLink
+		x = x[i+1:]
+	}
+	if j := strings.LastIndex(x, "#"); j >= 0 {
+		x = x[:j]
+	}
+	x = strings.TrimSpace(x)
+	if x == "" {
+		return "", errors.New("el id del curso llegó vacío: llama listar_cursos y usa el número que sale entre [id: …]")
+	}
+	for _, r := range x {
+		if r < '0' || r > '9' {
+			return "", fmt.Errorf("%q no es un id de Classroom (son números, ej: 43152397723): llama listar_cursos y copia el [id: …]", recortar(crudo, 60))
+		}
+	}
+	return x, nil
+}
+
 func herramientasDeClassroom() []HerramientaDirecta {
 	return []HerramientaDirecta{
 		{
@@ -111,9 +137,9 @@ func herramientasDeClassroom() []HerramientaDirecta {
 				"curso": campo("id de la clase, sale de listar_cursos"),
 			}, "curso"),
 			Armar: func(args map[string]any) (peticionDirecta, error) {
-				curso := textoDe(args, "curso")
-				if curso == "" {
-					return peticionDirecta{}, fmt.Errorf("hace falta `curso`")
+				curso, errCurso := idDeCurso(textoDe(args, "curso"))
+				if errCurso != nil {
+					return peticionDirecta{}, errCurso
 				}
 				return peticionDirecta{
 					Metodo: http.MethodGet,
@@ -163,9 +189,9 @@ func herramientasDeClassroom() []HerramientaDirecta {
 				"cuantos": campo("cuántos avisos como máximo, por defecto 10"),
 			}, "curso"),
 			Armar: func(args map[string]any) (peticionDirecta, error) {
-				curso := textoDe(args, "curso")
-				if curso == "" {
-					return peticionDirecta{}, fmt.Errorf("hace falta `curso`")
+				curso, errCurso := idDeCurso(textoDe(args, "curso"))
+				if errCurso != nil {
+					return peticionDirecta{}, errCurso
 				}
 				consulta := url.Values{}
 				consulta.Set("pageSize", cuantosDe(args, 10))
@@ -205,9 +231,9 @@ func herramientasDeClassroom() []HerramientaDirecta {
 				"cuantos": campo("cuántos trabajos como máximo, por defecto 25"),
 			}, "curso"),
 			Armar: func(args map[string]any) (peticionDirecta, error) {
-				curso := textoDe(args, "curso")
-				if curso == "" {
-					return peticionDirecta{}, fmt.Errorf("hace falta `curso`")
+				curso, errCurso := idDeCurso(textoDe(args, "curso"))
+				if errCurso != nil {
+					return peticionDirecta{}, errCurso
 				}
 				consulta := url.Values{}
 				consulta.Set("pageSize", cuantosDe(args, 25))
@@ -268,9 +294,9 @@ func herramientasDeClassroom() []HerramientaDirecta {
 				"cuantos": campo("cuántas entregas como máximo, por defecto 30"),
 			}, "curso"),
 			Armar: func(args map[string]any) (peticionDirecta, error) {
-				curso := textoDe(args, "curso")
-				if curso == "" {
-					return peticionDirecta{}, fmt.Errorf("hace falta `curso`")
+				curso, errCurso := idDeCurso(textoDe(args, "curso"))
+				if errCurso != nil {
+					return peticionDirecta{}, errCurso
 				}
 				consulta := url.Values{}
 				consulta.Set("userId", "me")

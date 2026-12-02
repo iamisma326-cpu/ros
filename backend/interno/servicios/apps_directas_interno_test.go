@@ -1,6 +1,9 @@
 package servicios
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestPartesDelRango(t *testing.T) {
 	id, rango, resto, ok := partesDelRango(
@@ -15,5 +18,31 @@ func TestPartesDelRango(t *testing.T) {
 
 	if _, _, _, ok := partesDelRango("/spreadsheets/abc?fields=sheets.properties"); ok {
 		t.Error("esa ruta no lleva rango")
+	}
+}
+
+func TestIdDeCurso(t *testing.T) {
+	// casos que deben pasar tal cual
+	buenos := map[string]string{
+		"43152397723":              "43152397723",
+		" 43152397723 ":            "43152397723",
+		"courses/43152397723":      "43152397723",
+		"https://classroom.google.com/c/43152397723": "43152397723",
+	}
+	for crudo, quiero := range buenos {
+		tengo, err := idDeCurso(crudo)
+		if err != nil || tengo != quiero {
+			t.Errorf("idDeCurso(%q) = %q, %v; quería %q", crudo, tengo, err, quiero)
+		}
+	}
+
+	// casos que deben rechazarse con una pista de qué hacer
+	malos := []string{"", "Legislación e Inserción Lab", "courseWork/abc"}
+	for _, crudo := range malos {
+		if _, err := idDeCurso(crudo); err == nil {
+			t.Errorf("idDeCurso(%q) debió rechazarse", crudo)
+		} else if !strings.Contains(err.Error(), "listar_cursos") {
+			t.Errorf("el error de %q no guía al modelo a listar_cursos: %v", crudo, err)
+		}
 	}
 }
