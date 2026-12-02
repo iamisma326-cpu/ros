@@ -404,7 +404,10 @@ func (s *ServicioTurnos) ejecutar(ctx context.Context, t modelos.Turno) {
 
 	// El agente de esta conversacion: su prompt, su modelo, sus
 	// herramientas y su tope de gasto.
-	if s.Agentes != nil {
+	// El chat del panel (canal web) siempre lo atiende Rous tal cual: los
+	// agentes de WhatsApp son personas de su canal, y el dueño en la interfaz
+	// quiere a Rous, no a la recepcionista de ninguna conversación.
+	if s.Agentes != nil && repositorios.CanalDeJID(chatJID) != modelos.CanalWeb {
 		perfil, err := s.Agentes.PerfilDeConversacion(ctx, chatJID)
 		if err != nil {
 			slog.Error("no pude resolver el agente de la conversacion", "error", err)
