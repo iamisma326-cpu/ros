@@ -67,7 +67,7 @@ func herramientasDe(app App) []HerramientaDirecta {
 func idDeCurso(crudo string) (string, error) {
 	x := strings.TrimSpace(crudo)
 	x = strings.TrimPrefix(x, "courses/")
-	if i := strings.Index(x, "/"); i >= 0 { // enlace completo alternateLink
+	if i := strings.LastIndex(x, "/"); i >= 0 { // enlace completo alternateLink (…/c/4315…)
 		x = x[i+1:]
 	}
 	if j := strings.LastIndex(x, "#"); j >= 0 {
