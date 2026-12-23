@@ -7,7 +7,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://ros-backend-production-93f8ef27.up.railway.app/api/:path*"
+      "destination": "https://ros-backend-production-8ea46678.up.railway.app/api/:path*"
     },
     {
       "source": "/(.*)",
